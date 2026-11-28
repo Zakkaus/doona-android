@@ -68,6 +68,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
             language = nav.language,
             interval = nav.interval,
             lab = nav.lab,
+            diagnostics = nav.diagnostics,
         )
     }
     // Until the store answers the page stays bare, never a switch or an interval the user may not have set.
