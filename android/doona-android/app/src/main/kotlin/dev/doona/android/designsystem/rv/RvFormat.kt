@@ -1,6 +1,7 @@
 package dev.doona.android.designsystem.rv
 
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -42,11 +43,15 @@ internal class RvFormat(val locale: Locale) {
 
     fun bytes(bytes: Long): RvAmount = scaled(BigDecimal.valueOf(bytes), "")
 
+    fun bytes(bytes: BigInteger?): RvAmount = bytes?.let { scaled(it.toBigDecimal(), "") } ?: RvAmount(RV_NO_VALUE, "")
+
     /** A size the core states in binary units, such as its download bound: `8 MiB`. */
     fun mebibytes(bytes: Long): RvAmount = RvAmount(BigDecimal.valueOf(bytes).divide(MEBIBYTE).stripTrailingZeros().toPlainString(), MIB)
 
     /** A rate; one that is not a number or infinite (no time has passed) is written as none. */
-    fun rate(bytesPerSecond: Double): RvAmount = scaled(BigDecimal.valueOf(finite(bytesPerSecond)), PER_SECOND)
+    fun rate(bytesPerSecond: Double): RvAmount = rate(BigDecimal.valueOf(finite(bytesPerSecond)))
+
+    fun rate(bytesPerSecond: BigDecimal): RvAmount = scaled(bytesPerSecond, PER_SECOND)
 
     /**
      * A live rate written in [unit] (an index of B/s, kB/s, MB/s …, from [rateUnit]), always to one decimal, so the
@@ -73,7 +78,7 @@ internal class RvFormat(val locale: Locale) {
     }
 
     /**
-     * The widest a live rate is written in each of its units, `999.9 kB/s` … `999.9 TB/s`: a place showing a rate that
+     * The widest a live rate is written in each of its units, `999.9 kB/s` … `999.9 EB/s`: a place showing a rate that
      * changes every second fits all of them, so its size holds as the rate moves.
      */
     fun widestRates(): List<RvAmount> = (KILO..UNITS.lastIndex).map { unit -> rate(WIDEST_LIVE * THOUSAND.toDouble().pow(unit), unit) }
@@ -156,7 +161,7 @@ internal class RvFormat(val locale: Locale) {
 
         val YEAR = Regex("y+[^A-Za-z]*|[^A-Za-z]*y+")
         const val MS_PER_YEAR = 365L * 24 * 3_600_000
-        val UNITS = listOf(" B", " kB", " MB", " GB", " TB")
+        val UNITS = listOf(" B", " kB", " MB", " GB", " TB", " PB", " EB")
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val THOUSAND: BigDecimal = BigDecimal.valueOf(1_000)
