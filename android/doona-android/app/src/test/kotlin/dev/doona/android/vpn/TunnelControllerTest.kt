@@ -165,7 +165,7 @@ class TunnelControllerTest {
         core.startError = REFUSAL
         start()
         assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus { it is Status.Failed })
-        assertEquals(REFUSAL, controller.session.value.startError)
+        assertEquals("""{"kind":"config_invalid","diagnostics":[]}""", controller.session.value.startError)
         assertEquals(listOf("start"), core.events)
         assertTrue(host.tuns.single().closed)
         assertFalse(seen.any { it is Status.Running })
@@ -199,11 +199,32 @@ class TunnelControllerTest {
     }
 
     @Test
-    fun aMissingLibraryIsAStartFailure() {
+    fun aMissingLibraryIsIncompatible() {
         core.startThrows = UnsatisfiedLinkError("start")
         start()
-        assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus { it is Status.Failed })
+        assertEquals(Status.Failed(FailureReason.IncompatibleCore), awaitStatus { it is Status.Failed })
         assertTrue(host.tuns.single().closed)
+    }
+
+    @Test
+    fun aRebuildWaitsForThePreviousFailureWatcherToExit() {
+        startRunning()
+        assertTrue(core.watchEntered.await(3, TimeUnit.SECONDS))
+        val exit = CountDownLatch(1)
+        val stopped = CountDownLatch(1)
+        core.beforeWatcherExit = {
+            stopped.countDown()
+            exit.await()
+        }
+        try {
+            controller.rebuild()
+            assertTrue(stopped.await(3, TimeUnit.SECONDS))
+            assertEquals(1, core.starts.size)
+        } finally {
+            exit.countDown()
+        }
+        awaitStatus { it is Status.Running }
+        assertEquals(2, core.starts.size)
     }
 
     @Test
@@ -521,12 +542,22 @@ class TunnelControllerTest {
     }
 
     @Test
+    fun notificationCoordinatesRejectUnsafeBasenamesAndKeepTheLine() {
+        for (name in listOf("file name", "bad@name", "界.dae", "a".repeat(65))) {
+            val diagnostic = """{"kind":"config_invalid","diagnostics":[{"file":"/private/$name","line":2}]}"""
+            assertEquals("""{"kind":"config_invalid","diagnostics":[{"line":2}]}""", safeStartError(diagnostic))
+        }
+        val name = "x".repeat(60) + ".dae"
+        assertEquals("""{"kind":"config_invalid","diagnostics":[{"file":"$name"}]}""", safeStartError("""{"kind":"config_invalid","diagnostics":[{"file":"C:\\private\\$name"}]}"""))
+    }
+
+    @Test
     fun aRefusalIsLoggedByItsCodeAlone() {
         AppEvents.clear()
         core.startError = REFUSAL
         start()
         awaitStatus { it is Status.Failed }
         val entries = AppEvents.snapshot().map { it.text.substringBefore(" elapsedMs=") }.filter { it.startsWith("command=") }
-        assertEquals(listOf("command=start phase=complete outcome=failed code=StartFailed"), entries)
+        assertEquals(listOf("command=start phase=complete outcome=failed code=config_invalid"), entries)
     }
 }

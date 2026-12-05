@@ -6,6 +6,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
+import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,6 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 /** Starting or running: a session the user has not ended. */
 internal val Status.active: Boolean get() = this is Status.Starting || this is Status.Running
@@ -77,6 +81,8 @@ internal class TunnelController(
     private var runningSinceMs = 0L // Guarded by lock; elapsed time at the last Running publication.
     private val commands = Channel<Command>(Channel.UNLIMITED)
 
+    private var watcherJob: Job? = null // Owned by the command lane; stop joins it before restarting.
+    private var lastEpoch = 0L // Guarded by lock.
     private var coreRunning = false // Touched only by run().
     private var dns: BootstrapDns? = null // Touched only by run(), like coreRunning: what the running tunnel has.
     private var pendingDns: BootstrapDns? = null // Touched only by run(): the latest report, not yet given to honk.
@@ -165,7 +171,7 @@ internal class TunnelController(
     }
 
     /** The default [network] or its [servers] changed; while a tunnel runs honk hears of it even when the list is the same. */
-    fun refreshBootstrapDns(network: Long, servers: List<String>) {
+    fun refreshBootstrapDns(network: Long?, servers: List<String>) {
         commands.trySend(Command.RefreshDns(BootstrapDns(network, servers)))
     }
 
@@ -202,10 +208,10 @@ internal class TunnelController(
     fun rebuild() = submit(Status.Starting, accept = { it.active && host != null }) { g -> Command.Open(g, checkNotNull(host)) }
 
     /** Only the observed generation may fail; two generations may have the same running timestamp. */
-    fun coreStopped(observed: Session) = close(
+    fun coreStopped(observed: Session, reason: FailureReason = FailureReason.CoreStopped) = close(
         accept = { it is Status.Running && _session.value == observed },
-        terminal = Status.Failed(FailureReason.CoreStopped),
-        recover = true,
+        terminal = Status.Failed(reason),
+        recover = reason != FailureReason.IncompatibleCore,
     )
 
     private fun close(accept: (Status) -> Boolean, terminal: Status, recover: Boolean = false) {
@@ -282,8 +288,7 @@ internal class TunnelController(
         (g == generation).also { current ->
             if (current) {
                 if (status is Status.Failed && startBlock == null && startError == null && cancelSystemRestart != null &&
-                    status.reason != FailureReason.NoAllowedApps &&
-                    status.reason != FailureReason.LockdownEnabled && status.reason != FailureReason.VpnNotEstablished
+                    status.reason !in NO_RECOVERY
                 ) {
                     scheduleRecovery(g, status)
                 } else {
@@ -322,19 +327,24 @@ internal class TunnelController(
             throw e
         } catch (e: Exception) {
             StartFailure(FailureReason.StartFailed)
-        } catch (e: LinkageError) {
-            StartFailure(FailureReason.StartFailed)
+        } catch (_: LinkageError) {
+            opener.disable()
+            StartFailure(FailureReason.IncompatibleCore)
         }
         val ms = (System.nanoTime() - begun) / 1_000_000
         when {
             failure != null -> {
-                VpnLog.action("start", "complete", "failed", failure.reason.name, ms)
+                VpnLog.action("start", "complete", "failed", failure.error?.let(::startErrorCode) ?: failure.reason.name, ms)
                 // A start that threw after honk took the fd: honk lets it go before the failure is shown.
                 stopCore()
                 publish(g, Status.Failed(failure.reason), startError = failure.error)
             }
 
-            publish(g, Status.Running(System.currentTimeMillis())) -> VpnLog.action("start", "complete", "ok", "ok", ms)
+            publish(g, Status.Running(System.currentTimeMillis())) -> {
+                val session = _session.value
+                if (session.generation == g && session.status is Status.Running) watch(session)
+                VpnLog.action("start", "complete", "ok", "ok", ms)
+            }
 
             else -> {
                 VpnLog.action("start", "complete", "superseded", "ok", ms)
@@ -346,7 +356,8 @@ internal class TunnelController(
     /** Null once honk runs the tunnel, or when a newer command superseded [g] before the tun was built. */
     private suspend fun startCore(g: Long, host: TunHost): StartFailure? {
         if (host.lockdownEnabled) return StartFailure(FailureReason.LockdownEnabled)
-        if (opener.open() is CoreState.Failed) return StartFailure(FailureReason.StartFailed)
+        val opened = opener.open()
+        if (opened is CoreState.Failed) return StartFailure(opened.reason)
         val routing = AppRouting.resolve(perApp(), host.selfPackage, host::installed) ?: return StartFailure(FailureReason.NoAllowedApps)
         val mtu = host.mtu
         expireDebugCapture()?.join()
@@ -365,7 +376,7 @@ internal class TunnelController(
         val error = tun.use { core.startTunnel(it.fd, mtu, snapshot.servers.joinToString(","), host.protector) }
         if (error != null) {
             coreRunning = false
-            return StartFailure(FailureReason.StartFailed, error)
+            return StartFailure(FailureReason.StartFailed, safeStartError(error))
         }
         // Reports queued during the start come next and are compared with the network the start read.
         dns = snapshot
@@ -393,7 +404,34 @@ internal class TunnelController(
         } catch (e: Exception) {
             VpnLog.warn("networkChanged failed: ${e.javaClass.simpleName}")
         } catch (e: LinkageError) {
-            VpnLog.warn("networkChanged failed: ${e.javaClass.simpleName}")
+            opener.disable()
+            coreStopped(_session.value, FailureReason.IncompatibleCore)
+        }
+    }
+
+    private fun watch(session: Session) {
+        val since = synchronized(lock) { lastEpoch }
+        watcherJob = scope.launch {
+            val epoch = try {
+                val event = core.awaitFailure(since)
+                if (event.isEmpty()) return@launch
+                nativeJson.parseToJsonElement(event).jsonObject.getValue("epoch").jsonPrimitive.long
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: LinkageError) {
+                opener.disable()
+                coreStopped(session, FailureReason.IncompatibleCore)
+                return@launch
+            } catch (_: Exception) {
+                coreStopped(session)
+                return@launch
+            }
+            synchronized(lock) {
+                if (_session.value == session && epoch > lastEpoch) {
+                    lastEpoch = epoch
+                    coreStopped(session)
+                }
+            }
         }
     }
 
@@ -408,7 +446,17 @@ internal class TunnelController(
             killProcess()
         }
         val state = try {
-            core.stopTunnel()
+            try {
+                core.sampleTraffic(true)
+            } catch (_: Exception) {
+                VpnLog.warn("final traffic sample unavailable")
+            } catch (_: LinkageError) {
+                opener.disable()
+            }
+            core.stopTunnel().also {
+                withContext(NonCancellable) { watcherJob?.join() }
+                watcherJob = null
+            }
         } catch (e: Exception) {
             null
         } catch (e: LinkageError) {
@@ -416,7 +464,7 @@ internal class TunnelController(
         } finally {
             watchdog.cancel()
         }
-        // honk can log an error and still reach standby; any other state leaves the teardown unconfirmed.
+        // A failed cleanup or unexpected state leaves teardown unconfirmed.
         if (state != HonkState.STANDBY) {
             VpnLog.action("stop", "complete", "failed", ErrorCode.Internal.name)
             // honk may still hold the duplicate fd: nothing may report the tunnel stopped until the process is gone.
@@ -438,6 +486,8 @@ internal class TunnelController(
     }
 
     companion object {
+        private val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.LockdownEnabled, FailureReason.VpnNotEstablished)
+
         /** `startTunnel` returns within this. */
         const val START_BOUND_MS = 10_000L
         const val STOP_DEADLINE_MS = 5_000L

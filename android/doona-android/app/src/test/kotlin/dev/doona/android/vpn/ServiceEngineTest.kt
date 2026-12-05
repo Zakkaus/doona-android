@@ -105,6 +105,8 @@ class ServiceEngineTest {
     @Volatile
     private var afterWrite: (() -> Unit)? = null
 
+    @Volatile private var consent = true
+
     private val engine by lazy {
         val opener = CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles())
         val store = object : DataStore<Preferences> by perAppStore {
@@ -140,7 +142,8 @@ class ServiceEngineTest {
             Dispatchers.IO,
             scope,
             perAppRetryMs = 50,
-            healthIntervalMs = 50,
+            foreground = MutableStateFlow(true),
+            hasConsent = { consent },
         )
     }
 
@@ -193,9 +196,9 @@ class ServiceEngineTest {
     @Test
     fun aMissingLibraryFailsTheEngineInsteadOfCrashingIt() = runBlocking {
         // The JVM has no libdoonacore.so, as when packaging dropped it.
-        val engine = ServiceEngine.create(ApplicationProvider.getApplicationContext(), { honk }, endDebugCapture = {}, expireDebugCapture = { null })
-        withTimeout(5_000) { engine.ready.first { it } }
-        assertEquals(Status.Failed(FailureReason.StartFailed), engine.status.value)
+        val engine = ServiceEngine.create(ApplicationProvider.getApplicationContext(), { honk }, MutableStateFlow(false), endDebugCapture = {}, expireDebugCapture = { null })
+        assertEquals(Status.Failed(FailureReason.IncompatibleCore), withTimeout(5_000) { engine.status.first { it is Status.Failed } })
+        assertFalse(engine.ready.value)
     }
 
     /** honk opened in recovery with revision 2 to go back to; the engine is not ready. */
@@ -212,7 +215,7 @@ class ServiceEngineTest {
         core.startError = REFUSAL
         connected()
         val refused = engine.controller.session.value
-        assertEquals(REFUSAL, refused.startError)
+        assertEquals("""{"kind":"config_invalid","diagnostics":[]}""", refused.startError)
         core.startError = null
         return refused.request
     }
@@ -311,6 +314,16 @@ class ServiceEngineTest {
     }
 
     @Test
+    fun lostConsentDoesNotUndoTheRequestedRepairOrDispatchAStart() = runBlocking {
+        val request = refusedStart()
+        consent = false
+        engine.restore(OFFER, request)
+        eventually({ startsRefused.get() }, 1)
+        assertEquals(1, activations())
+        assertEquals(1, requested.size)
+    }
+
+    @Test
     fun aRestoreRunsOnlyWhenAsked() = runBlocking {
         engine.launch(Dispatchers.IO.limitedParallelism(1))
         core.startError = REFUSAL
@@ -323,7 +336,7 @@ class ServiceEngineTest {
     fun honkFoundFailedWhileRunningStopsTheSession() = runBlocking {
         engine.launch(Dispatchers.IO.limitedParallelism(1))
         connected()
-        core.state = HonkState.FAILED
+        core.failure.complete("""{"epoch":1,"reason":"tunnel I/O failed"}""")
         assertEquals(Status.Failed(FailureReason.CoreStopped), withTimeout(5_000) { engine.status.first { it is Status.Failed } })
         assertEquals(listOf("start", "stop"), core.events)
     }
