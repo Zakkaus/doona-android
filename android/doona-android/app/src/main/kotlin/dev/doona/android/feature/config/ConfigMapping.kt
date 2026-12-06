@@ -1,12 +1,16 @@
 package dev.doona.android.feature.config
 
 import dev.doona.android.designsystem.rv.RvDiffFile
+import dev.doona.android.feature.model.RV_BLOCK
+import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.policies.HonkPolicyRead
 import dev.doona.android.feature.policies.honkUpstreams
+import dev.doona.android.feature.policies.pausedRules
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.HonkRevision
 import dev.doona.android.honk.HonkRevisionFile
+import dev.doona.android.honk.Node
 import dev.doona.android.honk.epochMs
 
 /** The text of the UTF-8 bytes `[start, end)` of [text]. */
@@ -18,10 +22,14 @@ internal fun rvConfigFiles(config: HonkConfig): List<RvConfigFile> {
     return config.files.map { RvConfigFile(it.path, it.parentId?.let(paths::get), it.lineCount) }
 }
 
+/** [nodes] without the `direct` and `block` honk lists as nodes of its own: the nodes the user has. */
+internal fun userNodes(nodes: List<Node>): List<Node> = nodes.filterNot { it.providerId == null && (it.name == RV_DIRECT || it.name == RV_BLOCK) }
+
 /**
  * The overview of honk's accepted [config], loaded when its entry was: its files, what honk runs ([policies], the DNS
  * servers of the files, the DNS rules [dns]), and the omissions honk explicitly reports: DNS rules, node and
- * subscription entries, group filters and unknown statements, each in its file even when honk gives no line.
+ * subscription entries, group filters and unknown statements, each in its file even when honk gives no line. Nodes
+ * are the user's ([userNodes]); rules count as 策略 counts them: every rule honk runs, the fallback too, and the paused.
  */
 internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: HonkDnsRules, nowEpochMs: Long): RvConfigState = RvConfigState(
     rev = config.revision,
@@ -29,9 +37,9 @@ internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: Ho
     files = rvConfigFiles(config),
     summary = RvConfigSummary(
         subscriptions = policies.subscriptions.size,
-        nodes = policies.nodes.size,
+        nodes = userNodes(policies.nodes).size,
         groups = policies.groups.size,
-        trafficRules = policies.rules.rules.count { !it.isFallback },
+        trafficRules = policies.rules.rules.size + pausedRules(config).size,
         dnsUpstreams = honkUpstreams(config).size,
         dnsRequestRules = dns.request.size,
         dnsResponseRules = dns.response.size,

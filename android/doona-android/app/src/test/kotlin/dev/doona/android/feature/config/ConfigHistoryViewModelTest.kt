@@ -2,6 +2,7 @@ package dev.doona.android.feature.config
 
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
+import dev.doona.android.honk.Node
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.revisionNameAccepted
 import kotlinx.coroutines.Dispatchers
@@ -201,6 +202,13 @@ class ConfigHistoryViewModelTest {
         vm.createFile("other/new.dae")
         advanceUntilIdle()
         assertEquals(ErrorCode.InvalidArgument, vm.writeFailure.value)
+    }
+
+    @Test
+    fun theNodeCountLeavesOutTheDirectAndBlockHonkListsAsNodes() {
+        fun node(name: String, provider: String?) = Node(name + provider, name, null, subscriptionTag = provider, providerId = provider, groupIds = emptyList(), health = emptyList())
+        val nodes = listOf(node("hk", "s1"), node("direct", null), node("block", null), node("direct", "s1"), node("office", null))
+        assertEquals(listOf("hks1", "directs1", "officenull"), userNodes(nodes).map { it.id })
     }
 
     @Test

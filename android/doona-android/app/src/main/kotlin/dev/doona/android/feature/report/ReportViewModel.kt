@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.doona.android.feature.config.userNodes
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.ProviderKind
@@ -175,7 +176,7 @@ internal suspend fun reportPreview(api: NativeApi, facts: ReportFacts, io: Corou
         RvReportPreview(
             app = facts.app,
             device = facts.device,
-            nodes = runCatching { catalog.nodes().size }.getOrNull(),
+            nodes = runCatching { userNodes(catalog.nodes()).size }.getOrNull(),
             subscriptions = runCatching { catalog.providers().count { it.kind == ProviderKind.Subscription } }.getOrNull(),
             rules = runCatching { api.read("GET", "/api/v1/rules", HonkRuleCount.serializer()).rules.size }.getOrNull(),
             events = events,
