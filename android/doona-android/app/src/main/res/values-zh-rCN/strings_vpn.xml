@@ -7,7 +7,7 @@
     <string name="vpn_status_stopping">断开连接中…</string>
     <string name="vpn_status_stopped">未连接</string>
     <string name="vpn_status_failed">连接失败</string>
-    <string name="vpn_rates">上传 %1$s/秒，下载 %2$s/秒</string>
+    <string name="vpn_rates">上传 %1$s，下载 %2$s</string>
     <string name="vpn_action_disconnect">断开连接</string>
     <string name="vpn_action_restore">还原上一版</string>
     <string name="vpn_failed_title">VPN 已断开连接</string>

@@ -6,10 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.text.format.Formatter
 import dev.doona.android.R
 import dev.doona.android.data.settings.DropNoticeSettings
 import dev.doona.android.data.settings.LanguageSettings
+import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
@@ -66,8 +66,10 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             Status.Stopping -> R.string.vpn_status_stopping
             Status.Stopped, is Status.Failed -> return null
         }
+        // Written as 活動 writes a live rate (`0.0 kB/s`), not as Android writes a file size.
         val rates = traffic?.takeIf { status is Status.Running }?.let {
-            context.getString(R.string.vpn_rates, Formatter.formatShortFileSize(context, it.upRate), Formatter.formatShortFileSize(context, it.downRate))
+            val format = RvFormat(context.resources.configuration.locales[0])
+            context.getString(R.string.vpn_rates, format.liveRate(it.upRate.toDouble()).toString(), format.liveRate(it.downRate.toDouble()).toString())
         }
         return Text(context.getString(title), rates, context.getString(R.string.vpn_action_disconnect))
     }

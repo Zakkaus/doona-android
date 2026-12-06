@@ -12,6 +12,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.startFailureText
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,13 @@ class VpnDropNotificationTest {
             assertEquals(LanguageSettings.localized(context).getString(R.string.vpn_drop_channel_name), manager.getNotificationChannel("vpn-drop").name)
         }
         assertEquals(1, subscriptions)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun ratesAreWrittenAsTheAppWritesALiveRate() {
+        val text = notifications.text(Status.Running(sinceEpochMs = 0), Traffic(upRate = 0, downRate = 1_234_567))
+        assertEquals("Up 0.0 kB/s, down 1.2 MB/s", text?.body)
     }
 
     @Test

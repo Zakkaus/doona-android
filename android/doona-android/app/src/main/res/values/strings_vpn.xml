@@ -8,8 +8,8 @@
     <string name="vpn_status_stopping">Disconnecting…</string>
     <string name="vpn_status_stopped">Not connected</string>
     <string name="vpn_status_failed">Connection failed</string>
-    <!-- Upload and download speeds; each argument is a size such as "1.2 MB". -->
-    <string name="vpn_rates">Up %1$s/s, down %2$s/s</string>
+    <!-- Upload and download speeds; each argument is a rate such as "1.2 MB/s". -->
+    <string name="vpn_rates">Up %1$s, down %2$s</string>
     <string name="vpn_action_disconnect">Disconnect</string>
     <string name="vpn_action_restore">Restore previous version</string>
     <string name="vpn_failed_title">VPN disconnected</string>
