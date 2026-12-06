@@ -1,7 +1,7 @@
 global {
     data_dir: '@DATA_DIR@'
     nfqueue_enable: false
-    dial_mode: ip
+    dial_mode: domain
     preconnect_node_count: 0
     udp_warm_node_count: 0
     check_interval: 300s

@@ -10,10 +10,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -44,6 +46,14 @@ class CoreOpenerTest {
         val data = folder.root.resolve("honk")
         assertEquals("global { data_dir: '${data.path}' }\nrouting { fallback: direct }", data.resolve("initial.dae").readText())
         assertEquals(listOf("initial.dae"), data.list()!!.toList())
+    }
+
+    @Test
+    fun `the shipped head sniffs domains so connections and domain rules see host names`() {
+        val files = HonkFiles(GeoAssets { throw FileNotFoundException(it) }, template = { "" })
+        val head = runBlocking { files.prepare(folder.root) }.readText()
+        assertTrue(head, head.contains("\n    dial_mode: domain\n"))
+        assertTrue(head, head.contains("data_dir: '${folder.root.path}'"))
     }
 
     @Test
