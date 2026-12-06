@@ -5081,12 +5081,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.animation:animation-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5105,12 +5105,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.animation:animation-core-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5129,12 +5129,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.foundation:foundation-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5153,12 +5153,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.foundation:foundation-layout-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5215,12 +5215,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.material:material-ripple-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5234,12 +5234,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.runtime:runtime-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5258,12 +5258,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.runtime:runtime-annotation-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5277,12 +5277,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.runtime:runtime-retain-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5301,12 +5301,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.runtime:runtime-saveable-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5325,12 +5325,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5349,12 +5349,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-geometry-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5368,12 +5368,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-graphics-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5392,12 +5392,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-text-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5416,12 +5416,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-tooling-preview-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5435,12 +5435,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-unit-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -5454,12 +5454,12 @@
     {
       "kind": "maven",
       "name": "androidx.compose.ui:ui-util-android",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
+      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -6267,7 +6267,7 @@
     {
       "kind": "maven",
       "name": "org.jetbrains.kotlin:kotlin-stdlib",
-      "version": "2.4.21",
+      "version": "2.5.0",
       "license": "Apache-2.0 AND BSD-3-Clause AND BSL-1.0",
       "bodies": [
         "Apache-2.0",

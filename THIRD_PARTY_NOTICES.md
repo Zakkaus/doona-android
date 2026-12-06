@@ -2024,36 +2024,36 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/collection/collection-ktx/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.animation:animation-android 1.13.0
+### androidx.compose.animation:animation-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.1)
 
 
 - [META-INF/androidx/compose/animation/animation/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/animation/animation-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.animation:animation-core-android 1.13.0
+### androidx.compose.animation:animation-core-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.1)
 
 
 - [META-INF/androidx/compose/animation/animation-core/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/animation/animation-core-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.foundation:foundation-android 1.13.0
+### androidx.compose.foundation:foundation-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1)
 
 
 - [META-INF/androidx/compose/foundation/foundation/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/foundation/foundation-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.foundation:foundation-layout-android 1.13.0
+### androidx.compose.foundation:foundation-layout-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1)
 
 
 - [META-INF/androidx/compose/foundation/foundation-layout/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
@@ -2074,98 +2074,98 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/compose/material3/material3-ripple/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.material:material-ripple-android 1.13.0
+### androidx.compose.material:material-ripple-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.1)
 
 
 - [META-INF/androidx/compose/material/material-ripple/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.runtime:runtime-android 1.13.0
+### androidx.compose.runtime:runtime-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1)
 
 
 - [META-INF/androidx/compose/runtime/runtime/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/runtime/runtime-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.runtime:runtime-annotation-android 1.13.0
+### androidx.compose.runtime:runtime-annotation-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1)
 
 
 - [META-INF/androidx/compose/runtime/runtime-annotation/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.runtime:runtime-retain-android 1.13.0
+### androidx.compose.runtime:runtime-retain-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1)
 
 
 - [META-INF/androidx/compose/runtime/runtime-retain/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/runtime/runtime-retain-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.runtime:runtime-saveable-android 1.13.0
+### androidx.compose.runtime:runtime-saveable-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1)
 
 
 - [META-INF/androidx/compose/runtime/runtime-saveable/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/runtime/runtime-saveable-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-android 1.13.0
+### androidx.compose.ui:ui-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/ui/ui-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-geometry-android 1.13.0
+### androidx.compose.ui:ui-geometry-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui-geometry/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-graphics-android 1.13.0
+### androidx.compose.ui:ui-graphics-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui-graphics/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/ui/ui-graphics-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-text-android 1.13.0
+### androidx.compose.ui:ui-text-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui-text/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 - [lint.jar!/META-INF/androidx/compose/ui/ui-text-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-tooling-preview-android 1.13.0
+### androidx.compose.ui:ui-tooling-preview-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui-tooling-preview/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-unit-android 1.13.0
+### androidx.compose.ui:ui-unit-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui-unit/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-util-android 1.13.0
+### androidx.compose.ui:ui-util-android 1.13.1
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
 
 
 - [META-INF/androidx/compose/ui/ui-util/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
@@ -2466,7 +2466,7 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/square/okio/)
 
 
-### org.jetbrains.kotlin:kotlin-stdlib 2.4.21
+### org.jetbrains.kotlin:kotlin-stdlib 2.5.0
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) AND [BSD-3-Clause](android/doona-android/app/src/main/assets/licenses/notices.txt#L332) AND [BSL-1.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L347) · [Source](https://kotlinlang.org/)
 

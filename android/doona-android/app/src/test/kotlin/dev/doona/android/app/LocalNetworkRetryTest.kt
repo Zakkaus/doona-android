@@ -39,10 +39,12 @@ class LocalNetworkRetryTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     /** Waits for the import to end: after the add it refreshes the provider, polling honk once a second in real time. */
-    private fun importEnds() = repeat(50) {
-        if (!container.imports.state.value.busy) return
-        Thread.sleep(100)
-        idle()
+    private fun importEnds() {
+        repeat(50) {
+            if (!container.imports.state.value.busy) return
+            Thread.sleep(100)
+            idle()
+        }
     }
 
     /** An import of a LAN subscription asks; the user refuses in the system's dialog, and the refusal is shown. */

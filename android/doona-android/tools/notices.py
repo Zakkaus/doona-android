@@ -214,7 +214,7 @@ def maven():
             raise SystemExit(f'Review {name} ({lic}): archive has no licence text')
         note = 'Copyright 2008 Google Inc. All rights reserved.' if name.endswith(':datastore-preferences-external-protobuf') else ''
         if name == 'org.jetbrains.kotlin:kotlin-stdlib':
-            if version != '2.4.21':
+            if version != '2.5.0':
                 raise SystemExit('Review license/README.md in the new Kotlin release for vendored JVM sources')
             lic += ' AND BSD-3-Clause AND BSL-1.0'
             texts.extend(SOURCES.glob('kotlin-*.txt'))
