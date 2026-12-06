@@ -85,6 +85,7 @@
     <string name="rv_config_diff_limit">變更太多，無法預覽。請返回編輯器，分次套用。</string>
     <string name="rv_config_no_changes">沒有變更</string>
     <string name="rv_config_restore_failed">無法復原版本</string>
+    <string name="rv_config_restored">已復原第 %1$d 版</string>
     <string name="rv_config_apply_failed">無法套用</string>
     <string name="rv_config_export_title">匯出設定檔？</string>
     <string name="rv_config_export_done">已匯出設定檔</string>

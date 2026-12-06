@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
+import dev.doona.android.feature.policies.RvReadOnReturn
 import dev.doona.android.feature.policies.RvTemplateRow
 import dev.doona.android.feature.policies.TemplateViewModel
 import dev.doona.android.feature.readMessageRes
@@ -122,6 +124,8 @@ internal fun ConfigOverviewRoute(api: NativeApi, onBack: () -> Unit, routes: Con
 internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () -> Unit, routes: ConfigRoutes) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.retry() }
+    // Back from a file's editor or 版本紀錄, which may have changed the files, it reads again.
+    RvReadOnReturn(viewModel::retry)
     val imported by viewModel.imported.collectAsStateWithLifecycle()
     val writeFailure by viewModel.writeFailure.collectAsStateWithLifecycle()
     val notIncluded by viewModel.notIncluded.collectAsStateWithLifecycle()
@@ -340,12 +344,14 @@ internal fun ConfigHistoryRoute(api: NativeApi, onBack: () -> Unit, routes: Conf
 /**
  * 版本紀錄; 匯出設定檔 asks first, since the file carries credentials, and which kind, then stages honk's export of that
  * kind; an export banner's action reopens the sheet. 重新命名 is there while honk names revisions; a rename honk refused
- * says so, and its action reopens the sheet on the name tried.
+ * says so, and its action reopens the sheet on the name tried. The list reads again whenever it shows again; back from
+ * a revision's page with a new head that is a restore, it says that revision was restored.
  */
 @Composable
 internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () -> Unit, routes: ConfigRoutes, confirmExport: Boolean = false) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.retry() }
+    RvReadOnReturn(viewModel::retry)
     val exported by viewModel.exported.collectAsStateWithLifecycle()
     val notice by viewModel.exportNotice.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf(confirmExport) }
@@ -370,6 +376,8 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
     RvRejectHaptic(renameFailure)
     // One page from the first wait on; a failed read shows its banner over the page, or alone under the title before the first read.
     val history = ui.value
+    val restore = remember { RestoreNotice() }
+    LaunchedEffect(history?.headRev) { history?.let(restore::read) }
     val banner = readFailed(ui.failure, viewModel::retry)
         ?: notice.failure?.let { exportFailed(it) { asking = true } }
         ?: renameFailure?.let {
@@ -378,6 +386,7 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
                 rename = tried
             }
         }
+        ?: restore.restored?.let { RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_config_restored, it), null, stringResource(R.string.rv_done), { restore.restored = null }) }
         ?: rvExportBanner(
             notice.value,
             onArchive = {
@@ -391,7 +400,7 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
         history?.headRev,
         history?.nowEpochMs ?: 0L,
         onBack,
-        routes.revision,
+        { restore.open(it, history?.headRev, routes.revision) },
         { asking = true },
         rename = rename.takeIf { history != null },
         onRename = if (history?.canRename == true) ({ rename = it }) else null,
@@ -417,6 +426,29 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
         },
         onDismiss = { asking = false },
     )
+}
+
+/**
+ * 版本紀錄's word on a restore: [open] notes the revision it opens and the head then; once a [read] shows the head moved
+ * to a restore, [restored] is that revision, until its banner is read.
+ */
+@Stable
+private class RestoreNotice {
+    private var opened: Pair<Long, Long?>? = null
+    var restored by mutableStateOf<Long?>(null)
+
+    fun open(rev: Long, head: Long?, go: (Long) -> Unit) {
+        opened = rev to head
+        go(rev)
+    }
+
+    fun read(history: RvHistory) {
+        val (rev, before) = opened ?: return
+        val head = history.revisions.firstOrNull { it.rev == history.headRev } ?: return
+        if (head.rev == before) return
+        opened = null
+        if (head.origin == RvRevisionOrigin.Restore) restored = rev
+    }
 }
 
 @Composable

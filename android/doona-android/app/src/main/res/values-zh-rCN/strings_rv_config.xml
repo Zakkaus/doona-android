@@ -85,6 +85,7 @@
     <string name="rv_config_diff_limit">改动过多，无法预览。请返回编辑器，分次应用。</string>
     <string name="rv_config_no_changes">没有更改</string>
     <string name="rv_config_restore_failed">无法恢复版本</string>
+    <string name="rv_config_restored">已恢复第 %1$d 版</string>
     <string name="rv_config_apply_failed">无法应用</string>
     <string name="rv_config_export_title">导出配置文件？</string>
     <string name="rv_config_export_done">已导出配置文件</string>
