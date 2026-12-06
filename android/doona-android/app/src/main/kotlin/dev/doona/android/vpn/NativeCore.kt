@@ -2,6 +2,8 @@ package dev.doona.android.vpn
 
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
+import dev.doona.android.honk.NativeStream
+import dev.doona.android.honk.NativeStreamItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -34,6 +36,23 @@ internal object NativeCore : HonkCore, NativeApi {
     override fun call(method: String, path: String, body: String?, headers: Map<String, String>) = api(method, path, body, headers)
 
     private external fun api(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse
+
+    override fun stream(path: String, lastEventId: String?): NativeStream {
+        val handle = streamOpen(path, lastEventId)
+        return object : NativeStream {
+            override fun next() = streamNext(handle)
+
+            override fun close() = streamClose(handle)
+        }
+    }
+
+    /** A handle for [streamNext] and [streamClose]; the core forgets it on [streamClose]. */
+    private external fun streamOpen(path: String, lastEventId: String?): Long
+
+    /** A [NativeEvent], honk's refusal as a [NativeResponse], or null at the end. */
+    private external fun streamNext(handle: Long): NativeStreamItem?
+
+    private external fun streamClose(handle: Long)
 }
 
 /**

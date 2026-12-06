@@ -42,8 +42,8 @@ internal object RvDiagPreviewRoutes {
 
 /**
  * The page at [route] on [RvDiagData], leading where the app's lead: a flow to its connection and a new rule for its
- * destination, DNS to the cache, a record and DNS; [push] opens a page over it and [pop] goes back. The app's 日誌 and
- * 事件 have nothing from honk yet (honk-gap:native-stream), so the sample's show nothing either.
+ * destination, DNS to the cache, a record and DNS; [push] opens a page over it and [pop] goes back. 日誌 and 事件 have
+ * no stream here, so they show it not connected.
  */
 @Composable
 internal fun RvDiagPreview(route: String, push: (String) -> Unit, pop: () -> Unit) {

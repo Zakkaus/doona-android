@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
@@ -29,13 +30,14 @@ import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // The diagnostic pages on honk's routes. Each page reads once when it opens; a failed read keeps the page's frame with
 // the failure and 重試, never an empty list; a read again that fails for a passing reason keeps what the page showed.
-// Streams (日誌檢視, 事件) are off until the native API carries SSE.
+// 日誌檢視 and 事件 follow honk's streams instead, while they are in sight.
 
 /**
  * Where the diagnostic pages lead: another page, a flow, 流量路徑 and a DNS record (steps of their pages), a connection,
@@ -71,11 +73,34 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
 
         RvDiagPageKind.DnsStats -> DnsStatsRoute(api, nav, onBack)
 
-        // honk-gap:native-stream: honk serves these as SSE, which NativeApi cannot carry yet.
-        RvDiagPageKind.Logs -> RvLogsScreen(null, onBack)
+        RvDiagPageKind.Logs -> {
+            val (records, banner) = diagStream(api, LOGS_PATH, LOG_LIMIT, ::rvLogRecord)
+            RvLogsScreen(records, onBack, banner)
+        }
 
-        RvDiagPageKind.Events -> RvEventsScreen(null, onBack)
+        RvDiagPageKind.Events -> {
+            val (events, banner) = diagStream(api, EVENTS_PATH, EVENT_LIMIT, ::rvEvent)
+            RvEventsScreen(events, onBack, banner)
+        }
     }
+}
+
+/**
+ * A stream page's items, followed while the page is started and in sight, with the notice and 重試 of a refusal. A
+ * refused stream shows no items, as a failed read does.
+ */
+@Composable
+private fun <T> diagStream(api: NativeApi, path: String, limit: Int, item: (NativeEvent?) -> T?): Pair<List<T>?, RvNotice?> {
+    val model: DiagStreamModel<T> = viewModel(factory = DiagStreamModel.factory(api, path, limit, item))
+    if (!LocalRvUnder.current()) {
+        LifecycleStartEffect(model) {
+            model.shown()
+            onStopOrDispose { model.hidden() }
+        }
+    }
+    val stream by model.uiState.collectAsStateWithLifecycle()
+    val failure = stream.failure ?: return stream.items to null
+    return null to failureNotice(R.string.rv_diag_read_failed, failure, model::retry)
 }
 
 /**

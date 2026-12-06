@@ -1,5 +1,6 @@
 package dev.doona.android.feature.diagnostics
 
+import dev.doona.android.R
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.FakeInstalledApps
@@ -7,6 +8,7 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeEvent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -97,6 +99,22 @@ class DiagReadsTest {
         assertEquals(ErrorCode.Busy to null, nothing.first.exceptionOrNull()?.errorCode() to nothing.second)
     }
 
+    /** 日誌檢視 takes honk's `log` events and 事件 every kind but 運作狀態更新, in honk's shapes; the gap is a row of each. */
+    @Test
+    fun theStreamsEventsAreRecordsAndEvents() {
+        fun event(name: String, data: String) = NativeEvent("c", name, """{"instance_id":"i","observed_at":"$AT_TEXT",$data}""")
+        val log = NativeEvent("c", "log", """{"ts":"$AT_TEXT","level":"warn","target":"honk_core::dns","message":"m","fields":{"n":1}}""")
+        val record = rvLogRecord(log)!!
+        assertEquals(listOf(AT, RvLevel.Warn, "honk_core::dns", "m", """{"n":1}"""), listOf(record.atEpochMs, record.level, record.target, record.message, record.fields.toString()))
+        assertEquals(null, rvLogRecord(event("stream.ready", """"x":0""")))
+        assertEquals(true, rvLogRecord(null)?.gap)
+        val flow = rvEvent(event("flow.updated", """"resource_id":"f1","revision":6"""))!!
+        val revision = RvLabel.Format(R.string.rv_diag_event_flow_revision, listOf("f1", "6"))
+        assertEquals(Triple(RvLabel.Res(R.string.rv_diag_event_flow_updated), revision, AT), Triple(flow.kind, flow.summary, flow.atEpochMs))
+        assertEquals(null, rvEvent(event("runtime.updated", """"href":"/api/v1/runtime"""")))
+        assertEquals(RvLabel.Res(R.string.rv_diag_events_lost_from_the_disconnection), rvEvent(null)?.summary)
+    }
+
     private fun flows(next: String?, id: String): String {
         val step = """{"seq":1,"stage":"route","observed_at":null,"elapsed_us":100,"generation_id":"g","evidence":"observed","data":{"outbound":"proxy"}}"""
         val flow = """{"id":"$id","network":"tcp","state":"active","trace":{"status":"complete","steps":[$step]}}"""
@@ -112,5 +130,7 @@ class DiagReadsTest {
     private companion object {
         const val RETAINED = 600
         const val FLOWS = "/api/v1/flows?limit=1000&detail=full"
+        const val AT_TEXT = "2026-08-15T10:00:00.000Z"
+        const val AT = 1_786_788_000_000L
     }
 }

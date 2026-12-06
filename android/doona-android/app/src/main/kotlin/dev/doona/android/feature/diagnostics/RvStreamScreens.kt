@@ -10,6 +10,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvFilterChip
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
+import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsRow
@@ -23,12 +24,11 @@ import dev.doona.android.feature.model.text
  * 日誌檢視 (doona web's 日誌, `GET /logs`): the caption says the level honk records from and the stream's state; the
  * faded chips stand for the lowest level shown and a target prefix. 日誌時間分布 gives the web's level map in figures: the records
  * of each level and the busiest minute. Each record is its level's glyph, its message (with its typed fields), and its
- * time, level and target under it; a gap in the stream is a row of its own. 暫停, 匯出, 清空 and 記錄設定 stay disabled
- * until doona reads the stream. Without [records] (null) the stream is not connected and the caption says so.
+ * time, level and target under it; a gap in the stream is a row of its own. 暫停, 匯出, 清空 and 記錄設定 stay
+ * disabled. Without [records] (null) the stream is not connected and the caption says so; [banner] says why.
  */
-// honk-gap:native-stream: honk serves `/logs` as SSE and NativeApi has no streaming entry, so release passes null.
 @Composable
-internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit) {
+internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banner: RvNotice? = null) {
     val format = rememberRvFormat()
     RvDiagPage(
         stringResource(R.string.rv_diag_logs),
@@ -43,7 +43,7 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit) {
             ?.maxWithOrNull(compareBy<Map.Entry<Long, Int>> { it.value }.thenByDescending { it.key })?.key
         // The card stays without the stream, its figures 「—」.
         RvDiagSection(stringResource(R.string.rv_diag_log_activity))
-        RvGutter {
+        RvGutter(banner = banner) {
             RvCard {
                 RvLevel.entries.filter { it <= RvLevel.Info }.forEach { level ->
                     val n = counts?.let { it[level] ?: 0 }
@@ -87,12 +87,11 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit) {
 /**
  * 事件 (doona web's 事件, `GET /events`): the caption says how many events the page keeps, the stream's state and that
  * it can resume; the chip picks the kinds (by default all but 運作狀態更新). Each event is its summary over its kind,
- * with its time. 匯出 JSON stays disabled until doona reads the stream. Without [events] (null) the stream is not
- * connected and the caption says so.
+ * with its time. 匯出 JSON stays disabled. Without [events] (null) the stream is not connected and the caption says
+ * so; [banner] says why.
  */
-// honk-gap:native-stream: honk serves `/events` as SSE and NativeApi has no streaming entry, so release passes null.
 @Composable
-internal fun RvEventsScreen(events: List<RvEvent>?, onBack: () -> Unit) {
+internal fun RvEventsScreen(events: List<RvEvent>?, onBack: () -> Unit, banner: RvNotice? = null) {
     val format = rememberRvFormat()
     RvDiagPage(
         stringResource(R.string.rv_diag_events),
@@ -100,7 +99,7 @@ internal fun RvEventsScreen(events: List<RvEvent>?, onBack: () -> Unit) {
         caption = if (events != null) stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT) else stringResource(R.string.rv_diag_stream_off),
         control = { RvFilterChip(stringResource(R.string.rv_diag_without_runtime_updates), null) },
     ) {
-        RvGutter {
+        RvGutter(banner = banner) {
             if (events != null) {
                 RvCard {
                     events.forEach { e ->
