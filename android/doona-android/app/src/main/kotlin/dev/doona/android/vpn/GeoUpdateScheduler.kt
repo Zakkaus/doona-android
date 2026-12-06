@@ -63,17 +63,26 @@ internal class GeoUpdateScheduler(
 
     private suspend fun waitUntilDue(policy: GeoDataAutoUpdate, before: GeoData, current: () -> Boolean): GeoData? {
         if (before.updating) return before // Join a manual update; do not submit another.
-        val now = clock()
+        val start = clock()
         val modified = before.lastModified()
         val checked = before.successfulCheck()
         val reference = listOfNotNull(modified, checked, completed).maxOrNull()
-        val due = policy.cron?.let { GeoCron.parse(it)?.nextAfter(reference ?: now, zone()) }
-            ?: reference?.plus(Duration.ofHours(policy.intervalHours.takeIf { it > 0 }?.toLong() ?: 24L)) ?: now
-        if (due <= now) return before
-        val wait = Duration.between(now, due)
-        // Round up so that a deadline with sub-millisecond precision is not fired early.
-        delay(wait.toMillis() + if (wait.nano % 1_000_000 == 0) 0L else 1L)
-        if (!current()) return null
+        val due = {
+            policy.cron?.let { GeoCron.parse(it)?.nextAfter(reference ?: start, zone()) }
+                ?: reference?.plus(Duration.ofHours(policy.intervalHours.takeIf { it > 0 }?.toLong() ?: 24L)) ?: start
+        }
+        var now = start
+        var deadline = due()
+        if (deadline <= now) return before
+        // delay() follows the monotonic clock, which stops in deep sleep. Re-read the wall clock and zone at least every 15 minutes.
+        while (deadline > now) {
+            val wait = Duration.between(now, deadline).coerceAtMost(Duration.ofMinutes(15))
+            // Round up so that a deadline with sub-millisecond precision is not fired early.
+            delay(wait.toMillis() + if (wait.nano % 1_000_000 == 0) 0L else 1L)
+            if (!current()) return null
+            now = clock()
+            deadline = due()
+        }
         val latest = settings.api.geoData()
         // A manual check can advance its deadline without replacing either file.
         return latest.takeIf { it.updating || (it.lastModified() == modified && it.successfulCheck() == checked) }
