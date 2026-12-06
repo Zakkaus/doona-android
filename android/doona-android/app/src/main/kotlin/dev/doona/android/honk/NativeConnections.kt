@@ -13,6 +13,15 @@ internal class NativeConnections(private val api: NativeApi) {
     /** Up to [LIMIT] open connections, TCP and UDP together, newest first. */
     fun list(): ConnectionListDto = api.read("GET", "/api/v1/connections?limit=$LIMIT&detail=full", ConnectionListDto.serializer())
 
+    /**
+     * Keeps honk's flow recorder on for another minute. A connection's rule and chain come from the flow honk recorded
+     * for it, and in its default mode, `auto`, honk records flows only within 60 s of a flows read; a read of one flow
+     * is that read. Connections opened while it is off keep no rule or chain.
+     */
+    fun keepFlowsRecorded() {
+        api.call("GET", "/api/v1/flows?limit=1", null)
+    }
+
     /** Closes [id]; one already gone fails with [ErrorCode.NotFound], one honk does not carry itself with [ErrorCode.InvalidArgument]. */
     fun close(id: String) {
         api.expect("DELETE", "/api/v1/connections/$id", conflict = ErrorCode.InvalidArgument)
@@ -21,6 +30,9 @@ internal class NativeConnections(private val api: NativeApi) {
     companion object {
         /** honk's largest page (1 to 1000), shared by TCP and UDP. */
         const val LIMIT = 1_000
+
+        /** How often [keepFlowsRecorded] runs while connections are read: well inside honk's 60 s. */
+        const val FLOWS_RENEW_MS = 30_000L
     }
 }
 
