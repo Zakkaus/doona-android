@@ -40,12 +40,15 @@ class DnsViewModelTest {
 
     private val DnsViewModel.state: DnsUiState get() = checkNotNull(uiState.value) { "honk has not answered" }
 
+    /** The lines of the file honk was last handed, trimmed. */
+    private fun writtenLines(): List<String> = Json.parseToJsonElement(checkNotNull(honk.calls.last { it.method == "PUT" }.body)).jsonObject
+        .getValue("content").jsonPrimitive.content.lines().map(String::trim)
+
     /** The server line of the file honk was last handed. */
-    private fun written(name: String): String = Json.parseToJsonElement(checkNotNull(honk.calls.last { it.method == "PUT" }.body)).jsonObject
-        .getValue("content").jsonPrimitive.content.lines().single { it.trim().startsWith("$name:") }.trim()
+    private fun written(name: String): String = writtenLines().single { it.startsWith("$name:") }
 
     @Test
-    fun `the page shows the fallback's server, and a preset becomes its address`() = runTest {
+    fun `the page shows the fallback's server, and a preset becomes its address and name`() = runTest {
         val vm = DnsViewModel(honk, io)
         assertEquals(listOf("1.1.1.1:53"), vm.state.servers)
         assertEquals(RvDnsUpstream.Cloudflare, rvDnsUpstream(vm.state.servers.single()))
@@ -53,8 +56,22 @@ class DnsViewModelTest {
         vm.select(RvDnsUpstream.Quad9)
 
         advanceUntilIdle()
-        assertEquals("cloudflare: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy", written("cloudflare"))
+        assertEquals("quad9: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy", written("quad9"))
+        assertEquals("the routing fallback stays", listOf("fallback: proxy", "fallback: quad9"), writtenLines().filter { it.startsWith("fallback:") })
         assertEquals("\"${honkSha()}\"", honk.calls.last { it.method == "PUT" }.headers["If-Match"])
+    }
+
+    @Test
+    fun `a preset whose name another server has takes a number, and that server's rules stay`() = runTest {
+        val vm = DnsViewModel(honk, io)
+
+        vm.select(RvDnsUpstream.AliDns)
+
+        advanceUntilIdle()
+        assertEquals("alidns2: 'https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com' -> Proxy", written("alidns2"))
+        assertEquals("alidns: 'udp://8.8.8.8:53' -> Proxy", written("alidns"))
+        assertTrue("qname(geosite:cn) -> alidns" in writtenLines())
+        assertEquals("the routing fallback stays", listOf("fallback: proxy", "fallback: alidns2"), writtenLines().filter { it.startsWith("fallback:") })
     }
 
     @Test

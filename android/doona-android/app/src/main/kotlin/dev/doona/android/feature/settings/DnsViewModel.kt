@@ -13,6 +13,7 @@ import dev.doona.android.feature.policies.HonkUpstream
 import dev.doona.android.feature.policies.dnsShown
 import dev.doona.android.feature.policies.readDns
 import dev.doona.android.feature.policies.upstreamReaddressed
+import dev.doona.android.feature.policies.upstreamRenamed
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import kotlinx.coroutines.CancellationException
@@ -41,8 +42,8 @@ internal data class DnsUiState(
 
 /**
  * DNS: the server honk's DNS request fallback names, read from honk's config and DNS rules on [io]. A preset or the
- * address typed in 自訂 becomes that server's address in the file that declares it; honk checks the file before it
- * takes it.
+ * address typed in 自訂 becomes that server's address in the file that declares it, and a preset also its name in that
+ * file's DNS rules; honk checks the file before it takes it.
  */
 internal class DnsViewModel(private val api: NativeApi, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
     private val state = MutableStateFlow<DnsUiState?>(null)
@@ -59,7 +60,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         state.update { it?.copy(presetFailure = null) }
         viewModelScope.launch {
             try {
-                save(PRESETS.getValue(preset))
+                val (name, address) = PRESETS.getValue(preset)
+                save(address, name)
                 reload()
             } catch (e: CancellationException) {
                 throw e
@@ -91,9 +93,14 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         }
     }
 
-    private suspend fun save(address: String) {
+    /** Writes [address] as the fallback's server; a preset's [name] renames it, kept when another file's rules name it. */
+    private suspend fun save(address: String, name: String? = null) {
         val upstream = fallback ?: throw EngineException(ErrorCode.InvalidArgument)
-        withContext(io) { NativeConfig(api).replace(upstream.source, upstreamReaddressed(upstream, address)) }
+        withContext(io) {
+            val config = NativeConfig(api)
+            val text = name?.let { upstreamRenamed(config.config(), upstream, it, address) } ?: upstreamReaddressed(upstream, address)
+            config.replace(upstream.source, text)
+        }
     }
 
     private suspend fun reload() {
@@ -109,12 +116,12 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     }
 
     companion object {
-        /** The DNS-over-HTTPS address each preset writes, the form doona's templates use. */
+        /** The server name and DNS-over-HTTPS address each preset writes, the form doona's templates use. */
         private val PRESETS = mapOf(
-            RvDnsUpstream.Cloudflare to "https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com",
-            RvDnsUpstream.Google to "https://8.8.8.8/dns-query?tls_server_name=dns.google",
-            RvDnsUpstream.Quad9 to "https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net",
-            RvDnsUpstream.AliDns to "https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com",
+            RvDnsUpstream.Cloudflare to ("cloudflare" to "https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com"),
+            RvDnsUpstream.Google to ("google" to "https://8.8.8.8/dns-query?tls_server_name=dns.google"),
+            RvDnsUpstream.Quad9 to ("quad9" to "https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net"),
+            RvDnsUpstream.AliDns to ("alidns" to "https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com"),
         )
 
         private val DNS_SCHEMES = setOf("udp", "tcp", "tcp+udp", "tls", "https", "h3", "quic")

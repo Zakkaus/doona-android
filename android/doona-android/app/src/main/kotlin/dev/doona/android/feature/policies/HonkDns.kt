@@ -46,6 +46,43 @@ internal fun upstreamReaddressed(upstream: HonkUpstream, address: String): Strin
     this[upstream.line] = indent + upstreamLine(upstream.name, address, upstream.via)
 }.joinToString("\n")
 
+/**
+ * [upstream]'s file with the server at [address] under [name] (or [name] and a number when another server has it), and
+ * the DNS rules of that file that send to it or test it following; null when another file's DNS rules name it, since one
+ * write changes one file.
+ */
+internal fun upstreamRenamed(config: HonkConfig, upstream: HonkUpstream, name: String, address: String): String? {
+    val old = upstream.name
+    val elsewhere = upstreamFiles(config).filter { it.id != upstream.source.id }
+    if (elsewhere.any { file -> dnsRoutingLines(file.content).any { (_, line) -> renamedReference(line, old, "$old-") != line } }) return null
+    val taken = honkUpstreams(config).map { it.name }.toSet() - old
+    val unique = generateSequence(1) { it + 1 }.map { if (it == 1) name else "$name$it" }.first { it !in taken }
+    val lines = upstream.source.content.lines().toMutableList()
+    lines[upstream.line] = lines[upstream.line].takeWhile(Char::isWhitespace) + upstreamLine(unique, address, upstream.via)
+    dnsRoutingLines(upstream.source.content).forEach { (index, line) -> lines[index] = renamedReference(line, old, unique) }
+    return lines.joinToString("\n")
+}
+
+/** The lines of [text]'s `dns.routing` block, with their 0-based indices. */
+private fun dnsRoutingLines(text: String): List<Pair<Int, String>> {
+    val lines = text.lines()
+    return daeBlock(text, "dns", "routing")?.map { it to lines[it] }.orEmpty()
+}
+
+/** A DNS rule [line] with the server [old] it sends to (`-> old`, `fallback: old`) or tests (`upstream(old)`) named [new]. */
+private fun renamedReference(line: String, old: String, new: String): String {
+    val code = daeCode(line).ifEmpty { return line }
+    val at = line.indexOf(code)
+    val name = Regex.escape(old)
+    val renamed = code
+        .replace(Regex("""(->\s*)$name$"""), "$1$new")
+        .replace(Regex("""^(fallback\s*:\s*)$name$"""), "$1$new")
+        .replace(Regex("""\bupstream\s*\(([^)]*)\)""")) { call ->
+            call.value.replace(Regex("""(?<=[(,\s])$name(?=\s*[,)])"""), new)
+        }
+    return line.replaceRange(at, at + code.length, renamed)
+}
+
 /** [upstream]'s file without the line that declares it. */
 internal fun upstreamRemoved(upstream: HonkUpstream): String =
     upstream.source.content.lines().filterIndexed { index, _ -> index != upstream.line }.joinToString("\n")

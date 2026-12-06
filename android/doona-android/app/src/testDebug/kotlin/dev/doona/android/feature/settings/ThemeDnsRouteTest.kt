@@ -134,7 +134,8 @@ class ThemeDnsRouteTest {
         compose.rvContent(dark = false) { DnsRoute(honk, onBack = {}, onServers = {}, onRules = {}) }
         compose.onNodeWithText(QUAD9).performClick()
         compose.waitForIdle()
-        assertEquals("cloudflare: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy", written(honk, 1))
+        // A preset also names the server after itself.
+        assertEquals("quad9: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy", written(honk, 1, "quad9"))
         compose.waitUntil(5_000) { honk.calls.count { it.path == "/api/v1/operations/op-config-01" } >= 1 }
 
         compose.onNodeWithText(CUSTOM).performClick()
@@ -341,11 +342,11 @@ class ThemeDnsRouteTest {
         on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
     }
 
-    /** The fallback server's line in the [n]th file [honk] was handed, once honk has it (the write runs on IO). */
-    private fun written(honk: FakeHonk, n: Int): String {
+    /** The line of server [name] in the [n]th file [honk] was handed, once honk has it (the write runs on IO). */
+    private fun written(honk: FakeHonk, n: Int, name: String = "cloudflare"): String {
         compose.waitUntil(5_000) { honk.calls.count { it.method == "PUT" } >= n }
         return Json.parseToJsonElement(checkNotNull(honk.calls.filter { it.method == "PUT" }[n - 1].body)).jsonObject
-            .getValue("content").jsonPrimitive.content.lines().single { it.trim().startsWith("cloudflare:") }.trim()
+            .getValue("content").jsonPrimitive.content.lines().single { it.trim().startsWith("$name:") }.trim()
     }
 
     private companion object {
