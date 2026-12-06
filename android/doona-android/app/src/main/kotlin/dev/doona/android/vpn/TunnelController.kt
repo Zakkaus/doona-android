@@ -19,6 +19,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.jsonObject
@@ -84,6 +85,7 @@ internal class TunnelController(
     private var watcherJob: Job? = null // Owned by the command lane; stop joins it before restarting.
     private var lastEpoch = 0L // Guarded by lock.
     private var coreRunning = false // Touched only by run().
+    private val opening = MutableStateFlow(false) // Set by run() while a start waits in opener.open(), which nothing bounds.
     private var dns: BootstrapDns? = null // Touched only by run(), like coreRunning: what the running tunnel has.
     private var pendingDns: BootstrapDns? = null // Touched only by run(): the latest report, not yet given to honk.
 
@@ -228,9 +230,11 @@ internal class TunnelController(
             Command.Close(g, terminal, recover && cancelSystemRestart != null)
         } ?: return
         cancelRestart?.invoke()
-        // A start that never returns holds the runner, so the stop's own watchdog may never be armed. The runner gets
-        // the start's bound plus the stop deadline to reach this command; past that only ending the process frees the tun.
+        // A start that never returns holds the runner, so the stop's own watchdog may never be armed. Once the core is
+        // open, the runner gets the start's bound plus the stop deadline to reach this command; past that only ending the
+        // process frees the tun. A start still opening the core holds no tun and checks its generation before it builds one.
         scope.launch {
+            opening.first { !it }
             delay(startBoundMs + stopDeadlineMs)
             // Under the lock, so the stop cannot publish its status between this check and the kill.
             synchronized(lock) {
@@ -357,7 +361,14 @@ internal class TunnelController(
     /** Null once honk runs the tunnel, or when a newer command superseded [g] before the tun was built. */
     private suspend fun startCore(g: Long, host: TunHost): StartFailure? {
         if (host.lockdownEnabled) return StartFailure(FailureReason.LockdownEnabled)
-        val opened = opener.open()
+        opening.value = true
+        val opened = try {
+            // Checked once the close deadline can see the flag: a close before this waits for no open.
+            if (!isCurrent(g)) return null
+            opener.open()
+        } finally {
+            opening.value = false
+        }
         if (opened is CoreState.Failed) return StartFailure(opened.reason)
         val routing = AppRouting.resolve(perApp(), host.selfPackage, host::installed) ?: return StartFailure(FailureReason.NoAllowedApps)
         val mtu = host.mtu

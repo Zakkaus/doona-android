@@ -26,6 +26,8 @@ internal class FakeCore : HonkCore {
 
     @Volatile var startGate: CountDownLatch? = null
 
+    @Volatile var openGate: CountDownLatch? = null
+
     /** What `stopTunnel` answers. */
     @Volatile var stopState = HonkState.STANDBY
 
@@ -38,6 +40,7 @@ internal class FakeCore : HonkCore {
     @Volatile var beforeWatcherExit: () -> Unit = {}
     val watchEntered = CountDownLatch(1)
     val startEntered = CountDownLatch(1)
+    val openEntered = CountDownLatch(1)
 
     /** `start` and `stop`, in the order they returned. */
     val events = CopyOnWriteArrayList<String>()
@@ -54,6 +57,8 @@ internal class FakeCore : HonkCore {
 
     override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int): String? {
         opens += Open(dataDir, crashDir, configPath, workerThreads)
+        openEntered.countDown()
+        openGate?.await()
         openThrows?.let { throw it }
         return openError
     }

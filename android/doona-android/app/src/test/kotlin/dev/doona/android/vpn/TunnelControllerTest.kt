@@ -364,6 +364,22 @@ class TunnelControllerTest {
     }
 
     @Test
+    fun aStopWhileTheCoreIsStillOpeningDoesNotEndTheProcess() {
+        val release = CountDownLatch(1)
+        core.openGate = release
+        start()
+        assertTrue(core.openEntered.await(5, TimeUnit.SECONDS))
+        controller.stop()
+        // Past the start bound plus the stop deadline: a slow first open is not a start that never returns.
+        assertFalse(killed.await(700, TimeUnit.MILLISECONDS))
+        release.countDown()
+        assertEquals(Status.Stopped, awaitStatus(Status::ended))
+        assertTrue(core.events.isEmpty())
+        assertTrue(host.tuns.isEmpty())
+        assertFalse(killed.await(700, TimeUnit.MILLISECONDS))
+    }
+
+    @Test
     fun aThrowingStopEndsTheProcessInsteadOfReportingStopped() {
         startRunning()
         AppEvents.clear()
