@@ -4,12 +4,16 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.report.AppEvents
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,6 +65,29 @@ class LogLevelControllerTest {
                 assertEquals(3, resets)
             }
         }
+    }
+
+    @Test
+    fun `a new process puts an unexpired Debug back until the saved end`() = runTest {
+        val hour = 3_600_000L
+        val store = AppSettings(MemoryPreferences())
+        val wall = { 1_700_000_000_000L + testScheduler.currentTime }
+        val killed = CoroutineScope(StandardTestDispatcher(testScheduler))
+        LogLevelController(Honk()::set, killed, store, wall) { testScheduler.currentTime }.set(RvLogLevel.Debug).getOrThrow()
+        advanceTimeBy(hour / 2)
+        killed.cancel()
+
+        val engine = Honk()
+        val levels = LogLevelController(engine::set, backgroundScope, store, wall) { testScheduler.currentTime - hour / 2 }
+        levels.restore().join()
+        assertEquals(RvLogLevel.Debug, engine.level)
+        assertEquals(RvLogLevel.Debug, levels.level.value)
+        assertEquals(hour / 2, levels.remainingMs())
+
+        advanceTimeBy(hour / 2)
+        runCurrent()
+        assertEquals(RvLogLevel.Info, engine.level)
+        assertNull(store.debugUntil())
     }
 
     private fun TestScope.levels(engine: Honk) = LogLevelController(engine::set, backgroundScope) { testScheduler.currentTime }

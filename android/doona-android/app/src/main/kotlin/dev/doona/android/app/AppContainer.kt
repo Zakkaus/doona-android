@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import dev.doona.android.data.network.ownAddresses
 import dev.doona.android.data.settings.AppSettings
+import dev.doona.android.data.settings.DebugCaptureStore
 import dev.doona.android.data.settings.LogLevelController
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
@@ -79,9 +80,13 @@ class AppContainer(
     /** Whether the quick settings tile is added; the tile reports it, and the settings page offers the tile until it is. */
     val quickTile: QuickTile by lazy { QuickTile.create(application) }
 
-    /** Builds [engine] with the process, which opens honk off the main thread, so pages read it while the VPN is off (plan D2). */
+    /**
+     * Builds [engine] with the process, which opens honk off the main thread, so pages read it while the VPN is off (plan D2),
+     * and puts back a 除錯 the last process left running.
+     */
     internal fun startEngine() {
         engine
+        logLevels.restore()
     }
 
     /** Starts [quickTile] with the process, so its state is read from the store before 設定 is first opened. */
@@ -112,7 +117,14 @@ class AppContainer(
             } catch (e: Exception) {
                 Result.failure(e)
             }
-        }, uiScope, SystemClock::elapsedRealtime)
+        }, uiScope, debugCaptures, clock = SystemClock::elapsedRealtime)
+    }
+
+    /** 除錯's saved end in [AppSettings], looked up at each read and write: the process builds [logLevels] at its start. */
+    private val debugCaptures = object : DebugCaptureStore {
+        override suspend fun debugUntil() = AppSettings.get(application).debugUntil()
+
+        override suspend fun setDebugUntil(wallMs: Long?) = AppSettings.get(application).setDebugUntil(wallMs)
     }
 
     /** 日誌檢視's and 事件's streams: leaving the page keeps what it read, and back within honk's minute it reads on. */

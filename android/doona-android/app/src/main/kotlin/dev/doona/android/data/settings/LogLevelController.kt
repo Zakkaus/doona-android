@@ -14,11 +14,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 
-/** The process-local level honk logs at. A fresh honk starts at Info; no preference is read or saved. */
+/** Where 除錯's end outlives the process: a wall-clock time in milliseconds, null when no capture runs. */
+interface DebugCaptureStore {
+    suspend fun debugUntil(): Long?
+
+    suspend fun setDebugUntil(wallMs: Long?)
+}
+
+/**
+ * The level honk logs at. A fresh honk starts at Info; Debug's end is kept in [saved], so a new process puts an unexpired
+ * Debug back ([restore]) and still ends it on time, on the [wall] clock since [clock] may restart.
+ */
 class LogLevelController(
     private val applyLevel: suspend (RvLogLevel) -> Result<Unit>,
     private val scope: CoroutineScope,
+    private val saved: DebugCaptureStore? = null,
+    private val wall: () -> Long = System::currentTimeMillis,
     private val clock: () -> Long,
 ) {
     private val edits = Mutex()
@@ -37,22 +50,52 @@ class LogLevelController(
     // The core can commit even if the caller leaves; the process scope then publishes the result and owns the timer.
     suspend fun set(level: RvLogLevel): Result<Unit> = scope.async {
         edits.withLock {
-            applyLevel(level).onSuccess {
-                expiry?.cancel()
-                resetStarted = false
-                deadline.value = if (level == RvLogLevel.Debug) clock() + DEBUG_CAPTURE_MS else null
-                current.value = level
-                expiry = if (level == RvLogLevel.Debug) {
-                    scope.launch {
-                        delay(remainingMs())
-                        expireIfDue()
-                    }
-                } else {
-                    null
-                }
-            }
+            applyLevel(level).onSuccess { started(level, DEBUG_CAPTURE_MS) }
         }
     }.await()
+
+    /** Puts back the Debug an earlier process left with time to run, until the end it saved. */
+    fun restore(): Job = scope.launch {
+        val until = saved?.let { store -> stored { store.debugUntil() } } ?: return@launch
+        edits.withLock {
+            val left = until - wall()
+            when {
+                current.value == RvLogLevel.Debug -> Unit
+                left in 1..DEBUG_CAPTURE_MS -> applyLevel(RvLogLevel.Debug).onSuccess { started(RvLogLevel.Debug, left) }
+                else -> save(null)
+            }
+        }
+    }
+
+    /** The caller holds [edits]; honk took [level], and a Debug one runs for [forMs]. */
+    private suspend fun started(level: RvLogLevel, forMs: Long) {
+        val debug = level == RvLogLevel.Debug
+        expiry?.cancel()
+        resetStarted = false
+        deadline.value = if (debug) clock() + forMs else null
+        current.value = level
+        expiry = if (debug) {
+            scope.launch {
+                delay(remainingMs())
+                expireIfDue()
+            }
+        } else {
+            null
+        }
+        save(if (debug) wall() + forMs else null)
+    }
+
+    /** A write that fails leaves the old end: a new process then restores Debug at most until it. */
+    private suspend fun save(wallMs: Long?) {
+        val store = saved ?: return
+        stored { store.setDebugUntil(wallMs) }
+    }
+
+    private suspend fun <T> stored(use: suspend () -> T): T? = try {
+        use()
+    } catch (_: IOException) {
+        null
+    }
 
     /** Ends Debug without changing a manually selected Error, Warn or Info level. */
     internal fun endCapture(): Job = scope.launch {
@@ -88,6 +131,7 @@ class LogLevelController(
     private suspend fun applyReset(): Result<Unit> = applyLevel(RvLogLevel.Info).onSuccess {
         deadline.value = null
         current.value = RvLogLevel.Info
+        save(null)
     }
 
     companion object {

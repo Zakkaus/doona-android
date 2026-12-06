@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.File
 
@@ -32,7 +34,7 @@ enum class ThemeAccent { Default, Blue, Purple, Orange, Pink }
 data class ThemeAppearance(val mode: ThemeMode, val followWallpaper: Boolean, val accent: ThemeAccent)
 
 /** App preferences only; the engine still owns the subscriptions and the platform owns app locales. */
-class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings {
+class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore {
     override val notifyOnDrop = preference { it[NOTIFY_ON_DROP] ?: true }
     val appearance = preference { prefs ->
         val name = prefs[ACCENT]
@@ -67,6 +69,12 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     suspend fun recordNotifyAsked() = set(NOTIFY_ASKED, true)
 
+    override suspend fun debugUntil(): Long? = store.data.first()[DEBUG_UNTIL]
+
+    override suspend fun setDebugUntil(wallMs: Long?) {
+        store.edit { if (wallMs == null) it.remove(DEBUG_UNTIL) else it[DEBUG_UNTIL] = wallMs }
+    }
+
     companion object {
         private val NOTIFY_ON_DROP = booleanPreferencesKey("notify_on_drop")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -74,6 +82,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val ACCENT = stringPreferencesKey("accent")
         private val PERFORMANCE_MODE = booleanPreferencesKey("performance_mode")
         private val NOTIFY_ASKED = booleanPreferencesKey("notify_asked")
+        private val DEBUG_UNTIL = longPreferencesKey("debug_log_until")
 
         private var instance: AppSettings? = null
         private var owner: Context? = null
