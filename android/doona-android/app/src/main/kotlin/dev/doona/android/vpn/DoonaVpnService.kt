@@ -209,19 +209,25 @@ internal class DoonaVpnService :
 
         internal fun stopIntent(context: Context): Intent = Intent(context, DoonaVpnService::class.java).setAction(ACTION_STOP)
 
-        private val processId = java.util.UUID.randomUUID()
+        private val processId = java.util.UUID.randomUUID().toString()
 
-        private fun restoreId(offer: RestoreOffer, request: Long) = "$processId:${offer.head}:${offer.target}:$request"
+        private fun restoreKey(offer: RestoreOffer, request: Long) = "${offer.head}:${offer.target}:$request"
 
+        /**
+         * The restore and the start it reconnects; null when the extras differ from what was posted. From an earlier process
+         * only the restore: the start's generation belonged to that process, and restore itself refuses a moved head.
+         */
         internal fun restoreRequest(intent: Intent): Pair<RestoreOffer, Long>? {
             val offer = RestoreOffer(intent.getLongExtra(EXTRA_HEAD, 0), intent.getLongExtra(EXTRA_TARGET, 0))
             val request = intent.getLongExtra(EXTRA_REQUEST, VpnNotifications.NO_REQUEST)
-            return if (intent.identifier == restoreId(offer, request)) offer to request else null
+            val (process, key) = intent.identifier?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return null
+            if (key != restoreKey(offer, request)) return null
+            return offer to if (process == processId) request else VpnNotifications.NO_REQUEST
         }
 
         /** 還原上一版 as [offer] made it, for the user's start [request] honk refused, or [VpnNotifications.NO_REQUEST]. */
         internal fun restoreIntent(context: Context, offer: RestoreOffer, request: Long): Intent = Intent(context, DoonaVpnService::class.java)
-            .setAction(ACTION_RESTORE).setIdentifier(restoreId(offer, request))
+            .setAction(ACTION_RESTORE).setIdentifier("$processId:${restoreKey(offer, request)}")
             .putExtra(EXTRA_HEAD, offer.head)
             .putExtra(EXTRA_TARGET, offer.target)
             .putExtra(EXTRA_REQUEST, request)

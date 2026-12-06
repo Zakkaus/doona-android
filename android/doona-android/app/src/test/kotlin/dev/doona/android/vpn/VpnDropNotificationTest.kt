@@ -184,14 +184,15 @@ class VpnDropNotificationTest {
     }
 
     @Test
-    fun restoreIdentityRejectsReplacedExtrasAndPreviousProcesses() {
+    fun restoreIdentityRejectsReplacedExtrasAndRestoresWithoutReconnectingForAnEarlierProcess() {
         val offer = RestoreOffer(5, 3)
         val intent = DoonaVpnService.restoreIntent(context, offer, 2)
         assertEquals(offer to 2L, DoonaVpnService.restoreRequest(intent))
         assertFalse(intent.filterEquals(DoonaVpnService.restoreIntent(context, RestoreOffer(5, 2), 2)))
         assertNull(DoonaVpnService.restoreRequest(Intent(intent).putExtra("request", 3L)))
         assertNull(DoonaVpnService.restoreRequest(Intent(intent).putExtra("target", 2L)))
-        assertNull(DoonaVpnService.restoreRequest(Intent(intent).setIdentifier("another-process:5:3:2")))
+        assertEquals(offer to VpnNotifications.NO_REQUEST, DoonaVpnService.restoreRequest(Intent(intent).setIdentifier("another-process:5:3:2")))
+        assertNull(DoonaVpnService.restoreRequest(Intent(intent).setIdentifier("another-process:5:3:3")))
     }
 
     @Test
