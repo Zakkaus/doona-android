@@ -348,6 +348,42 @@ class SubDetailViewModelTest {
     }
 
     @Test
+    fun `an update whose connection to the local network got no answer asks, and only it runs again once allowed`() = runTest {
+        val error = """{"code":"fetch_failed","message":"The subscription could not be fetched.","details":{"stage":"connection_failed","node":null,"group_id":null}}"""
+        honk.on("GET", "/api/v1/providers/s1", 200, lanProvider("routing", error))
+        honk.on("POST", "/api/v1/providers/s1/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-failed"))
+        var granted = false
+        val access = LocalNetworkAccess { granted }
+        val vm = SubDetailViewModel(honk, "s1", io = UnconfinedTestDispatcher(testScheduler), localNetwork = access).also { vm ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        }
+        vm.update()
+        advanceUntilIdle()
+        assertEquals("a route honk chose is judged after the fetch", 1, refreshes())
+        assertEquals(LocalNetworkPrompt.Ask, access.prompt.value)
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-s1"))
+        access.requesting()
+        granted = true
+        access.answered(true)
+        advanceUntilIdle()
+        assertEquals(2, refreshes())
+        assertNull(vm.uiState.value.sheet.failed)
+
+        granted = false
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-failed"))
+        vm.update()
+        advanceUntilIdle()
+        assertEquals("the fetch failed before anything is asked", LocalNetworkPrompt.Ask, access.prompt.value)
+        access.requesting()
+        access.answered(false)
+        access.dismissed()
+        advanceUntilIdle()
+        assertEquals(RvSubDetailFailure.Update(ErrorCode.LocalNetwork), vm.uiState.value.sheet.failed)
+        assertEquals("refused: nothing runs again", 3, refreshes())
+    }
+
+    @Test
     fun `a subscription fetched through a group is honk's to dial, with nothing asked`() = runTest {
         honk.on("GET", "/api/v1/providers/s1", 200, lanProvider("group"))
         honk.on("POST", "/api/v1/providers/s1/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))
@@ -373,9 +409,9 @@ class SubDetailViewModelTest {
 
     private fun refreshes() = honk.calls.count { it.method == "POST" && it.path == "/api/v1/providers/s1/refresh" }
 
-    /** Harbor Cloud on a LAN address, fetched by [route]. */
-    private fun lanProvider(route: String) = """{"id":"s1","name":"Harbor Cloud","kind":"subscription","url_redacted":"http://192.168.1.20/sub",""" +
-        """"node_count":32,"updated_at":null,"expires_at":null,"traffic":null,"status":"ok","last_error":null,""" +
+    /** Harbor Cloud on a LAN address, fetched by [route], with [lastError] from its last fetch. */
+    private fun lanProvider(route: String, lastError: String = "null") = """{"id":"s1","name":"Harbor Cloud","kind":"subscription","url_redacted":"http://192.168.1.20/sub",""" +
+        """"node_count":32,"updated_at":null,"expires_at":null,"traffic":null,"status":"ok","last_error":$lastError,""" +
         """"download":{"route":"$route","group_id":${if (route == "group") "\"g-Proxy\"" else "null"}}}"""
 
     /** The text the last replacement of the configuration file sent. */

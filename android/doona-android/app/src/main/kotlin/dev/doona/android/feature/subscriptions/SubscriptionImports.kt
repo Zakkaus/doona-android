@@ -8,6 +8,8 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.entry
+import dev.doona.android.feature.localnetwork.localHost
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
@@ -23,8 +25,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.Inet4Address
-import java.net.InetAddress
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** What an import was asked to fetch: the link, and the name and User-Agent typed with it (null for the defaults). */
 @Immutable
@@ -91,13 +93,12 @@ internal class SubscriptionImports(
     /** The provider [request] added, and whether honk published its nodes while it runs degraded. */
     private suspend fun add(request: ImportRequest, lostCreate: Boolean): Pair<Provider, Boolean> {
         if (onLocalNetwork(request.url) && !localNetwork.allowed()) throw EngineException(ErrorCode.LocalNetwork)
-        // honk-gap:local-network
         return withContext(io) {
             val catalog = NativeCatalog(api)
             val provider = catalog.target(request, lostCreate)
             current.update { it.copy(providerId = provider.id) }
             try {
-                catalog.refreshProvider(provider.id) to false
+                catalog.refreshRetrying(provider.id, localNetwork) to false
             } catch (error: EngineException) {
                 when (error.code) {
                     ErrorCode.NotFound -> current.update { it.copy(providerId = null) }
@@ -175,32 +176,55 @@ internal fun rememberSubscriptionImports(api: NativeApi): SubscriptionImports {
 /**
  * Refreshes provider [id]. Unless access is allowed, the provider is read again first for the route honk fetches it by
  * now: fetched straight from an address on the local network, it waits for access, and a refusal fails with
- * [ErrorCode.LocalNetwork] before honk is asked. Blocking: run it on `Dispatchers.IO`.
+ * [ErrorCode.LocalNetwork] before honk is asked. A fetch that failed otherwise is judged after it ([refreshRetrying]).
+ * Blocking: run it on `Dispatchers.IO`.
  */
 internal suspend fun NativeCatalog.refreshAsking(id: String, localNetwork: LocalNetworkAccess): Provider {
     if (!localNetwork.isAllowed()) {
         val provider = provider(id)
-        // honk-gap:local-network: a name, or a route through a group, is honk's to dial, and honk reports no refusal.
         if (provider.download?.route == "direct" && onLocalNetwork(provider.urlRedacted.orEmpty()) && !localNetwork.allowed()) throw EngineException(ErrorCode.LocalNetwork)
     }
+    return refreshRetrying(id, localNetwork)
+}
+
+/**
+ * Refreshes provider [id]. A fetch that failed while access is not allowed, and that Android's refusal explains
+ * ([refusedFetch]), asks for access: allowed, the refresh runs once more; refused, it fails with
+ * [ErrorCode.LocalNetwork]. Blocking: run it on `Dispatchers.IO`.
+ */
+internal suspend fun NativeCatalog.refreshRetrying(id: String, localNetwork: LocalNetworkAccess): Provider {
+    try {
+        return refreshProvider(id)
+    } catch (error: EngineException) {
+        if (error.code != ErrorCode.FetchFailed || localNetwork.isAllowed() || !refusedFetch(id)) throw error
+    }
+    if (!localNetwork.allowed()) throw EngineException(ErrorCode.LocalNetwork)
     return refreshProvider(id)
 }
 
 /**
- * Whether [url]'s host is an address Android counts as on the local network, as the core judged the addresses it
- * dialled: private, link-local, shared (100.64.0.0/10), multicast or broadcast IPv4; unique local, link-local or
- * multicast IPv6. Only an address literal is judged; a name is honk's to look up.
+ * Whether provider [id]'s last fetch failed as Android's refusal looks: Android drops a refused TCP connection without
+ * an answer, so honk could not connect or timed out, and honk does not say where it dialled. The phone dialled the
+ * node the fetch went through (a chain's first hop), or the link's own host when it went straight out; on the local
+ * network ([localHost]), the fetch counts as refused. False when honk cannot be read now. Blocking.
  */
-internal fun onLocalNetwork(url: String): Boolean {
-    val host = subscriptionHost(url).removeSurrounding("[", "]")
-    if (host.isEmpty() || !(':' in host || host.all { it.isDigit() || it == '.' })) return false
-    // A literal: no lookup is made.
-    val address = runCatching { InetAddress.getByName(host) }.getOrNull() ?: return false
-    val bytes = address.address.map { it.toInt() and 0xff }
-    if (address.isLinkLocalAddress || address.isMulticastAddress) return true
-    return if (address is Inet4Address) {
-        address.isSiteLocalAddress || (bytes[0] == 100 && (bytes[1] and 0xc0) == 64) || bytes.all { it == 0xff }
-    } else {
-        (bytes[0] and 0xfe) == 0xfc
+private fun NativeCatalog.refusedFetch(id: String): Boolean = try {
+    val provider = provider(id)
+    val details = provider.lastError?.takeIf { it.code == "fetch_failed" }?.details
+    val stage = (details?.get("stage") as? JsonPrimitive)?.contentOrNull
+    val node = (details?.get("node") as? JsonPrimitive)?.contentOrNull
+    val host = when {
+        stage !in UNREACHED -> null
+        node == null -> subscriptionHost(provider.urlRedacted.orEmpty())
+        else -> nodes().associateBy { it.name }.let { byName -> byName[node]?.entry(byName) }
     }
+    host != null && localHost(host)
+} catch (_: EngineException) {
+    false
 }
+
+/** A fetch's stages for a connection that got no answer, or none in time. */
+private val UNREACHED = setOf("connection_failed", "download_timeout")
+
+/** Whether [url]'s host is an address literal on the local network ([localHost]); a name is honk's to look up. */
+internal fun onLocalNetwork(url: String): Boolean = localHost(subscriptionHost(url)) { emptyArray() }

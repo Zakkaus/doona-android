@@ -1,9 +1,13 @@
 package dev.doona.android.feature.subscriptions
 
+import dev.doona.android.feature.localnetwork.localHost
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
+import java.net.UnknownHostException
 
 class SubscriptionUrlTest {
     @Test
@@ -44,5 +48,24 @@ class SubscriptionUrlTest {
         assertEquals("", subscriptionHost("not a url"))
         assertEquals("a redacted query leaves the host", "192.168.1.20", subscriptionHost("http://192.168.1.20/sub?token=<redacted>#<redacted>"))
         assertTrue(onLocalNetwork("http://<redacted>@[fd00::1]:8080/sub?k=<redacted>"))
+    }
+
+    @Test
+    fun `a name is on the local network by the addresses it resolves to, and a literal is never looked up`() {
+        val lookups = mutableListOf<String>()
+        val resolve = { name: String ->
+            lookups += name
+            when (name) {
+                "nas.lan" -> arrayOf(InetAddress.getByName("203.0.113.5"), InetAddress.getByName("192.168.1.20"))
+                "sub.example" -> arrayOf(InetAddress.getByName("203.0.113.5"))
+                else -> throw UnknownHostException(name)
+            }
+        }
+        assertTrue(localHost("nas.lan", resolve))
+        assertFalse(localHost("sub.example", resolve))
+        assertFalse("a name that does not resolve is not", localHost("gone.invalid", resolve))
+        assertTrue(localHost("[fd00::1]", resolve))
+        assertFalse(localHost("8.8.8.8", resolve))
+        assertEquals(listOf("nas.lan", "sub.example", "gone.invalid"), lookups)
     }
 }

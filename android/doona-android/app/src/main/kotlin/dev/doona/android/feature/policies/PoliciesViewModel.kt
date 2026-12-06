@@ -12,6 +12,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvPolicyState
@@ -134,11 +135,16 @@ internal class PoliciesViewModel(
         }
     }
 
-    /** Probes the members of every group. */
+    /**
+     * Probes the members of every group. Nodes Android's local network refusal failed are tested again once access is
+     * allowed ([retested]).
+     */
     fun testAll() {
         val groups = read.value?.policies?.groups ?: return
-        // honk-gap:local-network: probes do not distinguish local-network denial.
-        perform(PolicyAction.TestAll) { NativeProbes(api).groups(groups) }
+        perform(PolicyAction.TestAll) {
+            val probes = NativeProbes(api)
+            if (localNetwork.retested(probes.groups(groups), NativeCatalog(api), probes, io).refused) throw EngineException(ErrorCode.LocalNetwork)
+        }
     }
 
     /** Refreshes every subscription, one after another in honk's order; the first failure is the one shown. */

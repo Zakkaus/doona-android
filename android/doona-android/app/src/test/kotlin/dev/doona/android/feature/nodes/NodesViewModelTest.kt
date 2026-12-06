@@ -2,6 +2,8 @@ package dev.doona.android.feature.nodes
 
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlace
 import dev.doona.android.feature.model.NodePlaces
@@ -235,6 +237,44 @@ class NodesViewModelTest {
     }
 
     @Test
+    fun aTestAndroidRefusedOnTheLocalNetworkAsksAndTestsTheNodeAgainOnceAllowed() = runTest {
+        val api = honk(nodes = listOf(node("n-1", "Home", server = "192.168.1.20"), node("n-2", "Tokyo 02"))).apply {
+            on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued"))
+            on("GET", PROBE, 200, probed(latency = null))
+        }
+        var granted = false
+        val access = LocalNetworkAccess { granted }
+        val vm = NodesViewModel(api, UnconfinedTestDispatcher(testScheduler), clock = { NOW }, localNetwork = access).also { vm ->
+            vm.load()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.ui.collect {} }
+        }
+        val tests = { api.calls.count { it.method == "POST" && it.path == "/api/v1/probes" } }
+        vm.testNode("n-1")
+        advanceUntilIdle()
+        assertEquals(LocalNetworkPrompt.Ask, access.prompt.value)
+        api.on("GET", PROBE, 200, probed(latency = 24))
+        access.requesting()
+        granted = true
+        access.answered(true)
+        advanceUntilIdle()
+        assertEquals("the refused node was tested again", 2, tests())
+        assertEquals(listOf(24), vm.ui.value.state.node("n-1")!!.history)
+        assertNull(vm.ui.value.failure)
+
+        granted = false
+        api.on("GET", PROBE, 200, probed(latency = null))
+        vm.testNode("n-1")
+        advanceUntilIdle()
+        access.requesting()
+        access.answered(false)
+        access.dismissed()
+        advanceUntilIdle()
+        assertEquals(ErrorCode.LocalNetwork, vm.ui.value.failure?.code)
+        assertEquals("the failed result still shows", listOf(null), vm.ui.value.state.node("n-1")!!.history)
+        assertEquals("refused: nothing is tested again", 3, tests())
+    }
+
+    @Test
     fun aPickOfANodeThatASubgroupCarriesSelectsTheSubgroup() = runTest {
         val groups = listOf(
             group("g-HK", "HK", members = listOf("n-1" to "node"), tcp = sel("n-1")),
@@ -352,15 +392,24 @@ class NodesViewModelTest {
             on("GET", "/api/v1/rules", 200, """{"generation_id":"1","rules":[],"fallback":{"outbound":"$fallback","source":null}}""")
         }
 
-        /** A node with one TCP probe in [state] (none for null). */
-        fun node(id: String, name: String, provider: String? = "s1", latency: Int? = 30, state: String? = "healthy"): String {
+        const val PROBE = "/api/v1/operations/op-01HZX4K8W9"
+
+        /** A finished test of node `n-1`: its [latency], or a failed probe for null. */
+        fun probed(latency: Int?): String {
+            val (state, error) = if (latency == null) "unavailable" to "\"probe_failed\"" else "healthy" to "null"
+            val result = """{"member_id":"n-1","resolved_leaf_node_id":"n-1","kind":"http","transport":"tcp","state":"$state","latency_ms":$latency,"observed_at":"$TESTED","error":$error}"""
+            return """{"operation_id":"op-01HZX4K8W9","kind":"probe","status":"succeeded","result":{"results":[$result]},"error":null}"""
+        }
+
+        /** A node at [server] with one TCP probe in [state] (none for null). */
+        fun node(id: String, name: String, provider: String? = "s1", latency: Int? = 30, state: String? = "healthy", server: String? = null): String {
             val health = state?.let {
                 val ms = latency.takeIf { state == "healthy" }
                 """{"transport":"tcp","state":"$it","latency_ms":$ms,"observed_at":"$PROBED","error":null}"""
             }.orEmpty()
             val sub = provider?.let { "\"$it\"" } ?: "null"
             return """{"id":"$id","name":"$name","protocol":"vless","stream_transport":"grpc","subscription_tag":$sub,"provider_id":$sub,""" +
-                """"group_ids":[],"health":[$health]}"""
+                """"group_ids":[],"health":[$health],"server":${server?.let { "\"$it\"" } ?: "null"}}"""
         }
 
         fun provider(id: String, name: String) = """{"id":"$id","name":"$name","kind":"subscription","url_redacted":"https://sub.example/$id",""" +

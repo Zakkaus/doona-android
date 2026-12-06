@@ -9,6 +9,8 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.attempt
 import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvPolicyGroup
@@ -55,6 +57,7 @@ internal class GroupViewModel(
     private val places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     val seen: RvGroupContent? = null,
+    private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val probes = NativeProbes(api)
@@ -135,14 +138,22 @@ internal class GroupViewModel(
 
     fun onApply(to: RvApplyTo) = local.update { it.copy(apply = to) }
 
-    /** Probes this group's members; the page shows the test running until honk has recorded the results. */
+    /**
+     * Probes this group's members; the page shows the test running until honk has recorded the results. Nodes Android's
+     * local network refusal failed are tested again once access is allowed ([retested]).
+     */
     fun onTest() {
         val group = read.value?.source ?: return
         testing.value = true
         perform(GroupAction.Test) {
             try {
-                // honk-gap:local-network: probes do not distinguish local-network denial.
-                tested = withContext(io) { probes.groups(listOf(group)) }.byNode()
+                val probed = localNetwork.retested(withContext(io) { probes.groups(listOf(group)) }, catalog, probes, io)
+                tested = probed.results.byNode()
+                if (probed.refused) {
+                    // The results still show, under the refusal's banner.
+                    load()
+                    throw EngineException(ErrorCode.LocalNetwork)
+                }
             } finally {
                 testing.value = false
             }
@@ -257,8 +268,8 @@ internal class GroupViewModel(
     )
 
     companion object {
-        fun factory(api: NativeApi, groupId: String, seen: RvGroupContent?): ViewModelProvider.Factory = viewModelFactory {
-            initializer { GroupViewModel(api, groupId, seen = seen) }
+        fun factory(api: NativeApi, groupId: String, seen: RvGroupContent?, localNetwork: LocalNetworkAccess): ViewModelProvider.Factory = viewModelFactory {
+            initializer { GroupViewModel(api, groupId, seen = seen, localNetwork = localNetwork) }
         }
     }
 }

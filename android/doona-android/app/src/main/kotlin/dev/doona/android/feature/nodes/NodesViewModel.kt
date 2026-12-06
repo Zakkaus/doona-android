@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.byNode
@@ -139,7 +142,8 @@ class NodesViewModel internal constructor(
     /**
      * Probes every group's members and each node in no group; the rows show the test running until honk has recorded the
      * results. The read after it shows each node's own result ([byNode]); a node this test reached only through a member
-     * group keeps honk's last probe (f-act/as5-04).
+     * group keeps honk's last probe (f-act/as5-04). Nodes Android's local network refusal failed are tested again once
+     * access is allowed ([retested]); refused, the test fails with [ErrorCode.LocalNetwork] and its results still show.
      */
     fun test() = probe(null)
 
@@ -156,8 +160,10 @@ class NodesViewModel internal constructor(
             try {
                 var tested = emptyMap<String, HealthObservation>()
                 attempt(NodesAction.Test) {
-                    // honk-gap:local-network: probes do not distinguish local-network denial.
-                    tested = withContext(io) { if (nodeId != null) probes.node(nodeId) else probes.groups(groups, nodes) }.byNode()
+                    val results = withContext(io) { if (nodeId != null) probes.node(nodeId) else probes.groups(groups, nodes) }
+                    val probed = localNetwork.retested(results, catalog, probes, io)
+                    tested = probed.results.byNode()
+                    if (probed.refused) throw EngineException(ErrorCode.LocalNetwork)
                 }
                 load(tested)
             } finally {
