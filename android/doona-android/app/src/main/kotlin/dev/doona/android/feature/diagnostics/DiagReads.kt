@@ -53,14 +53,14 @@ internal fun NativeApi.flow(id: String, apps: InstalledApps): RvFlow {
     return dto.toFlow(dto.input?.uid?.let(apps::owner))
 }
 
-/** `POST /dns/query` for [domain] in [RV_DNS_TYPES], [bypass] skipping the cache. */
+/** `POST /dns/query?detail=full` (honk sends answers only in full detail) for [domain] in [RV_DNS_TYPES], [bypass] skipping the cache. */
 internal fun NativeApi.dnsQuery(domain: String, bypass: Boolean): List<RvDnsResult> {
     val body = buildJsonObject {
         put("domain", domain)
         put("type", buildJsonArray { RV_DNS_TYPES.forEach { add(JsonPrimitive(it)) } })
         put("cache_mode", if (bypass) "bypass" else "normal")
     }
-    return read("POST", "/api/v1/dns/query", DnsQueryDto.serializer(), Json.encodeToString(JsonObject.serializer(), body)).results.map { r ->
+    return read("POST", "/api/v1/dns/query?detail=full", DnsQueryDto.serializer(), Json.encodeToString(JsonObject.serializer(), body)).results.map { r ->
         RvDnsResult(r.question.name, r.type, r.status, r.cached, r.upstream, RvLabel.Text(r.route.source), r.route.rule, r.elapsedMs, r.answers.map { it.toAnswer(r.question.name) })
     }
 }
