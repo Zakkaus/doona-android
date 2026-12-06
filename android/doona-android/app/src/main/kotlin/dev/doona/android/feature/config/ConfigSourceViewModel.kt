@@ -25,8 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The source editor and its diff: [draft] is the text honk last checked (with its diagnostic), [value] the
- * editor's buffer, [diff] the check's diff once it passed (the diff page shows while it is set), [applied] once
- * 套用 made a new head, [failure] why the last command failed.
+ * editor's buffer, [edited] while that differs from the file as read, [diff] the check's diff once it passed (the diff
+ * page shows while it is set), [applied] once 套用 made a new head, [failure] why the last command failed.
  */
 @Immutable
 internal data class ConfigSourceUiState(
@@ -36,6 +36,7 @@ internal data class ConfigSourceUiState(
     val applied: Boolean = false,
     val failure: ErrorCode? = null,
     val paths: List<String> = emptyList(),
+    val edited: Boolean = false,
 )
 
 /**
@@ -61,7 +62,8 @@ internal class ConfigSourceViewModel(
     }
 
     fun onValueChange(value: TextFieldValue) {
-        state.update { it.copy(value = value) }
+        val read = base?.content
+        state.update { it.copy(value = value, edited = read != null && read != value.text) }
     }
 
     /** The file's text as honk accepted it, in the editor; opened at a [line], that line selected, as a search hit is. */

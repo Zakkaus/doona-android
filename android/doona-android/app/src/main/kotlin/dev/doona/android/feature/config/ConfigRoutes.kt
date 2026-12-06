@@ -1,5 +1,6 @@
 package dev.doona.android.feature.config
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvDiffKind
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
@@ -250,7 +252,7 @@ internal fun ConfigSourceRoute(api: NativeApi, path: String, line: Int, onBack: 
 
 /**
  * 原始碼; once 檢視變更 passed, its diff opens as a page of its own ([onDiff], [ConfigDiffRoute]) on the same draft, which
- * closes the diff once it has left. Back from the editor drops the draft.
+ * closes the diff once it has left. Back from the editor drops the draft, after asking while it holds edits.
  */
 @Composable
 internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit) {
@@ -264,7 +266,8 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     var searchRequest by remember(path) { mutableIntStateOf(0) }
     // One page from the first wait on: before the read it is the title over the read's failure.
     val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review)
-    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, onBack, { picking = true }, {
+    val leave = discardBack(ui.edited && ui.diff == null, onBack)
+    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, {
         query = ""
         searching = true
     }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1)
@@ -298,6 +301,29 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
         RvSearchField(null, query, { query = it }, hint = search, onSearch = find.takeIf { start >= 0 })
         RvPrimaryButton(search, find, enabled = start >= 0)
     }
+}
+
+/**
+ * Back, from the bar or the system, while the editor holds edits ([edited]) asks 捨棄變更？ first, and leaves ([onBack])
+ * only on 捨棄; without edits it leaves at once. Returns what the bar's back runs.
+ */
+@Composable
+private fun discardBack(edited: Boolean, onBack: () -> Unit): () -> Unit {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = edited && !asking) { asking = true }
+    RvConfirmSheet(
+        visible = asking,
+        title = stringResource(R.string.rv_config_discard_title),
+        body = stringResource(R.string.rv_config_discard_body),
+        confirm = stringResource(R.string.rv_config_discard),
+        dismiss = stringResource(R.string.rv_cancel),
+        onConfirm = {
+            asking = false
+            onBack()
+        },
+        onDismiss = { asking = false },
+    )
+    return { if (edited) asking = true else onBack() }
 }
 
 /**

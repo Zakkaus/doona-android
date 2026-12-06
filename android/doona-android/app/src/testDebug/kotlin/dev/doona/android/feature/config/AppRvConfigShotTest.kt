@@ -1,5 +1,7 @@
 package dev.doona.android.feature.config
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -126,6 +128,23 @@ class AppRvConfigShotTest {
         compose.onNodeWithContentDescription(RvConfigSourceData.CN).assertExists()
         val value = vm.uiState.value.value
         assertEquals("  domain(keyword: 影音) -> media", value.text.substring(value.selection.min, value.selection.max))
+    }
+
+    @Test
+    fun backWithEditsAsksBeforeDroppingThem() {
+        val vm = ConfigSourceViewModel(PolicyHonkFixtures.configTree(), RvConfigSourceData.CN, reads = Dispatchers.Unconfined)
+        var left = 0
+        lateinit var back: OnBackPressedDispatcher
+        compose.rvContent(dark = false) {
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            ConfigSourceRoute(vm, onBack = { left++ }, onDiff = {}, onFile = {})
+        }
+        compose.onNode(hasContentDescription(RvConfigSourceData.CN) and hasSetTextAction()).performTextInput("# change\n")
+        compose.runOnIdle { back.onBackPressed() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("捨棄")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, left)
+        compose.onNode(hasText("捨棄")).performClick()
+        compose.runOnIdle { assertEquals(1, left) }
     }
 
     @Test
