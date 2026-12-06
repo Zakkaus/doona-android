@@ -109,8 +109,10 @@
     <string name="rv_diag_export_status_json">Export status JSON</string>
     <string name="rv_diag_reload">Reload</string>
     <string name="rv_diag_logs">Logs</string>
-    <string name="rv_diag_engine_records_info_and_above_streaming">Engine records info and above / Streaming</string>
-    <string name="rv_diag_info_and_above">Info and above</string>
+    <string name="rv_diag_engine_records_streaming">Engine records %s and above / Streaming</string>
+    <string name="rv_diag_level_and_above">%s and above</string>
+    <string name="rv_diag_no_new_records">No new records yet</string>
+    <string name="rv_diag_no_new_records_caption">Records at %s and above appear here as the engine logs them.</string>
     <string name="rv_diag_all_targets">All targets</string>
     <string name="rv_diag_log_activity">Log activity</string>
     <string name="rv_diag_busiest">Busiest</string>
@@ -133,6 +135,7 @@
     <string name="rv_diag_stats_caption">%1$d of %4$d loaded / %2$d uncached / %3$d sent upstream</string>
     <string name="rv_diag_events_caption">Latest %d, newest first / Connected / Resumable</string>
     <string name="rv_diag_event_stream_ready">Stream ready</string>
+    <string name="rv_diag_event_engine_connected">Connected to engine events</string>
     <string name="rv_diag_event_flow_updated">Flow updated</string>
     <string name="rv_diag_event_flow_revision">%1$s, revision %2$s</string>
     <string name="rv_diag_event_flow_gap">Flow records lost</string>

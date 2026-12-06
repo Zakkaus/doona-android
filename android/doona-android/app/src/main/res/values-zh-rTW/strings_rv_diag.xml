@@ -109,8 +109,10 @@
     <string name="rv_diag_export_status_json">匯出狀態 JSON</string>
     <string name="rv_diag_reload">重載</string>
     <string name="rv_diag_logs">日誌檢視</string>
-    <string name="rv_diag_engine_records_info_and_above_streaming">引擎日誌：資訊及以上 / 串流中</string>
-    <string name="rv_diag_info_and_above">資訊及以上</string>
+    <string name="rv_diag_engine_records_streaming">引擎日誌：%s及以上 / 串流中</string>
+    <string name="rv_diag_level_and_above">%s及以上</string>
+    <string name="rv_diag_no_new_records">目前沒有新記錄</string>
+    <string name="rv_diag_no_new_records_caption">引擎記下%s及以上的日誌後，會顯示在這裡。</string>
     <string name="rv_diag_all_targets">全部模組</string>
     <string name="rv_diag_log_activity">日誌時間分布</string>
     <string name="rv_diag_busiest">記錄最多的時段</string>
@@ -132,6 +134,7 @@
     <string name="rv_diag_stats_caption">已載入 %1$d 筆，共 %4$d 筆 / 未命中快取 %2$d 筆 / 上游查詢 %3$d 筆</string>
     <string name="rv_diag_events_caption">最近 %d 筆，新事件在前 / 已連線 / 可從上次位置續傳</string>
     <string name="rv_diag_event_stream_ready">串流就緒</string>
+    <string name="rv_diag_event_engine_connected">已連上引擎事件</string>
     <string name="rv_diag_event_flow_updated">流程更新</string>
     <string name="rv_diag_event_flow_revision">%1$s，修訂：%2$s</string>
     <string name="rv_diag_event_flow_gap">流程記錄遺失</string>

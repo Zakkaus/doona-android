@@ -15,6 +15,7 @@ import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.ConnectRefusals
+import dev.doona.android.feature.diagnostics.DiagStreams
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.settings.SettingsStore
 import dev.doona.android.feature.subscriptions.SubscriptionImports
@@ -114,6 +115,9 @@ class AppContainer(
         }, uiScope, SystemClock::elapsedRealtime)
     }
 
+    /** 日誌檢視's and 事件's streams: leaving the page keeps what it read, and back within honk's minute it reads on. */
+    internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level) }
+
     /** What the user refused on the way to connecting; [MainActivity] sets it, 活動 shows it. */
     val connectRefusals = ConnectRefusals()
 
@@ -206,3 +210,7 @@ internal fun nativeApi(): NativeApi = (LocalContext.current.applicationContext a
 /** [AppContainer.localNetwork] for a page. */
 @Composable
 internal fun localNetwork(): LocalNetworkAccess = (LocalContext.current.applicationContext as DoonaApplication).container.localNetwork
+
+/** [AppContainer.diagStreams] for 日誌檢視 and 事件. */
+@Composable
+internal fun diagStreams(): DiagStreams = (LocalContext.current.applicationContext as DoonaApplication).container.diagStreams

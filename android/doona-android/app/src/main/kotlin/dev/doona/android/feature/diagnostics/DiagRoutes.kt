@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
+import dev.doona.android.app.diagStreams
 import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvGutter
@@ -30,7 +31,6 @@ import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.honk.NativeApi
-import dev.doona.android.honk.NativeEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,24 +74,25 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
         RvDiagPageKind.DnsStats -> DnsStatsRoute(api, nav, onBack)
 
         RvDiagPageKind.Logs -> {
-            val (records, banner) = diagStream(api, LOGS_PATH, LOG_LIMIT, ::rvLogRecord)
-            RvLogsScreen(records, onBack, banner)
+            val streams = diagStreams()
+            val (records, banner) = diagStream(streams.logs)
+            val level by streams.logLevel.collectAsStateWithLifecycle()
+            RvLogsScreen(records, onBack, banner, level.asRvLevel())
         }
 
         RvDiagPageKind.Events -> {
-            val (events, banner) = diagStream(api, EVENTS_PATH, EVENT_LIMIT, ::rvEvent)
+            val (events, banner) = diagStream(diagStreams().events)
             RvEventsScreen(events, onBack, banner)
         }
     }
 }
 
 /**
- * A stream page's items, followed while the page is started and in sight, with the notice and 重試 of a refusal. A
- * refused stream shows no items, as a failed read does.
+ * A stream page's items, the process's [model] followed while the page is started and in sight, with the notice and
+ * 重試 of a refusal. A refused stream shows no items, as a failed read does.
  */
 @Composable
-private fun <T> diagStream(api: NativeApi, path: String, limit: Int, item: (NativeEvent?) -> T?): Pair<List<T>?, RvNotice?> {
-    val model: DiagStreamModel<T> = viewModel(factory = DiagStreamModel.factory(api, path, limit, item))
+private fun <T> diagStream(model: DiagStream<T>): Pair<List<T>?, RvNotice?> {
     if (!LocalRvUnder.current()) {
         LifecycleStartEffect(model) {
             model.shown()

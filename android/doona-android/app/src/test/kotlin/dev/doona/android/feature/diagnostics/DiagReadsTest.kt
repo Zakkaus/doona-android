@@ -8,9 +8,16 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeEvent
+import dev.doona.android.honk.NativeResponse
+import dev.doona.android.honk.NativeStream
+import dev.doona.android.honk.NativeStreamItem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 
 class DiagReadsTest {
     /** DNS 統計 follows honk's cursor from the newest page and stops at its bound, keeping honk's count of what it retains. */
@@ -113,7 +120,48 @@ class DiagReadsTest {
         assertEquals(Triple(RvLabel.Res(R.string.rv_diag_event_flow_updated), revision, AT), Triple(flow.kind, flow.summary, flow.atEpochMs))
         assertEquals(null, rvEvent(event("runtime.updated", """"href":"/api/v1/runtime"""")))
         assertEquals(RvLabel.Res(R.string.rv_diag_events_lost_from_the_disconnection), rvEvent(null)?.summary)
+        assertEquals(RvLabel.Res(R.string.rv_diag_event_engine_connected), rvEvent(event("stream.ready", """"x":0"""))?.summary)
+        assertEquals("/api/v1/logs?level=debug", logsPath(RvLevel.Debug))
     }
+
+    /**
+     * 事件 kept by the process: hidden and shown again, its items stay and the stream resumes after the last id, whose
+     * 串流就緒 (honk's at the cursor) is not a second row.
+     */
+    @Test(timeout = 5_000)
+    fun aStreamShownAgainKeepsItsItemsAndResumes() = runBlocking {
+        val opened = mutableListOf<String?>()
+        val api = object : NativeApi {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse = error("unary")
+
+            override fun stream(path: String, lastEventId: String?): NativeStream {
+                opened += lastEventId
+                val n = opened.size
+                val items = ArrayDeque(listOf(streamEvent(lastEventId ?: "r$n", "stream.ready"), streamEvent("e$n", "flow.updated")))
+                val closed = CountDownLatch(1)
+                return object : NativeStream {
+                    override fun next(): NativeStreamItem? = items.removeFirstOrNull() ?: run {
+                        closed.await()
+                        null
+                    }
+
+                    override fun close() = closed.countDown()
+                }
+            }
+        }
+        val stream = DiagStream(api, this, { EVENTS_PATH }, EVENT_LIMIT, ::rvEvent)
+        stream.shown()
+        stream.uiState.first { it.items.size == 2 }
+        stream.hidden()
+        stream.shown()
+        val kinds = stream.uiState.first { it.items.size == 3 }.items.map { it.kind }
+        stream.hidden()
+        assertEquals(listOf(null, "e1"), opened)
+        val flow = RvLabel.Res(R.string.rv_diag_event_flow_updated)
+        assertEquals(listOf(flow, flow, RvLabel.Res(R.string.rv_diag_event_stream_ready)), kinds)
+    }
+
+    private fun streamEvent(id: String, name: String) = NativeEvent(id, name, """{"instance_id":"i","observed_at":"$AT_TEXT","resource_id":"f1","revision":1}""")
 
     private fun flows(next: String?, id: String): String {
         val step = """{"seq":1,"stage":"route","observed_at":null,"elapsed_us":100,"generation_id":"g","evidence":"observed","data":{"outbound":"proxy"}}"""
