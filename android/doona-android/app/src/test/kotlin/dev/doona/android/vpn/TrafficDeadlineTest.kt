@@ -69,8 +69,7 @@ class TrafficDeadlineTest {
         testScheduler.runCurrent()
         testScheduler.advanceTimeBy(120_000)
         testScheduler.runCurrent()
-        assertEquals(62, core.samples.size)
-        assertEquals(true, core.samples.last())
+        assertEquals(61, core.samples.size)
         assertEquals(null, engine.traffic.value)
     }
 
@@ -94,9 +93,9 @@ class TrafficDeadlineTest {
         start()
         testScheduler.advanceTimeBy(59_999)
         testScheduler.runCurrent()
-        assertEquals(2, core.samples.count { it }) // Includes the final stop sample.
+        assertEquals(1, core.samples.count { it })
         testScheduler.advanceTimeBy(1)
         testScheduler.runCurrent()
-        assertEquals(3, core.samples.count { it })
+        assertEquals(2, core.samples.count { it })
     }
 }

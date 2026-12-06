@@ -447,13 +447,6 @@ internal class TunnelController(
             killProcess()
         }
         val state = try {
-            try {
-                core.sampleTraffic(true)
-            } catch (_: Exception) {
-                VpnLog.warn("final traffic sample unavailable")
-            } catch (_: LinkageError) {
-                opener.disable()
-            }
             core.stopTunnel().also {
                 withContext(NonCancellable) { watcherJob?.join() }
                 watcherJob = null
