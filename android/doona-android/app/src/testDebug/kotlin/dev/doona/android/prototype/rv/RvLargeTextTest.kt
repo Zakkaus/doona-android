@@ -351,7 +351,7 @@ class RvLargeTextTest {
 
     private fun layout(node: SemanticsNode): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single()
     }
 

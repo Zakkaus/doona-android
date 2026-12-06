@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -59,7 +60,7 @@ class RvMotionTest : MotionDurationScale {
     override var scaleFactor by mutableFloatStateOf(1f)
 
     @get:Rule
-    val compose = createComposeRule(effectContext = this)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = this))
 
     @get:Rule
     val utc = Utc()

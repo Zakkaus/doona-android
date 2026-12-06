@@ -172,7 +172,7 @@ class RvNodeScoreShotTest {
             .filter { SemanticsActions.GetTextLayoutResult in it.config }
             .map { node ->
                 val layouts = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                 val layout = layouts.single()
                 val text = layout.layoutInput.text.text
                 (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)).replace(WORD_JOINER, "").trim() }

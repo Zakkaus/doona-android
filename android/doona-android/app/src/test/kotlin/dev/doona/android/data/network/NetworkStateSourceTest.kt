@@ -264,7 +264,7 @@ class NetworkStateSourceTest {
         // Gone after the seed was read and before the callback was registered: Android reports nothing for it.
         manager.setDefaultNetworkActive(false)
         testScheduler.runCurrent()
-        (manager.networkCallbacks - existing).single()
+        assertEquals("one callback registered", 1, (manager.networkCallbacks - existing).size)
         assertEquals(NetworkState(), state.value)
     }
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.doona.android.designsystem.rv.RvTheme
@@ -41,6 +42,7 @@ private val SHOTS = System.getProperty("doona.shots") ?: "src/test/screenshots"
  * the phone in English ([RV_EN]) is `<prefix>-<screen>-en`. With [windows] every window is captured, so a sheet's
  * dialog or a menu's popup open over the page is in the golden; the page's own window alone is captured otherwise.
  */
+@OptIn(ExperimentalRoborazziApi::class)
 internal fun ComposeContentTestRule.rvShot(
     screen: String,
     dark: Boolean,
@@ -119,7 +121,7 @@ internal val RV_SCROLLER: SemanticsMatcher = hasScrollAction() and RV_NOT_A_FIEL
 
 /** Scrolls the page's content up by [dp], as a finger would, and lets what follows the scroll (the nav's collapse) settle. */
 internal fun ComposeContentTestRule.rvScrollBy(dp: Float) {
-    onNode(RV_SCROLLER).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dp * density.density) }
+    onNode(RV_SCROLLER).performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, dp * density.density) }
     waitForIdle()
 }
 

@@ -107,7 +107,7 @@ internal fun boardTop(parts: Map<String, List<Rect>>): Top {
 }
 
 private fun ComposeContentTestRule.scrollBy(node: SemanticsNode, px: Float) {
-    onNode(SemanticsMatcher("the page's scroll") { it.id == node.id }).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, px) }
+    onNode(SemanticsMatcher("the page's scroll") { it.id == node.id }).performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, px) }
     waitForIdle()
 }
 

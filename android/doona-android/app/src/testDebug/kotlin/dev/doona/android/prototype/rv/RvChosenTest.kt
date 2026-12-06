@@ -82,7 +82,7 @@ class RvChosenTest {
 
     private fun weightOf(text: String): FontWeight? {
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = compose.onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single().layoutInput.style.fontWeight
     }
 

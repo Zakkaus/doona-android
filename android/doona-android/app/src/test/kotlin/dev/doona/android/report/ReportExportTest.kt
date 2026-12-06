@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -170,7 +171,8 @@ class ReportExportTest : ExportFixture() {
         val engine = fixtureEngine()
         val levels = LogLevelController(HonkLevel()::set, backgroundScope) { testScheduler.currentTime }
         val files = CrashFiles(crashDir)
-        val building = Job(coroutineContext[Job])
+        // The build, cancelled from inside as it returns from IO.
+        lateinit var building: Job
         val report = ReportExport(
             engine,
             ReportHonk.secrets(),
@@ -187,7 +189,8 @@ class ReportExportTest : ExportFixture() {
             levels,
             testFlowEvents(StandardTestDispatcher(testScheduler)),
         )
-        async(building) { report.build() }.join()
+        building = launch { report.build() }
+        building.join()
         runCurrent()
 
         val zips = outDir.listFiles()!!.filter { it.extension == "zip" }

@@ -175,7 +175,7 @@ class AppRvConfigShotTest {
         val range = semantics[SemanticsProperties.TextSelectionRange]
         assertEquals("unique draft text", semantics[SemanticsProperties.EditableText].text.substring(range.min, range.max))
         val page = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and RV_NOT_A_FIELD)
-        page.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        page.performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, 100_000f) }
         val bottom = page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         compose.onNodeWithContentDescription("搜尋檔案").performClick()
         compose.onNode(hasContentDescription("搜尋檔案") and hasSetTextAction()).performTextInput("unique draft text")

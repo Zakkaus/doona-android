@@ -46,7 +46,7 @@ class RvStatValueBreakTest {
     private fun layout(): TextLayoutResult {
         val node = compose.onNode(hasText(TRIPLE), useUnmergedTree = true).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single()
     }
 

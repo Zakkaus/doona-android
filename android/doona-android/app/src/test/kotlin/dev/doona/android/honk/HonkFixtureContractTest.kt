@@ -128,7 +128,7 @@ class HonkFixtureContractTest {
         )
         val problems = writes.flatMapIndexed { index, write ->
             val before = sent.size
-            runCatching { write() }
+            val _ = runCatching { write() }
             val calls = sent.drop(before).filter { it.method != "GET" }
             if (calls.isEmpty()) return@flatMapIndexed listOf("write $index sent nothing")
             calls.flatMap { call ->

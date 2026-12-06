@@ -38,7 +38,7 @@ class ConnectionsModelTest {
         assertEquals("gemini.google.com:443", chrome.endpoint)
         assertEquals(RvConnectionGroup("AI", RvGroupKind.Select), chrome.group)
         assertEquals("Tokyo 02", chrome.node!!.name)
-        assertEquals("Trojan", chrome.node!!.protocol)
+        assertEquals("Trojan", chrome.node.protocol)
         val rule = chrome.rule as RvRuleMatch.Value
         assertEquals(RvMatchKind.Full to "gemini.google.com", rule.kind to rule.value)
         assertEquals(5, chrome.ruleIndex)

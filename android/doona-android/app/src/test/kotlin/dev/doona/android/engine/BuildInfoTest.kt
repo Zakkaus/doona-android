@@ -6,7 +6,7 @@ import java.io.File
 
 /** BuildInfo carries what the repository pins, read here from the same files independently of the generator. */
 class BuildInfoTest {
-    private val core: File = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+    private val core: File = generateSequence(File(checkNotNull(System.getProperty("user.dir"))).absoluteFile) { it.parentFile }
         .map { it.resolve("crates/doona-core") }
         .first { it.isDirectory }
 

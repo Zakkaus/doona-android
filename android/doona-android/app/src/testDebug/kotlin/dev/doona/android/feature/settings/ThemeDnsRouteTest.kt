@@ -333,7 +333,7 @@ class ThemeDnsRouteTest {
     /** The text is drawn whole: the field's two message lines hold it, with no ellipsis. */
     private fun SemanticsNodeInteraction.assertFits() {
         val layouts = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertFalse("cut: ${layouts.first().layoutInput.text}", layouts.first().hasVisualOverflow)
     }
 

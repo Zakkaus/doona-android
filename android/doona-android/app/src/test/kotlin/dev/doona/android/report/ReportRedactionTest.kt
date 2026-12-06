@@ -126,7 +126,7 @@ class ReportRedactionTest : ExportFixture() {
         assertEquals("exported planted secrets", emptyList<String>(), planted.filter { it in zipText || it in draft })
     }
 
-    private fun draft(result: ReportZip): String = URLDecoder.decode(URI(result.issueLink!!).rawQuery, Charsets.UTF_8.name())
+    private fun draft(result: ReportZip): String = URLDecoder.decode(URI(result.issueLink).rawQuery, Charsets.UTF_8.name())
 
     companion object {
         private const val ACTION = "command=start phase=complete outcome=failed code=Internal"

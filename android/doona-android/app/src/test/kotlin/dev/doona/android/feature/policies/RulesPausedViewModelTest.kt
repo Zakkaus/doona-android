@@ -100,7 +100,7 @@ class RulesPausedViewModelTest {
         val paused = state.rules[1]
         assertEquals(RvRuleState.Off, paused.state)
         assertEquals(RvMatchKind.Suffix, (paused.match as RvRuleMatch.Value).kind)
-        assertEquals("paused.example", (paused.match as RvRuleMatch.Value).value)
+        assertEquals("paused.example", paused.match.value)
         assertEquals(listOf("traffic:0", null, "traffic:1", "traffic:2", "traffic:3", "traffic:4", "traffic:5"), state.ids)
         assertEquals(RvRuleState.On, state.rules[2].state)
     }

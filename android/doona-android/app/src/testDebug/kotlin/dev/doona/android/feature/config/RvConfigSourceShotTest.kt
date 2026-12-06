@@ -117,7 +117,7 @@ class RvConfigSourceShotTest {
         compose.setContent { Themed { RvConfigSourcePage(RvSourceDraft("test.dae", text, 1), value, {}, {}) } }
         val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        field.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val _ = field.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
         val layout = layouts.single()
         val y = field.positionInRoot.y
         val button = compose.onNodeWithText(REVIEW).fetchSemanticsNode().boundsInRoot

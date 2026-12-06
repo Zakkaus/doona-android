@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
@@ -8,6 +10,7 @@ import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle

@@ -109,7 +109,7 @@ class RvLabelRowTest {
         val nodes = compose.onAllNodesWithText(rvText(id), useUnmergedTree = true).fetchSemanticsNodes()
         val node = if (top) nodes.minBy { it.positionInRoot.y } else nodes.maxBy { it.positionInRoot.y }
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single().layoutInput.style.fontSize
     }
 

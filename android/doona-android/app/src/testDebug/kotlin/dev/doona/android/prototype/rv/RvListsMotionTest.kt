@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
@@ -57,7 +58,7 @@ class RvListsMotionTest {
     }
 
     @get:Rule
-    val compose = createComposeRule(scale)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = scale))
 
     @get:Rule
     val utc = Utc()

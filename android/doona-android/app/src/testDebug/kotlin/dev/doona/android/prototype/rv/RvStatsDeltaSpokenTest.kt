@@ -33,7 +33,7 @@ class RvStatsDeltaSpokenTest {
         compose.setDoonaContent {
             RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) {
                 RvStatsDelta(true, "12%", RvStatsRange.Today.against!!, Rv.colors.positive)
-                RvStatsDelta(false, "8%", RvStatsRange.Today.against!!, Rv.colors.positive)
+                RvStatsDelta(false, "8%", RvStatsRange.Today.against, Rv.colors.positive)
                 RvStatsDelta(true, "6%", RvStatsRange.Week.against!!, Rv.colors.positive)
             }
         }

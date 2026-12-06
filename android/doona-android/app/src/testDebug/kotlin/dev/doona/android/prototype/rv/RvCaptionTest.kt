@@ -48,7 +48,7 @@ class RvCaptionTest {
         // A caption cut at a word shows a shorter text, so the nodes are found by the text's start.
         return compose.onAllNodes(hasText(TEXT.take(17), substring = true), useUnmergedTree = true).fetchSemanticsNodes().map { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             val layout = layouts.single()
             val shown = node.config[SemanticsProperties.Text].joinToString("") { it.text }
             Drawn(layout.lineCount, layout.isLineEllipsized(layout.lineCount - 1), shown == TEXT)

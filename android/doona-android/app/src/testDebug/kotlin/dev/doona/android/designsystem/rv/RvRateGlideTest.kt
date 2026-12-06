@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dev.doona.android.prototype.rv.rvAnimatorScale
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class RvRateGlideTest {
     }
 
     @get:Rule
-    val compose = createComposeRule(scale)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = scale))
 
     private val format = RvFormat(Locale.TAIWAN)
     private var reading by mutableStateOf<Double?>(FAST)

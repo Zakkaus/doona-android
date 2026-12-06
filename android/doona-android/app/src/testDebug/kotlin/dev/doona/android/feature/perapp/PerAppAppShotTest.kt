@@ -72,7 +72,7 @@ class PerAppAppShotTest {
         compose.rvContent(dark = false, fontScale = RV_FS200) {
             RvPerAppScreen(state, rvPerAppActions(toggle = { pkg, checked -> toggled = pkg to checked }), onBack = {})
         }
-        compose.onNode(RV_SCROLLER).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        compose.onNode(RV_SCROLLER).performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, Float.MAX_VALUE) }
         compose.onNodeWithText(last.label).performTouchInput { click() }
         org.junit.Assert.assertEquals(last.packageName to (last.packageName !in state.edited.packages), toggled)
     }

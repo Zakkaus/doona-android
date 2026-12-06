@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -69,7 +70,7 @@ class RvConnectionsMotionTest {
     }
 
     @get:Rule
-    val compose = createComposeRule(scale)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = scale))
 
     @get:Rule
     val utc = Utc()

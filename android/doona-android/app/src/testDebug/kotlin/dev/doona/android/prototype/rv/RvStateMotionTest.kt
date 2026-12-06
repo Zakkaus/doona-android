@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -64,7 +65,7 @@ class RvStateMotionTest {
     }
 
     @get:Rule
-    val compose = createComposeRule(scale)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = scale))
 
     @get:Rule
     val utc = Utc()

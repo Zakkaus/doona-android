@@ -14,6 +14,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -55,7 +56,7 @@ class RvBusyValueMotionTest : MotionDurationScale {
     override var scaleFactor by mutableFloatStateOf(1f)
 
     @get:Rule
-    val compose = createComposeRule(effectContext = this)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = this))
 
     private var busy by mutableStateOf(false)
     private var total by mutableStateOf(BEFORE)

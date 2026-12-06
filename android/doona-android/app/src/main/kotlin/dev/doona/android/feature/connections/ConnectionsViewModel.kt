@@ -70,7 +70,7 @@ class ConnectionsViewModel internal constructor(
                 val now = clock()
                 if (flowsKeptAt.let { it == null || now - it >= NativeConnections.FLOWS_RENEW_MS }) {
                     // Without it the rule and the node a connection went to are unknown; the list still shows.
-                    runCatching { connections.keepFlowsRecorded() }
+                    val _ = runCatching { connections.keepFlowsRecorded() }
                     flowsKeptAt = now
                 }
                 runCatching {

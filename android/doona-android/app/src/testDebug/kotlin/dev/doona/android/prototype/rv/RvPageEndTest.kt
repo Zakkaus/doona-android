@@ -180,7 +180,7 @@ class RvPageEndTest {
     private fun scrollToTheEnd() {
         val scrollers = compose.onAllNodes(SCROLLER)
         repeat(scrollers.fetchSemanticsNodes().size) { i ->
-            scrollers[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, TO_THE_END * compose.density.density) }
+            scrollers[i].performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, TO_THE_END * compose.density.density) }
         }
         compose.waitForIdle()
     }

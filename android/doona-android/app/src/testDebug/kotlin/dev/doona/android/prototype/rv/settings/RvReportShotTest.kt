@@ -183,7 +183,7 @@ class RvReportShotTest {
         val box = node.boundsInRoot
         assertEquals("starts at the cards' text inset", card.left + RvSpace.rowPadding.value * compose.density.density, box.left, EDGE_PX)
         assertEquals("ends at the cards' text inset from their right edge", card.right - RvSpace.rowPadding.value * compose.density.density, box.right, EDGE_PX)
-        val layouts = mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }
+        val layouts = mutableListOf<TextLayoutResult>().also { val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }
         val layout = layouts.single()
         assertEquals("laid out as wide as its box", box.width, layout.layoutInput.constraints.maxWidth.toFloat(), EDGE_PX)
         assertTrue("one paragraph that wraps", layout.lineCount >= 2)
@@ -195,7 +195,7 @@ class RvReportShotTest {
     fun thePrivacyFootnoteGrowsRatherThanBeingCut() {
         compose.rvContent(dark = false, fontScale = RV_FS200) { Page(READY_BUILD) }
         val node = compose.onNodeWithTag(RvPart.FOOTER).fetchSemanticsNode()
-        val layout = mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
+        val layout = mutableListOf<TextLayoutResult>().also { val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
         assertTrue("wraps past three lines: ${layout.lineCount}", layout.lineCount > 3)
         assertFalse("cut", layout.hasVisualOverflow)
     }

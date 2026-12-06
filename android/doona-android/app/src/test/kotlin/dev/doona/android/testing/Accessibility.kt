@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.checkRoboAccessibility
 
 /**
@@ -13,6 +14,7 @@ import com.github.takahirom.roborazzi.checkRoboAccessibility
  * Compose hands that action to ATF as a plain View with no description and children, and ATF's speakable-text check lets
  * it through. A bare glyph that only clicks passed ATF that way; an icon action with a bare Material Icon in it did not.
  */
+@OptIn(ExperimentalRoborazziApi::class)
 fun SemanticsNodeInteraction.checkAccessibility() {
     checkRoboAccessibility()
     val unnamed = unnamedActions(fetchSemanticsNode())

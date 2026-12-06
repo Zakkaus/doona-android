@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
@@ -7,6 +9,7 @@ import dev.doona.android.feature.model.RvRuleMatch
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -39,7 +42,7 @@ class RulesViewModelTest {
         assertNull(state.failure)
         val (curl, range, rest) = state.rules
         assertEquals(null, (curl.match as RvRuleMatch.Value).kind)
-        assertEquals("pname(curl)", (curl.match as RvRuleMatch.Value).value)
+        assertEquals("pname(curl)", curl.match.value)
         assertEquals(RvRuleEnd.Direct, curl.end)
         assertEquals("198.51.100.0/24", (range.match as RvRuleMatch.Value).value)
         assertEquals(RvLabel.Text("proxy"), range.group?.name)

@@ -12,6 +12,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,7 +50,7 @@ class RvPullBoundsTest {
     }
 
     @get:Rule
-    val compose = createComposeRule(scale)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = scale))
 
     private lateinit var state: RvPullState
 

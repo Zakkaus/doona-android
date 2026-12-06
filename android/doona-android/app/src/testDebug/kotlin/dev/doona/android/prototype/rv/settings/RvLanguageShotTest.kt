@@ -88,7 +88,7 @@ class RvLanguageShotTest {
             RvLanguageScreen(RvLanguage.English, RvLanguage.TraditionalChinese, { picked = it }, onBack = {})
         }
         val last = RvLanguage.entries.last()
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)).performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, Float.MAX_VALUE) }
         val row = compose.onNodeWithText(rvText(last.label))
         val bounds = row.getUnclippedBoundsInRoot()
         val bottom = compose.onRoot().getUnclippedBoundsInRoot().bottom - GestureBar
@@ -99,7 +99,7 @@ class RvLanguageShotTest {
         val action = SemanticsActions.GetTextLayoutResult
         val inPage = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(action) and inPage, useUnmergedTree = true).fetchSemanticsNodes().forEach {
-            it.config[action].action?.invoke(layouts)
+            val _ = it.config[action].action?.invoke(layouts)
         }
         assertTrue("missing final label in ${layouts.map { it.layoutInput.text }}", layouts.any { it.layoutInput.text.text.replace("\u2060", "") == rvText(last.label) })
         layouts.forEach { layout ->

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
@@ -76,7 +77,7 @@ class RvControlsMotionTest : MotionDurationScale {
     override var scaleFactor by mutableFloatStateOf(1f)
 
     @get:Rule
-    val compose = createComposeRule(effectContext = this)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = this))
 
     private var step by mutableIntStateOf(0)
 

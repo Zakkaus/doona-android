@@ -1,11 +1,12 @@
 package dev.doona.android.data.apps
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
-import android.content.pm.ResolveInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.engine.InstalledApp
@@ -22,15 +23,15 @@ class PackageInstalledAppsTest {
 
     /** A launcher activity of [pkg] with the label the launcher shows; Robolectric starts every test with none. */
     private fun launcherActivity(pkg: String, label: String, activity: String = "$pkg.Main") {
-        val info = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = pkg
-                name = activity
-                applicationInfo = ApplicationInfo().apply { packageName = pkg }
-            }
+        val info = ActivityInfo().apply {
+            packageName = pkg
+            name = activity
+            applicationInfo = ApplicationInfo().apply { packageName = pkg }
             nonLocalizedLabel = label
         }
-        shadowOf(context.packageManager).addResolveInfoForIntent(launcher, info)
+        val packages = shadowOf(context.packageManager)
+        packages.addOrUpdateActivity(info)
+        packages.addIntentFilterForActivity(ComponentName(pkg, activity), IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
     }
 
     private fun launchable() = runBlocking { PackageInstalledApps(context).launchable() }

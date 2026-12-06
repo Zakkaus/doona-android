@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
@@ -55,7 +56,7 @@ class RvPressMotionTest : MotionDurationScale {
     override var scaleFactor by mutableFloatStateOf(1f)
 
     @get:Rule
-    val compose = createComposeRule(effectContext = this)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = this))
 
     @After
     fun animatorScaleBack() = rvAnimatorScale(1f)

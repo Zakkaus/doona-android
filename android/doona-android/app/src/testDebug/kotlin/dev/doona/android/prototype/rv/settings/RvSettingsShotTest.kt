@@ -86,7 +86,7 @@ class RvSettingsShotTest {
         val title = compose.onNode(hasText(rvText(R.string.hub_settings)) and isHeading())
         val box = title.getUnclippedBoundsInRoot()
         val layouts = mutableListOf<TextLayoutResult>()
-        title.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = title.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val baseline = box.top + with(compose.density) { layouts.single().firstBaseline.toDp() }
         val disc = compose.onNodeWithText(rvText(R.string.rv_settings_export_diagnostics)).getUnclippedBoundsInRoot().top
         assertEquals("line box to disc", RvSettingsSpace.titleToActions.value, (disc - box.bottom).value, NEAR)

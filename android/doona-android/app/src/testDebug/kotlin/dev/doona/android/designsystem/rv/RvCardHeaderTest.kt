@@ -38,7 +38,7 @@ class RvCardHeaderTest {
     private fun node(text: String) = compose.onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode()
 
     private fun titleIsWhole() {
-        val layout = mutableListOf<TextLayoutResult>().also { node(TITLE).config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
+        val layout = mutableListOf<TextLayoutResult>().also { val _ = node(TITLE).config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
         assertFalse("$TITLE is cut", (0 until layout.lineCount).any(layout::isLineEllipsized) || layout.hasVisualOverflow)
     }
 

@@ -371,7 +371,7 @@ class RvSkeletonBoundsTest {
     /** A text's box from its first line's top to its last's bottom, from where its words start to where they end. */
     private fun SemanticsNode.words(): Rect {
         val box = rect()
-        val laid = mutableListOf<TextLayoutResult>().also { config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.firstOrNull() ?: return box
+        val laid = mutableListOf<TextLayoutResult>().also { val _ = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.firstOrNull() ?: return box
         val d = layoutInfo.density.density
         val lines = 0 until laid.lineCount
         return Rect(box.left + lines.minOf { laid.getLineLeft(it) } / d, box.top, box.left + lines.maxOf { laid.getLineRight(it) } / d, box.bottom)

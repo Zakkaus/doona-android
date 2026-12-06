@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Looper
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -238,7 +239,11 @@ class MainActivityTest {
         assertFalse(runBlocking { settings.notifyAsked.first() })
 
         val denied = intArrayOf(PackageManager.PERMISSION_DENIED)
-        second.get().onRequestPermissionsResult(requestCode, arrayOf(Manifest.permission.POST_NOTIFICATIONS), denied)
+        // What the activity hands its result registry when the system's dialog answers.
+        val answer = Intent()
+            .putExtra(RequestMultiplePermissions.EXTRA_PERMISSIONS, arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            .putExtra(RequestMultiplePermissions.EXTRA_PERMISSION_GRANT_RESULTS, denied)
+        assertTrue("the registry still knew the request", second.get().activityResultRegistry.dispatchResult(requestCode, Activity.RESULT_OK, answer))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals("the answer reached notifyAnswered", Permission.Notify, asks.refused.value)
         assertTrue("and was stored", runBlocking { settings.notifyAsked.first() })
