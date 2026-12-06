@@ -14,47 +14,46 @@ import kotlinx.serialization.json.putJsonObject
 /** honk's probes through its native API. Blocking: run on `Dispatchers.IO`. */
 internal class NativeProbes(private val api: NativeApi) {
     /**
-     * Tests the direct members of each of [groups], then each user node of [nodes] in no group, by HTTP over TCP, from
-     * cold, and waits until every admitted probe ends; honk keeps the results as the members' health. Groups go four at a
-     * time (honk runs at most four probe jobs); a group over honk's 64-member limit is sent in lists of 64 member ids, one
-     * after another. A target or a list that fails does not stop the others, but a busy honk stops everything after its
-     * batch, or after the node it refused; the first failure is thrown at the end. Returns every result.
+     * Tests the direct members of each of [groups], then each user node of [nodes] on its own, by HTTP over TCP, from
+     * cold, and waits until every admitted probe ends. honk keeps a group probe's results for that group only, and the
+     * node rows read a node's own health, so every node is also probed as a node, after the groups: two probes of one
+     * node never run at once. Targets go four at a time (honk runs at most four probe jobs); a group over honk's
+     * 64-member limit is sent in lists of 64 member ids, one after another. A target or a list that fails does not stop
+     * the others, but a busy honk stops everything after its batch, or after the list it refused; the first failure is
+     * thrown at the end. Returns every result.
      */
     suspend fun groups(groups: List<Group>, nodes: List<Node> = emptyList()): List<ProbeResultItem> {
-        var failure: EngineException? = null
         val results = mutableListOf<ProbeResultItem>()
-        for (batch in groups.chunked(4)) {
-            val errors = coroutineScope {
-                batch.map { group ->
-                    async {
-                        var failed: EngineException? = null
-                        for (members in if (group.members.size <= 64) listOf(null) else group.members.chunked(64)) {
-                            try {
-                                probe(body(group.id, members)).let { synchronized(results) { results += it } }
-                            } catch (error: EngineException) {
-                                if (error.code == ErrorCode.Busy) return@async error
-                                failed = failed ?: error
-                            }
-                        }
-                        failed
-                    }
-                }.awaitAll()
-            }
+        val keep = { items: List<ProbeResultItem> -> synchronized(results) { results += items } }
+        val groupTests = groups.map { group -> suspend { probeGroup(group, keep) } }
+        val nodeTests = nodes.filter { it.providerId != null }.distinctBy { it.id }.map { target -> suspend { attempt { keep(node(target.id)) } } }
+        var failure: EngineException? = null
+        for (batch in groupTests.chunked(4) + nodeTests.chunked(4)) {
+            val errors = coroutineScope { batch.map { async { it() } }.awaitAll() }
             if (failure == null) failure = errors.firstOrNull { it != null }
             val busy = errors.firstOrNull { it?.code == ErrorCode.Busy }
             if (busy != null) throw failure ?: busy
         }
-        for (target in nodes) {
-            if (target.providerId == null || target.groupIds.isNotEmpty()) continue
-            try {
-                results += node(target.id)
-            } catch (error: EngineException) {
-                if (failure == null) failure = error
-                if (error.code == ErrorCode.Busy) break
-            }
-        }
         failure?.let { throw it }
         return results
+    }
+
+    /** Probes [group]'s members, in lists of 64 over honk's limit; returns the first failure, or a refusal at once when honk is busy. */
+    private suspend fun probeGroup(group: Group, keep: (List<ProbeResultItem>) -> Unit): EngineException? {
+        var failed: EngineException? = null
+        for (members in if (group.members.size <= 64) listOf(null) else group.members.chunked(64)) {
+            val error = attempt { keep(probe(body(group.id, members))) }
+            if (error?.code == ErrorCode.Busy) return error
+            failed = failed ?: error
+        }
+        return failed
+    }
+
+    private suspend fun attempt(call: suspend () -> Unit): EngineException? = try {
+        call()
+        null
+    } catch (error: EngineException) {
+        error
     }
 
     /** Tests node [nodeId] the same way and waits until its probe ends, for its results; a probe honk could not run fails with its error. */

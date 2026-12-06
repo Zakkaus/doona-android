@@ -140,10 +140,10 @@ class NodesViewModel internal constructor(
     }
 
     /**
-     * Probes every group's members and each node in no group; the rows show the test running until honk has recorded the
-     * results. The read after it shows each node's own result ([byNode]); a node this test reached only through a member
-     * group keeps honk's last probe (f-act/as5-04). Nodes Android's local network refusal failed are tested again once
-     * access is allowed ([retested]); refused, the test fails with [ErrorCode.LocalNetwork] and its results still show.
+     * Probes every group's members, then every node on its own; the rows show the test running until honk has recorded
+     * the results. The read after it shows each node's own result ([byNode]). Nodes Android's local network refusal
+     * failed are tested again once access is allowed ([retested]); refused, the test fails with [ErrorCode.LocalNetwork]
+     * and its results still show.
      */
     fun test() = probe(null)
 

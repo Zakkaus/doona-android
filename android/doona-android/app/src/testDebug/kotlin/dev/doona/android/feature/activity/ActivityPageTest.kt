@@ -161,7 +161,7 @@ class ActivityPageTest {
 
         honk.acceptingProbes()
         compose.onNodeWithText(rvText(R.string.rv_retry)).performClick()
-        // honk's operations are polled a second apart, one group after another: eight groups take eight seconds.
+        // honk's operations are polled a second apart, four probes at a time: the 8 groups, then the 48 nodes, take 14 s.
         compose.waitUntil(PROBES_TIMEOUT_MS) { compose.onAllNodes(hasText(rvText(R.string.rv_crash_export))).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(TIMEOUT_MS) { shown.get() > 0 }
         // Further frames (the sample's traffic) do not mark it again.
@@ -218,7 +218,7 @@ class ActivityPageTest {
     private companion object {
         val MODE_ACTION = hasText(rvText(R.string.rv_action_mode)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         const val TIMEOUT_MS = 3_000L
-        const val PROBES_TIMEOUT_MS = 12_000L
+        const val PROBES_TIMEOUT_MS = 20_000L
     }
 }
 

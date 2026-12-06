@@ -65,7 +65,7 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `a refused test shows until the test next succeeds, which probes every group and reads the profile again`() = runTest {
+    fun `a refused test shows until the test next succeeds, which probes every group and every node and reads the profile again`() = runTest {
         val honk = ActivityHonkFixtures.sample().refusingProbes()
         val vm = shown(honk)
         vm.testAll()
@@ -75,10 +75,10 @@ class StatsViewModelTest {
         val probes = honk.posts(ActivityHonkFixtures.PROBES_PATH)
         vm.retry()
         vm.testAll()
-        // honk's operations are polled a second apart, one group after another.
-        advanceTimeBy(8 * 1_000L + 1)
+        // honk's operations are polled a second apart, four probes at a time: the 8 groups, then the 48 nodes on their own.
+        advanceTimeBy((8 / 4 + 48 / 4) * 1_000L + 1)
         assertNull(vm.failure.value)
-        assertEquals(8, honk.posts(ActivityHonkFixtures.PROBES_PATH) - probes)
+        assertEquals(8 + 48, honk.posts(ActivityHonkFixtures.PROBES_PATH) - probes)
         assertEquals(3, honk.reads("/api/v1/providers"))
     }
 

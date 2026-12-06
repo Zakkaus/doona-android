@@ -135,13 +135,14 @@ class NativeProbesTest {
         assertEquals(ErrorCode.NotFound, (runCatching { NativeProbes(first).groups(listOf(group)) }.exceptionOrNull() as? EngineException)?.code)
         assertEquals(2, posts)
 
-        val nodes = listOf("a", "b").map { Node(it, it, "trojan", subscriptionTag = null, providerId = "inline", groupIds = emptyList(), health = emptyList()) }
+        // Grouped nodes are probed as nodes too: honk keeps a group probe's results for the group, not as the node's health.
+        val nodes = listOf("a", "b", "c", "d", "e").map { Node(it, it, "trojan", subscriptionTag = null, providerId = "inline", groupIds = if (it < "c") listOf("g1") else emptyList(), health = emptyList()) }
         api.on("POST", "/api/v1/probes", 503, HonkFixtures.body("errors/temporarily-unavailable"))
         api.calls.clear()
         val busy = runCatching { NativeProbes(api).groups(emptyList(), nodes) }.exceptionOrNull()
         assertEquals(ErrorCode.Busy, (busy as? EngineException)?.code)
         val posted = api.calls.filter { it.method == "POST" }.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("target").jsonObject.getValue("node_id").jsonPrimitive.content }
-        assertEquals(listOf("a"), posted)
+        assertEquals(listOf("a", "b", "c", "d"), posted)
     }
 
     @Test
