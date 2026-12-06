@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -101,24 +103,26 @@ internal fun RvSourceField(
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val reveal = remember { BringIntoViewRequester() }
     val window = LocalWindowInfo.current.containerSize.height
-    val floor = LocalRvContentFloor.current
-    // Opening at a line, search and a diff row's jump set the selection from outside the field, which does not scroll
-    // to it by itself; it lands above whatever floats over the page's bottom ([LocalRvContentFloor]).
-    LaunchedEffect(value.selection, layout != null, revealRequest) {
+    val field = rememberSourceText(value, onValueChange)
+    // Opening at a line, search and a diff row's jump set the selection from outside the field ([SourceText.moves]),
+    // which does not scroll to it by itself; a tap or a keystroke in the field does not move the page. The line goes to
+    // the upper third of the page, clear of the bar over its top and of whatever floats at its foot: a window-tall span
+    // with the line a third down fills the page, which scrolls to show it all.
+    LaunchedEffect(field.moves, layout != null, revealRequest) {
         val result = layout ?: return@LaunchedEffect
         if (value.selection == TextRange.Zero) return@LaunchedEffect
         val index = shown.offsets.originalToTransformed(value.selection.min)
         if (index <= result.layoutInput.text.length) {
-            val rect = result.getCursorRect(index)
-            reveal.bringIntoView(rect.copy(bottom = rect.bottom + (window - (floor?.invoke() ?: window.toFloat())).coerceAtLeast(0f)))
+            val cursor = result.getCursorRect(index)
+            val top = cursor.top - window / REVEAL_THIRD
+            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + window))
         }
     }
     val source = remember { MutableInteractionSource() }
-    val state = rememberSourceText(value, onValueChange)
     Column(modifier.fillMaxWidth()) {
         RvCard(Modifier.indication(source, rvFocusIndication(RoundedCornerShape(Rv.cardRadius)))) {
             BasicTextField(
-                state,
+                field.state,
                 Modifier
                     .padding(RvSpace.rowPadding)
                     .bringIntoViewRequester(reveal)
@@ -285,7 +289,7 @@ private fun TextFieldBuffer.showMarks(view: RvCodeShown) {
 
 /**
  * The field's state for a [TextFieldValue] its caller owns: an edit or a move of the cursor reaches the caller, and a
- * value the caller sets (opening at a line, search, a diff row's jump) reaches the field.
+ * value the caller sets (opening at a line, search, a diff row's jump) reaches the field and counts in [moves].
  */
 @Stable
 private class SourceText(initial: TextFieldValue) {
@@ -293,6 +297,10 @@ private class SourceText(initial: TextFieldValue) {
 
     /** The value the field and its caller last agreed on: the caller's last, or the field's last change. */
     var agreed = initial
+
+    /** How many values the caller set since the field opened, at the value it opened with. */
+    var moves by mutableIntStateOf(0)
+        private set
 
     fun follow(value: TextFieldValue) {
         if (value == agreed) return
@@ -302,11 +310,12 @@ private class SourceText(initial: TextFieldValue) {
             if (!asCharSequence().contentEquals(value.text)) replace(0, length, value.text)
             selection = value.selection
         }
+        moves++
     }
 }
 
 @Composable
-private fun rememberSourceText(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit): TextFieldState {
+private fun rememberSourceText(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit): SourceText {
     val text = remember { SourceText(value) }
     val change by rememberUpdatedState(onValueChange)
     SideEffect { text.follow(value) }
@@ -318,10 +327,13 @@ private fun rememberSourceText(value: TextFieldValue, onValueChange: (TextFieldV
             }
         }
     }
-    return text.state
+    return text
 }
 
 private const val LINE_END = '\u2060'
+
+/** A revealed line stands this fraction of the window down the page: a third. */
+private const val REVEAL_THIRD = 3f
 
 /** The width of one blank in [style]: what a column of a line's indent is. */
 @Composable

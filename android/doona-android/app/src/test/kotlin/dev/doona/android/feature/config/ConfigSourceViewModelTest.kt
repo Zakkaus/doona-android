@@ -1,5 +1,6 @@
 package dev.doona.android.feature.config
 
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
@@ -39,7 +40,8 @@ class ConfigSourceViewModelTest {
     @Test
     fun aLocatedIncludeOpensAtItsRequestedLine() {
         val value = ConfigSourceViewModel(honk, CN, Dispatchers.Unconfined, line = 3).uiState.value.value
-        assertEquals(value.text.lineSequence().take(2).sumOf { it.length + 1 }, value.selection.start)
+        val start = value.text.lineSequence().take(2).sumOf { it.length + 1 }
+        assertEquals(TextRange(start, start + value.text.lines()[2].length), value.selection)
     }
 
     private fun editor(reads: CoroutineDispatcher = Dispatchers.Unconfined) = ConfigSourceViewModel(honk, CN, reads).apply {

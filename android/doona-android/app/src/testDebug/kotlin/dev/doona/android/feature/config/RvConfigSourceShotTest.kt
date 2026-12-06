@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
@@ -122,6 +123,8 @@ class RvConfigSourceShotTest {
         val button = compose.onNodeWithText(REVIEW).fetchSemanticsNode().boundsInRoot
         assertTrue("linked line is above the floating action", y + layout.getLineBottom(74) <= button.top)
         assertTrue("linked line is on screen", y + layout.getLineTop(74) >= 0f)
+        val page = compose.onRoot().fetchSemanticsNode().size.height
+        assertTrue("linked line is in the upper third", y + layout.getLineTop(74) <= page / 3f + 1f)
     }
 
     @Test

@@ -64,13 +64,15 @@ internal class ConfigSourceViewModel(
         state.update { it.copy(value = value) }
     }
 
-    /** The file's text as honk accepted it, in the editor. */
+    /** The file's text as honk accepted it, in the editor; opened at a [line], that line selected, as a search hit is. */
     fun reload() = launchRead {
         val config = NativeConfig(api).config()
         val source = config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
         base = source
-        val start = generateSequence(0) { offset -> source.content.indexOf('\n', offset).takeIf { it >= 0 }?.plus(1) }.elementAtOrNull(line - 1) ?: 0
-        state.value = ConfigSourceUiState(RvSourceDraft(path, source.content, config.revision), TextFieldValue(source.content, TextRange(start)), paths = config.files.map { it.path })
+        val text = source.content
+        val start = generateSequence(0) { offset -> text.indexOf('\n', offset).takeIf { it >= 0 }?.plus(1) }.elementAtOrNull(line - 1) ?: 0
+        val end = if (line > 1) text.indexOfAny(charArrayOf('\r', '\n'), start).let { if (it < 0) text.length else it } else start
+        state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, TextRange(start, end)), paths = config.files.map { it.path })
     }
 
     /** 檢視變更: honk's check of the buffer, then the diff. */
