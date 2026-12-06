@@ -289,12 +289,14 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     val search = stringResource(R.string.rv_config_search)
     RvSheet(searching, { searching = false }, search) {
         val start = if (query.isEmpty()) -1 else ui.value.text.indexOf(query, ignoreCase = true)
-        RvSearchField(null, query, { query = it }, hint = search)
-        RvPrimaryButton(search, {
+        // The keyboard's search key does what the button does, while there is a hit to go to.
+        val find = {
             viewModel.onValueChange(ui.value.copy(selection = TextRange(start, start + query.length)))
             searchRequest++
             searching = false
-        }, enabled = start >= 0)
+        }
+        RvSearchField(null, query, { query = it }, hint = search, onSearch = find.takeIf { start >= 0 })
+        RvPrimaryButton(search, find, enabled = start >= 0)
     }
 }
 

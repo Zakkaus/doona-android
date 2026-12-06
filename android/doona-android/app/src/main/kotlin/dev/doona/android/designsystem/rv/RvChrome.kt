@@ -239,8 +239,8 @@ internal fun RvSearchPill(
  * list it searches rather than on a bar ([RvSearchSlot]), it keeps the bar capsule's look at rest: one field everywhere.
  * While [query] is not empty a clear button ([RvChrome.control] wide, its target 48 dp) stands at the field's end and empties
  * it. The system takes the first back for the keyboard, so one back must end both: once the keyboard this field raised goes
- * down, the field lets go of the focus and [onClose], when given, ends the page's search; the search key only hides the
- * keyboard and keeps the results.
+ * down, the field lets go of the focus and [onClose], when given, ends the page's search; the search key hides the
+ * keyboard and keeps the results, and runs [onSearch] when given, as a sheet's search button does.
  */
 @Composable
 internal fun RvSearchField(
@@ -251,6 +251,7 @@ internal fun RvSearchField(
     focus: FocusRequester? = null,
     hint: String = stringResource(R.string.rv_search_nodes),
     onClose: (() -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     val colors = Rv.colors
     val keyboard = LocalSoftwareKeyboardController.current
@@ -279,6 +280,7 @@ internal fun RvSearchField(
             onKeyboardAction = {
                 search.kept = true
                 keyboard?.hide()
+                onSearch?.invoke()
             },
             lineLimits = TextFieldLineLimits.SingleLine,
             interactionSource = source,
