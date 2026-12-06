@@ -15,9 +15,9 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # Keep the embedded engine, configuration and socket protector on geo-check's revision.
 # `embedded` alone drops VLESS/VMess Vision, hence `rprx`.
-honk-core = { git = "https://github.com/Glassyiris/honk", rev = "156c6731c3172abc6326c9a0a27a4ef3f88b4f15", default-features = false, features = ["embedded", "rprx"] }
-honk-config = { git = "https://github.com/Glassyiris/honk", rev = "156c6731c3172abc6326c9a0a27a4ef3f88b4f15" }
-honk-outbound = { git = "https://github.com/Glassyiris/honk", rev = "156c6731c3172abc6326c9a0a27a4ef3f88b4f15" }
+honk-core = { git = "https://github.com/Glassyiris/honk", rev = "245cbf7863c853b4277d9b6559cd9ef1b51f95da", default-features = false, features = ["embedded", "rprx"] }
+honk-config = { git = "https://github.com/Glassyiris/honk", rev = "245cbf7863c853b4277d9b6559cd9ef1b51f95da" }
+honk-outbound = { git = "https://github.com/Glassyiris/honk", rev = "245cbf7863c853b4277d9b6559cd9ef1b51f95da" }
 # The in-process API: honk's router is an axum service. Both already in the graph through honk-core.
 axum = { version = "0.8", default-features = false }
 tower = { version = "0.5", default-features = false, features = ["util"] }
