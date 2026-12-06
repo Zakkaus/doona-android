@@ -165,7 +165,7 @@ internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSear
             apply = apply,
             onApply = { applyTo = it },
             loading = !ui.loaded,
-            memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network()) },
+            memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network()) }?.let { groups -> { groups.card(groups.groups) } },
         )
     }
 }
@@ -220,13 +220,13 @@ internal fun NodesPull(
  * The main group's member groups for a picker, as the group's page lists them (null with none): a tap selects that group
  * by its own member id ([onPick]), so two groups that end on one node are two choices.
  */
-private fun memberGroups(state: NodesState, onPick: (String) -> Unit): (@Composable () -> Unit)? {
+private fun memberGroups(state: NodesState, onPick: (String) -> Unit): RvPickerGroups? {
     val main = state.main?.takeIf { it.groups.isNotEmpty() } ?: return null
     val choice = RvApplyChoice(main.selectedId, state.udpMemberId, state.split)
-    return {
+    return RvPickerGroups(main.groups) { groups ->
         // A member group picked is confirmed under the finger, as a node picked in the picker is.
         val haptic = LocalHapticFeedback.current
-        MemberGroupsCard(main.groups, choice, main.kind == RvGroupKind.Score) {
+        MemberGroupsCard(groups, choice, main.kind == RvGroupKind.Score) {
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onPick(it)
         }

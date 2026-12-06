@@ -67,10 +67,12 @@ import dev.doona.android.designsystem.rv.rvPageArrived
 import dev.doona.android.designsystem.rv.rvShade
 import dev.doona.android.designsystem.rv.rvSharedSearch
 import dev.doona.android.feature.model.RV_INLINE
+import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvSectionOrder
+import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvNodeSection
 import dev.doona.android.feature.nodes.ui.RvNodeSectionSkeleton
@@ -101,7 +103,8 @@ internal const val RV_PICKER = "rv-picker"
  * section (or 組態內's) and order every section's rows; the nodes of no subscription close the list under 組態內, in
  * every order. While the main group's networks are apart ([apply] not null) 套用到 stands over the list (14:37) and a
  * pick goes to its network; the node of each network is checked ([currentId], [alsoCurrent]). The main group's member
- * groups ([memberGroups], the group page's card) stand over the sections, as on the group's page.
+ * groups ([memberGroups], the group page's card) stand over the sections, as on the group's page; a search keeps those
+ * whose name or chosen node it matches, and the card goes once none is left.
  */
 @Composable
 internal fun RvNodePicker(
@@ -123,7 +126,7 @@ internal fun RvNodePicker(
     onApply: (RvApplyTo) -> Unit = {},
     onAdd: () -> Unit = {},
     loading: Boolean = false,
-    memberGroups: (@Composable () -> Unit)? = null,
+    memberGroups: RvPickerGroups? = null,
     onAddNode: (() -> Unit)?,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -160,6 +163,7 @@ internal fun RvNodePicker(
     val titles = rememberRvNodeTitles()
     val scoped = nodes.filter { inPicked(it, picked) }
     val matching = scoped.filter { it.matches(query.trim(), labels.getValue(it.id)) }.mapTo(mutableSetOf()) { it.id }
+    val groupsCard = rvGroupsCard(memberGroups, query.trim(), matching)
     // Every subscription that gave nodes, then 組態內 (a null subscription) when it has nodes: one the 訂閱 chip leaves
     // out folds away, as one no search matches does.
     val given = nodes.mapTo(HashSet()) { it.subscriptionId }
@@ -182,7 +186,7 @@ internal fun RvNodePicker(
                 if (!loading || banner == null) {
                     RvSkeletonFade(loading, { Column { RvNodeSectionSkeleton() } }) {
                         Column(Modifier.fillMaxWidth()) {
-                            Column { ListStart(empty, apply, onApply, onAdd, onAddNode, noMatch = query.isNotBlank() && matching.isEmpty(), memberGroups) }
+                            Column { ListStart(empty, apply, onApply, onAdd, onAddNode, noMatch = query.isNotBlank() && matching.isEmpty(), groupsCard) }
                             var first = 0
                             sections.forEach { sub ->
                                 val members = rvSectionOrder(nodes.filter { it.subscriptionId == (sub?.id ?: RV_INLINE) }, order, titles)
@@ -207,6 +211,21 @@ internal fun RvNodePicker(
             }
         }
     }
+}
+
+/** The main group's member [groups] for a picker, and the [card] that lists those a search leaves. */
+internal class RvPickerGroups(val groups: List<RvMemberGroup>, val card: @Composable (List<RvMemberGroup>) -> Unit)
+
+/**
+ * [groups]' card with the groups a search for [query] leaves: those it names, or whose chosen node it matches
+ * ([matching]); every group with no search, null when none is left.
+ */
+@Composable
+private fun rvGroupsCard(groups: RvPickerGroups?, query: String, matching: Set<String>): (@Composable () -> Unit)? {
+    val names = groups?.groups.orEmpty().map { it.name.text() }
+    val shown = groups?.groups.orEmpty().filterIndexed { i, group -> query.isEmpty() || names[i].contains(query, ignoreCase = true) || group.node?.id in matching }
+    if (groups == null || shown.isEmpty()) return null
+    return { groups.card(shown) }
 }
 
 /**
