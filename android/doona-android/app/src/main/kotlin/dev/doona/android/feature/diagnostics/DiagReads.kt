@@ -54,6 +54,12 @@ internal fun NativeApi.flow(id: String, apps: InstalledApps): RvFlow {
     return dto.toFlow(dto.input?.uid?.let(apps::owner))
 }
 
+/** `GET /flows/{id}`: its target and port as 連線 titles the flow; null when honk gives no target. */
+internal fun NativeApi.flowTarget(id: String): String? {
+    val flow = read("GET", "/api/v1/flows/$id", FlowDto.serializer()).toFlow()
+    return flow.target?.plus(flow.port?.let { ":$it" }.orEmpty())
+}
+
 /** `POST /dns/query?detail=full` (honk sends answers only in full detail) for [domain] in [RV_DNS_TYPES], [bypass] skipping the cache. */
 internal fun NativeApi.dnsQuery(domain: String, bypass: Boolean): List<RvDnsResult> {
     val body = buildJsonObject {

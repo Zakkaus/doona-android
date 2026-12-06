@@ -1,6 +1,7 @@
 package dev.doona.android.feature.diagnostics
 
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.FakeInstalledApps
@@ -108,7 +109,7 @@ class DiagReadsTest {
         assertEquals(ErrorCode.Busy to null, nothing.first.exceptionOrNull()?.errorCode() to nothing.second)
     }
 
-    /** 日誌檢視 takes honk's `log` events and 事件 every kind but 運作狀態更新, in honk's shapes; the gap is a row of each. */
+    /** 日誌檢視 takes honk's `log` events and 事件 every kind but 運作狀態更新, in honk's shapes, named by what honk reads, not by ids; the gap is a row of each. */
     @Test
     fun theStreamsEventsAreRecordsAndEvents() {
         fun event(name: String, data: String) = NativeEvent("c", name, """{"instance_id":"i","observed_at":"$AT_TEXT",$data}""")
@@ -117,9 +118,21 @@ class DiagReadsTest {
         assertEquals(listOf(AT, RvLevel.Warn, "honk_core::dns", "m", """{"n":1}"""), listOf(record.atEpochMs, record.level, record.target, record.message, record.fields.toString()))
         assertEquals(null, rvLogRecord(event("stream.ready", """"x":0""")))
         assertEquals(true, rvLogRecord(null)?.gap)
-        val flow = rvEvent(event("flow.updated", """"resource_id":"f1","revision":6"""))!!
-        val revision = RvLabel.Format(R.string.rv_diag_event_flow_revision, listOf("f1", "6"))
-        assertEquals(Triple(RvLabel.Res(R.string.rv_diag_event_flow_updated), revision, AT), Triple(flow.kind, flow.summary, flow.atEpochMs))
+        val lookup = object : EventLookup {
+            override fun operationKind(id: String) = "provider_refresh".takeIf { id == "op1" }
+
+            override fun activeRevision() = 12L
+
+            override fun flowTarget(id: String) = "github.com:443".takeIf { id == "f1" }
+        }
+        val flow = rvEvent(event("flow.updated", """"resource_id":"f1","revision":6"""), lookup)!!
+        assertEquals(Triple(RvLabel.Res(R.string.rv_diag_event_flow_updated), RvLabel.Text("github.com:443"), AT), Triple(flow.kind, flow.summary, flow.atEpochMs))
+        val refresh = rvEvent(event("operation.updated", """"resource_id":"op1","status":"succeeded""""), lookup)!!
+        assertEquals(RvLabel.Res(R.string.rv_diag_event_operation_succeeded) to RvLabel.Res(R.string.rv_diag_operation_provider_refresh), refresh.kind to refresh.summary)
+        assertEquals(RvLabel.Res(R.string.rv_diag_operation), rvEvent(event("operation.updated", """"resource_id":"gone","status":"failed""""), lookup)?.summary)
+        val generation = rvEvent(event("generation.changed", """"previous_generation_id":"i:11","generation_id":"i:12""""), lookup)?.summary
+        assertEquals(RvLabel.Format(R.string.rv_diag_event_revision, listOf("12")), generation)
+        assertEquals(RvLabel.Text(RV_NO_VALUE), rvEvent(event("flow.updated", """"resource_id":"f2","revision":1"""), lookup)?.summary)
         assertEquals(null, rvEvent(event("runtime.updated", """"href":"/api/v1/runtime"""")))
         assertEquals(RvLabel.Res(R.string.rv_diag_events_lost_from_the_disconnection), rvEvent(null)?.summary)
         assertEquals(RvLabel.Res(R.string.rv_diag_event_engine_connected), rvEvent(event("stream.ready", """"x":0"""))?.summary)
@@ -151,7 +164,7 @@ class DiagReadsTest {
                 }
             }
         }
-        val stream = DiagStream(api, this, { EVENTS_PATH }, EVENT_LIMIT, ::rvEvent)
+        val stream = DiagStream(api, this, { EVENTS_PATH }, EVENT_LIMIT) { rvEvent(it) }
         stream.shown()
         stream.uiState.first { it.items.size == 2 }
         stream.hidden()

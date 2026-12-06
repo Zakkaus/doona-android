@@ -1,6 +1,5 @@
 package dev.doona.android.feature.diagnostics
 
-import androidx.annotation.StringRes
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.ErrorCode
@@ -9,11 +8,14 @@ import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeEvent
+import dev.doona.android.honk.NativeRevisions
 import dev.doona.android.honk.StreamCursor
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.events
 import dev.doona.android.honk.nativeJson
+import dev.doona.android.honk.read
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -40,7 +44,7 @@ internal class DiagStream<T>(
     private val scope: CoroutineScope,
     private val path: () -> String,
     private val limit: Int,
-    private val item: (NativeEvent?) -> T?,
+    private val item: suspend (NativeEvent?) -> T?,
 ) {
     private val cursor = StreamCursor()
     private var cursorPath: String? = null
@@ -94,8 +98,9 @@ internal class DiagStream<T>(
  * stream asks for records at [logLevel] and above, 日誌等級 as the app last set it.
  */
 internal class DiagStreams(api: NativeApi, scope: CoroutineScope, val logLevel: StateFlow<RvLogLevel>) {
-    val logs = DiagStream(api, scope, { logsPath(logLevel.value.asRvLevel()) }, LOG_LIMIT, ::rvLogRecord)
-    val events = DiagStream(api, scope, { EVENTS_PATH }, EVENT_LIMIT, ::rvEvent)
+    private val lookup = NativeEventLookup(api)
+    val logs = DiagStream(api, scope, { logsPath(logLevel.value.asRvLevel()) }, LOG_LIMIT) { rvLogRecord(it) }
+    val events = DiagStream(api, scope, { EVENTS_PATH }, EVENT_LIMIT) { event -> withContext(Dispatchers.IO) { rvEvent(event, lookup) } }
 }
 
 /** 日誌等級 as the level of a record. */
@@ -121,21 +126,85 @@ internal fun rvLogRecord(event: NativeEvent?, now: Long = System.currentTimeMill
     return RvLogRecord(data.time() ?: return null, level, data.text("target"), data.text("message") ?: return null, data["fields"] as? JsonObject)
 }
 
-/** An event as 事件 shows it, or the gap as its marker; null for 運作狀態更新 and for what doona does not know. */
-internal fun rvEvent(event: NativeEvent?, now: Long = System.currentTimeMillis()): RvEvent? {
+/**
+ * What honk's events name by id only, read from honk as each event arrives; null where honk has no answer, such as an
+ * operation or a flow it no longer keeps. Blocking.
+ */
+internal interface EventLookup {
+    /** The operation's `kind`, such as `provider_refresh`. */
+    fun operationKind(id: String): String?
+
+    /** The configuration revision now active, which a new generation runs. */
+    fun activeRevision(): Long?
+
+    /** The flow's target and port. */
+    fun flowTarget(id: String): String?
+}
+
+/** [EventLookup] through honk's native API. */
+internal class NativeEventLookup(private val api: NativeApi) : EventLookup {
+    override fun operationKind(id: String) = runCatching { api.read("GET", "/api/v1/operations/$id", OperationKindDto.serializer()).kind }.getOrNull()
+
+    override fun activeRevision() = runCatching { NativeRevisions(api).revisions().active }.getOrNull()
+
+    override fun flowTarget(id: String) = runCatching { api.flowTarget(id) }.getOrNull()
+}
+
+/** Looks nothing up: every event keeps its fallback summary. */
+internal object NoEventLookup : EventLookup {
+    override fun operationKind(id: String): String? = null
+
+    override fun activeRevision(): Long? = null
+
+    override fun flowTarget(id: String): String? = null
+}
+
+@Serializable
+private class OperationKindDto(val kind: String)
+
+/**
+ * An event as 事件 shows it, or the gap as its marker; null for 運作狀態更新 and for what doona does not know. Its
+ * summary names what changed, as [lookup] reads it, never honk's ids: the operation's kind, the revision a new
+ * generation runs, the flow's target; 「—」 when [lookup] has no answer.
+ */
+internal fun rvEvent(event: NativeEvent?, lookup: EventLookup = NoEventLookup, now: Long = System.currentTimeMillis()): RvEvent? {
     if (event == null) return RvEvent(RvLabel.Res(R.string.rv_diag_events), RvLabel.Res(R.string.rv_diag_events_lost_from_the_disconnection), now)
     val data = fields(event) ?: return null
-    fun format(@StringRes id: Int, vararg keys: String) = RvLabel.Format(id, keys.map { data.text(it) ?: RV_NO_VALUE })
+    val at = data.time() ?: return null
     val (kind, summary) = when (event.event) {
-        STREAM_READY -> R.string.rv_diag_event_stream_ready to RvLabel.Res(R.string.rv_diag_event_engine_connected)
-        "flow.updated" -> R.string.rv_diag_event_flow_updated to format(R.string.rv_diag_event_flow_revision, "resource_id", "revision")
-        "flow.gap" -> R.string.rv_diag_event_flow_gap to format(R.string.rv_diag_event_flow_gap_summary, "reason", "dropped_records")
-        "operation.updated" -> R.string.rv_diag_event_operation_updated to format(R.string.rv_diag_event_operation_status, "resource_id", "status")
-        "generation.changed" -> R.string.rv_diag_configuration_active to format(R.string.rv_diag_event_generation, "previous_generation_id", "generation_id")
+        STREAM_READY -> RvLabel.Res(R.string.rv_diag_event_stream_ready) to RvLabel.Res(R.string.rv_diag_event_engine_connected)
+        "flow.updated" -> RvLabel.Res(R.string.rv_diag_event_flow_updated) to known(data.text("resource_id")?.let(lookup::flowTarget)?.let(RvLabel::Text))
+        "flow.gap" -> RvLabel.Res(R.string.rv_diag_event_flow_gap) to
+            RvLabel.Format(R.string.rv_diag_event_flow_gap_summary, listOf("reason", "dropped_records").map { data.text(it) ?: RV_NO_VALUE })
+        "operation.updated" -> rvOperation(data, lookup)
+        "generation.changed" -> RvLabel.Res(R.string.rv_diag_configuration_active) to
+            known(lookup.activeRevision()?.let { RvLabel.Format(R.string.rv_diag_event_revision, listOf(it.toString())) })
         else -> return null
     }
-    return RvEvent(RvLabel.Res(kind), summary, data.time() ?: return null)
+    return RvEvent(kind, summary, at)
 }
+
+/** `operation.updated` as its status (the row's kind) and the operation's kind (its summary). */
+private fun rvOperation(data: JsonObject, lookup: EventLookup): Pair<RvLabel, RvLabel> {
+    val status = when (data.text("status")) {
+        "queued" -> R.string.rv_diag_event_operation_queued
+        "running" -> R.string.rv_diag_event_operation_running
+        "succeeded" -> R.string.rv_diag_event_operation_succeeded
+        "failed" -> R.string.rv_diag_event_operation_failed
+        else -> R.string.rv_diag_event_operation_updated
+    }
+    val kind = when (data.text("resource_id")?.let(lookup::operationKind)) {
+        "reload" -> R.string.rv_diag_operation_reload
+        "probe" -> R.string.rv_diag_operation_probe
+        "provider_refresh" -> R.string.rv_diag_operation_provider_refresh
+        "group_update" -> R.string.rv_diag_operation_group_update
+        "geodata_update" -> R.string.rv_diag_operation_geodata_update
+        else -> R.string.rv_diag_operation
+    }
+    return RvLabel.Res(status) to RvLabel.Res(kind)
+}
+
+private fun known(label: RvLabel?): RvLabel = label ?: RvLabel.Text(RV_NO_VALUE)
 
 private fun fields(event: NativeEvent): JsonObject? = runCatching { nativeJson.parseToJsonElement(event.data).jsonObject }.getOrNull()
 
