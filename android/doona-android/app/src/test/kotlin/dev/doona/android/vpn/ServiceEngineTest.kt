@@ -471,7 +471,7 @@ class ServiceEngineTest {
 
     private companion object {
         const val REVISIONS = "/api/v1/x-honk/config/revisions"
-        const val REFUSAL = """{"kind":"config_invalid","message":"bad"}"""
+        const val REFUSAL = """{"kind":"config_invalid","diagnostics":[]}"""
         val OFFER = RestoreOffer(head = 3, target = 2)
     }
 }

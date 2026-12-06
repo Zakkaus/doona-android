@@ -58,7 +58,7 @@ class ServiceEngineRebuildTest {
 
     @Test
     fun aRebuildHonkRefusesIsAFailedStartWithHonksError() = runBlocking {
-        val refusal = """{"kind":"config_invalid","message":"bad"}"""
+        val refusal = """{"kind":"config_invalid","diagnostics":[]}"""
         val failure = savedOverARunningTunnel(PerApp(AppPolicy.ExceptListed, setOf("a"))) { core.startError = refusal }
         assertEquals(FailureReason.StartFailed to null, failure.reason to failure.code)
         assertEquals(Status.Failed(FailureReason.StartFailed), engine.status.value)

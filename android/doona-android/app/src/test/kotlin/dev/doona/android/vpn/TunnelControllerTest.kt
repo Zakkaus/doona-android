@@ -554,17 +554,7 @@ class TunnelControllerTest {
     private companion object {
         const val SELF = "dev.doona.android"
         const val FIREFOX = "org.mozilla.firefox"
-        const val REFUSAL = """{"kind":"config_invalid","message":"fetch https://sub.example.net/api?token=tk_5ecret failed"}"""
-    }
-
-    @Test
-    fun notificationCoordinatesRejectUnsafeBasenamesAndKeepTheLine() {
-        for (name in listOf("file name", "bad@name", "界.dae", "a".repeat(65))) {
-            val diagnostic = """{"kind":"config_invalid","diagnostics":[{"file":"/private/$name","line":2}]}"""
-            assertEquals("""{"kind":"config_invalid","diagnostics":[{"line":2}]}""", safeStartError(diagnostic))
-        }
-        val name = "x".repeat(60) + ".dae"
-        assertEquals("""{"kind":"config_invalid","diagnostics":[{"file":"$name"}]}""", safeStartError("""{"kind":"config_invalid","diagnostics":[{"file":"C:\\private\\$name"}]}"""))
+        const val REFUSAL = """{"kind":"config_invalid","diagnostics":[]}"""
     }
 
     @Test

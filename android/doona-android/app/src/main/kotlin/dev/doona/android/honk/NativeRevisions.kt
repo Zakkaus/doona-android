@@ -4,7 +4,6 @@ import android.content.Context
 import dev.doona.android.R
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
-import dev.doona.android.vpn.safeDiagnosticFile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -156,9 +155,9 @@ internal fun Context.configUnusableText(failure: ConfigFailure?): String {
 }
 
 /**
- * The notification text for honk's structured start failure, [error] being the JSON of its `EmbedStartError`. Our own
- * words only: honk's `summary` and `message` are free text that can hold a path or a secret. Restoring the previous
- * revision is offered where the configuration can be the cause; an unknown kind or bad JSON gets the generic text.
+ * The notification text for honk's structured start failure, [error] being the JSON the core makes of its
+ * `EmbedStartError`, without honk's free text. Restoring the previous revision is offered where the configuration can be
+ * the cause; an unknown kind or bad JSON gets the generic text.
  */
 internal fun Context.startFailureText(error: String): String {
     val json = runCatching { nativeJson.parseToJsonElement(error) }.getOrNull() as? JsonObject
@@ -166,11 +165,11 @@ internal fun Context.startFailureText(error: String): String {
     return when (json.text("kind")) {
         "config_invalid" -> {
             val first = (json?.get("diagnostics") as? JsonArray)?.firstOrNull() as? JsonObject
-            configUnusableText(ConfigFailure(first.text("file")?.let(::safeDiagnosticFile), first.text("line")?.toLongOrNull()))
+            configUnusableText(ConfigFailure(first.text("file"), first.text("line")?.toLongOrNull()))
         }
 
         "unsupported_feature" ->
-            json.text("setting")?.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,128}")) }?.let { getString(R.string.vpn_config_unsupported_at, it) } ?: getString(R.string.vpn_config_unsupported)
+            json.text("setting")?.let { getString(R.string.vpn_config_unsupported_at, it) } ?: getString(R.string.vpn_config_unsupported)
 
         "resource_budget" -> getString(R.string.vpn_config_over_memory)
 

@@ -91,7 +91,7 @@ class CoreOpenerTest {
 
     @Test
     fun `honk's refusal fails the open with its JSON and a missing library fails it with none`() {
-        core.openError = """{"kind":"config_invalid","message":"bad"}"""
+        core.openError = """{"kind":"config_invalid","diagnostics":[]}"""
         assertEquals(CoreState.Failed("""{"kind":"config_invalid","diagnostics":[]}"""), runBlocking { opener().open() })
         core.openError = null
         core.openThrows = UnsatisfiedLinkError("open")

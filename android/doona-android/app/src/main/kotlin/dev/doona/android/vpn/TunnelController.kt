@@ -377,7 +377,7 @@ internal class TunnelController(
         val error = tun.use { core.startTunnel(it.fd, mtu, snapshot.servers.joinToString(","), host.protector) }
         if (error != null) {
             coreRunning = false
-            return StartFailure(FailureReason.StartFailed, safeStartError(error))
+            return StartFailure(FailureReason.StartFailed, coreStartError(error))
         }
         // Reports queued during the start come next and are compared with the network the start read.
         dns = snapshot
