@@ -80,7 +80,7 @@ internal class RvConnectionsRoutes(
  * connections open now ([connections], newest first), each its app's icon, where it went over the app and the rule's group, and its
  * bytes over how long it has been open. A connection opens its page. The capsule starts a search ([query] set): it
  * becomes the field, the count of matches replaces the caption and the chips, and the card keeps the connections whose
- * host or app holds the query; back ends it. With the tunnel off ([connected] false), or nothing matching, the card says
+ * host, app, group or node holds the query; back ends it. With the tunnel off ([connected] false), or nothing matching, the card says
  * so in the library's empty caption, with no action: 連線 is 活動's. Host names are shown from memory and never logged
  * (D21).
  */
@@ -107,7 +107,7 @@ internal fun RvConnectionsPage(
     if (gone) LaunchedEffect(Unit) { app = null }
     val shown = remember(connections, query, order, picked) {
         val ofApp = if (picked == null) connections else connections.filter { it.packageName == picked }
-        val matches = if (query.isNullOrBlank()) ofApp else ofApp.filter { it.host.contains(query, ignoreCase = true) || it.app.contains(query, ignoreCase = true) }
+        val matches = if (query.isNullOrBlank()) ofApp else ofApp.filter { c -> listOfNotNull(c.host, c.app, c.group?.name, c.node?.name).any { it.contains(query, ignoreCase = true) } }
         if (order == R.string.rv_conn_oldest) matches.sortedWith(compareBy(nullsLast()) { it.startedAtEpochMs }) else matches
     }
     // The bar has no close: back ends a search. The field's keyboard goes down on the first back ([RvSearchField]),
