@@ -34,6 +34,7 @@ import dev.doona.android.report.connectionOwnerUid
 import dev.doona.android.report.reportDir
 import dev.doona.android.vpn.GeoUpdateScheduler
 import dev.doona.android.vpn.QuickTile
+import dev.doona.android.vpn.active
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +44,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -87,6 +91,19 @@ class AppContainer(
     internal fun startEngine() {
         engine
         logLevels.restore()
+        followEventsWhileConnected()
+    }
+
+    /**
+     * Follows 事件 while the tunnel runs, as an open page does, so what honk reported while the page was closed is there
+     * when it opens (honk keeps a minute); the stream stops with the tunnel. [diagStreams] is built at the first start.
+     */
+    private fun followEventsWhileConnected() {
+        uiScope.launch {
+            engine.status.map { it.active }.distinctUntilChanged().dropWhile { !it }.collect { running ->
+                if (running) diagStreams.events.shown() else diagStreams.events.hidden()
+            }
+        }
     }
 
     /** Starts [quickTile] with the process, so its state is read from the store before 設定 is first opened. */
@@ -127,7 +144,7 @@ class AppContainer(
         override suspend fun setDebugUntil(wallMs: Long?) = AppSettings.get(application).setDebugUntil(wallMs)
     }
 
-    /** 日誌檢視's and 事件's streams: leaving the page keeps what it read, and back within honk's minute it reads on. */
+    /** 日誌檢視's and 事件's streams: leaving the page keeps what it read; 事件 reads on while the tunnel runs, 日誌檢視 when back within honk's minute. */
     internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level) }
 
     /** What the user refused on the way to connecting; [MainActivity] sets it, 活動 shows it. */

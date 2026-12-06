@@ -35,7 +35,7 @@ internal data class DiagStreamState<T>(val items: List<T> = emptyList(), val fai
 
 /**
  * A stream page's items, held by the process ([DiagStreams]) so they outlive the page: it follows honk's stream at
- * [path] in [scope] while a page shows it ([shown] to [hidden]) and keeps the newest [limit] of what [item] makes of
+ * [path] in [scope] while a viewer holds it ([shown] to [hidden]) and keeps the newest [limit] of what [item] makes of
  * each event, or of the gap (null). Shown again, the stream resumes after the last event read, so what honk kept
  * meanwhile (a minute) arrives too, without a second 串流就緒; a new [path] starts from honk's head.
  */
@@ -54,8 +54,9 @@ internal class DiagStream<T>(
     private var job: Job? = null
     private var viewers = 0 // Main thread only, as the pages that show and hide it.
 
+    /** A viewer more: a page in sight, or the tunnel for 事件. A stream honk refused tries again for a new viewer. */
     fun shown() {
-        if (viewers++ == 0) follow()
+        if (viewers++ == 0) follow() else if (state.value.failure != null) retry()
     }
 
     fun hidden() {
