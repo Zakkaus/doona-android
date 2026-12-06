@@ -109,7 +109,7 @@ internal fun RvNodeSection(
                                 RvFold(node.id in matching, Modifier.rvMoves(reordered)) {
                                     val label = labels.getValue(node.id)
                                     val current = node.id == currentId || node.id in alsoCurrent
-                                    if (row != null) row(node, label, current, order) else RvNodePickRow(node, label, current, order, onPick, onDetail, lead = score?.mark(node.id))
+                                    if (row != null) row(node, label, current, order) else RvNodePickRow(node, label, current, order, onPick, onDetail, lead = score?.mark(node.id), mainForBoth = current && alsoCurrent.all { it == node.id })
                                 }
                             }
                         }
@@ -190,7 +190,9 @@ internal fun RvNodeSectionSkeleton() {
  * menu (設為主節點, 測試延遲, 詳情, 複製分享連結), or its page where the sample offers no menus. A page may show the node
  * under another [title] (a name without its emoji), put [lead] before the line under it (the network a node is chosen on,
  * its Score mark) and draw its leading disc itself with [mark], told whether the node is chosen. With [pickInMenu] false
- * the menu leaves 設為主節點 out: a page where a tap opens the node rather than picking it (訂閱's 組態內 card).
+ * the menu leaves 設為主節點 out: a page where a tap opens the node rather than picking it (訂閱's 組態內 card). The menu
+ * offers 設為主節點 unless the node is already the main one on both networks ([mainForBoth]): one chosen for TCP or UDP
+ * alone can still be made the main node of both.
  */
 @Composable
 internal fun RvNodePickRow(
@@ -204,13 +206,14 @@ internal fun RvNodePickRow(
     lead: String? = null,
     mark: (@Composable (current: Boolean) -> Unit)? = null,
     pickInMenu: Boolean = true,
+    mainForBoth: Boolean = current,
 ) {
     val inUse = stringResource(R.string.rv_nodes_in_use)
     // A node no member of the main group carries cannot be picked: its row is faded and is no button. Its long press,
     // its menu's TalkBack actions and its info mark stay.
     val canPick = !pickInMenu || LocalRvRowActions.current.canPick(node.id)
     // Each row is a layer of its own: a row composed after the others records itself, not the whole card again.
-    RvMenuAnchor(rvNodeMenu(node, current, onPick.takeIf { pickInMenu }, onDetail), Modifier.graphicsLayer {}) { menu, actions ->
+    RvMenuAnchor(rvNodeMenu(node, mainForBoth, onPick.takeIf { pickInMenu }, onDetail), Modifier.graphicsLayer {}) { menu, actions ->
         val longPress = menu ?: { onDetail(node.id) }
         // A disabled row takes no press, so the long press is the row's own.
         val hold = if (canPick) Modifier else Modifier.pointerInput(node.id) { detectTapGestures(onLongPress = { longPress() }) }
