@@ -153,7 +153,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
                 context,
                 RESTORE_REQUEST,
                 DoonaVpnService.restoreIntent(context, restore, request),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                PendingIntent.FLAG_IMMUTABLE,
             )
             builder.addAction(Notification.Action.Builder(null, context.getString(R.string.vpn_action_restore), action).build())
         }
@@ -202,6 +202,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     private fun reasonText(reason: FailureReason) = when (reason) {
         FailureReason.NoAllowedApps -> R.string.vpn_failure_no_allowed_apps
         FailureReason.StartFailed -> R.string.vpn_failure_start_failed
+        FailureReason.IncompatibleCore -> R.string.vpn_failure_incompatible_core
         FailureReason.CoreStopped -> R.string.vpn_failure_core_stopped
         FailureReason.Revoked -> R.string.vpn_drop_revoked
         FailureReason.LockdownEnabled -> R.string.vpn_failure_lockdown_enabled

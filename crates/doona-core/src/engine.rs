@@ -14,7 +14,6 @@ use jni::objects::{Global, JObject, JValue};
 use jni::signature::{Primitive, ReturnType};
 use jni::{Env, JavaVM, jni_sig, jni_str};
 use std::io;
-use std::net::SocketAddr;
 use std::os::fd::{BorrowedFd, RawFd};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -62,6 +61,7 @@ pub fn open(options: Options) -> Option<String> {
     crash::report_to(options.crash_dir);
     crate::panics::install();
     let mut embed = EmbedOptions::new(options.data_dir, options.config);
+    embed.logging.log_file = None;
     embed.worker_threads = options.worker_threads;
     embed.thread_hooks = options.hooks;
     let runtime = match EmbeddedRuntime::open(embed) {
@@ -113,7 +113,10 @@ pub fn start_tunnel(
         tun_fd: tun,
         mtu,
         protector,
-        fallback_dns: resolvers(dns),
+        fallback_dns: match crate::fallback_dns::servers(dns) {
+            Ok(servers) => servers,
+            Err(_) => return Some(internal("invalid fallback DNS")),
+        },
     };
     let started = e
         .runtime
@@ -122,32 +125,73 @@ pub fn start_tunnel(
     started.err().map(|error| error_json(&error))
 }
 
-/// Stops the tunnel and answers the state after. honk logs its own failure and may still reach
-/// `standby`, so the caller judges by the state.
-pub fn stop_tunnel() -> &'static str {
-    if let Some(e) = ENGINE.get() {
-        let stopped = e
+/// Returns the state only after honk reclaimed the capture and flushed both stores.
+pub fn stop_tunnel() -> io::Result<&'static str> {
+    if let Some(e) = ENGINE.get()
+        && let Err(error) = e
             .runtime
             .handle()
-            .block_on(e.runtime.engine().stop_tunnel());
-        if let Err(error) = stopped {
-            log::warn!("stop_tunnel failed: {error:#}");
-        }
+            .block_on(e.runtime.engine().stop_tunnel())
+        && !error.is::<honk_core::embed::WorkerExited>()
+    {
+        return Err(io::Error::other(error));
     }
-    state()
+    Ok(state())
 }
 
-/// Tells honk the default network changed, with its DNS servers.
-pub fn network_changed(dns: &str) {
-    if let Some(e) = ENGINE.get() {
-        let changed = e
-            .runtime
-            .handle()
-            .block_on(e.runtime.engine().network_changed(resolvers(dns)));
-        if let Err(error) = changed {
-            log::warn!("network_changed failed: {error:#}");
+/// Sample on the host's clock. Usage writes need only the slower session deadline.
+pub fn sample_traffic(usage: bool) -> io::Result<()> {
+    let e = ENGINE
+        .get()
+        .ok_or_else(|| io::Error::other("engine not open"))?;
+    let engine = e.runtime.engine();
+    e.runtime.handle().block_on(async {
+        engine
+            .sample_traffic_now()
+            .await
+            .map_err(io::Error::other)?;
+        if usage {
+            engine.sample_usage_now().await.map_err(io::Error::other)?;
         }
+        Ok(())
+    })
+}
+
+/// Waits on honk's retained failure epoch, never on its lifecycle lock. An idle capture ends the wait.
+pub fn await_tunnel_failure(last_epoch: i64) -> io::Result<String> {
+    use honk_core::embed::TunnelState;
+    let e = ENGINE
+        .get()
+        .ok_or_else(|| io::Error::other("engine not open"))?;
+    let mut rx = e.runtime.engine().subscribe_tunnel_state();
+    let last = u64::try_from(last_epoch).unwrap_or(0);
+    e.runtime.handle().block_on(async {
+        let state = rx
+            .wait_for(|s| {
+                matches!(s, TunnelState::Idle)
+                    || matches!(s, TunnelState::Failed { epoch, .. } if *epoch > last)
+            })
+            .await
+            .map_err(io::Error::other)?;
+        match &*state {
+            TunnelState::Failed { epoch, reason } => {
+                Ok(serde_json::json!({"epoch":epoch,"reason":reason}).to_string())
+            }
+            _ => Ok(String::new()),
+        }
+    })
+}
+
+/// Notify only for a valid snapshot; malformed input must never clear existing resolvers.
+pub fn network_changed(dns: &str) -> io::Result<()> {
+    let servers = crate::fallback_dns::servers(dns).map_err(io::Error::other)?;
+    if let Some(e) = ENGINE.get() {
+        e.runtime
+            .handle()
+            .block_on(e.runtime.engine().network_changed(servers))
+            .map_err(io::Error::other)?;
     }
+    Ok(())
 }
 
 /// One call of honk's in-process API. Before the engine is published it answers 503 with honk's
@@ -201,14 +245,6 @@ fn unavailable() -> Reply {
     }
 }
 
-/// The DNS servers Kotlin lists: comma-separated socket addresses (`8.8.8.8:53`,
-/// `[fe80::1%3]:53`). An entry that does not parse is skipped.
-pub fn resolvers(list: &str) -> Vec<SocketAddr> {
-    list.split(',')
-        .filter_map(|a| a.trim().parse().ok())
-        .collect()
-}
-
 /// An `internal` start error as JSON.
 pub(crate) fn internal(summary: &str) -> String {
     error_json(&EmbedStartError::Internal {
@@ -217,7 +253,7 @@ pub(crate) fn internal(summary: &str) -> String {
 }
 
 fn error_json(error: &EmbedStartError) -> String {
-    serde_json::to_string(error).unwrap_or_else(|_| r#"{"kind":"internal","summary":""}"#.into())
+    crate::start_error::project(error).to_string()
 }
 
 /// Calls the app's `SocketProtector.protect(int)`, which calls `VpnService.protect`, on whatever
@@ -285,3 +321,7 @@ fn attach(vm: &JavaVM) {
         log::warn!("attaching a honk thread failed: {e}");
     }
 }
+
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;
