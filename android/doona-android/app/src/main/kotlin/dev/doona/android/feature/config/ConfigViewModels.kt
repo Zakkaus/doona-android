@@ -146,12 +146,18 @@ internal class ConfigOverviewViewModel(
         }
     }
 
+    private val _notIncluded = MutableStateFlow<String?>(null)
+
+    /** The path the last 新增檔案 asked for when honk refused it because no include loads it, until its banner is read. */
+    val notIncluded: StateFlow<String?> = _notIncluded.asStateFlow()
+
     /**
      * 新增檔案: honk adds the empty file at [path] where an include of the files already loads it, and reloads; the page
-     * then reads again.
+     * then reads again. honk refuses any other path as an invalid argument ([notIncluded]).
      */
     fun createFile(path: String) {
         _writeFailure.value = null
+        _notIncluded.value = null
         viewModelScope.launch(reads) {
             try {
                 NativeConfig(api).create(path, "")
@@ -159,9 +165,14 @@ internal class ConfigOverviewViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _writeFailure.value = error.errorCode()
+                val code = error.errorCode()
+                if (code == ErrorCode.InvalidArgument) _notIncluded.value = path else _writeFailure.value = code
             }
         }
+    }
+
+    fun notIncludedSeen() {
+        _notIncluded.value = null
     }
 
     companion object {

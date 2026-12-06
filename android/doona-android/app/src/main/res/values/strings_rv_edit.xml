@@ -32,6 +32,7 @@
     <string name="rv_config_open">Open configuration</string>
     <string name="rv_config_file_new">Create file</string>
     <string name="rv_config_file_new_body">It starts empty and loads only if a file already includes this path.</string>
+    <string name="rv_config_file_not_included">Only a path a file already includes can be added. First add %2$s to the include block in %1$s.</string>
     <string name="rv_config_file_new_placeholder" translatable="false">rules/new.dae</string>
     <string name="rv_list_create">Create</string>
     <string name="rv_config_file_delete_body">Confirm to remove the include from %1$s immediately. The file stays on disk.</string>

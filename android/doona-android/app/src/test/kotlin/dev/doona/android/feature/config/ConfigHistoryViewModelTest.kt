@@ -201,7 +201,10 @@ class ConfigHistoryViewModelTest {
         honk.on("POST", "/api/v1/config/sources", 422, """{"error":{"code":"unsupported_value","message":"Source is not included.","details":null},"request_id":"r1"}""")
         vm.createFile("other/new.dae")
         advanceUntilIdle()
-        assertEquals(ErrorCode.InvalidArgument, vm.writeFailure.value)
+        assertEquals("other/new.dae", vm.notIncluded.value)
+        assertNull(vm.writeFailure.value)
+        vm.notIncludedSeen()
+        assertNull(vm.notIncluded.value)
     }
 
     @Test

@@ -31,6 +31,7 @@
     <string name="rv_config_open">打开配置文件</string>
     <string name="rv_config_file_new">新建文件</string>
     <string name="rv_config_file_new_body">新文件内容为空，只有现有文件已引入这个路径时才会加载。</string>
+    <string name="rv_config_file_not_included">只有现有文件已引入的路径才能新建。请先在 %1$s 的 include 块中加入 %2$s。</string>
     <string name="rv_list_create">新建</string>
     <string name="rv_config_file_delete_body">确认后会立即从 %1$s 移除这项引用，文件仍会保留。</string>
     <string name="rv_config_file_delete_body_nested">确认后会立即从 %1$s 移除这项引用。文件及其引入的 %2$s 仍会保留。</string>
