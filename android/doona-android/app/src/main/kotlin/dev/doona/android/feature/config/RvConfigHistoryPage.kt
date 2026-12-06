@@ -82,6 +82,14 @@ internal fun RvConfigHistoryPage(
     RvRevisionRenameSheet(rename, onRename, onSaveName)
 }
 
+/** Where [revision] came from; a restore names the revision it restored when that is known, and is 復原 alone when not. */
+@Composable
+internal fun rvRevisionOrigin(revision: RvRevision): String {
+    // honk-gap:rev-restored-from
+    val restored = revision.restored ?: return stringResource(revision.origin.label)
+    return stringResource(R.string.rv_config_origin_restore, restored.toString())
+}
+
 /** The menu a revision's row opens on a long press: 重新命名. */
 @Composable
 internal fun rvRevisionMenu(onRename: (() -> Unit)?): List<RvMenuItem> =
@@ -90,8 +98,7 @@ internal fun rvRevisionMenu(onRename: (() -> Unit)?): List<RvMenuItem> =
 @Composable
 private fun RevisionRow(revision: RvRevision, head: Boolean, nowEpochMs: Long, onRevision: (Long) -> Unit, onRename: (() -> Unit)?) {
     val number = stringResource(R.string.rv_config_revision, revision.rev)
-    // honk-gap:rev-restored-from
-    val origin = stringResource(revision.origin.label, revision.restored?.toString() ?: RV_NO_VALUE)
+    val origin = rvRevisionOrigin(revision)
     val inUse: (@Composable () -> Unit)? = if (head) ({ RvStatusChip(R.drawable.rv_nodes_ic_check_circle, stringResource(R.string.rv_template_in_use), Rv.colors.positive) }) else null
     val time = rvConfigWhen(revision.appliedAtEpochMs, nowEpochMs)
     val name = revision.name

@@ -230,7 +230,7 @@ internal class ConfigHistoryViewModel(
             if (error.code != ErrorCode.Unsupported) throw error
             return RvHistory(emptyList(), null, now())
         }
-        return RvHistory(history.revisions.map(::rvRevision), history.active, now(), NativeConfig(api).capabilities().rename)
+        return RvHistory(rvRevisions(history.revisions), history.active, now(), NativeConfig(api).capabilities().rename)
     }
 
     fun export(kind: ExportKind = ExportKind.Portable) {
@@ -305,7 +305,7 @@ internal class ConfigRevisionViewModel(
     override suspend fun load(): RvRevisionView {
         val native = NativeRevisions(api)
         val history = native.revisions()
-        val revision = history.revisions.firstOrNull { it.revision == rev } ?: throw EngineException(ErrorCode.NotFound)
+        val revision = rvRevisions(history.revisions).firstOrNull { it.rev == rev } ?: throw EngineException(ErrorCode.NotFound)
         val head = history.active
         val files = when (head) {
             rev -> emptyList()
@@ -321,7 +321,7 @@ internal class ConfigRevisionViewModel(
                 null
             }
         }
-        return RvRevisionView(rvRevision(revision), files, now(), head, NativeConfig(api).capabilities().rename)
+        return RvRevisionView(revision, files, now(), head, NativeConfig(api).capabilities().rename)
     }
 
     private val _renameFailure = MutableStateFlow<ErrorCode?>(null)

@@ -2,6 +2,7 @@ package dev.doona.android.feature.config
 
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
+import dev.doona.android.honk.HonkRevision
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.revisionNameAccepted
@@ -40,6 +41,13 @@ class ConfigHistoryViewModelTest {
         assertEquals(RvSampleConfig.appliedTimes, history.revisions.map { it.appliedAtEpochMs })
         assertEquals(RvRevisionOrigin.Restore, history.revisions[1].origin)
         assertEquals(RvRevisionOrigin.Import, history.revisions.last().origin)
+    }
+
+    @Test
+    fun aRestoreNamesTheOneOlderRevisionWithItsContentAndNoneWhenSeveralHaveIt() {
+        fun row(rev: Long, origin: String, sha256: String) = HonkRevision(rev, rev - 1, "2026-12-07T00:00:00Z", "native-api", origin, sha256, 0, emptyList())
+        val rows = rvRevisions(listOf(row(5, "activate", "b"), row(4, "activate", "a"), row(3, "write", "b"), row(2, "write", "a"), row(1, "import", "a")))
+        assertEquals(listOf(3L, null, null, null, null), rows.map { it.restored })
     }
 
     @Test

@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -106,7 +107,7 @@ class AppRvConfigShotTest {
         compose.onNodeWithText("第 8 版").performScrollTo().performClick()
         val updated = HonkFixtures.body("revisions/rv-config").replace("\"active\": 9", "\"active\": 10").replace("\"revision\": 9", "\"revision\": 10")
         honk.on("GET", "/api/v1/x-honk/config/revisions", 503, HonkFixtures.body("errors/temporarily-unavailable"))
-        compose.onNodeWithText("復原").performClick()
+        compose.onNode(hasText("復原") and hasClickAction()).performClick()
         compose.waitUntil(5_000) { history.uiState.value.failure != null }
         compose.onNodeWithText("無法讀取設定檔").assertExists()
         honk.on("GET", "/api/v1/x-honk/config/revisions", 200, updated)

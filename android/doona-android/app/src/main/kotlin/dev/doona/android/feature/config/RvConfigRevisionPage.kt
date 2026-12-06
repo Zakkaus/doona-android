@@ -57,8 +57,7 @@ internal fun RvConfigRevisionPage(
     val restore: (@Composable () -> Unit)? = if (onRestore == null || revision == null) null else ({ RvPrimaryButton(stringResource(R.string.rv_config_restore), onRestore) })
     RvScrollPage(title, insets, onBack = onBack, bottomAction = restore, actionScrim = true) { titleBlock ->
         // Two caption lines, as a group's page has: one line cut 還原自第 6 版 short at a large font size.
-        // honk-gap:rev-restored-from
-        val origin = revision?.let { stringResource(it.origin.label, it.restored?.toString() ?: RV_NO_VALUE) }.orEmpty()
+        val origin = revision?.let { rvRevisionOrigin(it) }.orEmpty()
         val caption: (@Composable ColumnScope.() -> Unit)? = if (revision == null) {
             null
         } else {

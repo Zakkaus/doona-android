@@ -83,6 +83,17 @@ internal fun rvRevision(revision: HonkRevision): RvRevision = RvRevision(
 )
 
 /**
+ * [revisions] as 版本紀錄 lists them. honk does not record which revision a restore activated, only each revision's
+ * content hash: a restore names the one older revision with its content, and none when several have it.
+ */
+internal fun rvRevisions(revisions: List<HonkRevision>): List<RvRevision> = revisions.map { revision ->
+    val row = rvRevision(revision)
+    if (row.origin != RvRevisionOrigin.Restore) return@map row
+    // honk-gap:rev-restored-from
+    row.copy(restored = revisions.singleOrNull { it.revision < revision.revision && it.sha256 == revision.sha256 }?.revision)
+}
+
+/**
  * What restoring [target] changes against the [head]'s stored files, one diff per file that differs, the head's files
  * first; a file one side lacks is empty there. Null when a file is past the preview budget.
  */

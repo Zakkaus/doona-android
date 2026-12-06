@@ -92,7 +92,7 @@ internal enum class RvRevisionOrigin(@StringRes val label: Int) {
     Edit(R.string.rv_rule_menu_edit),
     Import(R.string.rv_config_origin_import),
     Template(R.string.rv_policy_template),
-    Restore(R.string.rv_config_origin_restore),
+    Restore(R.string.rv_config_restore),
 }
 
 /**
