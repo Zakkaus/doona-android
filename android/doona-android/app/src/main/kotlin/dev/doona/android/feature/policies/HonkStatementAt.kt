@@ -3,6 +3,7 @@ package dev.doona.android.feature.policies
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.honk.HonkConfig
+import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.daeBlock
@@ -76,17 +77,23 @@ internal class HonkStatementAt(val source: HonkSource, val line: Int) {
 }
 
 /**
- * Where [at] says honk read [expression] in [config]. The line must still hold it (spaces aside), else the file changed
- * since honk loaded it: [ErrorCode.Busy]. A null [expression] takes the line as it is.
+ * Where [at] says honk read [expression] in [config]. The line must still hold it (spaces aside, each side as [shown]),
+ * else the file changed since honk loaded it: [ErrorCode.Busy]. A null [expression] takes the line as it is.
  */
-internal fun statementAt(config: HonkConfig, at: HonkSourceAt?, expression: String?): HonkStatementAt {
+internal fun statementAt(config: HonkConfig, at: HonkSourceAt?, expression: String?, shown: (String) -> String = { it }): HonkStatementAt {
     at ?: throw EngineException(ErrorCode.InvalidArgument)
     val source = config.sources.firstOrNull { it.id == at.sourceId } ?: throw EngineException(ErrorCode.Busy)
     if (at.line !in 1..source.content.lines().size) throw EngineException(ErrorCode.Busy)
     val statement = HonkStatementAt(source, at.line)
-    if (expression != null && unspaced(statement.code) != unspaced(expression)) throw EngineException(ErrorCode.Busy)
+    if (expression != null && unspaced(shown(statement.code)) != unspaced(shown(expression))) throw EngineException(ErrorCode.Busy)
     return statement
 }
+
+/**
+ * Where honk read routing [rule] in [config]. honk shows a rule's condition alone, without `-> outbound` (a fallback
+ * whole), so the line's condition must still hold it.
+ */
+internal fun statementAt(config: HonkConfig, rule: HonkRule): HonkStatementAt = statementAt(config, rule.source, rule.expression, ::ruleCondition)
 
 /** [text] without the whitespace outside quotes: honk's display text may space a statement unlike its source. */
 private fun unspaced(text: String): String {
@@ -101,18 +108,20 @@ private fun unspaced(text: String): String {
 }
 
 /**
- * The lines a rule written over several lines spans, from [at] on: (line number, text) while the code of those lines,
- * spaces aside, makes up [expression]. Null for a rule on one line, or when the lines no longer hold it.
+ * The lines routing [rule] spans when written over several, from its line on: (line number, text) up to the line that
+ * gives its outbound, while the condition of those lines, spaces aside, makes up the rule's. Null for a rule on one
+ * line, or when the lines no longer hold it.
  */
-internal fun statementLines(config: HonkConfig, at: HonkSourceAt?, expression: String): List<Pair<Int, String>>? {
-    at ?: return null
+internal fun statementLines(config: HonkConfig, rule: HonkRule): List<Pair<Int, String>>? {
+    val at = rule.source ?: return null
     val lines = config.sources.firstOrNull { it.id == at.sourceId }?.content?.lines() ?: return null
-    val want = expression.filterNot(Char::isWhitespace)
+    val want = ruleCondition(rule.expression).filterNot(Char::isWhitespace)
     var got = ""
     for (i in at.line - 1 until lines.size) {
         got += daeCode(lines[i]).filterNot(Char::isWhitespace)
-        if (!want.startsWith(got)) return null
-        if (got == want) return if (i == at.line - 1) null else (at.line - 1..i).map { it + 1 to lines[it].trimEnd() }
+        val (condition, outbound) = topLevel(got, "->", limit = 2).let { it.first() to it.getOrNull(1) }
+        if (!want.startsWith(condition) || (outbound != null && condition != want)) return null
+        if (!outbound.isNullOrEmpty()) return if (i == at.line - 1) null else (at.line - 1..i).map { it + 1 to lines[it].trimEnd() }
     }
     return null
 }

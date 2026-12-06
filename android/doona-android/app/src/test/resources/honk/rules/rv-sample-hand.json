@@ -4,7 +4,7 @@
     {
       "rule_id": "traffic:0",
       "index": 0,
-      "expression": "domain(geosite:youtube, geosite:netflix, geosite:disney, geosite:hbo, geosite:primevideo, geosite:twitch, geosite:spotify) -> media",
+      "expression": "domain(geosite:youtube, geosite:netflix, geosite:disney, geosite:hbo, geosite:primevideo, geosite:twitch, geosite:spotify)",
       "outbound": "media",
       "must": false,
       "source": {
@@ -20,7 +20,7 @@
     {
       "rule_id": "traffic:1",
       "index": 1,
-      "expression": "domain(geosite:openai, geosite:anthropic) -> ai",
+      "expression": "domain(geosite:openai, geosite:anthropic)",
       "outbound": "ai",
       "must": false,
       "source": {
@@ -36,7 +36,7 @@
     {
       "rule_id": "traffic:2",
       "index": 2,
-      "expression": "domain(geosite:cn) -> direct",
+      "expression": "domain(geosite:cn)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -52,7 +52,7 @@
     {
       "rule_id": "traffic:3",
       "index": 3,
-      "expression": "dip(geoip:cn) -> direct",
+      "expression": "dip(geoip:cn)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -68,7 +68,7 @@
     {
       "rule_id": "traffic:4",
       "index": 4,
-      "expression": "domain(suffix: corp.example) -> direct",
+      "expression": "domain(suffix: corp.example)",
       "outbound": "direct",
       "must": false,
       "source": {

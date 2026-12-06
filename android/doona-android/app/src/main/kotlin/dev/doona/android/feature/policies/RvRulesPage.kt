@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAddMenuButton
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
@@ -34,6 +36,7 @@ import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLongPressMenu
 import dev.doona.android.designsystem.rv.RvMenu
 import dev.doona.android.designsystem.rv.RvMenuItem
+import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
@@ -104,6 +107,15 @@ internal fun RvRulesPage(
     val scroll = rememberScrollState()
     // [routes]' move shows the new order at once (the rules come back in it), so a later tap acts on the order shown; the fallback stays last.
     val drags = rememberRvReorderState(scroll, (rules.size - 1).coerceAtLeast(0), routes.move)
+    val motion = Rv.motion
+    // A banner that comes while the page is open (a write failed from a rule's menu or a drag) stands over the rules,
+    // so the page glides up to it; one the page opened with leaves the place kept.
+    val failing = banner != null
+    var shown by remember { mutableStateOf(failing) }
+    LaunchedEffect(failing) {
+        if (failing && !shown) scroll.animateScrollTo(0, motion.tween(RvMotion.TOP_MS, RvMotion.Decelerate))
+        shown = failing
+    }
     RvScrollPage(
         title,
         insets,

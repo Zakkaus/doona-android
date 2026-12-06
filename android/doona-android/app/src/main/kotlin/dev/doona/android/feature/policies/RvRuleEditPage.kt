@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +32,7 @@ import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
+import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRow
@@ -158,10 +161,15 @@ internal fun RvRuleFormPage(
     var confirming by rememberSaveable { mutableStateOf(false) }
     val statement = form?.native?.statement
     val sourceOnly = form?.native?.sourceOnly == true
+    val scroll = rememberScrollState()
+    val motion = Rv.motion
+    // A failed write's banner stands under the title, so the page glides up to it from 刪除規則 or 位置.
+    LaunchedEffect(banner != null) { if (banner != null) scroll.animateScrollTo(0, motion.tween(RvMotion.TOP_MS, RvMotion.Decelerate)) }
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
+        scroll = scroll,
         // A statement the form shows as source keeps its match, so only the form's own value can hold 套用 back.
         bottomAction = if (form == null || sourceOnly) {
             null

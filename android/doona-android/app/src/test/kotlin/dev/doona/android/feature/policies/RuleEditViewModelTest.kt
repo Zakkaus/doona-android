@@ -118,7 +118,7 @@ class RuleEditViewModelTest {
         val vm = RuleEditViewModel(honk, "traffic:1", io = io)
         val at = checkNotNull(vm.uiState.value.at)
         assertEquals(2, at.index)
-        assertEquals(63, checkNotNull(at.statement).hunks.single().single().line)
+        assertEquals(63 to "domain(geosite:openai, geosite:anthropic) -> ai", checkNotNull(at.statement).hunks.single().single().let { it.line to it.text })
         vm.change(checkNotNull(vm.uiState.value.draft).copy(targetId = RV_DIRECT))
         vm.apply()
         advanceUntilIdle()

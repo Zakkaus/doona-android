@@ -4,7 +4,7 @@
     {
       "rule_id": "traffic:0",
       "index": 0,
-      "expression": "domain(netflix.com, netflix.net, nflxext.com, nflximg.net, nflxso.net, nflxvideo.net, youtube.com, googlevideo.com, ytimg.com, disneyplus.com, bamgrid.com, dssott.com) -> 影音串流與直播平台（香港、臺灣、日本）",
+      "expression": "domain(netflix.com, netflix.net, nflxext.com, nflximg.net, nflxso.net, nflxvideo.net, youtube.com, googlevideo.com, ytimg.com, disneyplus.com, bamgrid.com, dssott.com)",
       "outbound": "影音串流與直播平台（香港、臺灣、日本）",
       "must": false,
       "source": {
@@ -20,7 +20,7 @@
     {
       "rule_id": "traffic:1",
       "index": 1,
-      "expression": "domain(openai.com, chatgpt.com, oaistatic.com, oaiusercontent.com, anthropic.com, claude.ai) -> AI Services and Developer Tools (US West)",
+      "expression": "domain(openai.com, chatgpt.com, oaistatic.com, oaiusercontent.com, anthropic.com, claude.ai)",
       "outbound": "AI Services and Developer Tools (US West)",
       "must": false,
       "source": {
@@ -36,7 +36,7 @@
     {
       "rule_id": "traffic:2",
       "index": 2,
-      "expression": "dip(geoip:CN) -> direct",
+      "expression": "dip(geoip:CN)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -52,7 +52,7 @@
     {
       "rule_id": "traffic:3",
       "index": 3,
-      "expression": "dip(geoip:private) -> direct",
+      "expression": "dip(geoip:private)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -68,7 +68,7 @@
     {
       "rule_id": "traffic:4",
       "index": 4,
-      "expression": "domain(full:gemini.google.com) -> AI Services and Developer Tools (US West)",
+      "expression": "domain(full:gemini.google.com)",
       "outbound": "AI Services and Developer Tools (US West)",
       "must": false,
       "source": {
@@ -84,7 +84,7 @@
     {
       "rule_id": "traffic:5",
       "index": 5,
-      "expression": "domain(suffix:github.com) -> Proxy",
+      "expression": "domain(suffix:github.com)",
       "outbound": "Proxy",
       "must": false,
       "source": {
@@ -100,7 +100,7 @@
     {
       "rule_id": "traffic:6",
       "index": 6,
-      "expression": "domain(keyword:gamer) -> TW",
+      "expression": "domain(keyword:gamer)",
       "outbound": "TW",
       "must": false,
       "source": {
@@ -116,7 +116,7 @@
     {
       "rule_id": "traffic:7",
       "index": 7,
-      "expression": "dip(91.108.56.0/22) -> Proxy",
+      "expression": "dip(91.108.56.0/22)",
       "outbound": "Proxy",
       "must": false,
       "source": {
@@ -132,7 +132,7 @@
     {
       "rule_id": "traffic:8",
       "index": 8,
-      "expression": "domain(geosite:google) -> Proxy",
+      "expression": "domain(geosite:google)",
       "outbound": "Proxy",
       "must": false,
       "source": {
@@ -148,7 +148,7 @@
     {
       "rule_id": "traffic:9",
       "index": 9,
-      "expression": "domain(suffix:icloud.com) -> direct",
+      "expression": "domain(suffix:icloud.com)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -164,7 +164,7 @@
     {
       "rule_id": "traffic:10",
       "index": 10,
-      "expression": "domain(suffix:steamcontent.com) -> direct",
+      "expression": "domain(suffix:steamcontent.com)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -180,7 +180,7 @@
     {
       "rule_id": "traffic:11",
       "index": 11,
-      "expression": "domain(geosite:apple-cn) -> direct",
+      "expression": "domain(geosite:apple-cn)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -196,7 +196,7 @@
     {
       "rule_id": "traffic:12",
       "index": 12,
-      "expression": "domain(suffix:nintendo.net) -> 日本遊戲低延遲專線 Japan Gaming Relay",
+      "expression": "domain(suffix:nintendo.net)",
       "outbound": "日本遊戲低延遲專線 Japan Gaming Relay",
       "must": false,
       "source": {

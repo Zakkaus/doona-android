@@ -164,7 +164,7 @@ internal class RulesViewModel(
     }
 
     private fun statement(config: dev.doona.android.honk.HonkConfig, entry: HonkRuleEntry) = when (entry) {
-        is HonkRuleEntry.Loaded -> Statement(statementAt(config, entry.rule.source, entry.rule.expression), null)
+        is HonkRuleEntry.Loaded -> Statement(statementAt(config, entry.rule), null)
         is HonkRuleEntry.Paused -> Statement(pausedAt(config, entry.rule), entry.rule.expression)
     }
 

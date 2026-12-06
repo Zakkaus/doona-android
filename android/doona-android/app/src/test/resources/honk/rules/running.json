@@ -4,7 +4,7 @@
     {
       "rule_id": "traffic:0",
       "index": 0,
-      "expression": "pname(curl) -> direct",
+      "expression": "pname(curl)",
       "outbound": "direct",
       "must": false,
       "source": {
@@ -20,7 +20,7 @@
     {
       "rule_id": "traffic:1",
       "index": 1,
-      "expression": "dip(198.51.100.0/24) -> proxy",
+      "expression": "dip(198.51.100.0/24)",
       "outbound": "proxy",
       "must": false,
       "source": {
