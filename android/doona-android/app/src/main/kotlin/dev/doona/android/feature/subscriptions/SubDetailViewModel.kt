@@ -119,7 +119,7 @@ internal class SubDetailViewModel(
             val files = withCatalog { config.config() }.getOrNull()
             val declared = files?.sources?.firstOrNull { daeSubscription(it.content, provider.name) != null }
             // Unknown, the page keeps to rewriting the entry, which works wherever it is declared.
-            val editable = declared != null && declared.id == files?.main?.id && withCatalog { canEditProviders() }.getOrDefault(false)
+            val editable = declared != null && declared.id == files.main.id && withCatalog { canEditProviders() }.getOrDefault(false)
             val groups = withCatalog { summaries() }.getOrDefault(emptyList())
             // The entry's own route names a group; honk's names it by id, and says what applies when the entry sets none.
             val route = declared?.let { daeSubscription(it.content, provider.name)?.route } ?: when (provider.download?.route) {
@@ -128,7 +128,7 @@ internal class SubDetailViewModel(
                 ROUTE_ROUTING -> ROUTE_ROUTING
 
                 // A group the list does not name, or a list that could not be read: unknown, not the routing rules.
-                "group" -> groups.firstOrNull { it.id == provider.download?.groupId }?.name
+                "group" -> groups.firstOrNull { it.id == provider.download.groupId }?.name
 
                 else -> null
             }

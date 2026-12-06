@@ -18,11 +18,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,9 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.TextRange
 
 /** The fields of one form, [RvSpace.fieldGap] apart, each with its label over it and its message under it. */
 @Composable
@@ -69,7 +75,7 @@ internal fun RvTextField(
     error: String? = null,
     enabled: Boolean = true,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
-    actions: KeyboardActions = KeyboardActions.Default,
+    onAction: KeyboardActionHandler? = null,
     trailing: (@Composable () -> Unit)? = null,
     lines: Int = 1,
 ) {
@@ -80,9 +86,10 @@ internal fun RvTextField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val ring = if (focused && enabled) colors.positive else null
+    val text = rememberRvFieldText(value, onValueChange)
+    val empty = text.state.text.isEmpty()
     BasicTextField(
-        value,
-        onValueChange,
+        text.state,
         modifier
             .fillMaxWidth()
             .testTag(RvPart.FIELD)
@@ -92,15 +99,15 @@ internal fun RvTextField(
                 if (error != null) error(error)
             },
         enabled = enabled,
+        inputTransformation = text.input,
         textStyle = Rv.type.field.copy(color = colors.text),
         keyboardOptions = keyboard,
-        keyboardActions = actions,
-        singleLine = lines == 1,
-        maxLines = lines,
-        visualTransformation = RvScripted,
+        onKeyboardAction = onAction,
+        lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
         interactionSource = source,
         cursorBrush = SolidColor(colors.positive),
-        decorationBox = { field ->
+        outputTransformation = RvScripted,
+        decorator = TextFieldDecorator { field ->
             Column {
                 if (label != null) {
                     RvText(label, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = colors.textSecondary)
@@ -117,7 +124,7 @@ internal fun RvTextField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty() && placeholder != null) RvText(placeholder, Rv.type.field, color = colors.textSecondary)
+                        if (empty && placeholder != null) RvText(placeholder, Rv.type.field, color = colors.textSecondary)
                         field()
                     }
                     trailing?.invoke()
@@ -148,7 +155,38 @@ internal fun RvFieldMessage(text: String, modifier: Modifier = Modifier, error: 
 private val FIELD_MESSAGE = Any()
 
 /** What the user types, with every run of CJK set in Noto as [RvText] sets it; the text itself is unchanged. */
-private val RvScripted = VisualTransformation { TransformedText(scripted(it.text), OffsetMapping.Identity) }
+internal val RvScripted = OutputTransformation {
+    for (run in scripted(toString()).spanStyles) addStyle(run.item, run.start, run.end)
+}
+
+/**
+ * The [state] of a field whose text its caller owns as a string, as the value-based field had it: an edit reaches the
+ * caller as it is made ([input]), and the field shows the caller's text again whenever the two differ after a
+ * composition (a reset, or an edit the caller trimmed, filtered or refused), its selection kept where it still fits.
+ */
+@Stable
+internal class RvFieldText(initial: String, onChange: (String) -> Unit) {
+    val state = TextFieldState(initial)
+    val input = InputTransformation { if (!originalText.contentEquals(asCharSequence())) onChange(toString()) }
+
+    fun follow(value: String) {
+        if (state.text.contentEquals(value)) return
+        state.edit {
+            val kept = selection
+            replace(0, length, value)
+            selection = TextRange(kept.start.coerceAtMost(length), kept.end.coerceAtMost(length))
+        }
+    }
+}
+
+/** [RvFieldText] for [value]: read here, an edit recomposes the caller, so one the caller did not take is undone. */
+@Composable
+internal fun rememberRvFieldText(value: String, onValueChange: (String) -> Unit): RvFieldText {
+    val change by rememberUpdatedState(onValueChange)
+    val field = remember { RvFieldText(value) { change(it) } }
+    if (!field.state.text.contentEquals(value)) SideEffect { field.follow(value) }
+    return field
+}
 
 /** A link field's placeholder: the scheme a subscription link starts with. */
 internal const val RV_LINK_PLACEHOLDER = "https://"

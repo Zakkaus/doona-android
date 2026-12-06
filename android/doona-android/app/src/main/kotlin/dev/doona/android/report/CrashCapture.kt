@@ -94,7 +94,11 @@ internal class CrashWorker(name: String) {
     private fun serve() {
         while (true) {
             val job = jobs.poll()
-            if (job == null) LockSupport.park(this) else runCatching { job.run() }
+            if (job == null) {
+                LockSupport.park(this)
+            } else {
+                val _ = runCatching { job.run() }
+            }
         }
     }
 

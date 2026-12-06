@@ -294,6 +294,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
+    implementation(libs.tracing)
     // Installs the shipped baseline profile on a sideload or an adb install too, where no store applies it.
     implementation(libs.profileinstaller)
 

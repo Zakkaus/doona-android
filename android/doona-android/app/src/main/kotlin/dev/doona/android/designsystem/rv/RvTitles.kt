@@ -93,7 +93,7 @@ internal fun RvCardHeader(title: String, onClick: (() -> Unit)? = null, tag: Str
                 chevron?.place(label.width + beside, Alignment.CenterVertically.align(chevron.height, height))
             }
         } else {
-            val stack = label.height + RvSpace.tight.roundToPx() + tagBox!!.height
+            val stack = label.height + RvSpace.tight.roundToPx() + tagBox.height
             val height = maxOf(constraints.minHeight, stack, chevron?.height ?: 0).coerceAtMost(constraints.maxHeight)
             val top = Alignment.CenterVertically.align(stack, height)
             layout(constraints.maxWidth, height) {

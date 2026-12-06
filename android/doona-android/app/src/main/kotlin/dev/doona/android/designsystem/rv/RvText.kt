@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -158,10 +159,11 @@ internal fun rvLineBox(style: TextStyle): RvLineBox? {
     val density = LocalDensity.current
     val fonts = LocalFontFamilyResolver.current
     val direction = LocalLayoutDirection.current
-    return remember(style, density, fonts, direction) {
+    val locales = LocalLocaleList.current
+    return remember(style, density, fonts, direction, locales) {
         val role = style.copy(color = Color.Unspecified, textAlign = TextAlign.Unspecified)
         RV_LINE_BOXES.getOrPut(Triple(role, density, direction)) {
-            val measurer = TextMeasurer(fonts, density, direction, cacheSize = 0)
+            val measurer = TextMeasurer(fonts, locales, density, direction, cacheSize = 0)
             val one = measurer.measure(LATIN_LINE, role).size.height
             val two = measurer.measure(LATIN_LINE + "\n" + LATIN_LINE, role).size.height
             RvLineBox(one, two - one)

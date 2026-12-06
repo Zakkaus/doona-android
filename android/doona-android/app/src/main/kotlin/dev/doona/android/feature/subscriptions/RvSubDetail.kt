@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -331,14 +330,12 @@ internal fun RvRenameField(name: String, failed: ErrorCode? = null, onDone: (() 
         name = stringResource(R.string.rv_sub_rename),
         error = error,
         keyboard = KeyboardOptions(imeAction = ImeAction.Done),
-        actions = KeyboardActions(
-            onDone = {
-                onDone?.let {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    it()
-                }
-            },
-        ),
+        onAction = {
+            onDone?.let {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                it()
+            }
+        },
     )
 }
 

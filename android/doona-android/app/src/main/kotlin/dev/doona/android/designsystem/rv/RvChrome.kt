@@ -25,8 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,8 +64,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import dev.doona.android.R
@@ -269,25 +268,25 @@ internal fun RvSearchField(
         horizontalArrangement = Arrangement.spacedBy(RvChrome.searchInset),
     ) {
         RvGlyph(R.drawable.rv_sym_search, RvChrome.searchGlyph, colors.text)
+        val text = rememberRvFieldText(query, onQuery)
+        val empty = text.state.text.isEmpty()
         BasicTextField(
-            query,
-            onQuery,
+            text.state,
             Modifier.weight(1f).then(focus?.let { Modifier.focusRequester(it) } ?: Modifier).semantics { contentDescription = hint },
+            inputTransformation = text.input,
             textStyle = Rv.type.search.copy(color = colors.text),
-            singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(
-                onSearch = {
-                    search.kept = true
-                    keyboard?.hide()
-                },
-            ),
+            onKeyboardAction = {
+                search.kept = true
+                keyboard?.hide()
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
             interactionSource = source,
             cursorBrush = SolidColor(colors.positive),
-            visualTransformation = { TransformedText(scripted(it.text), OffsetMapping.Identity) },
-            decorationBox = { field ->
+            outputTransformation = RvScripted,
+            decorator = TextFieldDecorator { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) RvText(hint, Rv.type.search, color = colors.textSecondary)
+                    if (empty) RvText(hint, Rv.type.search, color = colors.textSecondary)
                     field()
                 }
             },

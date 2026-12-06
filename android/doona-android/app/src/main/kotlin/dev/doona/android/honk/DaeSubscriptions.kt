@@ -111,7 +111,7 @@ internal class DaeSubscription internal constructor(
 
             line != null -> {
                 out.removeAt(line)
-                end = end!! - 1
+                end -= 1
             }
         }
         val closing = end

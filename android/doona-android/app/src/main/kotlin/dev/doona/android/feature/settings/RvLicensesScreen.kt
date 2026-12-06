@@ -54,11 +54,11 @@ internal data class RvLicense(
             entry.getString("notice").takeIf(String::isNotBlank)?.let(lines::add)
             components.add(lines.joinToString("\n\n"))
             val bodies = entry.getJSONArray("bodies")
-            for (j in 0 until bodies.length()) texts.getOrPut(bodies.getString(j)) { bodies.getString(j) }
+            for (j in 0 until bodies.length()) bodies.getString(j).let { if (it !in texts) texts[it] = it }
             val extras = entry.getJSONArray("extras")
             for (j in 0 until extras.length()) {
                 val extra = extras.getJSONObject(j)
-                texts.getOrPut(extra.getString("text")) { "$id: ${extra.getString("file")}" }
+                extra.getString("text").let { if (it !in texts) texts[it] = "$id: ${extra.getString("file")}" }
             }
         }
         val paragraphs = components.toMutableList()

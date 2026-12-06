@@ -346,7 +346,10 @@ private fun <K : Any> Modifier.rvTabSwipe(
     var width by remember { mutableFloatStateOf(0f) }
     val now by rememberUpdatedState(shown)
     val spring = motion.settle(RvMotion.TAB_MS, RvMotion.REST_WIDTH)
-    val springBack = { speed: Float -> slots[now]?.let { scope.launch { at.slide(it, spring, speed) } } }
+    val springBack = { speed: Float ->
+        val rest = slots[now]
+        if (rest != null) scope.launch { at.slide(rest, spring, speed) }
+    }
     PredictiveBackHandler(enabled = back != null && back != shown) { events ->
         val to = back ?: now
         slots.stand(to, now, at.value, order)

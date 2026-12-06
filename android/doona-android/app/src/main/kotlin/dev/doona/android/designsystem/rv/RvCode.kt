@@ -19,7 +19,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -103,11 +102,11 @@ internal const val RV_CODE_JOIN = '\u2060'
  * of [breaks] (and any characters after its end, as the source field's last joiner): an original offset at one lands
  * after it.
  */
-internal class RvCodeOffsets(private val breaks: IntArray, private val length: Int) : OffsetMapping {
-    override fun originalToTransformed(offset: Int): Int = offset + count { breaks[it] <= offset }
+internal class RvCodeOffsets(private val breaks: IntArray, private val length: Int) {
+    fun originalToTransformed(offset: Int): Int = offset + count { breaks[it] <= offset }
 
     // A break's shown offset is breaks[k] + k, which rises with k as breaks[k] does.
-    override fun transformedToOriginal(offset: Int): Int = (offset - count { breaks[it] + it < offset }).coerceAtMost(length)
+    fun transformedToOriginal(offset: Int): Int = (offset - count { breaks[it] + it < offset }).coerceAtMost(length)
 
     /** How many indices of [breaks] pass [before], which holds for a first run of them only: a binary search. */
     private inline fun count(before: (Int) -> Boolean): Int {
@@ -146,15 +145,17 @@ internal class RvCodeShown(val source: String, val spans: List<RvCodeSpan> = rvC
 }
 
 /** Colours each of [shown]'s spans by its role in [colors], at its place in the shown text. */
-internal fun AnnotatedString.Builder.addCode(shown: RvCodeShown, colors: RvCodeColors) {
+internal fun AnnotatedString.Builder.addCode(shown: RvCodeShown, colors: RvCodeColors) = shown.styleCode(colors) { style, start, end -> addStyle(style, start, end) }
+
+/** Hands [add] each of this text's spans in its role's style from [colors], at its place in the shown text. */
+internal fun RvCodeShown.styleCode(colors: RvCodeColors, add: (SpanStyle, Int, Int) -> Unit) {
     // The spans are in text order, so one pass over the marks places them all.
-    val breaks = shown.marks
     var before = 0
     fun at(offset: Int): Int {
-        while (before < breaks.size && breaks[before] <= offset) before++
+        while (before < marks.size && marks[before] <= offset) before++
         return offset + before
     }
-    shown.spans.forEach { addStyle(colors.style(it.kind), at(it.start), at(it.end)) }
+    spans.forEach { add(colors.style(it.kind), at(it.start), at(it.end)) }
 }
 
 /**

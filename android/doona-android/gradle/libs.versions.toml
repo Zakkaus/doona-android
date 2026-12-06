@@ -10,6 +10,8 @@ lifecycle = "2.11.1"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 datastore = "1.3.0"
+# https://developer.android.com/jetpack/androidx/releases/tracing: 2.0.5 stable. androidx.core.os.trace is deprecated for it.
+tracing = "2.0.5"
 # https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18.1
 robolectric = "4.18.1"
 # https://github.com/takahirom/roborazzi/releases/tag/1.79.0
@@ -64,6 +66,7 @@ androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core",
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]

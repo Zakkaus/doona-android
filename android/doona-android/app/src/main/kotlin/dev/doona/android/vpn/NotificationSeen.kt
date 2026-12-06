@@ -23,8 +23,9 @@ internal fun isNotificationSeen(screenOn: Boolean, appNotificationsEnabled: Bool
 internal fun notificationSeen(context: Context, channel: String): Flow<Boolean> = callbackFlow {
     val power = context.getSystemService(PowerManager::class.java)
     val manager = context.getSystemService(NotificationManager::class.java)
-    val read = {
-        trySend(isNotificationSeen(power.isInteractive, manager.areNotificationsEnabled(), manager.getNotificationChannel(channel)?.importance))
+    fun read() {
+        // A closed channel drops the reading: the flow is ending anyway.
+        val _ = trySend(isNotificationSeen(power.isInteractive, manager.areNotificationsEnabled(), manager.getNotificationChannel(channel)?.importance))
     }
     val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {

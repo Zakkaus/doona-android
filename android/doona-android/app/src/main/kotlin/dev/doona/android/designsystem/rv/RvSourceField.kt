@@ -13,13 +13,22 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -32,17 +41,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextIndent
@@ -109,11 +114,11 @@ internal fun RvSourceField(
         }
     }
     val source = remember { MutableInteractionSource() }
+    val state = rememberSourceText(value, onValueChange)
     Column(modifier.fillMaxWidth()) {
         RvCard(Modifier.indication(source, rvFocusIndication(RoundedCornerShape(Rv.cardRadius)))) {
             BasicTextField(
-                value,
-                onValueChange,
+                state,
                 Modifier
                     .padding(RvSpace.rowPadding)
                     .bringIntoViewRequester(reveal)
@@ -137,11 +142,11 @@ internal fun RvSourceField(
                         }
                     },
                 textStyle = style.copy(color = colors.text),
-                visualTransformation = SourceMarks(shown, space, inks),
-                onTextLayout = { layout = it },
+                onTextLayout = { result -> layout = result() },
                 interactionSource = source,
                 cursorBrush = SolidColor(colors.positive),
-                decorationBox = { field ->
+                outputTransformation = SourceMarks(shown, space, inks),
+                decorator = TextFieldDecorator { field ->
                     Row {
                         Spacer(Modifier.width(gutter + RvSpace.trailingGap))
                         Box(Modifier.weight(1f)) { field() }
@@ -236,26 +241,84 @@ internal fun rvLineNumberWidth(measurer: TextMeasurer, count: Int, style: TextSt
  * after it, so the feed is drawn as a word joiner, which has no width and keeps its offset; a text that ends in a feed
  * gets one more joiner for its last, empty line. [RvCodeOffsets] maps the cursor past the inserted breaks.
  */
-private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val inks: RvCodeColors) :
-    VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val source = text.text
+private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val inks: RvCodeColors) : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        val source = toString()
         val view = if (shown.source == source) shown else RvCodeShown(source)
         val at = view.offsets::originalToTransformed
         val closed = source.endsWith('\n')
         val total = source.length + if (closed) 1 else 0
-        val drawn = buildAnnotatedString {
-            append(scripted(view.text.replace('\n', LINE_END) + if (closed) LINE_END.toString() else ""))
-            addCode(view, inks)
-            var from = 0
-            while (from < total) {
-                val end = source.indexOf('\n', from).let { if (it < 0 || it + 1 >= total) total else it + 1 }
-                addStyle(ParagraphStyle(textIndent = rvHang(rvBlankColumns(source.substring(from, end.coerceAtMost(source.length))), space)), at(from), at(end))
-                from = end
+        showMarks(view)
+        if (closed) insert(length, LINE_END.toString())
+        for (run in scripted(toString()).spanStyles) addStyle(run.item, run.start, run.end)
+        view.styleCode(inks) { style, start, end -> addStyle(style, start, end) }
+        var from = 0
+        while (from < total) {
+            val end = source.indexOf('\n', from).let { if (it < 0 || it + 1 >= total) total else it + 1 }
+            addStyle(ParagraphStyle(textIndent = rvHang(rvBlankColumns(source.substring(from, end.coerceAtMost(source.length))), space)), at(from), at(end))
+            from = end
+        }
+    }
+}
+
+/**
+ * [view]'s marks and line feeds put into its source: each feed becomes a [LINE_END], and each mark goes in with the
+ * character before it, one replaced span, so a cursor right after that character lands after the mark, as
+ * [RvCodeOffsets] maps it (an insertion alone would put it before).
+ */
+private fun TextFieldBuffer.showMarks(view: RvCodeShown) {
+    val source = view.source
+    val marks = view.marks
+    var next = 0
+    for (i in source.indices) {
+        val first = next
+        while (next < marks.size && marks[next] == i + 1) next++
+        if (source[i] != '\n' && next == first) continue
+        val shown = buildString {
+            append(if (source[i] == '\n') LINE_END else source[i])
+            for (k in first until next) append(view.text[marks[k] + k])
+        }
+        // Every mark before this character went in ahead of it, one character each.
+        replace(i + first, i + first + 1, shown)
+    }
+}
+
+/**
+ * The field's state for a [TextFieldValue] its caller owns: an edit or a move of the cursor reaches the caller, and a
+ * value the caller sets (opening at a line, search, a diff row's jump) reaches the field.
+ */
+@Stable
+private class SourceText(initial: TextFieldValue) {
+    val state = TextFieldState(initial.text, initial.selection)
+
+    /** The value the field and its caller last agreed on: the caller's last, or the field's last change. */
+    var agreed = initial
+
+    fun follow(value: TextFieldValue) {
+        if (value == agreed) return
+        agreed = value
+        if (state.text.contentEquals(value.text) && state.selection == value.selection) return
+        state.edit {
+            if (!asCharSequence().contentEquals(value.text)) replace(0, length, value.text)
+            selection = value.selection
+        }
+    }
+}
+
+@Composable
+private fun rememberSourceText(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit): TextFieldState {
+    val text = remember { SourceText(value) }
+    val change by rememberUpdatedState(onValueChange)
+    SideEffect { text.follow(value) }
+    LaunchedEffect(text) {
+        snapshotFlow { TextFieldValue(text.state.text.toString(), text.state.selection) }.collect {
+            if (it != text.agreed) {
+                text.agreed = it
+                change(it)
             }
         }
-        return TransformedText(drawn, view.offsets)
     }
+    return text.state
 }
 
 private const val LINE_END = '\u2060'

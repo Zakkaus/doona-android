@@ -1,7 +1,6 @@
 package dev.doona.android.designsystem.rv
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -66,14 +65,12 @@ internal fun ColumnScope.RvInputContent(
             supporting = hint,
             error = error,
             keyboard = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-            actions = KeyboardActions(
-                onDone = {
-                    if (canSave) {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onSave()
-                    }
-                },
-            ),
+            onAction = {
+                if (canSave) {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSave()
+                }
+            },
         )
     }
 }

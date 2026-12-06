@@ -65,7 +65,7 @@ internal class RvDotRow(val y: Float, val dots: List<Offset>)
  * rest of it) instead of decoding it on the main thread. A host calls it before its first frame; calling it again, or
  * after a draw has decoded the mask, costs nothing.
  */
-internal fun rvWarmDotMap(): Job = CoroutineScope(Dispatchers.Default).launch { land.size }
+internal fun rvWarmDotMap(): Job = CoroutineScope(Dispatchers.Default).launch { val _ = land }
 
 /**
  * Revolut's dot texture (#07, #08) drawn as a world map behind the content: a dot on every land cell, in [color],
