@@ -3,6 +3,7 @@ package dev.doona.android.feature.diagnostics
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.settings.RvLogLevel
@@ -56,7 +57,11 @@ internal class DiagStream<T>(
 
     /** A viewer more: a page in sight, or the tunnel for 事件. A stream honk refused tries again for a new viewer. */
     fun shown() {
-        if (viewers++ == 0) follow() else if (state.value.failure != null) retry()
+        if (viewers++ == 0) {
+            follow()
+        } else if (state.value.failure != null) {
+            retry()
+        }
     }
 
     fun hidden() {
@@ -96,9 +101,10 @@ internal class DiagStream<T>(
 
 /**
  * 日誌檢視's and 事件's streams, one each for the process, so leaving the page keeps what it read and where. The logs
- * stream asks for records at [logLevel] and above, 日誌等級 as the app last set it.
+ * stream asks for records at [logLevel] and above, 日誌等級 as the app last set it; [tunnel] is the VPN's state, which
+ * 事件's caption says.
  */
-internal class DiagStreams(api: NativeApi, scope: CoroutineScope, val logLevel: StateFlow<RvLogLevel>) {
+internal class DiagStreams(api: NativeApi, scope: CoroutineScope, val logLevel: StateFlow<RvLogLevel>, val tunnel: StateFlow<Status>) {
     private val lookup = NativeEventLookup(api)
     val logs = DiagStream(api, scope, { logsPath(logLevel.value.asRvLevel()) }, LOG_LIMIT) { rvLogRecord(it) }
     val events = DiagStream(api, scope, { EVENTS_PATH }, EVENT_LIMIT) { event -> withContext(Dispatchers.IO) { rvEvent(event, lookup) } }
@@ -174,12 +180,17 @@ internal fun rvEvent(event: NativeEvent?, lookup: EventLookup = NoEventLookup, n
     val at = data.time() ?: return null
     val (kind, summary) = when (event.event) {
         STREAM_READY -> RvLabel.Res(R.string.rv_diag_event_stream_ready) to RvLabel.Res(R.string.rv_diag_event_engine_connected)
+
         "flow.updated" -> RvLabel.Res(R.string.rv_diag_event_flow_updated) to known(data.text("resource_id")?.let(lookup::flowTarget)?.let(RvLabel::Text))
+
         "flow.gap" -> RvLabel.Res(R.string.rv_diag_event_flow_gap) to
             RvLabel.Format(R.string.rv_diag_event_flow_gap_summary, listOf("reason", "dropped_records").map { data.text(it) ?: RV_NO_VALUE })
+
         "operation.updated" -> rvOperation(data, lookup)
+
         "generation.changed" -> RvLabel.Res(R.string.rv_diag_configuration_active) to
             known(lookup.activeRevision()?.let { RvLabel.Format(R.string.rv_diag_event_revision, listOf(it.toString())) })
+
         else -> return null
     }
     return RvEvent(kind, summary, at)

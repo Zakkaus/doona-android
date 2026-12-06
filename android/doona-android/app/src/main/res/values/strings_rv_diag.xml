@@ -133,7 +133,7 @@
     <string name="rv_diag_stale_until">stale until %s</string>
     <string name="rv_diag_dns_log_caption">%1$d retained / %2$d loaded</string>
     <string name="rv_diag_stats_caption">%1$d of %4$d loaded / %2$d uncached / %3$d sent upstream</string>
-    <string name="rv_diag_events_caption">Latest %d, newest first / Connected / Resumable</string>
+    <string name="rv_diag_events_caption">Latest %1$d, newest first / %2$s / Resumable</string>
     <string name="rv_diag_event_stream_ready">Stream ready</string>
     <string name="rv_diag_event_engine_connected">Connected to engine events</string>
     <string name="rv_diag_event_flow_updated">Flow updated</string>

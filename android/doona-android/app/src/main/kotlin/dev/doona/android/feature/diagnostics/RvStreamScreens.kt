@@ -90,18 +90,22 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
 }
 
 /**
- * 事件 (doona web's 事件, `GET /events`): the caption says how many events the page keeps, the stream's state and that
- * it can resume; the chip picks the kinds (by default all but 運作狀態更新). Each event is its summary over its kind,
+ * 事件 (doona web's 事件, `GET /events`): the caption says how many events the page keeps, whether the VPN is
+ * [connected] and that the stream can resume; the chip picks the kinds (by default all but 運作狀態更新). Each event is its summary over its kind,
  * with its time. 匯出 JSON stays disabled. Without [events] (null) the stream is not connected and the caption says
  * so; [banner] says why.
  */
 @Composable
-internal fun RvEventsScreen(events: List<RvEvent>?, onBack: () -> Unit, banner: RvNotice? = null) {
+internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: () -> Unit, banner: RvNotice? = null) {
     val format = rememberRvFormat()
     RvDiagPage(
         stringResource(R.string.rv_diag_events),
         onBack,
-        caption = if (events != null) stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT) else stringResource(R.string.rv_diag_stream_off),
+        caption = if (events != null) {
+            stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT, stringResource(if (connected) R.string.backend_connected else R.string.status_stopped))
+        } else {
+            stringResource(R.string.rv_diag_stream_off)
+        },
         control = { RvFilterChip(stringResource(R.string.rv_diag_without_runtime_updates), null) },
     ) {
         RvGutter(banner = banner) {

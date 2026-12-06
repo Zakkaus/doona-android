@@ -145,7 +145,7 @@ class AppContainer(
     }
 
     /** 日誌檢視's and 事件's streams: leaving the page keeps what it read; 事件 reads on while the tunnel runs, 日誌檢視 when back within honk's minute. */
-    internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level) }
+    internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level, engine.status) }
 
     /** What the user refused on the way to connecting; [MainActivity] sets it, 活動 shows it. */
     val connectRefusals = ConnectRefusals()

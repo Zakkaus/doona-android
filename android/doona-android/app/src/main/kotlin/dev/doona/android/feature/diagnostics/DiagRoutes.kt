@@ -25,6 +25,7 @@ import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.InstalledApps
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.connections.rvRuleTarget
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.messageRes
@@ -81,8 +82,10 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
         }
 
         RvDiagPageKind.Events -> {
-            val (events, banner) = diagStream(diagStreams().events)
-            RvEventsScreen(events, onBack, banner)
+            val streams = diagStreams()
+            val (events, banner) = diagStream(streams.events)
+            val tunnel by streams.tunnel.collectAsStateWithLifecycle()
+            RvEventsScreen(events, tunnel is Status.Running, onBack, banner)
         }
     }
 }

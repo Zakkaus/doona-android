@@ -63,7 +63,7 @@ internal fun RvDnsStatsSample(byDomain: Boolean = true) = RvDnsStatsScreen(
 internal fun RvLogsSample(records: List<RvLogRecord> = RvDiagData.logs) = RvLogsScreen(records, onBack = {})
 
 @Composable
-internal fun RvEventsSample(events: List<RvEvent> = RvDiagData.events) = RvEventsScreen(events, onBack = {})
+internal fun RvEventsSample(events: List<RvEvent> = RvDiagData.events) = RvEventsScreen(events, connected = true, onBack = {})
 
 @Composable
 internal fun RvOverviewSample() = RvOverviewScreen(RvDiagData.overview, onBack = {}, onPage = {})

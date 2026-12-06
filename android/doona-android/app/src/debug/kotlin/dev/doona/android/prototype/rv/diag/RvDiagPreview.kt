@@ -116,7 +116,7 @@ private fun DiagPage(kind: RvDiagPageKind, nav: DiagNav, pop: () -> Unit) {
 
         RvDiagPageKind.Logs -> RvLogsScreen(null, pop)
 
-        RvDiagPageKind.Events -> RvEventsScreen(null, pop)
+        RvDiagPageKind.Events -> RvEventsScreen(null, connected = false, onBack = pop)
     }
 }
 
