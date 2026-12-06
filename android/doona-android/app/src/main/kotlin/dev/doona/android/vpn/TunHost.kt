@@ -27,6 +27,9 @@ internal interface TunHost {
     /** Keeps honk's own sockets off the tun; the controller hands it to honk with the tun. */
     val protector: SocketProtector
 
+    /** The app behind each of the tunnel's connections; the controller hands it to honk with the tun. */
+    val owners: ConnectionOwners
+
     /** Null when the service is not in the foreground or VPN consent is missing. */
     fun establish(routing: AppRouting, mtu: Int): Tun?
 }

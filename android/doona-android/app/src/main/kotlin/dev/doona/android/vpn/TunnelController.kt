@@ -385,7 +385,7 @@ internal class TunnelController(
         // honk may hold a duplicate of the fd from here: a start that throws is stopped before it is reported failed.
         coreRunning = true
         // The core duplicates the borrowed fd; ours is closed whether start returns or throws.
-        val error = tun.use { core.startTunnel(it.fd, mtu, snapshot.servers.joinToString(","), host.protector) }
+        val error = tun.use { core.startTunnel(it.fd, mtu, snapshot.servers.joinToString(","), host.protector, host.owners) }
         if (error != null) {
             coreRunning = false
             return StartFailure(FailureReason.StartFailed, coreStartError(error))

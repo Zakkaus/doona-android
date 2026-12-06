@@ -47,6 +47,10 @@ internal class FakeCore : HonkCore {
     val opens = CopyOnWriteArrayList<Open>()
     val starts = CopyOnWriteArrayList<Start>()
 
+    /** The owner lookup the last start was given. */
+    @Volatile
+    var owners: ConnectionOwners? = null
+
     /** Each `networkChanged` list. */
     val samples = CopyOnWriteArrayList<Boolean>()
     val networks = CopyOnWriteArrayList<String>()
@@ -68,8 +72,9 @@ internal class FakeCore : HonkCore {
         return state
     }
 
-    override fun startTunnel(tunFd: Int, mtu: Int, dns: String, protector: SocketProtector): String? {
+    override fun startTunnel(tunFd: Int, mtu: Int, dns: String, protector: SocketProtector, owners: ConnectionOwners): String? {
         failure = CompletableDeferred()
+        this.owners = owners
         startEntered.countDown()
         startGate?.await()
         events += "start"

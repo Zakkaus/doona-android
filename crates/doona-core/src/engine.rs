@@ -1,12 +1,14 @@
 //! The process's one honk engine (`EmbeddedRuntime`), opened once and kept for the life of the
 //! process, and the plain Rust calls `jni.rs` makes on it: open, state, the tunnel, the network
 //! and the in-process API. Each call blocks the calling thread (a Kotlin IO thread) on honk's
-//! runtime. Also the two pieces that tie honk's threads to the JVM: the socket protector, which
-//! calls `VpnService.protect`, and the thread hooks that attach honk's threads.
+//! runtime. Also the pieces that tie honk's threads to the JVM: the socket protector, which calls
+//! `VpnService.protect`, the owner lookup, which calls `getConnectionOwnerUid`, and the thread
+//! hooks that attach honk's threads.
 
 use crate::diag::crash;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
+use honk_core::control::UidResolver;
 use honk_core::embed::{EmbedOptions, EmbedStartError, EmbeddedRuntime, ThreadHooks, TunnelConfig};
 use honk_core::native_api::{ApiError, ConnectionTrackingGuard, ErrorCode};
 use honk_outbound::util::SocketProtector;
@@ -14,6 +16,7 @@ use jni::objects::{Global, JObject, JValue};
 use jni::signature::{Primitive, ReturnType};
 use jni::{Env, JavaVM, jni_sig, jni_str};
 use std::io;
+use std::net::SocketAddr;
 use std::os::fd::{BorrowedFd, RawFd};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -87,12 +90,13 @@ pub fn state() -> &'static str {
 }
 
 /// Starts the tunnel on a duplicate of `tun`, which honk then owns: none when it runs, else the
-/// error as JSON.
+/// error as JSON. honk asks `owners` for the app behind each new connection until the tunnel stops.
 pub fn start_tunnel(
     tun: BorrowedFd<'_>,
     mtu: i32,
     dns: &str,
     protector: Arc<dyn SocketProtector>,
+    owners: UidResolver,
 ) -> Option<String> {
     let Some(e) = ENGINE.get() else {
         return Some(internal("the engine is not open"));
@@ -118,23 +122,34 @@ pub fn start_tunnel(
             Err(_) => return Some(internal("invalid fallback DNS")),
         },
     };
-    let started = e
-        .runtime
-        .handle()
-        .block_on(e.runtime.engine().start_tunnel(config));
+    let engine = e.runtime.engine();
+    let started = e.runtime.handle().block_on(async {
+        // Before the start, so the tunnel's first connections are looked up too.
+        engine.set_uid_resolver(Some(owners)).await;
+        let started = engine.start_tunnel(config).await;
+        if started.is_err() {
+            engine.set_uid_resolver(None).await;
+        }
+        started
+    });
     started.err().map(|error| error_json(&error))
 }
 
 /// Logs a failed stop and returns the state; it is `standby` only if honk reclaimed the capture.
+/// The owner lookup goes with the tunnel, failed stop or not.
 pub fn stop_tunnel() -> io::Result<&'static str> {
-    if let Some(e) = ENGINE.get()
-        && let Err(error) = e
-            .runtime
-            .handle()
-            .block_on(e.runtime.engine().stop_tunnel())
-        && !error.is::<honk_core::embed::WorkerExited>()
-    {
-        log::warn!("stopping the tunnel failed: {error}");
+    if let Some(e) = ENGINE.get() {
+        let engine = e.runtime.engine();
+        let stopped = e.runtime.handle().block_on(async {
+            let stopped = engine.stop_tunnel().await;
+            engine.set_uid_resolver(None).await;
+            stopped
+        });
+        if let Err(error) = stopped
+            && !error.is::<honk_core::embed::WorkerExited>()
+        {
+            log::warn!("stopping the tunnel failed: {error}");
+        }
     }
     Ok(state())
 }
@@ -303,6 +318,57 @@ impl SocketProtector for JavaProtector {
             )),
             Err(_) => Err(io::Error::other("SocketProtector.protect failed")),
         }
+    }
+}
+
+/// Calls the app's `ConnectionOwners.owner(int, String, String)`, which calls
+/// `ConnectivityManager.getConnectionOwnerUid`, on honk's lookup thread, once per new connection.
+/// The method was looked up on the starting Java thread, as for [`JavaProtector`].
+pub(crate) struct JavaOwners {
+    vm: JavaVM,
+    target: Global<JObject<'static>>,
+    owner: jni::objects::JMethodID,
+}
+
+impl JavaOwners {
+    /// Takes the VM, a global reference to `target` and its
+    /// `owner(ILjava/lang/String;Ljava/lang/String;)I`.
+    pub(crate) fn new(env: &mut Env<'_>, target: &JObject<'_>) -> jni::errors::Result<Self> {
+        let class = env.get_object_class(target)?;
+        let owner = env.get_method_id(
+            &class,
+            jni_str!("owner"),
+            jni_sig!("(ILjava/lang/String;Ljava/lang/String;)I"),
+        )?;
+        Ok(JavaOwners {
+            vm: env.get_java_vm()?,
+            target: env.new_global_ref(target)?,
+            owner,
+        })
+    }
+
+    /// honk's resolver: the endpoints go as numeric `address:port`. A negative uid, a failed call
+    /// or an exception, which the attach clears, is none.
+    pub(crate) fn resolver(self) -> UidResolver {
+        Arc::new(move |proto, src, dst| self.owner(proto, src, dst))
+    }
+
+    fn owner(&self, protocol: u8, local: SocketAddr, remote: SocketAddr) -> Option<u32> {
+        let called = self.vm.attach_current_thread_for_scope(|env| {
+            let local = env.new_string(local.to_string())?;
+            let remote = env.new_string(remote.to_string())?;
+            let args = [
+                JValue::Int(i32::from(protocol)).as_jni(),
+                JValue::Object(&local).as_jni(),
+                JValue::Object(&remote).as_jni(),
+            ];
+            let returns = ReturnType::Primitive(Primitive::Int);
+            // SAFETY: `owner` was looked up on the class of `target` with descriptor
+            // (ILjava/lang/String;Ljava/lang/String;)I, which takes this int and these two strings
+            // and returns this int.
+            unsafe { env.call_method_unchecked(&self.target, self.owner, returns, &args) }?.i()
+        });
+        called.ok().and_then(|uid| u32::try_from(uid).ok())
     }
 }
 

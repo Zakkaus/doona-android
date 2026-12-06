@@ -25,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -100,6 +101,7 @@ class TunnelControllerTest {
         assertEquals(listOf(AppRouting.Exclude(setOf(SELF))), host.routings)
         assertTrue(host.tuns.single().closed)
         assertEquals("bootstrap DNS read before establish", FakeCore.Start(40, TunRoutes.MTU, "192.168.8.1:53"), core.starts.single())
+        assertSame(host.owners, core.owners)
     }
 
     @Test
@@ -553,6 +555,7 @@ class TunnelControllerTest {
         override val selfPackage = SELF
         override var mtu = TunRoutes.MTU
         override val protector = SocketProtector { true }
+        override val owners = ConnectionOwners { _, _, _ -> 10123 }
         val routings = CopyOnWriteArrayList<AppRouting>()
         val mtus = CopyOnWriteArrayList<Int>()
         val tuns = CopyOnWriteArrayList<FakeTun>()

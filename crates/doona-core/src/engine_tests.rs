@@ -4,6 +4,7 @@ use std::io::{Read, Write};
 use std::net::UdpSocket;
 use std::os::fd::AsFd;
 use std::os::unix::net::UnixStream;
+use std::sync::mpsc;
 use std::time::Duration;
 
 struct Allow;
@@ -53,13 +54,23 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
     );
     let (tun, mut peer) = UnixStream::pair().unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-    assert_eq!(start_tunnel(tun.as_fd(), 1500, "", Arc::new(Allow)), None);
+    let (looked_up, lookups) = mpsc::channel();
+    let owners: UidResolver = Arc::new(move |protocol, local, _| {
+        looked_up.send((protocol, local)).ok()?;
+        Some(10123)
+    });
+    assert_eq!(
+        start_tunnel(tun.as_fd(), 1500, "", Arc::new(Allow), owners),
+        None
+    );
     let runtime = &ENGINE.get().unwrap().runtime;
     runtime
         .handle()
         .block_on(runtime.engine().sample_usage_now())
         .unwrap();
     exchange(&mut peer);
+    let lookup = lookups.recv_timeout(Duration::from_secs(3)).unwrap();
+    assert_eq!(lookup, (17, "192.0.2.7:33811".parse().unwrap()));
     runtime
         .handle()
         .block_on(runtime.engine().sample_usage_now())
@@ -70,4 +81,10 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
     let event: serde_json::Value = serde_json::from_str(&await_tunnel_failure(0).unwrap()).unwrap();
     assert_eq!(event["epoch"], 1);
     assert_eq!(stop_tunnel().unwrap(), "standby");
+    // The stop dropped the lookup, and with it the sender.
+    lookups.try_iter().for_each(drop);
+    assert_eq!(
+        lookups.recv_timeout(Duration::ZERO),
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    );
 }

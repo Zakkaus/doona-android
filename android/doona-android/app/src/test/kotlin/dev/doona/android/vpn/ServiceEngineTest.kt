@@ -450,6 +450,8 @@ class ServiceEngineTest {
 
         override val protector = SocketProtector { true }
 
+        override val owners = ConnectionOwners { _, _, _ -> -1 }
+
         override fun establish(routing: AppRouting, mtu: Int): Tun = object : Tun {
             override val fd = 3
 
@@ -465,6 +467,8 @@ class ServiceEngineTest {
         override fun bootstrapDns() = error("unused")
 
         override val protector get() = error("unused")
+
+        override val owners get() = error("unused")
 
         override fun establish(routing: AppRouting, mtu: Int) = error("unused")
     }

@@ -6,7 +6,8 @@
     native <methods>;
 }
 
-# The core builds NativeResponse and calls SocketProtector.protect by name and JNI descriptor.
+# The core builds NativeResponse and calls SocketProtector.protect and ConnectionOwners.owner by name and JNI
+# descriptor.
 -keep class dev.doona.android.honk.NativeResponse {
     <init>(int, java.lang.String);
 }
@@ -15,6 +16,12 @@
 }
 -keepclassmembers class * implements dev.doona.android.vpn.SocketProtector {
     boolean protect(int);
+}
+-keep interface dev.doona.android.vpn.ConnectionOwners {
+    int owner(int, java.lang.String, java.lang.String);
+}
+-keepclassmembers class * implements dev.doona.android.vpn.ConnectionOwners {
+    int owner(int, java.lang.String, java.lang.String);
 }
 
 # @Serializable DTOs and back stack keys: kotlinx.serialization looks serializers up by name at run time, and the

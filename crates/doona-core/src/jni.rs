@@ -8,9 +8,9 @@
 //! deprecated since Rust 1.99, hence `allow(deprecated)` on each declaration
 //! (<https://github.com/jni-rs/jni-rs/issues/846>). The exports are bound by name, so a parameter
 //! or result typed `JObject` here is the Kotlin type the declaration names (`SocketProtector`,
-//! `NativeResponse`, `Map`).
+//! `ConnectionOwners`, `NativeResponse`, `Map`).
 
-use crate::engine::{self, JavaProtector, Options};
+use crate::engine::{self, JavaOwners, JavaProtector, Options};
 use jni::errors::{ErrorPolicy, Result};
 use jni::objects::{IntoAuto as _, JMap, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
@@ -126,7 +126,7 @@ fn state<'local>(env: &mut Env<'local>, _this: JObject<'local>) -> Result<JStrin
 #[allow(deprecated)]
 const _: NativeMethod = native_method! {
     java_type = "dev.doona.android.vpn.NativeCore",
-    fn start_tunnel(tun_fd: jint, mtu: jint, dns: JString, protector: JObject) -> JString,
+    fn start_tunnel(tun_fd: jint, mtu: jint, dns: JString, protector: JObject, owners: JObject) -> JString,
     export = "Java_dev_doona_android_vpn_NativeCore_startTunnel",
     error_policy = ThrowInternal,
 };
@@ -138,15 +138,17 @@ fn start_tunnel<'local>(
     mtu: jint,
     dns: JString<'local>,
     protector: JObject<'local>,
+    owners: JObject<'local>,
 ) -> Result<JString<'local>> {
     let dns = dns.try_to_string(env)?;
     let protector = Arc::new(JavaProtector::new(env, &protector)?);
+    let owners = JavaOwners::new(env, &owners)?.resolver();
     let failed = if tun_fd < 0 {
         Some(engine::internal("no tun descriptor"))
     } else {
         // SAFETY: the caller keeps `tun_fd` open for this call; honk gets its own duplicate.
         let tun = unsafe { BorrowedFd::borrow_raw(tun_fd) };
-        engine::start_tunnel(tun, mtu, &dns, protector)
+        engine::start_tunnel(tun, mtu, &dns, protector, owners)
     };
     null_or(env, failed)
 }

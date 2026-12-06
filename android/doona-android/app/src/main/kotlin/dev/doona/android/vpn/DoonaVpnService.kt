@@ -9,6 +9,7 @@ import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import dev.doona.android.R
 import dev.doona.android.app.DoonaApplication
 import dev.doona.android.data.network.BootstrapDns
@@ -17,6 +18,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
+import dev.doona.android.report.connectionOwnerUid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -159,6 +161,15 @@ internal class DoonaVpnService :
     override fun bootstrapDns(): BootstrapDns = connectivity.activeBootstrapDns()
 
     override val protector = SocketProtector(::protect)
+
+    // Android answers only the app that owns the running VPN, so a lookup outside one finds no owner.
+    override val owners = ConnectionOwners { protocol, local, remote ->
+        try {
+            connectionOwnerUid(protocol, local, remote, connectivity::getConnectionOwnerUid)
+        } catch (_: SecurityException) {
+            Process.INVALID_UID
+        }
+    }
 
     override fun establish(routing: AppRouting, mtu: Int): Tun? {
         if (!foreground) return null

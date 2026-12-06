@@ -84,7 +84,13 @@ fn recover() {
     assert_eq!(revisions().0, 1);
     let (tun, _peer) = UnixDatagram::pair().unwrap();
     let protector: Arc<dyn SocketProtector> = Arc::new(Open);
-    let started = engine::start_tunnel(tun.as_fd(), 1500, "1.1.1.1:53", protector);
+    let started = engine::start_tunnel(
+        tun.as_fd(),
+        1500,
+        "1.1.1.1:53",
+        protector,
+        Arc::new(|_, _, _| None),
+    );
     assert_eq!(started, None);
     assert_eq!(engine::state(), "running");
     assert_eq!(engine::stop_tunnel().unwrap(), "standby");
