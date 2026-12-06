@@ -37,7 +37,8 @@ import dev.doona.android.honk.revisionNameAccepted
  * large title over when it was applied and how, a caption line each, then its 名稱 row (the name, or 未命名), which opens the rename sheet
  * as 訂閱's name row does, so naming needs no long press. Under 檔案, what restoring it changes against the head, one
  * [RvSourceDiff] per file; 還原 applies it as a new revision. The head, or a
- * revision whose files match the head's, has nothing to restore: no files, no 還原. Before the first read ([revision]
+ * revision whose files match the head's, has nothing to restore: 檔案 says it matches the revision in use, and there is
+ * no 還原. Before the first read ([revision]
  * null) the page is 版本紀錄's title over the read's failure in [banner]; the revision fades in once read.
  */
 @Composable
@@ -76,7 +77,7 @@ internal fun RvConfigRevisionPage(
     RvRevisionRenameSheet(rename, onRename, onSaveName)
 }
 
-/** A read revision under its title: its name under [banner], then the files it changes against the head. */
+/** A read revision under its title: its name under [banner], then the files it changes against the head, or that it has none. */
 @Composable
 private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, onRename: ((RvRevisionRename?) -> Unit)?, banner: RvNotice?) {
     RvGutter(banner = banner) {
@@ -94,16 +95,14 @@ private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, onRenam
             )
         }
     }
-    if (files == null || files.isNotEmpty()) {
-        RvConfigSection(R.string.rv_config_files) {
-            if (files == null) {
-                RvCard { RvRow(null, RV_NO_VALUE, null) }
-            } else {
-                files.forEach { RvSourceDiff(it, onOpen = null) }
-            }
+    RvConfigSection(R.string.rv_config_files) {
+        when {
+            files == null -> RvCard { RvRow(null, RV_NO_VALUE, null) }
+            files.isEmpty() -> RvCard { RvRow(null, stringResource(R.string.rv_config_same_as_head), null) }
+            else -> files.forEach { RvSourceDiff(it, onOpen = null) }
         }
-        RvFootnote(stringResource(R.string.rv_template_new_flows))
     }
+    if (files?.isEmpty() != true) RvFootnote(stringResource(R.string.rv_template_new_flows))
 }
 
 /**
