@@ -283,11 +283,11 @@ internal class TunnelController(
 
     private fun isCurrent(g: Long) = synchronized(lock) { g == generation }
 
-    /** Publishes [status] only if [g] is still the latest generation. A start honk refused is not retried. */
+    /** Publishes [status] only if [g] is still the latest generation. A start honk refused for its configuration is not retried. */
     private fun publish(g: Long, status: Status, startBlock: VpnStartBlock? = null, startError: String? = null): Boolean = synchronized(lock) {
         (g == generation).also { current ->
             if (current) {
-                if (status is Status.Failed && startBlock == null && startError == null && cancelSystemRestart != null &&
+                if (status is Status.Failed && startBlock == null && startError?.let(::isConfigError) != true && cancelSystemRestart != null &&
                     status.reason !in NO_RECOVERY
                 ) {
                     scheduleRecovery(g, status)

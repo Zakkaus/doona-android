@@ -192,7 +192,7 @@ class TunnelControllerTest {
     }
 
     @Test
-    fun aSystemStartHonkRefusedIsNotRetriedButOneThatThrewIs() {
+    fun aSystemStartHonkRefusedForItsConfigurationIsNotRetriedButOneThatThrewIs() {
         core.startError = REFUSAL
         assertNotNull(controller.startSystem(host) {})
         awaitStatus { it is Status.Failed }
@@ -201,6 +201,14 @@ class TunnelControllerTest {
         core.startError = null
         core.startThrows = IllegalStateException("internal")
         assertNotNull(controller.startSystem(FakeHost()) {})
+        assertTrue(runBlocking { withTimeout(5_000) { controller.session.first { it.recovering } } }.status is Status.Failed)
+        controller.stop()
+    }
+
+    @Test
+    fun aSystemStartHonkRefusedForAPassingReasonIsRetried() {
+        core.startError = """{"kind":"tunnel_io"}"""
+        assertNotNull(controller.startSystem(host) {})
         assertTrue(runBlocking { withTimeout(5_000) { controller.session.first { it.recovering } } }.status is Status.Failed)
         controller.stop()
     }
