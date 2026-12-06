@@ -1,5 +1,6 @@
 package dev.doona.android.vpn
 
+import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
@@ -226,6 +227,23 @@ internal class DoonaVpnService :
         }
 
         internal fun stopIntent(context: Context): Intent = Intent(context, DoonaVpnService::class.java).setAction(ACTION_STOP)
+
+        /**
+         * Stops what a process killed in a session left of this service. Android can keep it in the foreground with no
+         * process and no start to run (seen on Android 17 after a SIGKILL, until a force stop), and an app may not cancel a
+         * foreground service's notification, so its 已連線 stays. A start waiting to run, such as a system start Android
+         * redelivers, is left alone. Call it before this process starts the service.
+         */
+        fun stopLeftover(context: Context) {
+            val name = DoonaVpnService::class.java.name
+
+            // Deprecated because it no longer lists other apps' services; this app's own are all it needs here.
+            @Suppress("DEPRECATION")
+            val services = context.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+            if (services.any { it.service.className == name && it.foreground && !it.started }) {
+                context.stopService(Intent(context, DoonaVpnService::class.java))
+            }
+        }
 
         private val processId = java.util.UUID.randomUUID().toString()
 

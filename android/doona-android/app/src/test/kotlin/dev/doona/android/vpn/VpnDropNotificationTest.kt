@@ -1,9 +1,11 @@
 package dev.doona.android.vpn
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -103,6 +105,17 @@ class VpnDropNotificationTest {
         manager.notify(VpnNotifications.ID, notifications.ongoing(Status.Running(sinceEpochMs = 0)))
         notifications.afterProcessStart({ settings }) { true }
         assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun aProcessStartStopsTheForegroundServiceAKilledProcessLeftButNotAPendingStart() {
+        leaveService(started = true)
+        notifications.afterProcessStart({ settings }) { true }
+        assertNull(shadowOf(context).nextStoppedService)
+
+        leaveService(started = false)
+        notifications.afterProcessStart({ settings }) { true }
+        assertEquals(DoonaVpnService::class.java.name, shadowOf(context).nextStoppedService?.component?.className)
     }
 
     @Test
@@ -250,5 +263,15 @@ class VpnDropNotificationTest {
         val shown = manager.activeNotifications.single().notification
         assertEquals(context.getString(R.string.vpn_start_blocked_title), shown.extras.getString(Notification.EXTRA_TITLE))
         assertEquals(context.getString(R.string.vpn_failure_foreground_refused), shown.extras.getString(Notification.EXTRA_TEXT))
+    }
+
+    /** What Android lists of the service the last process ran: still in the foreground, [started] if a start waits. */
+    private fun leaveService(started: Boolean) {
+        val service = ActivityManager.RunningServiceInfo().apply {
+            this.service = ComponentName(context, DoonaVpnService::class.java)
+            this.started = started
+            foreground = true
+        }
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setServices(listOf(service))
     }
 }
