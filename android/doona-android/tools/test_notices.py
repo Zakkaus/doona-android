@@ -51,6 +51,12 @@ class NoticeGateTest(unittest.TestCase):
         start, length = index['ranges'][entry['text']]
         self.assertEqual(notices.outputs[self.out / 'notices.txt'][start:start + length], amended)
 
+    def test_gpl_text_names_no_holder(self):
+        notices.add('cargo', 'honk-core', '1', 'GPL-3.0-only', '', [('LICENSE', notices.SPDX['GPL-3.0-only'])],
+                    holders=[notices.HONK_HOLDER])
+        component, = notices.components
+        self.assertEqual(component['attribution'], [notices.HONK_HOLDER])
+
     def pin_geo(self, version):
         """Write geo-pins.json for `version` and return an APK that carries the pinned bytes."""
         data = {f'assets/geo/{name}': f'{name} {version}'.encode() for name in ('geoip.dat', 'geosite.dat')}

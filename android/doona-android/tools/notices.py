@@ -31,6 +31,19 @@ def run(cwd, *args):
 
 
 COPYRIGHT = re.compile(r'^\s*(?://\s*)?(?:Copyright:\s|Copyright\s+(?:\(c\)|©|\d{4}|Mozilla Foundation|Individual contributors|Google LLC)|©\s*\d{4})', re.I)
+
+
+def plain(line):
+    """A copyright line with © as (C), http as https, single spaces and no closing comma, as copies of one licence vary."""
+    return ' '.join(line.replace('©', '(C)').replace('http://', 'https://').split()).rstrip(',')
+
+
+# The FSF licence texts' own copyright lines, the FSF's on the text and the How to Apply template: neither names a
+# component's holder.
+LICENCE_LINES = {plain(line) for key in ('GPL-2.0-only', 'GPL-3.0-only', 'LGPL-2.1-only', 'AGPL-3.0-only')
+                 for line in SPDX[key].decode().splitlines() if COPYRIGHT.match(line)}
+# honk's LICENSE is the bare GPL text; its README states the holder.
+HONK_HOLDER = 'Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors'
 TITLES = {'MIT': {'MIT License', '# MIT License', 'The MIT License (MIT)'},
           'BSD-3-Clause': {'BSD 3-Clause License'}, 'ISC': {'ISC License:', 'ISC License (ISC)'},
           'Zlib': {'zlib License'}}
@@ -80,21 +93,21 @@ def retention_reason(label, text, bodies):
     return reason
 
 
-def add(kind, name, version, license, source, texts, note=''):
+def add(kind, name, version, license, source, texts, note='', holders=()):
     license = re.sub(r'\s*/\s*', ' OR ', license)
     ids = sorted(set(re.findall(r'[^\s()]+', license)) - {'OR', 'AND', 'WITH'})
     bodies = [key for key in ids if not key.startswith('LicenseRef-')]
     for key in bodies:
         if key not in SPDX:
             raise SystemExit(f'{name}: no SPDX text for {key}')
-    attribution = {}
+    attribution = dict.fromkeys(holders)
     extras = []
     for item in sorted(texts, key=lambda t: str(t) if isinstance(t, Path) else t[0]):
         label, data = (item.name, item.read_bytes()) if isinstance(item, Path) else item
         text = data.decode('utf-8-sig')
         lines = text.splitlines()
         for i, line in enumerate(lines):
-            if COPYRIGHT.match(line):
+            if COPYRIGHT.match(line) and plain(line) not in LICENCE_LINES:
                 attribution[line] = None
                 j = i + 1
                 while j < len(lines) and re.match(r'^\s+\d{4}\b', lines[j]):
@@ -144,7 +157,8 @@ def cargo():
             files = [SOURCES / (n + '.txt')]
         if n == 'ring':
             files.extend(f for f in d.rglob('LICENSE*') if f.parent != d)
-        add('cargo', n, v, p['license'], url, files)
+        holders = [HONK_HOLDER] if git and url.split('/tree/')[0].endswith('/honk') else []
+        add('cargo', n, v, p['license'], url, files, holders=holders)
         if n == 'boring-sys':
             if hashlib.sha256((d / 'deps/boringssl/LICENSE').read_bytes()).hexdigest() != '827c8d8fc207c2392794eef9e00fe246f9f61fdcc132556c275be3dd8c3cd97f':
                 raise SystemExit('Review the BoringSSL licence after the fork update')
