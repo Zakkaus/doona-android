@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
  * The one scaffold of every page but 活動: the page scrolls under [RvBar], whose strip blurs it once it moves under the
  * bar. A pushed page ([onBack] adds the back disc) puts [content]'s `titleBlock` modifier on the block that ends with
  * its [RvLargeTitle]; as that block's bottom edge passes under the bar, the 20 sp [title] fades in on the bar beside the
- * disc. A page with a [field] and no [onBack] is a tab home (策略, 連線): 活動's bar ([RvTabBarRow]) at its height
+ * disc and the block fades out. A page with a [field] and no [onBack] is a tab home (策略, 連線): 活動's bar ([RvTabBarRow]) at its height
  * ([RvChrome.tabBarTop]), [field] as its search capsule and [actions] after it, and no large title; its content begins
  * with [RvTabHeader]. A page with neither (歡迎, 設定's hero) centres the title on the bar, fading in as the
  * `titleBlock` passes under it. The content starts at the screen's top, so it begins with [RvBarSpacer]. On any other
@@ -103,7 +103,8 @@ internal fun RvScrollPage(
     Box(modifier.fillMaxSize().onGloballyPositioned { bottom = it.positionInRoot().y + it.size.height }) {
         Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
             CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { bottomAction != null }) {
-                content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() })
+                // The large title fades out as the bar's fades in: under the bar's glass it would still show beside the back disc.
+                content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.graphicsLayer { alpha = 1f - collapse() }) // literal: the large title shows what the bar has not taken
             }
             // The bottom action's room: the gap above it, then the action with its 16 dp over the inset.
             if (bottomAction != null) Spacer(Modifier.height(RvSpace.gutter + with(density) { actionHeight.toDp() })) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)

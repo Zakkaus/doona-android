@@ -147,6 +147,10 @@ internal fun RvNodePicker(
     }
     val bottom = if (searchPage) insets.union(WindowInsets.ime) else insets
     val scroll = rememberScrollState()
+    // Composed ahead and kept between pulls (RvPullState.warm), it would open where it was left; once hidden it goes
+    // back to its top, so each pull shows the title under the bar.
+    val isShown = LocalRvShown.current
+    LaunchedEffect(scroll) { snapshotFlow { isShown() }.collect { if (!it) scroll.scrollTo(0) } }
     val glass = rememberRvGlass()
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
