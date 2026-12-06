@@ -18,6 +18,6 @@ class BuildPinsTest {
         val revs = pins.values.toSet()
         assertEquals("honk-core, honk-config and honk-outbound share one revision", 1, revs.size)
         assertTrue(revs.single().startsWith(HONK_REVISION))
-        assertEquals(7, HONK_REVISION.length)
+        assertEquals(8, HONK_REVISION.length)
     }
 }

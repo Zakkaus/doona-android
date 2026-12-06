@@ -218,8 +218,8 @@ private val PREVIEW_ROUTES = RvActivityRoutes(
 /** 檢查更新 in the app: GitHub's releases API, asked only when the user taps it. */
 internal val APP_RELEASES = ReleaseCheck { UpdateCheck.latestRelease() }
 
-/** The shortened revision for 關於, from the same generated build info as reports. */
-internal val HONK_REVISION = BuildInfo.HONK_REVISION.take(7)
+/** The shortened revision for 關於, 8 characters like the one honk reports to 診斷. */
+internal val HONK_REVISION = BuildInfo.HONK_REVISION.take(8)
 
 /**
  * 設定 and the pages it opens, as the app's back stack entries: 回報問題, 日誌等級, GeoIP/GeoSite's 自動更新, 關於, 主題,
