@@ -263,7 +263,7 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, onBack, { picking = true }, {
         query = ""
         searching = true
-    }, viewModel::review, failure, searchRequest)
+    }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1)
     if (draft == null) return
     // Opened once per review: the editor shows again under the diff while that leaves, the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }

@@ -49,7 +49,8 @@ internal class ConfigSourceViewModel(
     private val api: NativeApi,
     private val path: String,
     private val reads: CoroutineDispatcher = Dispatchers.IO,
-    private val line: Int = 0,
+    /** The 1-based line the editor opens at; 0 or 1 opens at the top. */
+    val line: Int = 0,
 ) : ViewModel() {
     private val state = MutableStateFlow(ConfigSourceUiState())
     val uiState: StateFlow<ConfigSourceUiState> = state.asStateFlow()

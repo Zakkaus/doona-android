@@ -33,7 +33,8 @@ import dev.doona.android.designsystem.rv.rvKeepTail
  * so after one the mark goes and 檢視變更 validates the text again as it is. 搜尋 sits in the bar; 檢視變更 floats at
  * the foot and validates, then shows the diff; it waits while the diagnostic stands. Before the first read ([draft]
  * null) the page is its title over the read's [failure]; the file fades in under the same title, with 搜尋 and
- * 檢視變更, once read.
+ * 檢視變更, once read. Opened at a line ([atLine]) the file shows at once instead: the fade grows the page from no
+ * height, so the field's scroll to that line would end at the top before the page could reach it.
  */
 @Composable
 internal fun RvConfigSourcePage(
@@ -46,6 +47,7 @@ internal fun RvConfigSourcePage(
     onReview: () -> Unit = {},
     failure: RvNotice? = null,
     searchRequest: Int = 0,
+    atLine: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_config_source)
@@ -67,7 +69,7 @@ internal fun RvConfigSourcePage(
             control = draft?.let { { RvFilterChip(it.path, onPickFile) } },
         )
         RvGutter(banner = failure) {
-            RvSkeletonFade(draft == null && failure == null, {}) {
+            RvSkeletonFade(!atLine && draft == null && failure == null, {}) {
                 if (draft != null) RvSourceField(value, onValueChange, draft.path, marks = marks, revealRequest = searchRequest)
             }
         }
