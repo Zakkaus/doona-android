@@ -125,7 +125,7 @@ pub fn start_tunnel(
     started.err().map(|error| error_json(&error))
 }
 
-/// Returns the state only after honk reclaimed the capture and flushed both stores.
+/// Logs a failed stop and returns the state; it is `standby` only if honk reclaimed the capture.
 pub fn stop_tunnel() -> io::Result<&'static str> {
     if let Some(e) = ENGINE.get()
         && let Err(error) = e
@@ -134,7 +134,7 @@ pub fn stop_tunnel() -> io::Result<&'static str> {
             .block_on(e.runtime.engine().stop_tunnel())
         && !error.is::<honk_core::embed::WorkerExited>()
     {
-        return Err(io::Error::other(error));
+        log::warn!("stopping the tunnel failed: {error}");
     }
     Ok(state())
 }

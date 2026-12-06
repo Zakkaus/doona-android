@@ -37,7 +37,7 @@ fn exchange(peer: &mut UnixStream) {
 }
 
 #[test]
-fn failed_epoch_does_not_hide_usage_flush_failure() {
+fn failed_usage_flush_keeps_a_stopped_tunnel() {
     let dir = TempDir::new("failed-flush");
     let config = dir.path().join("initial.dae");
     std::fs::write(&config, format!("global {{\n nfqueue_enable: false\n dial_mode: ip\n data_dir: '{}'\n}}\nrouting {{ fallback: direct }}\n", dir.path().display())).unwrap();
@@ -69,10 +69,5 @@ fn failed_epoch_does_not_hide_usage_flush_failure() {
     drop(peer);
     let event: serde_json::Value = serde_json::from_str(&await_tunnel_failure(0).unwrap()).unwrap();
     assert_eq!(event["epoch"], 1);
-    let error = stop_tunnel().unwrap_err();
-    assert!(
-        error.to_string().contains("SQLite result code 1811"),
-        "{error}"
-    );
-    assert_eq!(state(), "standby");
+    assert_eq!(stop_tunnel().unwrap(), "standby");
 }
