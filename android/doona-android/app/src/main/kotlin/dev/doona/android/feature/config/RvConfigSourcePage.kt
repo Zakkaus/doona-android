@@ -9,6 +9,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCaption
+import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvFilterChip
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -18,6 +19,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
+import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSourceDiff
@@ -79,7 +81,8 @@ internal fun RvConfigSourcePage(
 /**
  * 檢視變更 before 套用: the base revision under the large title, one [RvSourceDiff] card per changed file, a tap
  * opening the file at that line, and the line that only new connections follow it. When another apply made a newer head, the draft is stale: a
- * banner says which revisions, offers 重新載入, and 套用 waits; another failed 套用 shows [failure] there.
+ * banner says which revisions, offers 重新載入, and 套用 waits; another failed 套用 shows [failure] there. A draft
+ * that changes nothing shows 沒有變更 in place of the cards, and 套用 waits.
  */
 @Composable
 internal fun RvConfigDiffPage(
@@ -96,7 +99,7 @@ internal fun RvConfigDiffPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && diff.files != null) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && !diff.files.isNullOrEmpty()) },
         actionScrim = true,
     ) { titleBlock ->
         RvPageHeader(title, titleBlock, insets, caption = { RvCaption(stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE)) })
@@ -112,9 +115,10 @@ internal fun RvConfigDiffPage(
             null
         }
         RvGutter(banner = stale ?: failure) {
+            if (diff.files?.isEmpty() == true) RvCard { RvRow(null, stringResource(R.string.rv_config_no_changes), null) }
             diff.files?.forEach { file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }) }
         }
         if (diff.files == null) RvFootnote(stringResource(R.string.rv_config_diff_limit))
-        RvFootnote(stringResource(R.string.rv_template_new_flows))
+        if (diff.files?.isEmpty() != true) RvFootnote(stringResource(R.string.rv_template_new_flows))
     }
 }

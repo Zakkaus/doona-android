@@ -103,6 +103,12 @@ class ConfigSourceViewModelTest {
     }
 
     @Test
+    fun aReviewOfTheTextAsReadHasNoChangedFile() {
+        val vm = ConfigSourceViewModel(honk, CN, Dispatchers.Unconfined).apply { review() }
+        assertEquals(emptyList<Any>(), checkNotNull(vm.uiState.value.diff).files)
+    }
+
+    @Test
     fun aWriteThatLandedFirstTurnsTheDiffStaleAtReviewAndAtApply() {
         val vm = editor()
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config-landed"))
