@@ -59,6 +59,7 @@ class HonkPolicyReadTest {
         assertEquals(45, latency())
         assertNull("another leaf", latency(selection + "\"health\":" + health.replace("\"node-hk-01\"", "\"node-jp-01\"")))
         assertNull("another network", latency(selection + "\"health\":" + health.replace("\"tcp\"", "\"udp\"")))
+        assertNull("a TCP connect only", latency(selection + "\"health\":" + health.replace("\"http_round_trip\"", "\"tcp_connect\"")))
     }
 
     @Test

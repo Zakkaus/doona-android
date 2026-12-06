@@ -97,9 +97,18 @@ internal class Node(
     val tls: Boolean? = null,
     val hops: List<String>? = null,
 ) {
-    /** The probe the pages show: the latest over TCP, else the latest over any network. */
-    val latestProbe: HealthObservation? get() = health.maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { epochMs(it.observedAt) }))
+    /**
+     * The probe the pages show: the latest end-to-end check over TCP, else over any network, as a group's row measures
+     * its node. honk's own TCP connect and DNS checks time less than that path, so they stand only for a node they
+     * found unavailable and no end-to-end check has measured.
+     */
+    val latestProbe: HealthObservation? get() = health.filter { endToEnd(it.measurement) }.latest() ?: health.latest()?.takeIf { it.state == HealthState.Unavailable }
+
+    private fun List<HealthObservation>.latest() = maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { epochMs(it.observedAt) }))
 }
+
+/** Whether a health row's [measurement] times the whole path to the check URL, not only a TCP connect or a DNS exchange. */
+internal fun endToEnd(measurement: String): Boolean = measurement != "tcp_connect" && measurement != "dns_round_trip"
 
 @Serializable
 internal class HealthObservation(
@@ -110,6 +119,8 @@ internal class HealthObservation(
     @SerialName("avg10_ms") val avg10Ms: Double? = null,
     @SerialName("observed_at") val observedAt: String,
     val error: String?,
+    /** What honk timed: `http_headers`, `tcp_connect`, `dns_round_trip` and so on. */
+    val measurement: String = "unknown",
 )
 
 @Serializable
@@ -237,6 +248,8 @@ internal class GroupHealthObservation(
     val transport: Transport,
     val state: HealthState,
     @SerialName("latency_ms") val latencyMs: Double?,
+    /** What honk timed, as [HealthObservation.measurement]. */
+    val measurement: String = "unknown",
 )
 
 /** [mutableConfig] names the fields `PATCH /groups/{id}/config` can write, such as `name`, `member_ids` and `exit`. */

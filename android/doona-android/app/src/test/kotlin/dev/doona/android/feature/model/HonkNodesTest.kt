@@ -42,6 +42,19 @@ class HonkNodesTest {
     }
 
     @Test
+    fun aNodeShowsItsEndToEndCheckNotHonksLaterTcpConnect() {
+        fun sample(time: String, state: String, ms: Int?, measurement: String) =
+            """{"transport":"tcp","state":"$state","latency_ms":$ms,"observed_at":"$time","error":null,"measurement":"$measurement"}"""
+        val http = sample("2026-11-22T06:00:00Z", "healthy", 180, "http_headers")
+        val connected = sample("2026-11-22T07:00:00Z", "healthy", 12, "tcp_connect")
+        val refused = sample("2026-11-22T07:00:00Z", "unavailable", null, "tcp_connect")
+
+        assertEquals(listOf(180), rvNode(node("inline", "$http,$connected"), emptyMap(), NOWHERE).history)
+        assertEquals(emptyList<Int?>(), rvNode(node("inline", connected), emptyMap(), NOWHERE).history)
+        assertEquals(listOf(null), rvNode(node("inline", refused), emptyMap(), NOWHERE).history)
+    }
+
+    @Test
     fun theTrendIsTheLatencyLessTheAverageOfTen() {
         val faster = rvNode(probed("healthy", 45.0, 51.4), emptyMap(), NOWHERE)
         val young = rvNode(probed("healthy", 45.0, null), emptyMap(), NOWHERE)
