@@ -37,6 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -48,6 +53,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
 
@@ -55,7 +61,8 @@ import kotlin.math.roundToInt
  * The one scaffold of every page but 活動: the page scrolls under [RvBar], whose strip blurs it once it moves under the
  * bar. A pushed page ([onBack] adds the back disc) puts [content]'s `titleBlock` modifier on the block that ends with
  * its [RvLargeTitle]; as that block's bottom edge passes under the bar, the 20 sp [title] fades in on the bar beside the
- * disc and the block fades out. A page with a [field] and no [onBack] is a tab home (策略, 連線): 活動's bar ([RvTabBarRow]) at its height
+ * disc and the block fades out, hidden where the bar's strip turns solid ([underBar]). A page with a [field] and no
+ * [onBack] is a tab home (策略, 連線): 活動's bar ([RvTabBarRow]) at its height
  * ([RvChrome.tabBarTop]), [field] as its search capsule and [actions] after it, and no large title; its content begins
  * with [RvTabHeader]. A page with neither (歡迎, 設定's hero) centres the title on the bar, fading in as the
  * `titleBlock` passes under it. The content starts at the screen's top, so it begins with [RvBarSpacer]. On any other
@@ -103,8 +110,7 @@ internal fun RvScrollPage(
     Box(modifier.fillMaxSize().onGloballyPositioned { bottom = it.positionInRoot().y + it.size.height }) {
         Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
             CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { bottomAction != null }) {
-                // The large title fades out as the bar's fades in: under the bar's glass it would still show beside the back disc.
-                content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.graphicsLayer { alpha = 1f - collapse() }) // literal: the large title shows what the bar has not taken
+                content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
             }
             // The bottom action's room: the gap above it, then the action with its 16 dp over the inset.
             if (bottomAction != null) Spacer(Modifier.height(RvSpace.gutter + with(density) { actionHeight.toDp() })) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
@@ -190,6 +196,26 @@ internal fun RvPageEndRoom(end: RvPageEnd, insets: WindowInsets) {
         }
 
         RvPageEnd.Nav -> Spacer(Modifier.height(rvNavClearance(insets)))
+    }
+}
+
+/**
+ * [RvScrollPage]'s title block under its bar: it fades out as the bar's title fades in ([collapse]), and it is not drawn
+ * above where the bar's strip turns solid ([RvChrome.stripBelow] under [barBottom]), its edge fading over the strip's own
+ * fade. The title passes under the bar before its fade ends, and through the glass it would still show beside the back
+ * disc (verify F13: DNS scrolled mid-fade). [bottom] is the block's bottom edge in the window.
+ */
+private fun Modifier.underBar(bottom: () -> Int, barBottom: Int, collapse: () -> Float): Modifier {
+    // How far down the block the solid strip reaches, in the block's own px; at most 0 while the block is clear of it.
+    fun Density.under(height: Float) = barBottom + RvChrome.stripBelow.toPx() - (bottom() - height)
+    return graphicsLayer {
+        alpha = 1f - collapse() // literal: the large title shows what the bar has not taken
+        // The mask needs its own layer only while it cuts; at rest the title draws as before.
+        compositingStrategy = if (under(size.height) > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }.drawWithContent {
+        drawContent()
+        val cut = under(size.height)
+        if (cut > 0f) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), cut, cut + RvChrome.stripFade.toPx()), blendMode = BlendMode.DstIn)
     }
 }
 
