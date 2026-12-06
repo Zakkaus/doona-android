@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.app.nativeApi
+import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.feature.RvActionHaptic
@@ -102,11 +103,14 @@ internal fun RulesRoute(
 
 /**
  * Calls [read] each time the screen resumes after the first: a page under another one (a rule's page) reads again when
- * it shows, until honk's events tell the app what changed.
+ * it shows, until honk's events tell the app what changed. A page composed out of sight ([LocalRvUnder]) reads on its
+ * first resume too, which is already a return: the host composes a page two below the top again once a push lands, so
+ * 設定檔 under 原始碼 › 檢視變更 came back from 套用 unread.
  */
 @Composable
 internal fun RvReadOnReturn(read: () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
+    val under = LocalRvUnder.current()
+    var shown by remember { mutableStateOf(under) }
     LifecycleResumeEffect(read) {
         if (shown) read() else shown = true
         onPauseOrDispose {}
