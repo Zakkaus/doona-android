@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvUpdating
+import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
@@ -143,7 +144,7 @@ internal fun RvSubscriptionFold(sub: RvSubscription, open: Boolean, enabled: Boo
         RvFoldRow(
             R.drawable.rv_sym_rss_feed,
             sub.name,
-            rvSubscriptionUsage(sub, nowEpochMs),
+            rvSubscriptionUsage(sub, nowEpochMs) ?: RV_NO_VALUE,
             format.bytes(sub.leftBytes).toString(),
             open,
             enabled,

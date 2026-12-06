@@ -109,22 +109,24 @@ internal fun RvUsageCard(day: RvDay?, nowHour: Float, yesterdayByNow: Long?) {
 }
 
 /**
- * 訂閱 in the style of Revolut's Total wealth: the card's own header, the data left on every subscription, and a row
- * for each, with a neutral disc (colour means a direction on this page, L-17), its use against its quota, its end date
- * as of [nowEpochMs] and what is left. Its header opens 訂閱 ([onOpen]).
+ * 訂閱 in the style of Revolut's Total wealth: the card's own header, the data left on every subscription (left out
+ * unless each reports it), and a row for each, with a neutral disc (colour means a direction on this page, L-17), its
+ * use against its quota, its end date as of [nowEpochMs] and what is left. Its header opens 訂閱 ([onOpen]).
  */
 @Composable
 internal fun RvSubscriptionsCard(subscriptions: List<RvSubscription>, nowEpochMs: Long, onOpen: () -> Unit) {
     val format = rememberRvFormat()
     RvCard {
         RvCardHeader(stringResource(R.string.rv_subscriptions), onOpen)
-        Row(Modifier.padding(horizontal = RvSpace.rowPadding), verticalAlignment = Alignment.Bottom) {
-            val left = format.bytes(subscriptions.mapNotNull { it.leftBytes }.takeIf { it.size == subscriptions.size }?.sumOf { it }).figure()
-            RvFigureText(left, Rv.type.cardValue, Rv.type.cardUnit, Modifier.alignByBaseline())
-            Spacer(Modifier.width(RvSpace.tight * 2))
-            RvText(stringResource(R.string.rv_remaining), Rv.type.cardUnit, Modifier.alignByBaseline(), color = Rv.colors.textSecondary)
+        val left = subscriptions.mapNotNull { it.leftBytes }.takeIf { it.size == subscriptions.size }?.sumOf { it }
+        if (left != null) {
+            Row(Modifier.padding(horizontal = RvSpace.rowPadding), verticalAlignment = Alignment.Bottom) {
+                RvFigureText(format.bytes(left).figure(), Rv.type.cardValue, Rv.type.cardUnit, Modifier.alignByBaseline())
+                Spacer(Modifier.width(RvSpace.tight * 2))
+                RvText(stringResource(R.string.rv_remaining), Rv.type.cardUnit, Modifier.alignByBaseline(), color = Rv.colors.textSecondary)
+            }
+            Spacer(Modifier.height(RvSpace.tight))
         }
-        Spacer(Modifier.height(RvSpace.tight))
         RvItems(subscriptions, { it.id }) { RvSubscriptionRow(it, nowEpochMs) }
     }
 }

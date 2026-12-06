@@ -61,9 +61,12 @@ class ActivityPageTest {
             RvSubscriptionsCard(subs.value, RvData.nowEpochMs) {}
         }
         compose.onNodeWithText(sum).assertExists()
+        compose.onNodeWithText(rvText(R.string.rv_remaining), useUnmergedTree = true).assertExists()
         compose.runOnIdle { subs.value = subs.value.mapIndexed { i, sub -> if (i == 0) sub.copy(usedBytes = null) else sub } }
+        // A subscription that does not report what is left leaves out the card's total and its own row's figure.
         compose.onNodeWithText(sum).assertDoesNotExist()
-        compose.onAllNodes(hasText("—"), useUnmergedTree = true).assertCountEquals(2)
+        compose.onNodeWithText(rvText(R.string.rv_remaining), useUnmergedTree = true).assertDoesNotExist()
+        compose.onAllNodes(hasText("—"), useUnmergedTree = true).assertCountEquals(0)
     }
 
     /** 活動 over [honk] with [engine]'s tunnel and mode, its profile read. */
