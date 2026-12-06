@@ -91,6 +91,9 @@ internal class SubDetailViewModel(
     /** The link honk gave with the last read, kept for [copyLink] alone: never in the page's state, never logged. */
     private var link: String? = null
 
+    /** The subscription as shown before a rename, until honk reports a fetch again ([fetched]). */
+    private var renamedFrom: RvSubscription? = null
+
     val uiState: StateFlow<SubDetailUiState> =
         combine(read, sheet, updating) { read, sheet, updating -> SubDetailUiState(read.sub, sheet, read.gone, read.error, updating, read.editable, read.cleared, read.route, read.groups, read.routeEditable) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), SubDetailUiState(null))
@@ -131,7 +134,7 @@ internal class SubDetailViewModel(
             }
             id = provider.id
             link = provider.urlRedacted
-            read.value = SubRead(rvSubscription(provider), editable = editable, route = route, groups = groups.map { it.name }, routeEditable = declared?.writable == true)
+            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, routeEditable = declared?.writable == true)
         }
     }
 
@@ -168,6 +171,10 @@ internal class SubDetailViewModel(
      * the sheet again on [name] with why under it.
      */
     fun rename(name: String) {
+        val shown = read.value.sub
+        // The same name: nothing to write, and no new configuration version.
+        if (shown?.name == name) return
+        renamedFrom = shown
         viewModelScope.launch {
             save(buildJsonObject { put("name", name) }, follow = name) { it.renamed(name) }
                 .onFailure { e -> sheet.update { it.copy(sheet = RvSubSheet.Rename, name = name, renameFailed = e.errorCode()) } }
@@ -176,6 +183,8 @@ internal class SubDetailViewModel(
 
     /** Saves [userAgent], null for honk's default (重試 on the banner, again); a refusal shows the banner, saying why. */
     fun setUserAgent(userAgent: String?) = call({ RvSubDetailFailure.UserAgent(it, userAgent) }) {
+        // Another User-Agent may fetch another body: what the last fetch reported no longer holds.
+        renamedFrom = null
         save(buildJsonObject { put("user_agent", userAgent) }) { it.withUserAgent(userAgent) }
     }
 
@@ -219,7 +228,27 @@ internal class SubDetailViewModel(
         reading?.cancel()
         id = edit.provider.id
         link = edit.provider.urlRedacted
-        read.value = SubRead(rvSubscription(edit.provider), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, routeEditable = read.value.routeEditable)
+        read.value = SubRead(fetched(rvSubscription(edit.provider)), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, routeEditable = read.value.routeEditable)
+    }
+
+    /**
+     * [sub], or after a rename, while honk reports no fetch, [sub] with the last fetch's time, format, traffic and expiry
+     * as shown before it: honk forgets them with any change to the entry, its name included, though its nodes are still
+     * those of that fetch.
+     */
+    private fun fetched(sub: RvSubscription): RvSubscription {
+        val before = renamedFrom ?: return sub
+        if (sub.updatedAtEpochMs != null) {
+            renamedFrom = null
+            return sub
+        }
+        return sub.copy(
+            updatedAtEpochMs = before.updatedAtEpochMs,
+            format = before.format,
+            usedBytes = before.usedBytes,
+            totalBytes = before.totalBytes,
+            expiresAtEpochMs = before.expiresAtEpochMs,
+        )
     }
 
     /** Replaces the file holding the provider's entry with [change] of it, and waits for honk's reload; the provider's name. */

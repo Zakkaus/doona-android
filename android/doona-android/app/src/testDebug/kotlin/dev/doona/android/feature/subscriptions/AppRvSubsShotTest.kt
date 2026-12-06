@@ -262,12 +262,12 @@ class AppRvSubsShotTest {
     @Config(qualifiers = RV_EN)
     fun detailAgentFullEn() = shot("sub-detail-agent-full", english = true, whole = false, before = { saveSheet(R.string.rv_sub_user_agent, typed = "clash.meta") }) { Detail { writeRefused() } }
 
-    /** The rename sheet saved while honk cannot take the file's replacement (503): it opens again on the name, why under the field. */
-    @Test fun renameFullLight() = shot("sub-detail-rename-full", whole = false, windows = true, before = { saveSheet(R.string.rv_sub_name, waitFor = ErrorCode.Busy) }) { Detail { writeRefused() } }
+    /** The rename sheet saved on a new name while honk cannot take the file's replacement (503): it opens again on it, why under the field. */
+    @Test fun renameFullLight() = shot("sub-detail-rename-full", whole = false, windows = true, before = { saveSheet(R.string.rv_sub_name, waitFor = ErrorCode.Busy, typed = "Harbor Cloud HK") }) { Detail { writeRefused() } }
 
     @Test
     @Config(qualifiers = RV_EN)
-    fun renameFullEn() = shot("sub-detail-rename-full", english = true, whole = false, windows = true, before = { saveSheet(R.string.rv_sub_name, waitFor = ErrorCode.Busy) }) { Detail { writeRefused() } }
+    fun renameFullEn() = shot("sub-detail-rename-full", english = true, whole = false, windows = true, before = { saveSheet(R.string.rv_sub_name, waitFor = ErrorCode.Busy, typed = "Harbor Cloud HK") }) { Detail { writeRefused() } }
 
     /** Harbor Cloud's card held where the prototype's finger held it; the menu opens at the finger. */
     @Test fun menuLight() = shot("subs-menu", whole = false, windows = true, before = { holdHarbor() }) { Subs() }

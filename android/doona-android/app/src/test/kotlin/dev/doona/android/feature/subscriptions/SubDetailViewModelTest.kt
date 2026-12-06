@@ -107,11 +107,15 @@ class SubDetailViewModelTest {
     @Test
     fun `a rename rewrites the entry's tag, and the page follows the provider by its new name`() = runTest {
         val vm = detail()
-        honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"Harbor Cloud\"", "\"Harbor 2\"") })
+        val before = vm.uiState.value.sub!!
+        vm.rename("Harbor Cloud")
+        assertTrue("the same name writes nothing", honk.calls.none { it.method == "PUT" })
+        // honk forgets the last fetch with any change to the entry; the page keeps what it showed.
+        honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"Harbor Cloud\"", "\"Harbor 2\"").replace("\"2026-11-22T06:00:00Z\"", "null").replace("\"clash\"", "null") })
         vm.rename("Harbor 2")
         advanceUntilIdle()
         assertEquals(config { it.replace("'Harbor Cloud':", "'Harbor 2':") }.let(::content), put())
-        assertEquals("Harbor 2", vm.uiState.value.sub?.name)
+        assertEquals(before.copy(name = "Harbor 2"), vm.uiState.value.sub)
         assertEquals(RvSubDetailState(), vm.uiState.value.sheet)
     }
 
