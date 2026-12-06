@@ -6,11 +6,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
@@ -141,20 +146,22 @@ internal fun RvSubDetail(
     }
     if (sub == null) return
     val close = { onChange(state.copy(sheet = null)) }
+    val canRename = state.name.isNotBlank() && rvNameValid(state.name)
+    val rename = {
+        // Closes first: a refusal opens the sheet again, and closing on this state would shut it.
+        close()
+        onRename(state.name.trim())
+    }
     RvConfirmSheet(
         visible = state.sheet == RvSubSheet.Rename,
         title = stringResource(R.string.rv_sub_rename),
         body = null,
         confirm = stringResource(R.string.rv_save),
         dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = {
-            // Closes first: a refusal opens the sheet again, and closing on this state would shut it.
-            close()
-            onRename(state.name.trim())
-        },
+        onConfirm = rename,
         onDismiss = close,
-        confirmEnabled = state.name.isNotBlank() && rvNameValid(state.name),
-    ) { RvRenameField(state.name, state.renameFailed) { onChange(state.copy(name = it, renameFailed = null)) } }
+        confirmEnabled = canRename,
+    ) { RvRenameField(state.name, state.renameFailed, onDone = rename.takeIf { canRename }) { onChange(state.copy(name = it, renameFailed = null)) } }
     RvConfirmSheet(
         visible = state.sheet == RvSubSheet.UserAgent,
         title = stringResource(R.string.rv_sub_user_agent),
@@ -306,16 +313,33 @@ private fun rvSubDetailBanner(
 
 /**
  * The rename sheet's field: the sheet's title names it, so it has no label of its own (Addendum 3). A name the core
- * would refuse shows the inline error, as does a rename the core refused ([failed], saying why).
+ * would refuse shows the inline error, as does a rename the core refused ([failed], saying why). Done on the keyboard
+ * runs [onDone] while there is one (a name the sheet can save), felt as the sheet's 儲存 is (RvInputContent).
  */
 @Composable
-internal fun RvRenameField(name: String, failed: ErrorCode? = null, onName: (String) -> Unit) {
+internal fun RvRenameField(name: String, failed: ErrorCode? = null, onDone: (() -> Unit)? = null, onName: (String) -> Unit) {
     val error = when {
         !rvNameValid(name) -> stringResource(R.string.rv_sub_name_invalid)
         failed != null -> rvReasonLine(failed, stringResource(R.string.rv_sub_rename_failed_reason))
         else -> null
     }
-    RvTextField(name, onName, label = null, name = stringResource(R.string.rv_sub_rename), error = error)
+    val haptic = LocalHapticFeedback.current
+    RvTextField(
+        name,
+        onName,
+        label = null,
+        name = stringResource(R.string.rv_sub_rename),
+        error = error,
+        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+        actions = KeyboardActions(
+            onDone = {
+                onDone?.let {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    it()
+                }
+            },
+        ),
+    )
 }
 
 /** Whether the core takes [name] (`Engine.renameSubscription`): at most [MAX_NAME] code points, none a control or line break. */

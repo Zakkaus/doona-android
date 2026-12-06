@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -143,15 +145,24 @@ private fun RvGone(visible: Boolean, settled: Boolean, onGone: () -> Unit) {
  * own back dispatcher, so the page under it never hears of it), while [enabled]: how far the gesture has gone, 0 to 1,
  * which the overlay takes off its own progress. The finger drives it frame by frame with animations off too (owner
  * item a11y-pull). Completed, it calls [onDismiss] once and the overlay's close carries on from where the gesture left
- * it; cancelled, it runs back to 0 by [cancel]. A back key is a gesture with no progress: it only dismisses.
+ * it; cancelled, it runs back to 0 by [cancel]. A back key is a gesture with no progress: it only dismisses. While
+ * the keyboard is up, back only puts the keyboard away, as it does on a page: the overlay and what was typed in it stay.
  */
 @Composable
 internal fun rvOverlayBack(enabled: Boolean, onDismiss: () -> Unit, cancel: AnimationSpec<Float>): () -> Float {
     val gone = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val typing by rememberUpdatedState(WindowInsets.ime.getBottom(LocalDensity.current) > 0)
+    val keyboard = LocalSoftwareKeyboardController.current
     // Opened again while it leaves after a gesture, it comes back all the way, not to where the gesture left it.
     LaunchedEffect(enabled) { if (enabled && gone.value > 0f) gone.animateTo(0f, cancel) }
     PredictiveBackHandler(enabled) { events ->
+        if (typing) {
+            // The gesture does not move the overlay; completed, it hides the keyboard, and a cancelled one does nothing.
+            events.collect {}
+            keyboard?.hide()
+            return@PredictiveBackHandler
+        }
         try {
             events.collect { gone.snapTo(it.progress) }
         } catch (e: CancellationException) {
@@ -188,6 +199,8 @@ internal fun RvSheetLayout(progress: () -> Float, onDismiss: () -> Unit, label: 
     val bottom = with(density) { RvSheetSize.bottom.toPx() }
     // A sheet taller than the window keeps clear of the status bar, as far from it as from the screen's bottom edge.
     val top = with(density) { (LocalFrameInsets.current ?: WindowInsets.systemBars).getTop(this).toDp() } + RvSheetSize.bottom
+    // Over the keyboard, as far from it as from the screen's bottom edge: the field typed into and the save stay in sight.
+    val keyboard = with(density) { WindowInsets.ime.getBottom(this).toDp() }
     val drags = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) }
     // What the scrim does is close the sheet, whatever the sheet is about: it must not read as its title (S2).
     val dismiss = stringResource(R.string.ui_dismiss)
@@ -207,7 +220,7 @@ internal fun RvSheetLayout(progress: () -> Float, onDismiss: () -> Unit, label: 
         RvSheetPanel(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = RvSheetSize.inset, top = top, end = RvSheetSize.inset, bottom = RvSheetSize.bottom)
+                .padding(start = RvSheetSize.inset, top = top, end = RvSheetSize.inset, bottom = RvSheetSize.bottom + keyboard)
                 .graphicsLayer {
                     height = size.height
                     translationY = drag + (1f - progress()) * (size.height + bottom)
@@ -254,8 +267,9 @@ internal fun RvSheetPanel(modifier: Modifier = Modifier, content: @Composable Co
     val shape = RoundedCornerShape(RvSheetSize.radius)
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val density = LocalDensity.current
-    // The last action keeps 8 dp to the card's edge, and as much over a system bar taller than the sheet's own 10 dp.
-    val bar = with(density) { insets.getBottom(this).toDp() }
+    // The last action keeps 8 dp to the card's edge, and as much over a system bar taller than the sheet's own 10 dp;
+    // the keyboard, which the card then sits over, covers the bar as it rises.
+    val bar = with(density) { (insets.getBottom(this) - WindowInsets.ime.getBottom(this)).coerceAtLeast(0).toDp() }
     val last = maxOf(RvSheetSize.lastPad, bar - RvSheetSize.bottom + RvSheetSize.lastPad)
     val rim = colors.raisedRim?.let { Modifier.border(RvChrome.ring, it, shape) } ?: Modifier
     Column(modifier.fillMaxWidth().clip(shape).background(colors.card).then(rim).padding(horizontal = RvSheetSize.edge)) {
