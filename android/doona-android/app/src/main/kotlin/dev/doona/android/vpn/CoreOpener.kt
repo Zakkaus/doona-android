@@ -73,8 +73,7 @@ internal class CoreOpener(
     }
 
     private suspend fun openCore(): CoreState = try {
-        // honk's admission refuses a configuration path that is not canonical, and /data/user/0 is a link to /data/data.
-        val dir = noBackupDir().canonicalFile
+        val dir = noBackupDir()
         val dataDir = dir.resolve(DATA_DIR)
         val workers = if (storedPerformanceMode()) PERFORMANCE_WORKERS else WORKERS
         val opened = guarded("open", CoreState.Failed(null)) {

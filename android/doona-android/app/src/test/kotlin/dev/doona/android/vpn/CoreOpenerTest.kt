@@ -33,22 +33,22 @@ class CoreOpenerTest {
         val opener = opener()
         assertNull(opener.state.value)
         assertEquals(CoreState.Ready, runBlocking { opener.open() })
-        val data = folder.root.canonicalFile.resolve("honk")
-        assertEquals(listOf(FakeCore.Open(data.path, folder.root.canonicalFile.resolve("crash").path, data.resolve("initial.dae").path, 2)), core.opens)
+        val data = folder.root.resolve("honk")
+        assertEquals(listOf(FakeCore.Open(data.path, folder.root.resolve("crash").path, data.resolve("initial.dae").path, 2)), core.opens)
         assertEquals(CoreState.Ready, opener.state.value)
     }
 
     @Test
     fun `initial dae is the head with the data directory in it and then the template, with no temporary file left`() {
         runBlocking { opener().open() }
-        val data = folder.root.canonicalFile.resolve("honk")
+        val data = folder.root.resolve("honk")
         assertEquals("global { data_dir: '${data.path}' }\nrouting { fallback: direct }", data.resolve("initial.dae").readText())
         assertEquals(listOf("initial.dae"), data.list()!!.toList())
     }
 
     @Test
     fun `each open writes initial dae again`() {
-        val data = folder.root.canonicalFile.resolve("honk").apply { mkdirs() }
+        val data = folder.root.resolve("honk").apply { mkdirs() }
         data.resolve("initial.dae").writeText("left by an older build")
         data.resolve("initial.dae.tmp").writeText("cut short")
         runBlocking { opener().open() }
