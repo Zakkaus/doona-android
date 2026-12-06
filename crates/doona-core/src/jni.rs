@@ -197,7 +197,8 @@ fn await_tunnel_failure<'local>(
     _this: JObject<'local>,
     last_epoch: jlong,
 ) -> Result<JString<'local>> {
-    match engine::await_tunnel_failure(last_epoch) {
+    // The app passes back an epoch honk reported, never a negative one.
+    match engine::await_tunnel_failure(last_epoch as u64) {
         Ok(event) => env.new_string(event),
         Err(_) => {
             throw_internal(env);

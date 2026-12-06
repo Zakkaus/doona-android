@@ -158,13 +158,12 @@ pub fn sample_traffic(usage: bool) -> io::Result<()> {
 }
 
 /// Waits on honk's retained failure epoch, never on its lifecycle lock. An idle capture ends the wait.
-pub fn await_tunnel_failure(last_epoch: i64) -> io::Result<String> {
+pub fn await_tunnel_failure(last: u64) -> io::Result<String> {
     use honk_core::embed::TunnelState;
     let e = ENGINE
         .get()
         .ok_or_else(|| io::Error::other("engine not open"))?;
     let mut rx = e.runtime.engine().subscribe_tunnel_state();
-    let last = u64::try_from(last_epoch).unwrap_or(0);
     e.runtime.handle().block_on(async {
         let state = rx
             .wait_for(|s| {
