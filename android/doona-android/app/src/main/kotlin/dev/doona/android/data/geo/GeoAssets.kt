@@ -38,9 +38,9 @@ internal class GeoAssets(private val open: (String) -> InputStream) {
         try {
             for ((name, expected) in pins.files) copy(name, expected, stage.resolve(name))
             val receipt = stage.resolve("marker")
-            receipt.writeText(codec.encodeToString(pins))
+            writeSynced(receipt, codec.encodeToString(pins))
             val intent = stage.resolve("pending")
-            intent.writeText(pins.releaseDate)
+            writeSynced(intent, pins.releaseDate)
             publish(intent, pending)
             for (name in names) publish(stage.resolve(name), dir.resolve(name))
             publish(receipt, marker)
@@ -54,9 +54,10 @@ internal class GeoAssets(private val open: (String) -> InputStream) {
         if (!names.all { name -> dir.resolve(name).let { it.isFile && it.length() > 0 } }) return false
         // A complete, unmarked pair belongs to an earlier app or to honk. Its age is unknown.
         if (!marker.exists()) return true
-        val prior = codec.decodeFromString<Pins>(marker.readText())
-        require(prior.files.keys == names && prior.files.values.all { it.valid() }) { "Invalid Geo seed marker" }
-        if (LocalDate.parse(prior.releaseDate) >= apk) return true
+        // A marker torn by a power loss is no receipt: seed again.
+        val (prior, released) = runCatching { codec.decodeFromString<Pins>(marker.readText()).let { it to LocalDate.parse(it.releaseDate) } }.getOrNull()
+            ?.takeIf { (pins) -> pins.files.keys == names && pins.files.values.all { it.valid() } } ?: return false
+        if (released >= apk) return true
         // Never downgrade a complete online replacement, even if its timestamp is coarse.
         return prior.files.any { (name, pin) ->
             val file = dir.resolve(name)
@@ -80,6 +81,11 @@ internal class GeoAssets(private val open: (String) -> InputStream) {
             }
         }
         check(destination.length() == expected.bytes && digest.digest().toHexString() == expected.sha256) { "Invalid bundled Geo data" }
+    }
+
+    private fun writeSynced(file: File, text: String) = file.outputStream().use {
+        it.write(text.toByteArray())
+        it.fd.sync()
     }
 
     private fun publish(from: File, to: File) {
