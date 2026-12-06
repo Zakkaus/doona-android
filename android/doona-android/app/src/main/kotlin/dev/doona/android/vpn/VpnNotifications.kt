@@ -86,12 +86,13 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     }
 
     /**
-     * Tells why [session] ended. A start honk refused shows 設定無法使用 instead, whatever the drop setting, offering
-     * 還原上一版 when [offer] finds an earlier revision.
+     * Tells why [session] ended. A start honk refused for its configuration shows 設定無法使用 instead, whatever the drop
+     * setting, offering 還原上一版 when [offer] finds an earlier revision; any other refusal is an ordinary drop in honk's words.
      */
     suspend fun showDrop(session: Session, settings: DropNoticeSettings, offer: suspend () -> RestoreOffer?, isCurrent: () -> Boolean) {
         val reason = (session.status as? Status.Failed)?.reason ?: return
-        session.startError?.let { error ->
+        val error = session.startError
+        if (error != null && isConfigError(error)) {
             val restore = offer()
             if (isCurrent()) showUnusable(context.startFailureText(error), restore, session.request)
             return
@@ -99,12 +100,10 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         val blocked = session.startBlock != null || reason == FailureReason.LockdownEnabled || reason == FailureReason.VpnNotEstablished
         if (!blocked && !dropEnabled(settings)) return
         if (!isCurrent()) return
-        val body = context.getString(
-            when (session.startBlock) {
-                VpnStartBlock.ForegroundStartNotAllowed -> R.string.vpn_failure_foreground_refused
-                null -> reasonText(reason)
-            },
-        )
+        val body = when (session.startBlock) {
+            VpnStartBlock.ForegroundStartNotAllowed -> context.getString(R.string.vpn_failure_foreground_refused)
+            null -> error?.let { context.startFailureText(it) } ?: context.getString(reasonText(reason))
+        }
         val title = if (blocked) R.string.vpn_start_blocked_title else R.string.vpn_failed_title
         val notification = builder(DROP_CHANNEL)
             .setContentTitle(context.getString(title))
