@@ -52,6 +52,8 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
         }),
         None
     );
+    // The engine is the process's one, so its streams are checked here too.
+    streams_resume_and_close();
     let (tun, mut peer) = UnixStream::pair().unwrap();
     peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
     let (looked_up, lookups) = mpsc::channel();
@@ -87,4 +89,39 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
         lookups.recv_timeout(Duration::ZERO),
         Err(mpsc::RecvTimeoutError::Disconnected)
     );
+}
+
+/// honk's event stream through the handles: it opens with `stream.ready`, whose id resumes it; a
+/// close from another thread ends a waiting read; a cursor honk never gave is refused as expired.
+fn streams_resume_and_close() {
+    let handle = stream_open("/api/v1/events", None).unwrap();
+    let StreamItem::Event(ready) = stream_next(handle) else {
+        panic!("the stream did not open with stream.ready");
+    };
+    assert_eq!(ready.event, "stream.ready");
+    let reading = std::thread::spawn(
+        move || {
+            while let StreamItem::Event(_) = stream_next(handle) {}
+        },
+    );
+    std::thread::sleep(Duration::from_millis(200));
+    stream_close(handle);
+    reading.join().unwrap();
+    assert!(matches!(stream_next(handle), StreamItem::End));
+
+    let resumed = stream_open("/api/v1/events", ready.id.as_deref()).unwrap();
+    let StreamItem::Event(again) = stream_next(resumed) else {
+        panic!("the stream did not resume");
+    };
+    assert_eq!((again.event.as_str(), again.id), ("stream.ready", ready.id));
+    stream_close(resumed);
+
+    let expired = stream_open("/api/v1/events", Some("not-a-cursor")).unwrap();
+    let StreamItem::Refused(reply) = stream_next(expired) else {
+        panic!("an unknown cursor was accepted");
+    };
+    assert_eq!(reply.status, 409);
+    assert!(reply.body.contains("event_cursor_expired"));
+    assert!(matches!(stream_next(expired), StreamItem::End));
+    stream_close(expired);
 }

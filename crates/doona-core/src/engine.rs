@@ -1,12 +1,13 @@
 //! The process's one honk engine (`EmbeddedRuntime`), opened once and kept for the life of the
 //! process, and the plain Rust calls `jni.rs` makes on it: open, state, the tunnel, the network
-//! and the in-process API. Each call blocks the calling thread (a Kotlin IO thread) on honk's
-//! runtime. Also the pieces that tie honk's threads to the JVM: the socket protector, which calls
-//! `VpnService.protect`, the owner lookup, which calls `getConnectionOwnerUid`, and the thread
-//! hooks that attach honk's threads.
+//! and the in-process API, its requests and its SSE streams. Each call blocks the calling thread
+//! (a Kotlin IO thread) on honk's runtime. Also the pieces that tie honk's threads to the JVM: the
+//! socket protector, which calls `VpnService.protect`, the owner lookup, which calls
+//! `getConnectionOwnerUid`, and the thread hooks that attach honk's threads.
 
 use crate::diag::crash;
-use axum::body::Body;
+use crate::sse;
+use axum::body::{Body, HttpBody as _};
 use axum::http::{Method, Request, StatusCode, header};
 use honk_core::control::UidResolver;
 use honk_core::embed::{EmbedOptions, EmbedStartError, EmbeddedRuntime, ThreadHooks, TunnelConfig};
@@ -15,12 +16,15 @@ use honk_outbound::util::SocketProtector;
 use jni::objects::{Global, JObject, JValue};
 use jni::signature::{Primitive, ReturnType};
 use jni::{Env, JavaVM, jni_sig, jni_str};
+use std::collections::BTreeMap;
 use std::io;
 use std::net::SocketAddr;
 use std::os::fd::{BorrowedFd, RawFd};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed, Ordering::SeqCst};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::task::{Context, Poll, Waker, ready};
 use tower::ServiceExt as _;
 
 /// The most of a response body the API reads.
@@ -238,11 +242,154 @@ pub fn api(
     let router = e.router.clone();
     e.runtime.handle().block_on(async move {
         let Ok(response) = router.oneshot(request).await;
-        let status = response.status().as_u16();
-        let bytes = axum::body::to_bytes(response.into_body(), MAX_BODY).await?;
-        let body = String::from_utf8_lossy(&bytes).into_owned();
-        Ok(Reply { status, body })
+        reply(response).await
     })
+}
+
+/// The status and the body as text, up to [`MAX_BODY`].
+async fn reply(response: axum::response::Response) -> Result<Reply, axum::Error> {
+    let status = response.status().as_u16();
+    let bytes = axum::body::to_bytes(response.into_body(), MAX_BODY).await?;
+    let body = String::from_utf8_lossy(&bytes).into_owned();
+    Ok(Reply { status, body })
+}
+
+/// What [`stream_next`] gives.
+#[derive(Debug)]
+pub enum StreamItem {
+    Event(sse::Event),
+    /// honk refused the stream: its status and error envelope. The stream ends after it.
+    Refused(Reply),
+    /// The stream ended: honk closed it, its body failed, or the app closed it.
+    End,
+}
+
+/// An open stream. `closed` and `waker` let [`stream_close`] wake a [`stream_next`] that waits.
+struct Stream {
+    closed: AtomicBool,
+    waker: Mutex<Option<Waker>>,
+    feed: Mutex<Feed>,
+}
+
+enum Feed {
+    Refused(Reply),
+    Open(Body, sse::Parser),
+    Ended,
+}
+
+/// The open streams by handle; a handle is never reused.
+static STREAMS: Mutex<BTreeMap<u64, Arc<Stream>>> = Mutex::new(BTreeMap::new());
+static NEXT_STREAM: AtomicU64 = AtomicU64::new(1);
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Opens honk's SSE stream at `path` (`/api/v1/events` or `/api/v1/logs`, with its query), after
+/// `last_id` when given, and returns its handle. Before the engine is published, or when honk
+/// refuses the stream, its one item is that refusal. The error is a request that cannot be built.
+pub fn stream_open(path: &str, last_id: Option<&str>) -> Result<u64, axum::Error> {
+    let feed = match ENGINE.get() {
+        None => Feed::Refused(unavailable()),
+        Some(e) => {
+            let mut request = Request::get(path).header(header::ACCEPT, "text/event-stream");
+            if let Some(id) = last_id {
+                request = request.header("last-event-id", id);
+            }
+            let request = request.body(Body::empty()).map_err(axum::Error::new)?;
+            let router = e.router.clone();
+            e.runtime.handle().block_on(async move {
+                let Ok(response) = router.oneshot(request).await;
+                if response.status() == StatusCode::OK {
+                    Ok(Feed::Open(response.into_body(), sse::Parser::default()))
+                } else {
+                    reply(response).await.map(Feed::Refused)
+                }
+            })?
+        }
+    };
+    let handle = NEXT_STREAM.fetch_add(1, Relaxed);
+    let stream = Stream {
+        closed: AtomicBool::new(false),
+        waker: Mutex::new(None),
+        feed: Mutex::new(feed),
+    };
+    lock(&STREAMS).insert(handle, Arc::new(stream));
+    Ok(handle)
+}
+
+/// Waits for the stream's next item, in order; after a refusal or the end, every call is the end.
+/// One caller at a time; [`stream_close`] from another thread wakes it with the end.
+pub fn stream_next(handle: u64) -> StreamItem {
+    let Some(stream) = lock(&STREAMS).get(&handle).cloned() else {
+        return StreamItem::End;
+    };
+    let mut feed = lock(&stream.feed);
+    match std::mem::replace(&mut *feed, Feed::Ended) {
+        Feed::Refused(reply) => StreamItem::Refused(reply),
+        Feed::Ended => StreamItem::End,
+        Feed::Open(mut body, mut parser) => {
+            // A feed is open only once the engine is.
+            let Some(e) = ENGINE.get() else {
+                return StreamItem::End;
+            };
+            let poll = std::future::poll_fn(|cx| stream.poll_event(cx, &mut body, &mut parser));
+            let next = e.runtime.handle().block_on(poll);
+            match next {
+                Some(event) => {
+                    *feed = Feed::Open(body, parser);
+                    StreamItem::Event(event)
+                }
+                None => StreamItem::End,
+            }
+        }
+    }
+}
+
+/// Ends the stream and forgets its handle; a [`stream_next`] waiting on it returns the end first.
+/// honk's subscription is gone when this returns. A handle already closed is ignored.
+pub fn stream_close(handle: u64) {
+    let stream = lock(&STREAMS).remove(&handle);
+    if let Some(stream) = stream {
+        stream.closed.store(true, SeqCst);
+        if let Some(waker) = lock(&stream.waker).take() {
+            waker.wake();
+        }
+        *lock(&stream.feed) = Feed::Ended;
+    }
+}
+
+impl Stream {
+    /// The next whole event of `body`; none once the stream is closed, the body ends or fails, or
+    /// an event grows past [`MAX_BODY`]. The waker goes in before `closed` is read, so a close
+    /// either is seen here or wakes this poll.
+    fn poll_event(
+        &self,
+        cx: &mut Context<'_>,
+        body: &mut Body,
+        parser: &mut sse::Parser,
+    ) -> Poll<Option<sse::Event>> {
+        *lock(&self.waker) = Some(cx.waker().clone());
+        if self.closed.load(SeqCst) {
+            return Poll::Ready(None);
+        }
+        loop {
+            if let Some(event) = parser.next_event() {
+                return Poll::Ready(Some(event));
+            }
+            if parser.pending() > MAX_BODY {
+                return Poll::Ready(None);
+            }
+            match ready!(Pin::new(&mut *body).poll_frame(cx)) {
+                Some(Ok(frame)) => {
+                    if let Ok(data) = frame.into_data() {
+                        parser.push(&data);
+                    }
+                }
+                Some(Err(_)) | None => return Poll::Ready(None),
+            }
+        }
+    }
 }
 
 /// honk's own answer while its control plane is not there.

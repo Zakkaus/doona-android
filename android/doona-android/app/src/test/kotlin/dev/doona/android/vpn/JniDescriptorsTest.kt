@@ -57,6 +57,6 @@ class JniDescriptorsTest {
     @Test
     fun theExportsAreNativeMembersOfNativeCore() {
         val names = NativeCore::class.java.declaredMethods.filter { java.lang.reflect.Modifier.isNative(it.modifiers) }.map { it.name }.toSet()
-        assertEquals(setOf("open", "state", "startTunnel", "stopTunnel", "networkChanged", "api", "awaitTunnelFailure", "sampleTraffic"), names)
+        assertEquals(setOf("open", "state", "startTunnel", "stopTunnel", "networkChanged", "api", "awaitTunnelFailure", "sampleTraffic", "streamOpen", "streamNext", "streamClose"), names)
     }
 }

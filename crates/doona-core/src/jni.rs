@@ -8,9 +8,9 @@
 //! deprecated since Rust 1.99, hence `allow(deprecated)` on each declaration
 //! (<https://github.com/jni-rs/jni-rs/issues/846>). The exports are bound by name, so a parameter
 //! or result typed `JObject` here is the Kotlin type the declaration names (`SocketProtector`,
-//! `ConnectionOwners`, `NativeResponse`, `Map`).
+//! `ConnectionOwners`, `NativeResponse`, `Map`; `streamNext`'s `StreamItem`).
 
-use crate::engine::{self, JavaOwners, JavaProtector, Options};
+use crate::engine::{self, JavaOwners, JavaProtector, Options, Reply, StreamItem};
 use jni::errors::{ErrorPolicy, Result};
 use jni::objects::{IntoAuto as _, JMap, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
@@ -256,12 +256,94 @@ fn api<'local>(
         throw_internal(env);
         return Ok(JObject::null());
     };
+    response(env, reply)
+}
+
+/// A `NativeResponse` of `reply`.
+fn response<'local>(env: &mut Env<'local>, reply: Reply) -> Result<JObject<'local>> {
     let text = env.new_string(reply.body)?;
     env.new_object(
         jni_str!("dev/doona/android/honk/NativeResponse"),
         jni_sig!("(ILjava/lang/String;)V"),
         &[JValue::Int(jint::from(reply.status)), JValue::Object(&text)],
     )
+}
+
+#[allow(deprecated)]
+const _: NativeMethod = native_method! {
+    java_type = "dev.doona.android.vpn.NativeCore",
+    fn stream_open(path: JString, last_event_id: JString) -> jlong,
+    export = "Java_dev_doona_android_vpn_NativeCore_streamOpen",
+    error_policy = ThrowInternal,
+};
+
+fn stream_open<'local>(
+    env: &mut Env<'local>,
+    _this: JObject<'local>,
+    path: JString<'local>,
+    last_event_id: JString<'local>,
+) -> Result<jlong> {
+    let path = path.try_to_string(env)?;
+    let last = if last_event_id.is_null() {
+        None
+    } else {
+        Some(last_event_id.try_to_string(env)?)
+    };
+    match engine::stream_open(&path, last.as_deref()) {
+        // Handles count up from 1, far below `jlong::MAX`.
+        Ok(handle) => Ok(handle as jlong),
+        Err(_) => {
+            throw_internal(env);
+            Ok(0)
+        }
+    }
+}
+
+#[allow(deprecated)]
+const _: NativeMethod = native_method! {
+    java_type = "dev.doona.android.vpn.NativeCore",
+    fn stream_next(handle: jlong) -> JObject,
+    export = "Java_dev_doona_android_vpn_NativeCore_streamNext",
+    error_policy = ThrowInternal,
+};
+
+/// A `NativeEvent`, the `NativeResponse` honk refused the stream with, or null for the end.
+fn stream_next<'local>(
+    env: &mut Env<'local>,
+    _this: JObject<'local>,
+    handle: jlong,
+) -> Result<JObject<'local>> {
+    match engine::stream_next(handle as u64) {
+        StreamItem::Event(event) => {
+            let id = null_or(env, event.id)?;
+            let name = env.new_string(event.event)?;
+            let data = env.new_string(event.data)?;
+            env.new_object(
+                jni_str!("dev/doona/android/honk/NativeEvent"),
+                jni_sig!("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"),
+                &[
+                    JValue::Object(&id),
+                    JValue::Object(&name),
+                    JValue::Object(&data),
+                ],
+            )
+        }
+        StreamItem::Refused(reply) => response(env, reply),
+        StreamItem::End => Ok(JObject::null()),
+    }
+}
+
+#[allow(deprecated)]
+const _: NativeMethod = native_method! {
+    java_type = "dev.doona.android.vpn.NativeCore",
+    fn stream_close(handle: jlong) -> void,
+    export = "Java_dev_doona_android_vpn_NativeCore_streamClose",
+    error_policy = ThrowInternal,
+};
+
+fn stream_close(_env: &mut Env, _this: JObject, handle: jlong) -> Result<()> {
+    engine::stream_close(handle as u64);
+    Ok(())
 }
 
 /// A `Map<String, String>`'s entries; each iteration's references go before the next.

@@ -11,6 +11,7 @@ pub mod engine;
 mod fallback_dns;
 mod jni;
 mod panics;
+mod sse;
 mod start_error;
 
 #[cfg(test)]
