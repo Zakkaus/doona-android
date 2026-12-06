@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -356,5 +357,6 @@ internal fun WelcomeFrame(onTab: (Int) -> Unit, onReselect: () -> Boolean, scrol
 @Composable
 private fun rememberOpenReleases(onFailed: () -> Unit = {}): () -> Unit {
     val activity = LocalActivity.current
-    return remember<() -> Unit>(activity) { { if (activity?.let(UpdateCheck::openReleases) != true) onFailed() } }
+    val failed by rememberUpdatedState(onFailed)
+    return remember<() -> Unit>(activity) { { if (activity?.let(UpdateCheck::openReleases) != true) failed() } }
 }
