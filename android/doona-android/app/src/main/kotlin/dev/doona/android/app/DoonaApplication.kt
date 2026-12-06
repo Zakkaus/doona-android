@@ -2,6 +2,7 @@ package dev.doona.android.app
 
 import android.app.Application
 import dev.doona.android.data.apps.PackageInstalledApps
+import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.honk.NativeApi
@@ -10,6 +11,8 @@ import dev.doona.android.report.AppInfo
 import dev.doona.android.report.CrashCapture
 import dev.doona.android.vpn.NativeCore
 import dev.doona.android.vpn.ServiceEngine
+import dev.doona.android.vpn.VpnNotifications
+import dev.doona.android.vpn.active
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -27,6 +30,8 @@ open class DoonaApplication : Application() {
         CrashCapture.install(container.crashFiles, AppInfo.of(this).crashVersion)
         AppEvents.install { File(noBackupFilesDir, "app-events.tsv") }
         container.startEngine()
+        // Before any service of this process runs: a process killed with the VPN up cleaned nothing up.
+        VpnNotifications(this).afterProcessStart({ AppSettings.get(this) }) { !container.engine.status.value.active }
         container.startFlowCapture()
         container.startQuickTile()
     }

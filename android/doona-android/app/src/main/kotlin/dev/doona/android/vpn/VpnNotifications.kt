@@ -17,6 +17,9 @@ import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.configUnusableText
 import dev.doona.android.honk.configUnusableTitle
 import dev.doona.android.honk.startFailureText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +28,9 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 /** doona's launcher activity; the app lane owns its class. */
@@ -107,14 +113,42 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             null -> error?.let { context.startFailureText(it) } ?: context.getString(reasonText(reason))
         }
         val title = if (blocked) R.string.vpn_start_blocked_title else R.string.vpn_failed_title
-        val notification = builder(DROP_CHANNEL)
-            .setContentTitle(context.getString(title))
-            .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
-            .setOnlyAlertOnce(false)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(DROP_ID, notification)
+        manager.notify(DROP_ID, dropNotice(context.getString(title), body).build())
+    }
+
+    /**
+     * At process start, clears what a process killed with the VPN up left behind. None of its code ran at that end, so
+     * Android can keep its ongoing notification in the shade (seen on Android 17 after a SIGKILL) and the user was never
+     * told of the drop. The drop notice follows 中斷連線時通知 and is skipped when [down] says a session started meanwhile;
+     * [settings] are opened only for it.
+     */
+    fun afterProcessStart(settings: () -> DropNoticeSettings, down: () -> Boolean) {
+        cancel()
+        // Main.immediate queues the mark's read now, ahead of the mark a service started with this process writes.
+        marks.launch(Dispatchers.Main.immediate) { showDeath(settings, down) }
+    }
+
+    /** Tells of the drop when the previous process marked a session and never ended it; the mark is taken either way. */
+    internal suspend fun showDeath(settings: () -> DropNoticeSettings, down: () -> Boolean) {
+        if (!withContext(markIo) { sessionMark(base).delete() }) return
+        if (!dropEnabled(settings()) || !down()) return
+        // A notice already there, such as 設定無法使用 for honk opened in recovery, says more than this one.
+        if (manager.activeNotifications.any { it.id == DROP_ID }) return
+        createChannel()
+        val body = context.getString(R.string.vpn_failure_core_stopped)
+        manager.notify(DROP_ID, dropNotice(context.getString(R.string.vpn_failed_title), body).build())
+    }
+
+    /** Marks a session as begun ([open]) or ended, in the order asked, so the next process knows if this one died in one. */
+    fun markSession(open: Boolean) {
+        marks.launch {
+            val mark = sessionMark(base)
+            try {
+                if (open) mark.createNewFile() else mark.delete()
+            } catch (e: IOException) {
+                VpnLog.warn("session mark: ${e.javaClass.simpleName}")
+            }
+        }
     }
 
     /** honk gives no reason for a recovery, so the text is the generic one; no start of the user's is waiting on it. */
@@ -128,14 +162,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     override fun showStartRefused() {
         createChannel()
         val body = context.getString(R.string.vpn_failure_foreground_refused)
-        val notification = builder(DROP_CHANNEL)
-            .setContentTitle(context.getString(R.string.vpn_start_blocked_title))
-            .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
-            .setOnlyAlertOnce(false)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(DROP_ID, notification)
+        manager.notify(DROP_ID, dropNotice(context.getString(R.string.vpn_start_blocked_title), body).build())
     }
 
     /**
@@ -143,12 +170,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
      * refused, which the restore starts again, or [NO_REQUEST].
      */
     private fun showUnusable(text: String, restore: RestoreOffer?, request: Long) {
-        val builder = builder(DROP_CHANNEL)
-            .setContentTitle(context.configUnusableTitle())
-            .setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
-            .setOnlyAlertOnce(false)
-            .setAutoCancel(true)
+        val builder = dropNotice(context.configUnusableTitle(), text)
         if (restore != null) {
             val action = PendingIntent.getService(
                 context,
@@ -194,6 +216,14 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             }
     }
 
+    /** A notice on the drop channel that alerts each time and goes away when tapped. */
+    private fun dropNotice(title: String, body: String): Notification.Builder = builder(DROP_CHANNEL)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(Notification.BigTextStyle().bigText(body))
+        .setOnlyAlertOnce(false)
+        .setAutoCancel(true)
+
     private fun builder(channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_duck)
         .setContentIntent(PendingIntent.getActivity(context, 0, launchIntent(context), PendingIntent.FLAG_IMMUTABLE))
@@ -217,6 +247,13 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         private const val DROP_ID = 2
         private const val MIN_UPDATE_MS = 2_000L
         private const val RESTORE_REQUEST = 1
+
+        /** One mark write at a time, in the order asked, in a scope no service's end cancels. */
+        private val markIo = Dispatchers.IO.limitedParallelism(1)
+        private val marks = CoroutineScope(SupervisorJob() + markIo)
+
+        /** Exists while a session is open; left behind only by a process that died in one. */
+        private fun sessionMark(context: Context) = File(context.noBackupFilesDir, "vpn-session")
 
         /** A restore that names no start of the user's, as for honk opened in recovery: it connects nothing. */
         const val NO_REQUEST = 0L

@@ -99,6 +99,39 @@ class VpnDropNotificationTest {
     }
 
     @Test
+    fun aProcessStartTakesAwayTheOngoingNotificationAKilledProcessLeft() {
+        manager.notify(VpnNotifications.ID, notifications.ongoing(Status.Running(sinceEpochMs = 0)))
+        notifications.afterProcessStart({ settings }) { true }
+        assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun aSessionItsProcessDiedInIsToldOnceAtTheNextStart() = runBlocking {
+        val died = context.getString(R.string.vpn_failure_core_stopped)
+        notifications.markSession(open = true)
+        notifications.markSession(open = false)
+        notifications.showDeath({ settings }) { true }
+        assertTrue(manager.activeNotifications.isEmpty())
+
+        notifications.markSession(open = true)
+        notifications.showDeath({ settings }) { false }
+        notifications.showDeath({ settings }) { true }
+        assertTrue("a session that started meanwhile took the mark", manager.activeNotifications.isEmpty())
+
+        notifications.markSession(open = true)
+        notifications.showDeath({ settings }) { true }
+        assertEquals(died, manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TEXT))
+        manager.cancelAll()
+        notifications.showDeath({ settings }) { true }
+        assertTrue(manager.activeNotifications.isEmpty())
+
+        settings.setNotifyOnDrop(false)
+        notifications.markSession(open = true)
+        notifications.showDeath({ settings }) { true }
+        assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    @Test
     fun explicitStopAndSupersededDropAreSilentButRevocationAlerts() = runBlocking {
         notifications.showDrop(Session(1, Status.Stopped), settings, { null }) { true }
         val revoked = Session(2, Status.Failed(FailureReason.Revoked))

@@ -67,13 +67,13 @@ internal class DoonaVpnService :
             ACTION_START -> {
                 val block = goForeground()
                 session.start(this, intent.getLongExtra(EXTRA_GENERATION, 0), block)
-                if (session.open) notifications.cancelDrop()
+                if (session.open) opened()
             }
 
             SERVICE_INTERFACE -> {
                 val block = if (session.open) null else goForeground()
                 if (session.startSystem(this, block) { stopSelf(startId) }) {
-                    notifications.cancelDrop()
+                    opened()
                     // Android redelivers the system start after process death; an explicit stop cancels it.
                     restart = START_REDELIVER_INTENT
                 }
@@ -86,6 +86,12 @@ internal class DoonaVpnService :
         // Nothing of ours to follow: a stop with no session, or a start that a disconnect replaced on its way here.
         if (!session.open) stopSelfResult(startId)
         return restart
+    }
+
+    /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
+    private fun opened() {
+        notifications.cancelDrop()
+        notifications.markSession(open = true)
     }
 
     /** Must run before onStartCommand returns, even for a repeated start: it came from startForegroundService. */
@@ -117,6 +123,7 @@ internal class DoonaVpnService :
         stopForeground(STOP_FOREGROUND_REMOVE)
         // Also posted when startForeground was refused, in which case stopForeground leaves it.
         notifications.cancel()
+        notifications.markSession(open = false)
         val startId = lastStartId
         scope.launch {
             try {
