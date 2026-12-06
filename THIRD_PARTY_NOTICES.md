@@ -1440,9 +1440,9 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2952) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### serde_json 1.0.154
+### serde_json 1.0.156
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://crates.io/crates/serde_json/1.0.154)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://crates.io/crates/serde_json/1.0.156)
 
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2952) Upstream omits the end of the SPDX Apache-2.0 text.
@@ -1498,9 +1498,9 @@ cargo · [BSD-3-Clause](android/doona-android/app/src/main/assets/licenses/notic
 
 - [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L36636) Upstream wording does not match a complete declared SPDX body.
 
-### sha2 0.11.1
+### sha2 0.11.3
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://crates.io/crates/sha2/0.11.1)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://crates.io/crates/sha2/0.11.3)
 
     Copyright (c) 2016-2026 The RustCrypto Project Developers
     Copyright (c) 2016 Artyom Pavlov
@@ -2430,9 +2430,9 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/startup#1.1.1)
 
 
-### androidx.tracing:tracing-android 2.0.1
+### androidx.tracing:tracing-android 2.0.5
 
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/tracing#2.0.1)
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/tracing#2.0.5)
 
 
 - [META-INF/androidx/tracing/tracing/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.

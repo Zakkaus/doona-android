@@ -3604,13 +3604,13 @@
     {
       "kind": "cargo",
       "name": "serde_json",
-      "version": "1.0.154",
+      "version": "1.0.156",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/serde_json/1.0.154",
+      "source": "https://crates.io/crates/serde_json/1.0.156",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -3752,13 +3752,13 @@
     {
       "kind": "cargo",
       "name": "sha2",
-      "version": "0.11.1",
+      "version": "0.11.3",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/sha2/0.11.1",
+      "source": "https://crates.io/crates/sha2/0.11.3",
       "attribution": [
         "Copyright (c) 2016-2026 The RustCrypto Project Developers",
         "Copyright (c) 2016 Artyom Pavlov",
@@ -6171,12 +6171,12 @@
     {
       "kind": "maven",
       "name": "androidx.tracing:tracing-android",
-      "version": "2.0.1",
+      "version": "2.0.5",
       "license": "Apache-2.0",
       "bodies": [
         "Apache-2.0"
       ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/tracing#2.0.1",
+      "source": "https://developer.android.com/jetpack/androidx/releases/tracing#2.0.5",
       "attribution": [],
       "notice": "",
       "extras": [
