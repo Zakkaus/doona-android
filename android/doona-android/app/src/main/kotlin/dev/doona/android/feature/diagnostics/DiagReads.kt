@@ -6,6 +6,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.InstalledApp
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.feature.model.RvLabel
+import dev.doona.android.honk.HonkRevisions
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.capabilities
 import dev.doona.android.honk.epochMs
@@ -111,11 +112,16 @@ internal fun NativeApi.flushDnsCache() {
     expect("POST", "/api/v1/dns/cache/flush", "{}")
 }
 
-/** 總覽: `GET /runtime`, `/version`, `/runtime/memory` and `/capabilities`; a failed memory read leaves its rows 「—」. */
+/**
+ * 總覽: `GET /runtime`, `/version`, `/runtime/memory`, `/capabilities` and `/x-honk/config/revisions`, whose active
+ * revision is the configuration's number (the runtime names it by a key); a failed memory or revisions read leaves its
+ * rows 「—」.
+ */
 internal fun NativeApi.overview(): RvOverview {
     val rt = read("GET", "/api/v1/runtime", RuntimeDto.serializer())
     val version = read("GET", "/api/v1/version", VersionDto.serializer())
     val memory = runCatching { read("GET", "/api/v1/runtime/memory", MemoryDto.serializer()) }.getOrNull()
+    val active = runCatching { read("GET", "/api/v1/x-honk/config/revisions", HonkRevisions.serializer()).active }.getOrNull()
     val caps = capabilities()
     val metrics = (caps.resources["runtime_memory"] as? JsonObject)?.get("metrics") as? JsonArray
     val traffic = rt.traffic
@@ -123,7 +129,7 @@ internal fun NativeApi.overview(): RvOverview {
     return RvOverview(
         state = token(rt.lifecycle.state, "running" to R.string.rv_diag_running),
         engine = "${version.engine.name} ${version.engine.version}",
-        config = rt.generation.configRevision,
+        configRevision = active,
         uptimeS = rt.lifecycle.uptimeSeconds?.toLongOrNull(),
         cpuPercent = rt.process?.cpuPercent,
         reloadAtMs = rt.lastReload?.finishedAt?.let(::epochMs),
@@ -340,7 +346,7 @@ private class RuntimeDto(
 private class LifecycleDto(val state: String, @SerialName("started_at") val startedAt: String? = null, @SerialName("uptime_seconds") val uptimeSeconds: String? = null)
 
 @Serializable
-private class GenerationDto(@SerialName("config_revision") val configRevision: String? = null, @SerialName("activated_at") val activatedAt: String? = null)
+private class GenerationDto(@SerialName("activated_at") val activatedAt: String? = null)
 
 @Serializable
 private class DatapathDto(val kind: String, val state: String, val visibility: String)

@@ -88,7 +88,7 @@ private fun StatusCards(o: RvOverview) {
     val reloadState = o.reloadOk?.let { stringResource(if (it) R.string.rv_diag_succeeded else R.string.rv_score_trial_failed) }
     RvCard {
         RvCardHeader(stringResource(R.string.rv_diag_status))
-        RvStatRow(stringResource(R.string.rv_diag_configuration), o.config ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_diag_configuration), o.configRevision?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_uptime), o.uptimeS?.let { stringResource(R.string.rv_duration, (it / HOUR_S).toInt(), (it % HOUR_S / MINUTE_S).toInt()) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_cpu), o.cpuPercent?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_last_reload), listOfNotNull(o.reloadAtMs?.let(format::clock), reloadState).joinToString(SEPARATOR).ifEmpty { RV_NO_VALUE })
@@ -117,7 +117,7 @@ internal class RvApiVersion(val name: String, val major: Int, val status: String
 internal class RvOverview(
     val state: RvLabel? = null,
     val engine: String? = null,
-    val config: String? = null,
+    val configRevision: Long? = null,
     val uptimeS: Long? = null,
     val cpuPercent: Double? = null,
     val reloadAtMs: Long? = null,

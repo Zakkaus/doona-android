@@ -253,7 +253,7 @@ internal object RvDiagData {
         @Composable get() = RvOverview(
             state = RvLabel.Res(R.string.rv_diag_running),
             engine = "honk 0.9.3",
-            config = "7f3c2a1",
+            configRevision = 4,
             uptimeS = UPTIME_S,
             cpuPercent = 3.2,
             reloadAtMs = RELOADED_AT,

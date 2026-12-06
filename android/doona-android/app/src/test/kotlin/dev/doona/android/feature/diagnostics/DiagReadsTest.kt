@@ -63,16 +63,18 @@ class DiagReadsTest {
         assertEquals("chrome_child", api.flow("b", apps).app)
     }
 
-    /** 總覽 reads the datapath summary of honk's `GET /runtime` example. */
+    /** 總覽 reads the datapath summary of honk's `GET /runtime` example, and its configuration's number from 版本紀錄. */
     @Test
     fun theOverviewReadsTheDatapathSummary() {
         val api = FakeHonk().apply {
             on("GET", "/api/v1/runtime", 200, HonkFixtures.body("runtime/runtime-example"))
             on("GET", "/api/v1/version", 200, HonkFixtures.body("version/build"))
             on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available"))
+            on("GET", "/api/v1/x-honk/config/revisions", 200, HonkFixtures.body("revisions/list"))
         }
         val overview = api.overview()
         assertEquals(listOf(RvLabel.Text("ebpf"), RvLabel.Text("active")), listOf(overview.datapathKind, overview.datapathState))
+        assertEquals(3L, overview.configRevision)
     }
 
     /** An older page honk cannot give now can be asked for again; only a cursor honk dropped (410) means starting over. */
