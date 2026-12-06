@@ -108,9 +108,18 @@ internal const val RV_FS200 = 2f
 /** The phone in English, for the goldens that show the English labels in their slots (wording review, Addendum 4 C). */
 internal const val RV_EN = "en-w412dp-h915dp-notnight-xhdpi"
 
+/**
+ * Not a text field. A state-based text field scrolls its own text and says so in its semantics (a single line sideways,
+ * several lines down), so a page with a field has more than one node that scrolls.
+ */
+internal val RV_NOT_A_FIELD: SemanticsMatcher = SemanticsMatcher.keyNotDefined(SemanticsProperties.EditableText)
+
+/** The node that scrolls the page or a list on it, not a text field that scrolls its own line. */
+internal val RV_SCROLLER: SemanticsMatcher = hasScrollAction() and RV_NOT_A_FIELD
+
 /** Scrolls the page's content up by [dp], as a finger would, and lets what follows the scroll (the nav's collapse) settle. */
 internal fun ComposeContentTestRule.rvScrollBy(dp: Float) {
-    onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dp * density.density) }
+    onNode(RV_SCROLLER).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dp * density.density) }
     waitForIdle()
 }
 
@@ -118,7 +127,7 @@ internal fun ComposeContentTestRule.rvScrollBy(dp: Float) {
 internal fun ComposeContentTestRule.assertWhole() {
     // The board holds every window to the phone's height, so a whole page scrolls there.
     if (rvBoardDir != null) return
-    val page = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode()
+    val page = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and RV_NOT_A_FIELD).fetchSemanticsNode()
     val left = page.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() / density.density
     assertEquals("the page outgrew its window by $left dp", 0f, left)
 }

@@ -27,9 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -302,31 +300,38 @@ private class SourceText(initial: TextFieldValue) {
     var moves by mutableIntStateOf(0)
         private set
 
-    fun follow(value: TextFieldValue) {
-        if (value == agreed) return
-        agreed = value
-        if (state.text.contentEquals(value.text) && state.selection == value.selection) return
-        state.edit {
-            if (!asCharSequence().contentEquals(value.text)) replace(0, length, value.text)
-            selection = value.selection
+    /**
+     * Brings the field and its caller together after a composition that read the field's [typed] text and its
+     * selection [at]: a value the caller set wins and goes into the field; otherwise a change the user made in the
+     * field goes to the caller.
+     */
+    fun sync(value: TextFieldValue, typed: CharSequence, at: TextRange, onChange: (TextFieldValue) -> Unit) {
+        if (value != agreed) {
+            agreed = value
+            if (state.text.contentEquals(value.text) && state.selection == value.selection) return
+            state.edit {
+                if (!asCharSequence().contentEquals(value.text)) replace(0, length, value.text)
+                selection = value.selection
+            }
+            moves++
+            return
         }
-        moves++
+        if (typed.contentEquals(agreed.text) && at == agreed.selection) return
+        agreed = TextFieldValue(typed.toString(), at)
+        onChange(agreed)
     }
 }
 
+/**
+ * [SourceText] for [value]. The field's text and selection are read here, so an edit or a move of the cursor recomposes
+ * the field, which hands it to the caller: no collector outlives the field.
+ */
 @Composable
 private fun rememberSourceText(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit): SourceText {
     val text = remember { SourceText(value) }
-    val change by rememberUpdatedState(onValueChange)
-    SideEffect { text.follow(value) }
-    LaunchedEffect(text) {
-        snapshotFlow { TextFieldValue(text.state.text.toString(), text.state.selection) }.collect {
-            if (it != text.agreed) {
-                text.agreed = it
-                change(it)
-            }
-        }
-    }
+    val typed = text.state.text
+    val at = text.state.selection
+    SideEffect { text.sync(value, typed, at, onValueChange) }
     return text
 }
 

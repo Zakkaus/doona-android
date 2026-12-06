@@ -166,7 +166,8 @@ internal val RvScripted = OutputTransformation {
  */
 @Stable
 internal class RvFieldText(initial: String, onChange: (String) -> Unit) {
-    val state = TextFieldState(initial)
+    // The cursor starts before the text, where the value-based field put it, not after it, which scrolls a long line to its end.
+    val state = TextFieldState(initial, TextRange.Zero)
     val input = InputTransformation { if (!originalText.contentEquals(asCharSequence())) onChange(toString()) }
 
     fun follow(value: String) {

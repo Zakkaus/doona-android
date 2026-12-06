@@ -2,7 +2,6 @@ package dev.doona.android.feature.perapp
 
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -27,6 +26,7 @@ import dev.doona.android.feature.model.RvAppPolicy
 import dev.doona.android.prototype.rv.RV_EN
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
+import dev.doona.android.prototype.rv.RV_SCROLLER
 import dev.doona.android.prototype.rv.rvAnimatorScale
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
@@ -72,7 +72,7 @@ class PerAppAppShotTest {
         compose.rvContent(dark = false, fontScale = RV_FS200) {
             RvPerAppScreen(state, rvPerAppActions(toggle = { pkg, checked -> toggled = pkg to checked }), onBack = {})
         }
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        compose.onNode(RV_SCROLLER).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
         compose.onNodeWithText(last.label).performTouchInput { click() }
         org.junit.Assert.assertEquals(last.packageName to (last.packageName !in state.edited.packages), toggled)
     }

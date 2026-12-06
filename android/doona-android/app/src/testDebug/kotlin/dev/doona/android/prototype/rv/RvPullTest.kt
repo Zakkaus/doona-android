@@ -32,7 +32,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -497,9 +496,9 @@ class RvPullTest {
         compose.mainClock.advanceTimeBy(RvMotion.REVEAL_MS * 2L)
     }
 
-    private fun activity() = compose.onAllNodes(hasScrollAction()).onFirst()
+    private fun activity() = compose.onAllNodes(RV_SCROLLER).onFirst()
 
-    private fun picker() = compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag(RV_PICKER)))
+    private fun picker() = compose.onNode(RV_SCROLLER and hasAnyAncestor(hasTestTag(RV_PICKER)))
 
     private fun heroTop(): Dp = compose.onNodeWithText(rvText(R.string.backend_connected) + SEPARATOR + rvText(R.string.rv_mode_rule)).getUnclippedBoundsInRoot().top
 

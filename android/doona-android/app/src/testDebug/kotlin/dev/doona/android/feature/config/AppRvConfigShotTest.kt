@@ -36,6 +36,7 @@ import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.prototype.rv.RV_EN
+import dev.doona.android.prototype.rv.RV_NOT_A_FIELD
 import dev.doona.android.prototype.rv.Seed
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
@@ -173,7 +174,7 @@ class AppRvConfigShotTest {
         val semantics = compose.onNode(editor).fetchSemanticsNode().config
         val range = semantics[SemanticsProperties.TextSelectionRange]
         assertEquals("unique draft text", semantics[SemanticsProperties.EditableText].text.substring(range.min, range.max))
-        val page = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val page = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and RV_NOT_A_FIELD)
         page.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
         val bottom = page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         compose.onNodeWithContentDescription("搜尋檔案").performClick()
