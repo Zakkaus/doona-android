@@ -54,10 +54,19 @@ private fun selectedNode(members: List<RvNode>, groups: List<RvMemberGroup>, sel
 
 /**
  * A group listed as another group's member: its id, its name, how it picks, the node its own TCP choice ends on (null
- * for none), that node's latency as [RvPolicyGroup.latencyMs] has it, and whether its UDP choice ends on another node ([apart]).
+ * for none), that node's latency as [RvPolicyGroup.latencyMs] has it, whether its UDP choice ends on another node ([apart])
+ * and whether it has no node to send through, in itself or in any group it lists ([empty]): chosen, it would carry nothing.
  */
 @Immutable
-internal data class RvMemberGroup(val id: String, val name: RvLabel, val kind: RvGroupKind, val node: RvNode?, val latencyMs: Int? = node?.latencyMs, val apart: Boolean = false)
+internal data class RvMemberGroup(
+    val id: String,
+    val name: RvLabel,
+    val kind: RvGroupKind,
+    val node: RvNode?,
+    val latencyMs: Int? = node?.latencyMs,
+    val apart: Boolean = false,
+    val empty: Boolean = false,
+)
 
 /** What a rule matches. */
 internal sealed interface RvRuleMatch {

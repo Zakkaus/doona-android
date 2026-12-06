@@ -13,9 +13,11 @@ import dev.doona.android.honk.ActivityHonkFixtures
 import dev.doona.android.honk.ActivityHonkFixtures.allUnavailable
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.Group
+import dev.doona.android.honk.GroupMember
 import dev.doona.android.honk.GroupRuntime
 import dev.doona.android.honk.GroupSelection
 import dev.doona.android.honk.GroupSelections
+import dev.doona.android.honk.MemberKind
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.Provider
@@ -89,6 +91,22 @@ class ActivityModelTest {
         assertNull(mapped.node)
         assertEquals("", mapped.cards.mainNodeId)
         assertEquals(listOf("Streaming", null, "Proxy", "AI"), mapped.rules!!.map { it.label })
+    }
+
+    @Test
+    fun `a main group that chose a group with no node is stranded, and says so in 規則 and 全域`() {
+        assertFalse(map(data()).stranded)
+        val main = profile.groups.single { it.name == profile.mainGroup }
+        val empty = Group("g-empty", "hk", main.icon, main.policy, emptyList(), GroupRuntime(GroupSelections(null, null), emptyList()), main.capabilities)
+        val pick = GroupSelection(empty.id, null, "runtime")
+        val members = main.members + GroupMember(empty.id, empty.name, MemberKind.Group)
+        val stuck = Group(main.id, main.name, main.icon, main.policy, members, GroupRuntime(GroupSelections(pick, pick), emptyList()), main.capabilities)
+        val groups = profile.groups.map { if (it.id == main.id) stuck else it } + empty
+        val stranded = profile.with(groups = groups)
+        assertTrue(map(data(stranded)).stranded)
+        assertNull(map(data(stranded)).node)
+        assertTrue(map(data(stranded, Mode.Global)).stranded)
+        assertFalse(map(data(stranded, Mode.Direct)).stranded)
     }
 
     @Test

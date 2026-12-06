@@ -26,6 +26,7 @@ import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvValueFade
+import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvShownName
 import dev.doona.android.feature.model.RvGroupKind
@@ -55,7 +56,7 @@ internal fun OutboundCard(state: RvActivityState, mode: RvRouteMode?, routes: Rv
         RvItems(parts, { it }) { part ->
             when (part) {
                 OutboundPart.DirectNote -> RvChoiceLine(stringResource(R.string.rv_direct_note), Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, bottom = RvSpace.rowPadding))
-                OutboundPart.Node -> NodeRow(state.node, mode, nodes, routes)
+                OutboundPart.Node -> NodeRow(state.node, state.stranded, mode, nodes, routes)
                 OutboundPart.Rules -> Column { Rules(rules, cards, routes) }
             }
         }
@@ -67,19 +68,25 @@ private enum class OutboundPart { DirectNote, Node, Rules }
 
 /**
  * The node in use, 全域's node or 規則's main node; a node switch cross-fades the row to the new flag and name. Keyed by
- * the node's id, so a new test of the same node changes only its latency.
+ * the node's id, so a new test of the same node changes only its latency. While its group has nowhere to send
+ * ([stranded]: every proxied flow fails), its line says so in the error hue, as a row whose action failed, and a tap
+ * opens 節點 to choose another.
  */
 @Composable
-private fun NodeRow(shown: RvMainNode?, mode: RvRouteMode?, nodes: List<RvNode>, routes: RvActivityRoutes) {
+private fun NodeRow(shown: RvMainNode?, stranded: Boolean, mode: RvRouteMode?, nodes: List<RvNode>, routes: RvActivityRoutes) {
+    val role = stringResource(if (mode == RvRouteMode.Global) R.string.nav_nodes else R.string.rv_main_node)
+    val line = if (stranded) role + SEPARATOR + stringResource(R.string.rv_main_node_no_node) else role
     RvValueFade(shown, Alignment.TopStart, keyOf = { it?.id }) { node ->
         val listed = node?.let { at -> nodes.firstOrNull { it.id == at.id } }
         RvRow(
             // The node in use: its flag carries the current node's check.
             { RvNameDisc(node?.let { rvShownName(it.name).mark }, listed?.place?.flag, current = node != null) },
             node?.let { rvNodeTitle(it.name, listed?.place) } ?: RV_NO_VALUE,
-            stringResource(if (mode == RvRouteMode.Global) R.string.nav_nodes else R.string.rv_main_node),
-            onClick = node?.let { at -> { routes.node(at.id) } },
+            line,
+            // A stranded group is mended on 節點, where its member groups are chosen.
+            onClick = node?.let { at -> { routes.node(at.id) } } ?: routes.nodes.takeIf { stranded },
             titleKeepWords = false,
+            subtitleError = stranded,
             // Its latency over the change since the test before, as 節點 and the 最快節點 rows show it (L-12).
         ) { RvLatencyChange(node?.latencyMs?.takeUnless { node.failed }, listed?.changeMs?.takeUnless { node.failed }, node?.failed == true) }
     }

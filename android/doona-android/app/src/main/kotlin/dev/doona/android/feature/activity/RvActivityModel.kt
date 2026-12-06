@@ -13,8 +13,9 @@ import dev.doona.android.feature.model.RvSubscription
 /**
  * What 活動's header, hero and traffic tiles read: the connection [status], the routing [mode] (null while honk publishes
  * none), the [node] that carries the traffic no rule picks (null in Direct, with no mode, or while nothing resolves), and the second's rates with the last minute's
- * samples, and whether 活動's latency test is [testing]. Only the rates and the samples change on a second's tick ([steady]
- * drops them).
+ * samples, whether 活動's latency test is [testing], and whether the group that node comes from has nowhere to send
+ * ([stranded]: it chose a group with no node, or has none), which the node's row warns of. Only the rates and the
+ * samples change on a second's tick ([steady] drops them).
  */
 @Immutable
 internal data class RvActivityState(
@@ -26,6 +27,7 @@ internal data class RvActivityState(
     val downHistory: List<Float> = emptyList(),
     val upHistory: List<Float> = emptyList(),
     val testing: Boolean = false,
+    val stranded: Boolean = false,
 ) {
     /** This state without what a second's tick changes: the rates and the minute's samples. */
     fun steady(): RvActivityState = copy(downRate = null, upRate = null, downHistory = emptyList(), upHistory = emptyList())

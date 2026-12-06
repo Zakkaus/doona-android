@@ -14,6 +14,7 @@ import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvNode
 import dev.doona.android.feature.policies.rvGroupKind
+import dev.doona.android.feature.policies.stranded
 import dev.doona.android.feature.subscriptions.rvSubscription
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HealthState
@@ -55,7 +56,8 @@ internal class HonkProfile(
 
 /**
  * The part of 活動 one catalog, usage read or clock step decides: the mode, the main node, the lists and the cards,
- * whether every node failed its test ([allFailed]) and whether a subscription exists. [mapped] requires a profile.
+ * whether every node failed its test ([allFailed]), whether a subscription exists and whether the group the main node
+ * comes from has nowhere to send ([stranded]). [mapped] requires a profile.
  */
 internal class ActivityCatalog(
     val mode: RvRouteMode?,
@@ -67,6 +69,7 @@ internal class ActivityCatalog(
     val allFailed: Boolean,
     val hasSubscriptions: Boolean,
     val mapped: Boolean,
+    val stranded: Boolean = false,
 )
 
 /**
@@ -127,7 +130,18 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
         // Until the profile is read nothing says there is none: the page waits rather than showing the empty state.
         hasSubscriptions = profile?.let { p -> p.providers.any { it.kind == ProviderKind.Subscription } || profileNodes.nodes.isNotEmpty() } ?: true,
         mapped = profile != null,
+        stranded = mainStranded(mode, pin, main, groups),
     )
+}
+
+/**
+ * Whether the group the main node comes from, 全域's pinned group ([pin]) or else the [main] group, has nowhere to send
+ * in [mode]; 直連 uses no node, and a pinned node always sends.
+ */
+private fun mainStranded(mode: RvRouteMode?, pin: HonkModeTarget?, main: Group?, groups: Map<String, Group>): Boolean {
+    if (mode == null || mode == RvRouteMode.Direct || pin?.kind == "node") return false
+    val source = pin?.let { groups[it.id] } ?: main
+    return source?.stranded(groups) == true
 }
 
 /**
@@ -170,6 +184,7 @@ internal fun activityModel(
         status = status,
         mode = catalog.mode,
         node = catalog.node,
+        stranded = catalog.stranded,
         downRate = traffic.downRate,
         upRate = traffic.upRate,
         downHistory = traffic.downHistory,

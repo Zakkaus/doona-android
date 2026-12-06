@@ -131,6 +131,7 @@ internal fun RvPolicyRule.targetName(): String = group?.name?.text() ?: stringRe
  * A group as a row, on 策略's groups card and among a group page's members: its kind's [glyph] (flagged while [current]),
  * its [name] over its [line], and at the end the [node] its choice ends on with [latencyMs], the group's measurement of
  * that node; 「—」 for either when honk has none. With [remove] (an editable list) the row ends with the remove control, read as [removeLabel].
+ * A row that cannot be chosen now is not [enabled]: faded and read disabled, as [RvRow] draws it.
  */
 @Composable
 internal fun RvGroupRow(
@@ -144,12 +145,14 @@ internal fun RvGroupRow(
     trailing: (@Composable () -> Unit)? = null,
     remove: RvRowRemove? = null,
     removeLabel: String = name,
+    enabled: Boolean = true,
 ) {
     RvRow(
         { RvIconDisc(glyph, current = current) },
         name,
         line,
         modifier,
+        enabled = enabled,
         titleEnd = { RvRowEndName(node?.let { rvNodeTitle(it) } ?: RV_NO_VALUE) },
         subtitleEnd = { RvText(latencyText(latencyMs), Rv.type.rowSub, color = latencyColor(latencyMs), align = TextAlign.End) },
         trailing = rvRemoveTrailing(remove, removeLabel, trailing),

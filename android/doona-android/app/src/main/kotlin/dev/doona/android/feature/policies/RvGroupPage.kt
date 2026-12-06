@@ -307,8 +307,10 @@ private fun Caption(group: RvPolicyGroup, score: Boolean) {
 /**
  * The groups among the members (honk lets a group list groups), above the search, which filters nodes: each under its
  * kind's glyph, flagged while chosen, its name over the networks that chose it and how it picks, and the node its own
- * choice ends on with that node's latency. A tap chooses the group as a tap on a node chooses the node. The node pickers
- * list the main group's member groups the same way, so each is selected by its own member id.
+ * choice ends on with that node's latency. A tap chooses the group as a tap on a node chooses the node. A group with no
+ * node to send through ([RvMemberGroup.empty]) cannot be chosen: its row is faded and says why, as every proxied flow
+ * would fail through it. The node pickers list the main group's member groups the same way, so each is selected by its
+ * own member id.
  */
 @Composable
 internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice, score: Boolean, onTap: ((String) -> Unit)?) {
@@ -316,14 +318,16 @@ internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice
         RvCardHeader(stringResource(R.string.rv_policy_groups))
         groups.forEach { member ->
             val chosen = choice.chosen(member.id)
+            val how = if (member.empty) stringResource(R.string.rv_group_empty) else stringResource(member.kind.label)
             RvGroupRow(
                 member.kind.glyph,
                 member.name.text(),
-                listOfNotNull(lead(choice, member.id, score), stringResource(member.kind.label)).joinToString(NODE_SEPARATOR),
+                listOfNotNull(lead(choice, member.id, score), how).joinToString(NODE_SEPARATOR),
                 member.node,
                 member.latencyMs,
-                if (score || onTap == null) Modifier else Modifier.rvRowSelect(chosen, { onTap(member.id) }),
+                if (score || onTap == null) Modifier else Modifier.rvRowSelect(chosen, { onTap(member.id) }, enabled = !member.empty),
                 current = chosen,
+                enabled = !member.empty,
             )
         }
     }

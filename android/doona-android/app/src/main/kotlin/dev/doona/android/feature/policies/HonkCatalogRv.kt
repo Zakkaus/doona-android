@@ -28,7 +28,7 @@ internal fun rvGroupKind(kind: PolicyKind): RvGroupKind = when (kind) {
 internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<String, RvNode>): RvPolicyGroup {
     val members = group.members.filter { it.kind == MemberKind.Node }.mapNotNull { nodes[it.id] }.distinctBy { it.id }
     val nested = group.members.filter { it.kind == MemberKind.Group }.distinctBy { it.id }.mapNotNull { member ->
-        groups[member.id]?.let { RvMemberGroup(it.id, RvLabel.Text(it.name), rvGroupKind(it.policy.kind), it.leafNodeId()?.let(nodes::get), it.tcpLatencyMs(), it.leavesDiffer()) }
+        groups[member.id]?.let { RvMemberGroup(it.id, RvLabel.Text(it.name), rvGroupKind(it.policy.kind), it.leafNodeId()?.let(nodes::get), it.tcpLatencyMs(), it.leavesDiffer(), !it.usable(groups)) }
     }
     val ids = members.map { it.id } + nested.map { it.id }
     val selected = group.runtime.selection.tcp?.memberId?.takeIf { it in ids }.orEmpty()
@@ -59,6 +59,24 @@ internal fun Group.tcpLatencyMs(): Int? {
 
 /** The node this group's TCP selection ends on, through any nested groups, as honk resolves it; null before it chose one. */
 internal fun Group.leafNodeId(): String? = runtime.selection.tcp?.resolvedLeafNodeId
+
+/**
+ * Whether this group can send traffic: it lists a node, or a member group that can. [groups] is every group by id; a
+ * group met again through a cycle of member groups adds nothing.
+ */
+internal fun Group.usable(groups: Map<String, Group>, seen: Set<String> = emptySet()): Boolean =
+    id !in seen && members.any { it.kind == MemberKind.Node || groups[it.id]?.usable(groups, seen + id) == true }
+
+/**
+ * Whether this group's traffic has nowhere to go: its TCP selection leads, through any member groups, to a group that
+ * cannot send ([usable]), or with no selection it cannot send itself. [groups] is every group by id.
+ */
+internal fun Group.stranded(groups: Map<String, Group>, seen: Set<String> = emptySet()): Boolean {
+    val picked = runtime.selection.tcp?.memberId?.let { at -> members.firstOrNull { it.id == at } } ?: return !usable(groups)
+    if (picked.kind == MemberKind.Node) return false
+    val next = groups[picked.id] ?: return true
+    return next.id in seen + id || next.stranded(groups, seen + id)
+}
 
 /** Whether this group's UDP selection ends on a node other than its TCP selection's. */
 internal fun Group.leavesDiffer(): Boolean = runtime.selection.udp?.resolvedLeafNodeId.let { it != null && it != leafNodeId() }

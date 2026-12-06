@@ -335,13 +335,17 @@ class GroupViewModelTest {
     @Test
     fun `a group among the members is listed as one, and a tap chooses it`() = runTest {
         val fast = Honk.G("g-快", "快", "urltest", listOf("n1", "n2"), "n2", "n2", false)
-        val exit = Honk.G("g-出口", "出口", "selector", listOf("g-快", "n1"), "n1", "n1", false)
-        val honk = Honk(groups = listOf(exit, fast))
+        // A group with no node, or only such groups, carries nothing: it is listed, marked empty.
+        val none = Honk.G("g-空", "空", "selector", emptyList(), null, null, false)
+        val nested = Honk.G("g-套", "套", "selector", listOf("g-空"), null, null, false)
+        val exit = Honk.G("g-出口", "出口", "selector", listOf("g-快", "n1", "g-空", "g-套"), "n1", "n1", false)
+        val honk = Honk(groups = listOf(exit, fast, none, nested))
         val vm = collected(honk, "g-出口")
         val group = vm.uiState.value.group!!
         assertEquals(listOf("n1"), group.members.map { it.id })
-        assertEquals(listOf("g-快"), group.groups.map { it.id })
-        assertEquals("n2", group.groups.single().node?.id)
+        assertEquals(listOf("g-快", "g-空", "g-套"), group.groups.map { it.id })
+        assertEquals(listOf(false, true, true), group.groups.map { it.empty })
+        assertEquals("n2", group.groups.first().node?.id)
         vm.onTap("g-快")
         assertEquals(listOf("select g-出口 g-快 both"), honk.calls)
         assertEquals("g-快", vm.uiState.value.choice!!.tcpId)

@@ -143,7 +143,9 @@ class RvGroupPageTest {
         val taps = mutableListOf<String>()
         val sample = RvGroupFullSample.two
         val inner = sample.group.members[PLAIN_TWO]
-        val group = RvPolicyGroup(sample.group.id, sample.group.name, sample.group.kind, sample.group.members, sample.tcpId, listOf(RvMemberGroup("g-快", RvLabel.Text("快"), RvGroupKind.Auto, inner)))
+        val empty = RvMemberGroup("g-hk", RvLabel.Text("hk"), RvGroupKind.Select, null, empty = true)
+        val groups = listOf(RvMemberGroup("g-快", RvLabel.Text("快"), RvGroupKind.Auto, inner), empty)
+        val group = RvPolicyGroup(sample.group.id, sample.group.name, sample.group.kind, sample.group.members, sample.tcpId, groups)
         val choice = RvApplyChoice(sample.tcpId, sample.tcpId, apart = false)
         compose.rvContent(dark = false) {
             RvGroupPage(RvGroupContent(group, sample.subscriptions, choice, RvApplyTo.Tcp, false, RvData.nowEpochMs), RvGroupActions(tap = { taps += it }))
@@ -151,6 +153,10 @@ class RvGroupPageTest {
         assertEquals(1, shown("快"))
         assertTrue(shown(inner.name) >= 1)
         compose.onNode(hasText("快"), useUnmergedTree = true).performClick()
+        assertEquals(listOf("g-快"), taps)
+        // A group with no node says so and cannot be chosen.
+        assertEquals(1, shown("這個群組沒有節點"))
+        compose.onNode(hasText("hk"), useUnmergedTree = true).performClick()
         assertEquals(listOf("g-快"), taps)
     }
 
