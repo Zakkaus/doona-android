@@ -64,25 +64,28 @@ internal fun RvStatsScreen(
     val title = stringResource(R.string.rv_stats_title)
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         RvPageHeader(title, titleBlock, insets, control = { Chips(state, onSubscription, onRange) })
-        RvGutter(banner = banner) { RvSpentCard(state) }
-        Spacer(Modifier.height(RvSpace.cardGap))
-        DayTiles(state)
-        Spacer(Modifier.height(RvSpace.cardGap))
-        RvGutter {
-            RvQuotaCard(state.shownSubscriptions, state.nowEpochMs)
-            RvNodeMapCard(state)
-            Column {
-                RvLatencyCard(state)
-                // A Score group read later, or gone, grows or shrinks its card with the gap above it, as a list's row does.
-                RvItems(listOfNotNull(state.score), key = { SCORE }) { score ->
-                    Column {
-                        Spacer(Modifier.height(RvSpace.cardGap))
-                        RvScoreStatsCard(score)
+        // The cards wait for the first read, which is local and short: drawn before it they would flash 「—」 and 尚無資料.
+        if (!state.waiting) {
+            RvGutter(banner = banner) { RvSpentCard(state) }
+            Spacer(Modifier.height(RvSpace.cardGap))
+            DayTiles(state)
+            Spacer(Modifier.height(RvSpace.cardGap))
+            RvGutter {
+                RvQuotaCard(state.shownSubscriptions, state.nowEpochMs)
+                RvNodeMapCard(state)
+                Column {
+                    RvLatencyCard(state)
+                    // A Score group read later, or gone, grows or shrinks its card with the gap above it, as a list's row does.
+                    RvItems(listOfNotNull(state.score), key = { SCORE }) { score ->
+                        Column {
+                            Spacer(Modifier.height(RvSpace.cardGap))
+                            RvScoreStatsCard(score)
+                        }
                     }
                 }
+                RvSplitCard(state.split, splitScope(state))
+                RvToolsCard(state, onTestAll, onUpdateAll, onExport)
             }
-            RvSplitCard(state.split, splitScope(state))
-            RvToolsCard(state, onTestAll, onUpdateAll, onExport)
         }
     }
 }

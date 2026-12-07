@@ -3,7 +3,11 @@ package dev.doona.android.feature.policies
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -22,6 +26,7 @@ import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.ui.RvApplyTo
+import kotlinx.coroutines.delay
 
 /**
  * The 策略 entry: builds the ViewModel and draws the RV page from its state while the screen is started. [onOpenGroup]
@@ -56,6 +61,12 @@ internal fun PoliciesRoute(
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val profile = ui.profile
     val newGroup: NewGroupViewModel = viewModel()
+    // The first read is local and short: the skeleton shows only when it takes longer than that.
+    var held by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(SKELETON_HOLD_MS)
+        held = false
+    }
     val updating = if (PolicyAction.Update in ui.running) profile?.subscriptions?.mapTo(HashSet()) { it.id }.orEmpty() else emptySet()
     CompositionLocalProvider(LocalRvTesting provides (PolicyAction.TestAll in ui.running), LocalRvUpdating provides updating) {
         RvPolicyScreen(
@@ -75,6 +86,7 @@ internal fun PoliciesRoute(
             ),
             noSubscription = onOpenSubscriptions.takeIf { ui.empty },
             loading = ui.loading,
+            skeletonHeld = held,
             banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes.config) },
             profile = ui.profile,
             configRev = ui.configRev,
@@ -89,6 +101,9 @@ internal fun PoliciesRoute(
         )
     }
 }
+
+/** How long 策略 waits for its first read before it draws a skeleton. */
+private const val SKELETON_HOLD_MS = 300L
 
 /**
  * Group [id]'s page as this profile already read it, for that page to draw until its own read lands (owner, q-group-cold

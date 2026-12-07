@@ -43,6 +43,8 @@ internal class RvStatsState(
     val period: RvStatsPeriod? = null,
     val subscriptionId: String? = null,
     val daily: Boolean = false,
+    /** Before the first read has ended: the page holds its cards rather than draw them with nothing in them. */
+    val waiting: Boolean = false,
 ) {
     /** The subscriptions 訂閱流量 shows: the picked one, or all. */
     val shownSubscriptions: List<RvSubscription> get() = subscriptions.filter { subscriptionId == null || it.id == subscriptionId }

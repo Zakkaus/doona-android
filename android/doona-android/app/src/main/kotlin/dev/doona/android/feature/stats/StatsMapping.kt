@@ -43,6 +43,7 @@ internal class StatsInput(
     val firstDay: DayOfWeek = DayOfWeek.MONDAY,
     val outbounds: List<OutboundTraffic>? = null,
     val usage: HonkUsage? = null,
+    val waiting: Boolean = false,
 )
 
 /**
@@ -72,6 +73,7 @@ internal fun rvStatsState(input: StatsInput, places: NodePlaces = CoreNodePlaces
         period = rvPeriod(input, days),
         // A subscription deleted since it was picked leaves the chip at all of them.
         subscriptionId = input.subscriptionId?.takeIf { id -> providers.any { it.id == id } },
+        waiting = input.waiting,
     )
 }
 

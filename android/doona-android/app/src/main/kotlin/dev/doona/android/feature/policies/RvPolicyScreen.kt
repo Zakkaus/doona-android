@@ -144,6 +144,7 @@ internal fun RvPolicyScreen(
     banner: RvNotice? = null,
     profile: RvPolicyProfile?,
     groupsEdit: RvListEdit? = null,
+    skeletonHeld: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val scroll = rememberScrollState()
@@ -173,7 +174,7 @@ internal fun RvPolicyScreen(
         RvTabHeader(insets)
         RvBannerSlot(banner)
         // One host: the skeleton only while the cards are still waiting; the empty state and the cards fade in over it.
-        RvSkeletonFade(loading && noSubscription == null, { Column { PolicySkeleton(state, profile) } }) {
+        RvSkeletonFade(loading && noSubscription == null, { if (!skeletonHeld) Column { PolicySkeleton(state, profile) } }) {
             Column {
                 if (noSubscription != null) {
                     RvGutter {
