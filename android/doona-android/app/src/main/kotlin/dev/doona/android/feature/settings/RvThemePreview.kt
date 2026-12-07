@@ -1,6 +1,5 @@
 package dev.doona.android.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -27,6 +25,7 @@ import dev.doona.android.designsystem.rv.RvColors
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvSettingsSize
 import dev.doona.android.designsystem.rv.RvTheme
+import dev.doona.android.designsystem.rv.rvFadeToward
 import dev.doona.android.designsystem.rv.rvPictureFrame
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvThemeMode
@@ -74,7 +73,7 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(RvSettingsSize.previewFade)
-                .background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))), // literal: the fade starts transparent
+                .rvFadeToward(ground),
         )
         // Above the page, so no tap or drag reaches it.
         Box(Modifier.matchParentSize().pointerInput(Unit) {})
