@@ -31,9 +31,9 @@ interface DropNoticeSettings {
 
 enum class ThemeMode { System, Light, Dark, Black }
 
-enum class ThemeAccent { Default, Blue, Purple, Orange, Pink }
+enum class ThemeAccent { System, Blue, Purple, Orange, Pink }
 
-data class ThemeAppearance(val mode: ThemeMode, val followWallpaper: Boolean, val accent: ThemeAccent)
+data class ThemeAppearance(val mode: ThemeMode, val accent: ThemeAccent)
 
 /** App preferences only; the engine still owns the subscriptions and the platform owns app locales. */
 class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore {
@@ -46,8 +46,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     val subscriptionInterval = preference { it[SUBSCRIPTION_INTERVAL] ?: DEFAULT_SUBSCRIPTION_INTERVAL }
     val appearance = preference { prefs ->
         val name = prefs[ACCENT]
-        val accent = ThemeAccent.entries.firstOrNull { it.name == name } ?: ThemeAccent.Default
-        ThemeAppearance(mode(prefs), prefs[FOLLOW_WALLPAPER] ?: false, accent)
+        val accent = ThemeAccent.entries.firstOrNull { it.name == name } ?: ThemeAccent.System
+        ThemeAppearance(mode(prefs), accent)
     }
 
     /** More core threads for more throughput over several flows, at the cost of CPU and power; read when the core opens. */
@@ -76,11 +76,10 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     suspend fun setReminded(keys: Set<String>) = set(REMINDED, keys)
 
-    /** Stores 主題's three choices in one edit, so [appearance] never shows a mix of the old and the new. */
+    /** Stores 主題's two choices in one edit, so [appearance] never shows a mix of the old and the new. */
     suspend fun setAppearance(appearance: ThemeAppearance) {
         store.edit {
             it[THEME_MODE] = appearance.mode.name
-            it[FOLLOW_WALLPAPER] = appearance.followWallpaper
             it[ACCENT] = appearance.accent.name
         }
     }
@@ -104,7 +103,6 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val NOTIFY_ON_DROP = booleanPreferencesKey("notify_on_drop")
         private val CLOSE_ON_SWITCH = booleanPreferencesKey("close_on_switch")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
-        private val FOLLOW_WALLPAPER = booleanPreferencesKey("follow_wallpaper")
         private val ACCENT = stringPreferencesKey("accent")
         private val PERFORMANCE_MODE = booleanPreferencesKey("performance_mode")
         private val NOTIFY_ASKED = booleanPreferencesKey("notify_asked")

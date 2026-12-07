@@ -173,11 +173,12 @@ private fun Picture(schemes: RvSchemes) {
     }
 }
 
-/** 強調色's discs, the scheme's own first and picked; then the same row dimmed, as while the wallpaper is followed. */
+/** 強調色's discs, the scheme's own first and picked; then the same row dimmed and inert. */
 @Composable
 private fun ColorChoice(schemes: RvSchemes) {
     val own = schemes.primary(Rv.colors.dark)
-    val colours = listOf(R.string.rv_settings_accent_current to own) + RV_ACCENTS.map { it.name to it.primary(Rv.colors.dark) }
+    val onOwn = schemes.scheme(Rv.colors.dark).onPrimary
+    val colours = listOf(R.string.rv_settings_theme_system to own) + RV_ACCENTS.map { it.name to it.primary(Rv.colors.dark) }
     for (enabled in listOf(true, false)) {
         RvSettingsSection(sampleText(if (enabled) "可選" else "停用", if (enabled) "可选" else "停用", if (enabled) "Enabled" else "Disabled"), first = enabled)
         RvSettingsCard {
@@ -188,7 +189,7 @@ private fun ColorChoice(schemes: RvSchemes) {
                     .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED },
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                colours.forEachIndexed { i, (name, colour) -> RvColorChoice(colour, stringResource(name), i == 0, enabled, {}) }
+                colours.forEachIndexed { i, (name, colour) -> RvColorChoice(colour, stringResource(name), i == 0, enabled, {}, mark = R.drawable.rv_sym_image.takeIf { i == 0 }, markColor = onOwn) }
             }
         }
     }

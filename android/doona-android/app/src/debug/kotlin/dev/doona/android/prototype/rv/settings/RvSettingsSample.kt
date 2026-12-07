@@ -22,7 +22,7 @@ import java.time.LocalDate
 /** 主題's 預覽 in the sandbox and the tests: the RV 活動 page on the sample, as the approved screens show it. */
 internal val RV_SAMPLE_THEME_PREVIEW: RvThemePreviewPage = { RvActivityScreenSample(rvSampleActivity(), onAction = {}, onConnect = {}) }
 
-internal fun rvSampleAppearance() = RvAppearance(RvThemeMode.System, followWallpaper = false, accent = 0)
+internal fun rvSampleAppearance() = RvAppearance(RvThemeMode.System, accent = 0)
 
 /** The settings page as [RvData] has it, with the sample's 每週 schedule (honk's default is 每天). */
 internal fun rvSampleSettings() = RvSettingsState(

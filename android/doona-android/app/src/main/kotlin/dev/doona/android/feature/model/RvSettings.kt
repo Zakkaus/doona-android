@@ -41,11 +41,11 @@ internal enum class RvThemeMode(@StringRes val label: Int) {
 }
 
 /**
- * The theme page's choices: the mode, whether the wallpaper's colour is the accent, and the chosen swatch: 0 is the
- * scheme's own primary, 1 to 4 the theme page's fixed accent colours.
+ * The theme page's choices: the mode and the accent's swatch: 0 follows the system (the scheme's own primary), 1 to 4 are
+ * the theme page's fixed accent colours.
  */
 @Immutable
-internal data class RvAppearance(val mode: RvThemeMode, val followWallpaper: Boolean, val accent: Int)
+internal data class RvAppearance(val mode: RvThemeMode, val accent: Int)
 
 /** The DNS server the core asks (v0.2 picker): its name and address; the core sends the query through the main node. */
 internal enum class RvDnsUpstream(@StringRes val label: Int, val address: String) {

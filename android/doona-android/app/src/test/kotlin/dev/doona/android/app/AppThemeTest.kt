@@ -44,7 +44,7 @@ class AppThemeTest {
     @Test
     fun aStoredChangeFadesToTheNewLookKeepingThePagesState() {
         val settings = AppSettings(AppSettings.store(io) { folder.root.resolve("app_settings.preferences_pb") })
-        fun store(mode: ThemeMode) = runBlocking { settings.setAppearance(ThemeAppearance(mode, followWallpaper = false, ThemeAccent.Default)) }
+        fun store(mode: ThemeMode) = runBlocking { settings.setAppearance(ThemeAppearance(mode, ThemeAccent.System)) }
         store(ThemeMode.Light)
         val pages = mutableListOf<Any>()
         var rvDark: Boolean? = null

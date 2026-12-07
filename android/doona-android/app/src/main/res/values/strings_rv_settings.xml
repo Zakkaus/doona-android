@@ -54,9 +54,7 @@
     <string name="rv_license_brand_marks_text">The services\' brand marks on Add service rules are trademarks of their owners, shown only to name the service a rule is for. Their use implies no affiliation with or endorsement by those owners, and doona\'s license does not cover them.\n\nSources:\n- Simple Icons: CC0 1.0\n- Wikimedia Commons logos (Nintendo, Disney+, Prime Video): public domain\n- Bootstrap Icons (Xbox, Microsoft, OpenAI): MIT</string>
 
     <string name="rv_settings_accent">Accent color</string>
-    <string name="rv_settings_follow_wallpaper">Follow wallpaper</string>
     <string name="rv_settings_accent_blue">Blue</string>
-    <string name="rv_settings_accent_current">Current color</string>
     <string name="rv_settings_accent_purple">Purple</string>
     <string name="rv_settings_accent_orange">Orange</string>
     <string name="rv_settings_accent_pink">Pink</string>

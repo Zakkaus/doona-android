@@ -54,7 +54,7 @@ class RvPureBlackShotTest {
 
     @Test
     fun theme() = compose.rvShot("black-theme", dark = true) {
-        val appearance = RvAppearance(RvThemeMode.Black, followWallpaper = false, accent = 0)
+        val appearance = RvAppearance(RvThemeMode.Black, accent = 0)
         RvThemeScreen(appearance, onChange = {}, schemes = seedSchemes(), previewPage = RV_SAMPLE_THEME_PREVIEW, onBack = {})
     }
 

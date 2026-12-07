@@ -80,7 +80,6 @@ import dev.doona.android.feature.settings.RvThemeScreen
 import dev.doona.android.feature.settings.isDark
 import dev.doona.android.feature.settings.rvLicenseEntries
 import dev.doona.android.feature.settings.rvSystemLanguage
-import dev.doona.android.feature.settings.shownAccent
 import dev.doona.android.prototype.rv.connections.RvConnectionDetail
 import dev.doona.android.prototype.rv.connections.RvConnectionsPage
 import dev.doona.android.prototype.rv.connections.RvConnectionsRoutes
@@ -141,7 +140,7 @@ internal fun RvPreviewApp(options: RvMotionOptions = RvMotionOptions(), start: R
     // map's pulse); a frame where nothing moves votes nothing.
     Box(Modifier.fillMaxSize().preferredFrameRate(FrameRateCategory.High), propagateMinConstraints = true) {
         RvLookFade(dark to settings.appearance) { (lookDark, appearance) ->
-            RvTheme(rvSystemScheme(lookDark).accented(appearance.shownAccent, lookDark), lookDark) {
+            RvTheme(rvSystemScheme(lookDark).accented(appearance.accent, lookDark), lookDark) {
                 RvSample(options, start, settings) { settings = it }
             }
         }

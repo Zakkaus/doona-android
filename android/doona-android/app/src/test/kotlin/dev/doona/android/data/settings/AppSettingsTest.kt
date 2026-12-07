@@ -24,7 +24,7 @@ class AppSettingsTest {
         try {
             val settings = AppSettings(AppSettings.store(CoroutineScope(writer + Dispatchers.IO)) { file })
             settings.setNotifyOnDrop(false)
-            settings.setAppearance(ThemeAppearance(ThemeMode.Light, followWallpaper = true, accent = ThemeAccent.Purple))
+            settings.setAppearance(ThemeAppearance(ThemeMode.Light, accent = ThemeAccent.Purple))
             assertFalse(settings.performanceMode.first())
             settings.setPerformanceMode(true)
             assertEquals(ThemeMode.Light, settings.appearance.first().mode)
@@ -35,7 +35,7 @@ class AppSettingsTest {
         try {
             val settings = AppSettings(AppSettings.store(CoroutineScope(reader + Dispatchers.IO)) { file })
             assertFalse(settings.notifyOnDrop.first())
-            assertEquals(ThemeAppearance(ThemeMode.Light, true, ThemeAccent.Purple), settings.appearance.first())
+            assertEquals(ThemeAppearance(ThemeMode.Light, ThemeAccent.Purple), settings.appearance.first())
             assertTrue(settings.performanceMode.first())
         } finally {
             reader.cancelAndJoin()

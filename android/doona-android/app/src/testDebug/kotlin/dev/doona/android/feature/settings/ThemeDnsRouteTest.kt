@@ -12,7 +12,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -83,24 +82,25 @@ class ThemeDnsRouteTest {
         compose.onNodeWithText(DARK).performClick()
         compose.waitForIdle()
         assertEquals(RvThemeMode.Dark, store.appearance.value.mode)
-        compose.onNode(isToggleable()).performClick()
-        compose.waitForIdle()
-        assertTrue("跟隨桌布", store.appearance.value.followWallpaper)
+        // 跟隨系統, a colour, 跟隨系統 again: the swatches by what a screen reader hears.
+        for ((swatch, accent) in listOf(SYSTEM to 0, BLUE to 1, SYSTEM to 0)) {
+            compose.onNodeWithContentDescription(swatch).performClick()
+            compose.waitForIdle()
+            assertEquals(swatch, accent, store.appearance.value.accent)
+        }
     }
 
     @Test
     fun theStoredFormKeepsEveryChoice() {
         for (mode in RvThemeMode.entries) {
             for (accent in 0..4) {
-                for (wallpaper in listOf(false, true)) {
-                    val appearance = RvAppearance(mode, wallpaper, accent)
-                    assertEquals(appearance, rvAppearance(themeAppearance(appearance)))
-                }
+                val appearance = RvAppearance(mode, accent)
+                assertEquals(appearance, rvAppearance(themeAppearance(appearance)))
             }
         }
-        assertTrue(RvAppearance(RvThemeMode.Dark, false, 0).isDark(systemDark = false))
-        assertFalse(RvAppearance(RvThemeMode.Light, false, 0).isDark(systemDark = true))
-        assertTrue(RvAppearance(RvThemeMode.System, false, 0).isDark(systemDark = true))
+        assertTrue(RvAppearance(RvThemeMode.Dark, 0).isDark(systemDark = false))
+        assertFalse(RvAppearance(RvThemeMode.Light, 0).isDark(systemDark = true))
+        assertTrue(RvAppearance(RvThemeMode.System, 0).isDark(systemDark = true))
     }
 
     @Test
@@ -346,6 +346,8 @@ class ThemeDnsRouteTest {
 
     private companion object {
         const val DARK = "深色"
+        const val SYSTEM = "跟隨系統"
+        const val BLUE = "藍色"
         const val QUAD9 = "Quad9"
         const val CUSTOM = "自訂"
         const val SAVE = "儲存"

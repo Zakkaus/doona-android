@@ -136,7 +136,7 @@ internal class AppSettingsStore(
     }
 }
 
-/** 主題's choices as the page shows them: the accent is the swatch's place, the scheme's own first. */
+/** 主題's choices as the page shows them: the accent is the swatch's place, the system's first. */
 internal fun rvAppearance(theme: ThemeAppearance) = RvAppearance(
     when (theme.mode) {
         ThemeMode.System -> RvThemeMode.System
@@ -144,7 +144,6 @@ internal fun rvAppearance(theme: ThemeAppearance) = RvAppearance(
         ThemeMode.Dark -> RvThemeMode.Dark
         ThemeMode.Black -> RvThemeMode.Black
     },
-    theme.followWallpaper,
     theme.accent.ordinal,
 )
 
@@ -156,7 +155,6 @@ internal fun themeAppearance(appearance: RvAppearance) = ThemeAppearance(
         RvThemeMode.Dark -> ThemeMode.Dark
         RvThemeMode.Black -> ThemeMode.Black
     },
-    appearance.followWallpaper,
     ThemeAccent.entries[appearance.accent],
 )
 

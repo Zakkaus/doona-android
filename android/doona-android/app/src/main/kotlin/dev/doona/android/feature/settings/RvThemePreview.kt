@@ -29,9 +29,6 @@ import dev.doona.android.designsystem.rv.rvPictureFrame
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvThemeMode
 
-/** The swatch the page shows as chosen: the first (the scheme's own primary) while the wallpaper's colour is followed. */
-internal val RvAppearance.shownAccent: Int get() = if (followWallpaper) 0 else accent
-
 /** Whether these choices are dark when the system is [systemDark]: the system's for 跟隨系統, else the chosen mode. */
 internal fun RvAppearance.isDark(systemDark: Boolean): Boolean = when (mode) {
     RvThemeMode.System -> systemDark
@@ -70,7 +67,7 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
                     },
             ) {
                 CompositionLocalProvider(LocalFrameInsets provides WindowInsets(top = size.previewStatus)) {
-                    RvTheme(schemes, isDark, appearance.shownAccent, page)
+                    RvTheme(schemes, isDark, appearance.accent, page)
                 }
             }
             // Above the page, so no tap or drag reaches it.

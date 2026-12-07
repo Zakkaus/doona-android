@@ -9,11 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -26,7 +25,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_ACCENTS
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvAlpha
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvColorChoice
 import dev.doona.android.designsystem.rv.RvColors
@@ -42,7 +40,6 @@ import dev.doona.android.designsystem.rv.RvSettingsSection
 import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwatch
-import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.primary
 import dev.doona.android.engine.ErrorCode
@@ -57,10 +54,9 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * The page 主題 opens, after Revolut's Appearance page (Addendum A): a large title that collapses into the bar, then three
  * titled cards: 預覽, the preview of the choice; 模式, the four modes side by side, each a small picture of the page over
- * its label and radio; and 強調色, the wallpaper switch and five colour discs. The first disc is the scheme's own primary;
- * the page itself wears the chosen accent, so its radio, switch and preview agree with the ringed disc (S8-10, S07).
- * [schemes] are the light and dark schemes the page and the preview wear; the discs are dimmed and inert while the
- * wallpaper's colour is followed, since the accent then comes from it. [previewPage] is the page 預覽 draws. [onChange]
+ * its label and radio; and 強調色, five colour discs. The first follows the system: the scheme's own primary, marked with
+ * the wallpaper glyph. The page itself wears the chosen accent, so its radio and preview agree with the ringed disc
+ * (S8-10, S07). [schemes] are the light and dark schemes the page and the preview wear. [previewPage] is the page 預覽 draws. [onChange]
  * takes the change a tap makes, not the page's whole choice, so a second tap before the first shows keeps the first.
  */
 @Composable
@@ -77,7 +73,7 @@ internal fun RvThemeScreen(
     val pageDark = Rv.colors.dark
     // The page and its preview wear the choice, 純黑's black included.
     val worn = remember(schemes, appearance.mode) { if (appearance.mode == RvThemeMode.Black) schemes.pureBlack() else schemes }
-    RvTheme(worn, pageDark, appearance.shownAccent) {
+    RvTheme(worn, pageDark, appearance.accent) {
         RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
             RvLargeTitle(title, titleBlock, insets)
             RvBannerSlot(banner)
@@ -88,7 +84,7 @@ internal fun RvThemeScreen(
                 RvSettingsSection(stringResource(R.string.rv_settings_mode))
                 ModeCard(appearance, schemes, onChange)
                 RvSettingsSection(stringResource(R.string.rv_settings_accent))
-                AccentCard(appearance, schemes.primary(pageDark), onChange)
+                AccentCard(appearance, schemes.scheme(pageDark), onChange)
             }
         }
     }
@@ -125,20 +121,16 @@ private fun ModeThumb(mode: RvThemeMode, light: RvColors, dark: RvColors, black:
 }
 
 @Composable
-private fun AccentCard(appearance: RvAppearance, own: Color, onChange: ((RvAppearance) -> RvAppearance) -> Unit) {
+private fun AccentCard(appearance: RvAppearance, system: ColorScheme, onChange: ((RvAppearance) -> RvAppearance) -> Unit) {
     RvSettingsCard {
-        RvSwitchRow(R.drawable.rv_sym_image, stringResource(R.string.rv_settings_follow_wallpaper), appearance.followWallpaper, onChange = { on -> onChange { it.copy(followWallpaper = on) } })
-        val enabled = !appearance.followWallpaper
         Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = RvSettingsSpace.accentInset, vertical = RvSettingsSpace.accentPad)
-                .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED },
+            Modifier.fillMaxWidth().padding(horizontal = RvSettingsSpace.accentInset, vertical = RvSettingsSpace.accentPad),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val colours = listOf(R.string.rv_settings_accent_current to own) + RV_ACCENTS.map { it.name to it.primary(Rv.colors.dark) }
-            colours.forEachIndexed { i, (name, colour) ->
-                RvColorChoice(colour, stringResource(name), i == appearance.shownAccent, enabled, { onChange { it.copy(accent = i) } })
+            val choose = { i: Int -> onChange { it.copy(accent = i) } }
+            RvColorChoice(system.primary, stringResource(R.string.rv_settings_theme_system), appearance.accent == 0, true, { choose(0) }, mark = R.drawable.rv_sym_image, markColor = system.onPrimary)
+            RV_ACCENTS.forEachIndexed { i, accent ->
+                RvColorChoice(accent.primary(Rv.colors.dark), stringResource(accent.name), appearance.accent == i + 1, true, { choose(i + 1) })
             }
         }
     }

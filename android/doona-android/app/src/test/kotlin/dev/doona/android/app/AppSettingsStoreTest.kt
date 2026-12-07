@@ -63,12 +63,12 @@ class AppSettingsStoreTest {
     fun `a theme chosen just before 主題 closes is stored, the last choice last`() {
         val pages = ViewModelStore()
         val viewModel = ViewModelProvider.create(pages, ThemeViewModel.factory(store))[ThemeViewModel::class]
-        viewModel.set(RvAppearance(RvThemeMode.Light, followWallpaper = false, accent = 1))
-        viewModel.set(RvAppearance(RvThemeMode.Dark, followWallpaper = true, accent = 2))
+        viewModel.set(RvAppearance(RvThemeMode.Light, accent = 1))
+        viewModel.set(RvAppearance(RvThemeMode.Dark, accent = 2))
         // Back at once: the page's view model is cleared, and its scope cancelled, before the edits are written.
         pages.clear()
 
-        val chosen = ThemeAppearance(ThemeMode.Dark, followWallpaper = true, accent = ThemeAccent.entries[2])
+        val chosen = ThemeAppearance(ThemeMode.Dark, accent = ThemeAccent.entries[2])
         assertEquals(chosen, settings.appearance.reaches(chosen))
     }
 

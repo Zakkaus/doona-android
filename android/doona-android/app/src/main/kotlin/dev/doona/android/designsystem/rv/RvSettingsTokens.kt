@@ -51,6 +51,7 @@ internal object RvSettingsSize {
 
     /** A colour disc, and the ring round the selected one. */
     val accentDisc = 36.dp
+    val accentMark = 20.dp
     val accentRing = 44.dp
     val accentRingStroke = 2.dp
 

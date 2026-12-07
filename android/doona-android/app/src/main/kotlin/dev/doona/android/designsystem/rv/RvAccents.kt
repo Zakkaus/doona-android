@@ -13,7 +13,7 @@ import dev.doona.android.designsystem.theme.DoonaTheme
 /** One accent: its name for a screen reader and its primary in the light theme. */
 internal class RvAccent(@StringRes val name: Int, val light: Color)
 
-/** The four fixed colours the theme page offers after the first swatch, which is the scheme's own primary (S8-10). */
+/** The four fixed colours the theme page offers after the first swatch, which follows the system's scheme (S8-10). */
 internal val RV_ACCENTS = listOf(
     RvAccent(R.string.rv_settings_accent_blue, RvAccentColors.blue),
     RvAccent(R.string.rv_settings_accent_purple, RvAccentColors.purple),

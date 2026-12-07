@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** A [SettingsStore] in memory: each set lands in its flow, and [languages] stands for Android's per-app locale list. */
 internal class FakeSettingsStore(
     notifyOnDrop: Boolean = true,
-    appearance: RvAppearance = RvAppearance(RvThemeMode.System, followWallpaper = false, accent = 0),
+    appearance: RvAppearance = RvAppearance(RvThemeMode.System, accent = 0),
     tileAdded: Boolean = true,
     performanceMode: Boolean = false,
     override val shippedGeoDate: String = "2026-11-23",

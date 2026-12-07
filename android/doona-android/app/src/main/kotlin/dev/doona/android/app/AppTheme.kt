@@ -20,7 +20,6 @@ import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.designsystem.theme.DoonaTheme
 import dev.doona.android.feature.model.RvThemeMode
 import dev.doona.android.feature.settings.isDark
-import dev.doona.android.feature.settings.shownAccent
 
 /** The system bars' icons dark or light as [dark] says, over a window drawn edge to edge; the sample's bars follow it too. */
 @Composable
@@ -48,7 +47,7 @@ internal fun AppTheme(settings: AppSettings, content: @Composable () -> Unit) {
     // One fade over the whole app, so both theme layers change together and every page keeps its state.
     RvLookFade(appearance to dark) { (look, lookDark) ->
         val scheme = remember(context, look, lookDark) {
-            val accented = rvSystemScheme(context, lookDark).accented(look.shownAccent, lookDark)
+            val accented = rvSystemScheme(context, lookDark).accented(look.accent, lookDark)
             if (look.mode == RvThemeMode.Black) accented.pureBlack() else accented
         }
         RvTheme(scheme, lookDark) { DoonaTheme(lookDark, scheme, content) }
