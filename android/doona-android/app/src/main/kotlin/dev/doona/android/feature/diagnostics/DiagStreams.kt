@@ -15,13 +15,17 @@ import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.events
 import dev.doona.android.honk.nativeJson
 import dev.doona.android.honk.read
+import dev.doona.android.report.VpnDeath
+import dev.doona.android.report.VpnDeaths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +72,11 @@ internal class DiagStream<T>(
         if (viewers > 0 && --viewers == 0) stop()
     }
 
+    /** [item] below every item, as what happened before this process read the stream; the newest [limit] stay. */
+    fun addOldest(item: T) {
+        state.update { it.copy(items = it.items.take(limit - 1) + item) }
+    }
+
     /** 重試 after honk refused the stream. */
     fun retry() {
         stop()
@@ -102,13 +111,27 @@ internal class DiagStream<T>(
 /**
  * 日誌檢視's and 事件's streams, one each for the process, so leaving the page keeps what it read and where. The logs
  * stream asks for records at [logLevel] and above, 日誌等級 as the app last set it; [tunnel] is the VPN's state, which
- * 事件's caption says.
+ * 事件's caption says. 事件 opens with the drop of a session the previous process died in ([deaths]), which honk
+ * never saw.
  */
-internal class DiagStreams(api: NativeApi, scope: CoroutineScope, val logLevel: StateFlow<RvLogLevel>, val tunnel: StateFlow<Status>) {
+internal class DiagStreams(
+    api: NativeApi,
+    scope: CoroutineScope,
+    val logLevel: StateFlow<RvLogLevel>,
+    val tunnel: StateFlow<Status>,
+    deaths: Flow<VpnDeath?> = VpnDeaths.last,
+) {
     private val lookup = NativeEventLookup(api)
     val logs = DiagStream(api, scope, { logsPath(logLevel.value.asRvLevel()) }, LOG_LIMIT) { rvLogRecord(it) }
     val events = DiagStream(api, scope, { EVENTS_PATH }, EVENT_LIMIT) { event -> withContext(Dispatchers.IO) { rvEvent(event, lookup) } }
+
+    init {
+        scope.launch { deaths.filterNotNull().collect { events.addOldest(rvDrop(it)) } }
+    }
 }
+
+/** A session's drop with its process as an event: 「VPN 已中斷連線」 and why, as its notice says. */
+internal fun rvDrop(death: VpnDeath) = RvEvent(RvLabel.Res(R.string.vpn_failed_title), RvLabel.Res(death.cause.text), death.atEpochMs)
 
 /** 日誌等級 as the level of a record. */
 internal fun RvLogLevel.asRvLevel(): RvLevel = RvLevel.valueOf(name)

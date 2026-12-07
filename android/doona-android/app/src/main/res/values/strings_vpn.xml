@@ -20,6 +20,11 @@
     <string name="vpn_failure_foreground_refused">Android did not let doona start the VPN in the background. Open doona and try again.</string>
     <string name="vpn_failure_incompatible_core">The VPN core does not match this version of doona.</string>
     <string name="vpn_failure_core_stopped">The connection stopped unexpectedly.</string>
+    <!-- Why Android ended doona while the VPN was on, told when doona next starts. -->
+    <string name="vpn_drop_force_stopped">doona was force stopped.</string>
+    <string name="vpn_drop_killed">doona’s process was killed.</string>
+    <string name="vpn_drop_low_memory">Android closed doona to free up memory.</string>
+    <string name="vpn_drop_crashed">doona stopped working.</string>
     <string name="vpn_failure_lockdown_enabled">doona cannot run while “Block connections without VPN” is on. Turn it off in the system VPN settings.</string>
     <string name="vpn_failure_not_established">Android did not establish the VPN. Open doona and try connecting again.</string>
     <!-- honk rejected the configuration; a tap goes back to the previous revision. -->

@@ -3,6 +3,7 @@ package dev.doona.android.vpn
 import android.Manifest
 import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -17,6 +18,10 @@ import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.startFailureText
+import dev.doona.android.report.AppEvents
+import dev.doona.android.report.ExitCause
+import dev.doona.android.report.VpnDeath
+import dev.doona.android.report.VpnDeaths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +46,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
 
 @RunWith(AndroidJUnit4::class)
 class VpnDropNotificationTest {
@@ -133,17 +139,59 @@ class VpnDropNotificationTest {
         notifications.showDeath({ settings }) { true }
         assertTrue("a session that started meanwhile took the mark", manager.activeNotifications.isEmpty())
 
+        // An exit Android recorded before the session opened is not its end: only the relaunch time is known.
+        exit(ApplicationExitInfo.REASON_USER_REQUESTED, at = 0)
         notifications.markSession(open = true)
+        val relaunch = System.currentTimeMillis()
         notifications.showDeath({ settings }) { true }
         assertEquals(died, manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TEXT))
+        assertTrue(checkNotNull(VpnDeaths.last.value).atEpochMs >= relaunch)
         manager.cancelAll()
         notifications.showDeath({ settings }) { true }
         assertTrue(manager.activeNotifications.isEmpty())
 
+        val forceStop = System.currentTimeMillis() + 60_000
+        exit(ApplicationExitInfo.REASON_USER_REQUESTED, forceStop)
+        notifications.markSession(open = true)
+        notifications.showDeath({ settings }) { true }
+        val stopped = context.getString(R.string.vpn_drop_force_stopped)
+        assertEquals(stopped, manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(VpnDeath(forceStop, ExitCause.ForceStopped), VpnDeaths.last.value)
+        assertEquals("session: ended with its process (cause=ForceStopped)" to forceStop, AppEvents.snapshot().last().let { it.text to it.atEpochMs })
+        manager.cancelAll()
+
         settings.setNotifyOnDrop(false)
+        exit(ApplicationExitInfo.REASON_SIGNALED, forceStop + 1)
         notifications.markSession(open = true)
         notifications.showDeath({ settings }) { true }
         assertTrue(manager.activeNotifications.isEmpty())
+        assertEquals("事件 has the drop the notice setting kept quiet", VpnDeath(forceStop + 1, ExitCause.Killed), VpnDeaths.last.value)
+    }
+
+    @Test
+    fun eachExitReasonHasItsWords() {
+        val causes = listOf(
+            ApplicationExitInfo.REASON_USER_REQUESTED,
+            ApplicationExitInfo.REASON_SIGNALED,
+            ApplicationExitInfo.REASON_LOW_MEMORY,
+            ApplicationExitInfo.REASON_CRASH,
+            ApplicationExitInfo.REASON_CRASH_NATIVE,
+            ApplicationExitInfo.REASON_ANR,
+            ApplicationExitInfo.REASON_OTHER,
+            null,
+        ).map(ExitCause::of)
+        assertEquals("ForceStopped Killed LowMemory Crashed Crashed Crashed Unknown Unknown", causes.joinToString(" "))
+        assertEquals(ExitCause.entries.size, ExitCause.entries.map { it.text }.toSet().size)
+    }
+
+    /** Android's record of this app's process ending with [reason] [at] a time. */
+    private fun exit(reason: Int, at: Long) {
+        val info = ApplicationExitInfoBuilder.newBuilder()
+            .setProcessName(context.applicationInfo.processName)
+            .setReason(reason)
+            .setTimestamp(at)
+            .build()
+        shadowOf(context.getSystemService(ActivityManager::class.java)).addApplicationExitInfo(info)
     }
 
     @Test

@@ -17,9 +17,10 @@ internal object VpnLog {
         AppEvents.record(AppEventLevel.Info, message)
     }
 
-    fun warn(message: String) {
+    /** [atEpochMs] dates the event when it happened before it was learnt, as a previous process's end. */
+    fun warn(message: String, atEpochMs: Long = System.currentTimeMillis()) {
         Log.w(TAG, message)
-        AppEvents.record(AppEventLevel.Warn, message)
+        AppEvents.record(AppEventLevel.Warn, message, atEpochMs)
     }
 
     fun action(command: String, phase: String, outcome: String, code: String, elapsedMs: Long? = null) {

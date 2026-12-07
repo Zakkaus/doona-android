@@ -4,9 +4,11 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvLabel
+import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeApi
@@ -14,7 +16,11 @@ import dev.doona.android.honk.NativeEvent
 import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.NativeStream
 import dev.doona.android.honk.NativeStreamItem
+import dev.doona.android.report.ExitCause
+import dev.doona.android.report.VpnDeath
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -141,7 +147,8 @@ class DiagReadsTest {
 
     /**
      * 事件 kept by the process: hidden and shown again, its items stay and the stream resumes after the last id, whose
-     * 串流就緒 (honk's at the cursor) is not a second row.
+     * 串流就緒 (honk's at the cursor) is not a second row. The drop of the session the previous process died in stays
+     * below what honk sends.
      */
     @Test(timeout = 5_000)
     fun aStreamShownAgainKeepsItsItemsAndResumes() = runBlocking {
@@ -164,16 +171,19 @@ class DiagReadsTest {
                 }
             }
         }
-        val stream = DiagStream(api, this, { EVENTS_PATH }, EVENT_LIMIT) { rvEvent(it) }
+        val death = VpnDeath(1, ExitCause.ForceStopped)
+        val stream = DiagStreams(api, this, MutableStateFlow(RvLogLevel.Info), MutableStateFlow(Status.Stopped), flowOf(death)).events
         stream.shown()
-        stream.uiState.first { it.items.size == 2 }
+        stream.uiState.first { it.items.size == 3 }
         stream.hidden()
         stream.shown()
-        val kinds = stream.uiState.first { it.items.size == 3 }.items.map { it.kind }
+        val items = stream.uiState.first { it.items.size == 4 }.items
         stream.hidden()
         assertEquals(listOf(null, "e1"), opened)
         val flow = RvLabel.Res(R.string.rv_diag_event_flow_updated)
-        assertEquals(listOf(flow, flow, RvLabel.Res(R.string.rv_diag_event_stream_ready)), kinds)
+        val drop = RvLabel.Res(R.string.vpn_failed_title)
+        assertEquals(listOf(flow, flow, RvLabel.Res(R.string.rv_diag_event_stream_ready), drop), items.map { it.kind })
+        assertEquals(RvLabel.Res(R.string.vpn_drop_force_stopped) to 1L, items.last().let { it.summary to it.atEpochMs })
     }
 
     private fun streamEvent(id: String, name: String) = NativeEvent(id, name, """{"instance_id":"i","observed_at":"$AT_TEXT","resource_id":"f1","revision":1}""")

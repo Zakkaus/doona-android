@@ -16,6 +16,10 @@
     <string name="vpn_failure_start_failed">无法启动 VPN。</string>
     <string name="vpn_failure_incompatible_core">内核和当前的 doona 版本不兼容。</string>
     <string name="vpn_failure_core_stopped">连接意外中断。</string>
+    <string name="vpn_drop_force_stopped">doona 已被强行停止。</string>
+    <string name="vpn_drop_killed">doona 的进程已被终止。</string>
+    <string name="vpn_drop_low_memory">Android 关闭了 doona 以释放内存。</string>
+    <string name="vpn_drop_crashed">doona 已停止运行。</string>
     <string name="vpn_start_blocked_title">VPN 无法连接</string>
     <string name="vpn_failure_foreground_refused">Android 不允许 doona 在后台启动 VPN。请打开 doona 后重试。</string>
     <string name="vpn_failure_lockdown_enabled">已开启“阻止非 VPN 连接”，doona 目前无法在此模式下运行。请在系统 VPN 设置中关闭此选项。</string>

@@ -17,6 +17,9 @@ import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.configUnusableText
 import dev.doona.android.honk.configUnusableTitle
 import dev.doona.android.honk.startFailureText
+import dev.doona.android.report.VpnDeath
+import dev.doona.android.report.VpnDeaths
+import dev.doona.android.report.vpnDeath
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -132,15 +135,27 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         marks.launch(Dispatchers.Main.immediate) { showDeath(settings, down) }
     }
 
-    /** Tells of the drop when the previous process marked a session and never ended it; the mark is taken either way. */
+    /**
+     * Tells of the drop when the previous process marked a session and never ended it, in the words of why Android ended
+     * that process; the mark is taken either way. The drop goes into 事件 and the report whatever the notice does.
+     */
     internal suspend fun showDeath(settings: () -> DropNoticeSettings, down: () -> Boolean) {
-        if (!withContext(markIo) { sessionMark(base).delete() }) return
+        val death = withContext(markIo) { takeDeath() } ?: return
+        VpnDeaths.last.value = death
+        VpnLog.warn("session: ended with its process (cause=${death.cause})", death.atEpochMs)
         if (!dropEnabled(settings()) || !down()) return
         // A notice already there, such as 設定無法使用 for honk opened in recovery, says more than this one.
         if (manager.activeNotifications.any { it.id == DROP_ID }) return
         createChannel()
-        val body = context.getString(R.string.vpn_failure_core_stopped)
+        val body = context.getString(death.cause.text)
         manager.notify(DROP_ID, dropNotice(context.getString(R.string.vpn_failed_title), body).build())
+    }
+
+    /** The death of the session the previous process left marked, taking the mark; null when there is none. Blocking. */
+    private fun takeDeath(): VpnDeath? {
+        val mark = sessionMark(base)
+        val opened = mark.lastModified()
+        return if (mark.delete()) vpnDeath(base, opened) else null
     }
 
     /** Marks a session as begun ([open]) or ended, in the order asked, so the next process knows if this one died in one. */
