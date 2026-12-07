@@ -304,7 +304,7 @@ internal fun rvSheetAway(drag: Float, height: Float, velocity: Float, fling: Flo
 internal fun rvSheetReturn(drag: Float, velocity: Float): Float = if (drag > 0f) velocity else 0f
 
 /**
- * The sheet's card: the card's fill, its rim in dark, the handle and [head], which never scroll, and [content] on the
+ * The sheet's card: the card's fill, its rim in dark ([RvColors.cardRim] in 純黑), the handle and [head], which never scroll, and [content] on the
  * page's edge line under them. Content taller than the window scrolls under the head and is clipped
  * [RvSheetSize.titleToBody] under it, so nothing it brings into view (a field with an error) sits in the card's round
  * top corner; content that fits does not scroll, so a drag on it moves the sheet.
@@ -320,7 +320,7 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
     // the keyboard, which the card then sits over, covers the bar as it rises.
     val bar = with(density) { (insets.getBottom(this) - WindowInsets.ime.getBottom(this)).coerceAtLeast(0).toDp() }
     val last = maxOf(RvSheetSize.lastPad, bar - RvSheetSize.bottom + RvSheetSize.lastPad)
-    val rim = colors.raisedRim?.let { Modifier.border(RvChrome.ring, it, shape) } ?: Modifier
+    val rim = (colors.cardRim ?: colors.raisedRim)?.let { Modifier.border(RvChrome.ring, it, shape) } ?: Modifier
     Column(modifier.fillMaxWidth().clip(shape).background(colors.card).then(rim).padding(horizontal = RvSheetSize.edge)) {
         Spacer(Modifier.height(RvSheetSize.handleTop))
         Box(Modifier.align(Alignment.CenterHorizontally).size(RvSheetSize.handleWidth, RvSheetSize.handleHeight).clip(CircleShape).background(colors.track))

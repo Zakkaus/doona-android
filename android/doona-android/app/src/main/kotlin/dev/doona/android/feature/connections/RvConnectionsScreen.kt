@@ -63,6 +63,7 @@ import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvValueFade
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
+import dev.doona.android.designsystem.rv.rvCardRim
 import dev.doona.android.designsystem.rv.rvItem
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
 import dev.doona.android.feature.model.RvRuleEnd
@@ -192,7 +193,7 @@ private fun LazyListScope.states(
             // The rows read as one card: only the first and the last round its corners.
             val top = Rv.cardRadius * (if (i == 0) 1 else 0)
             val bottom = Rv.cardRadius * (if (i == shown.lastIndex) 1 else 0)
-            Box(rvItem().padding(horizontal = RvSpace.gutter).testTag(RvPart.CARD_ROW).clip(RoundedCornerShape(top, top, bottom, bottom)).background(Rv.colors.card)) {
+            Box(rvItem().padding(horizontal = RvSpace.gutter).testTag(RvPart.CARD_ROW).clip(RoundedCornerShape(top, top, bottom, bottom)).background(Rv.colors.card).rvCardRim(first = i == 0, last = i == shown.lastIndex)) {
                 RvLongPressTiming { RvConnectionRow(c, nowEpochMs) { open(c.id) } }
             }
         }

@@ -40,11 +40,17 @@ internal fun ColorScheme.accented(accent: Int, dark: Boolean): ColorScheme {
 }
 
 /**
- * This dark scheme as 純黑 wears it: the page and the surfaces under the cards pure black. The containers above them stay,
- * so a card is still one step up from the page.
+ * This dark scheme as 純黑 wears it: the page, the cards and the sheets pure black, a card told from the page by its rim
+ * ([RvColors.cardRim]). The containers above them stay.
  */
 internal fun ColorScheme.pureBlack(): ColorScheme =
-    copy(background = RvHue.pureBlack, surface = RvHue.pureBlack, surfaceDim = RvHue.pureBlack, surfaceContainerLowest = RvHue.pureBlack)
+    copy(
+        background = RvHue.pureBlack,
+        surface = RvHue.pureBlack,
+        surfaceDim = RvHue.pureBlack,
+        surfaceContainerLowest = RvHue.pureBlack,
+        surfaceContainerLow = RvHue.pureBlack,
+    )
 
 /** A light and a dark scheme, the wallpaper's in the app and fixed seeds in tests, which pages pass on without opening. */
 @Immutable

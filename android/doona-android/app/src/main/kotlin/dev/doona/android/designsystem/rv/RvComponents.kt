@@ -285,10 +285,10 @@ internal fun rvActionRowFit(labels: List<String>, column: Dp): TextStyle = rvRow
 internal fun rvActionsStack(words: List<String>, column: Dp): Boolean =
     LocalDensity.current.fontScale > 1f && rvRowFit(words, Rv.type.action, column - RvSpace.gutter) != Rv.type.action
 
-/** A grouped card: rows run edge to edge inside its rounded fill, at one height ([RvCardRows]); no border, no shadow. */
+/** A grouped card: rows run edge to edge inside its rounded fill, at one height ([RvCardRows]); no shadow, and a rim only in 純黑. */
 @Composable
 internal fun RvCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = RvCardRowsScope {
-    Column(modifier.fillMaxWidth().testTag(RvPart.CARD).clip(RoundedCornerShape(Rv.cardRadius)).background(Rv.colors.card), content = content)
+    Column(modifier.fillMaxWidth().testTag(RvPart.CARD).clip(RoundedCornerShape(Rv.cardRadius)).background(Rv.colors.card).rvCardRim(), content = content)
 }
 
 /**

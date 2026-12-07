@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 
 /**
@@ -28,7 +29,10 @@ private fun DrawScope.page(colors: RvColors) {
     val inset = size.width * THUMB_INSET
     val radius = CornerRadius(inset)
     for (top in THUMB_CARDS) {
-        drawRoundRect(colors.card, Offset(inset, size.height * top), Size(size.width - 2 * inset, size.height * THUMB_CARD), radius)
+        val corner = Offset(inset, size.height * top)
+        val card = Size(size.width - 2 * inset, size.height * THUMB_CARD)
+        drawRoundRect(colors.card, corner, card, radius)
+        colors.cardRim?.let { drawRoundRect(it, corner, card, radius, style = Stroke(RvChrome.navRim.toPx())) }
     }
 }
 

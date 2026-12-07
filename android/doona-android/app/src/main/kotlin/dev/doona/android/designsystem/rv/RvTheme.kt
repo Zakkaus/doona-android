@@ -73,6 +73,9 @@ internal class RvColors(s: ColorScheme, val dark: Boolean) {
     }
     val controlRim: Color? = navRim
 
+    /** 純黑's cards and sheets are the page's black, so they draw the controls' rim; no other look has a black card. */
+    val cardRim: Color? = controlRim.takeIf { card == RvHue.pureBlack }
+
     /** The strip behind any bar once content scrolls under it: the page at 85 % over the blur. */
     val barGlass = RvGlassTint(page.copy(alpha = RvAlpha.BAR_GLASS), page.copy(alpha = RvAlpha.GLASS_SOLID))
 
