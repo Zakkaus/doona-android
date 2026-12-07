@@ -380,7 +380,7 @@ private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChang
     if (main != null && main.groups.isNotEmpty()) {
         // A pin is one member on both networks; with none the card marks each network's member as honk gave it.
         val marked = state.globalTarget?.let { RvApplyChoice(it, it, false) } ?: RvApplyChoice(main.selectedId, main.udpId, main.udpId != main.selectedId)
-        RvGutter { MemberGroupsCard(main.groups, marked, main.kind == RvGroupKind.Score, pin) }
+        RvGutter { MemberGroupsCard(main.groups, marked, main.kind == RvGroupKind.Score, onTap = pin) }
         Spacer(Modifier.height(RvSpace.cardGap))
     }
     val carried = main?.carried.orEmpty()

@@ -230,7 +230,7 @@ private fun GroupCards(content: RvGroupContent, actions: RvGroupActions) {
             }
         }
     }
-    if (content.group.groups.isNotEmpty()) MemberGroupsCard(content.group.groups, choice, content.score, actions.tap, content.group.states)
+    if (content.group.groups.isNotEmpty()) MemberGroupsCard(content.group.groups, choice, content.score, content.group.states, actions.tap)
 }
 
 /**
@@ -314,7 +314,7 @@ private fun Caption(group: RvPolicyGroup, score: Boolean) {
  * own member id. [states] adds a Score member's coverage state to its line.
  */
 @Composable
-internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice, score: Boolean, onTap: ((String) -> Unit)?, states: Map<String, RvMemberState> = emptyMap()) {
+internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice, score: Boolean, states: Map<String, RvMemberState> = emptyMap(), onTap: ((String) -> Unit)?) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_policy_groups))
         groups.forEach { member ->
@@ -388,16 +388,16 @@ internal fun NetworkCard(choice: RvApplyChoice, tcp: RvNode?, udp: RvNode?, onDe
         RvSwitchRow(R.drawable.rv_sym_call_split, stringResource(R.string.rv_group_apart), choice.apart, onChange = onApart?.let { apart -> { apart(choice) } })
         if (!rows) return@RvCard
         if (choice.apart || tcp?.id != udp?.id) {
-            NetworkRow(tcp, stringResource(R.string.ui_tcp), onDetail)
-            NetworkRow(udp, stringResource(R.string.ui_udp), onDetail)
+            NetworkRow(tcp, stringResource(R.string.ui_tcp), onDetail = onDetail)
+            NetworkRow(udp, stringResource(R.string.ui_udp), onDetail = onDetail)
         } else {
-            NetworkRow(tcp, null, onDetail)
+            NetworkRow(tcp, null, onDetail = onDetail)
         }
     }
 }
 
 @Composable
-private fun NetworkRow(node: RvNode?, network: String?, onDetail: (String) -> Unit, state: String? = null) {
+private fun NetworkRow(node: RvNode?, network: String?, state: String? = null, onDetail: (String) -> Unit) {
     if (node == null) return RvStatRow(network ?: stringResource(R.string.rv_network_both), RV_NO_VALUE)
     val place = stringResource(node.place.label)
     val shown = rvShownName(node.name)
@@ -440,7 +440,7 @@ private fun ScoreCard(content: RvGroupContent, @StringRes label: Int, onDetail: 
             val memberId = if (udp) choice.udpId else choice.tcpId
             val state = content.group.states[memberId]?.takeIf { both }?.let { stringResource(it.label) }
             // A chosen member group whose leaf honk has not resolved keeps its name; the leaf shows 「—」.
-            if (leaf != null) NetworkRow(leaf, null, onDetail, state) else RvStatRow(content.group.groups.firstOrNull { it.id == memberId }?.name?.text() ?: RV_NO_VALUE, state ?: RV_NO_VALUE)
+            if (leaf != null) NetworkRow(leaf, null, state, onDetail) else RvStatRow(content.group.groups.firstOrNull { it.id == memberId }?.name?.text() ?: RV_NO_VALUE, state ?: RV_NO_VALUE)
         }
     }
 }
