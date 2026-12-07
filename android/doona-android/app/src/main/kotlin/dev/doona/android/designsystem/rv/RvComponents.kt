@@ -472,7 +472,7 @@ private val SEE_ALL = listOf(Unit)
 
 /**
  * A row of Revolut's Key stats card (measured §11): [label] 19 sp medium in secondary ink, [value] 19 sp at the end, in a
- * 58 dp row. A fact is read whole: when the two do not fit one line with [RvSpace.trailingGap] between them (a host:port,
+ * 58 dp row that keeps [RvSpace.rowTextInset] over and under its line and grows with it at a larger font size. A fact is read whole: when the two do not fit one line with [RvSpace.trailingGap] between them (a host:port,
  * a group and its node at a large font size), the value goes under the label on its edge and wraps, and the row grows as
  * a two-line row does. Nothing of either is cut. [valueKeepWords] false for a value that is a name or an identifier
  * ([RvText]'s `keepWords`: a host, a node's or a subscription's name). [spoken] is what a screen reader says for the
@@ -508,7 +508,7 @@ internal fun RvStatRow(label: String, value: String, valueKeepWords: Boolean = t
         val labelLine = labelPart.measure(free)
         val valueLine = valuePart.measure(free)
         if (oneLine) {
-            val height = max(RvSize.rowOneLine.roundToPx(), max(labelLine.height, valueLine.height))
+            val height = max(RvSize.rowOneLine.roundToPx(), max(labelLine.height, valueLine.height) + RvSpace.rowTextInset.roundToPx() * 2)
             layout(width, height) {
                 labelLine.place(0, Alignment.CenterVertically.align(labelLine.height, height))
                 valueLine.place(width - valueLine.width, Alignment.CenterVertically.align(valueLine.height, height))
