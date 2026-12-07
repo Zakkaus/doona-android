@@ -68,6 +68,7 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
                             RvRow(
                                 { RvIconDisc(r.level.glyph) },
                                 buildString {
+                                    // honk-gap:log-bodies: honk sends a placeholder for a message it has not audited
                                     append(r.message)
                                     r.fields?.forEach { (key, value) -> append(" $key=$value") }
                                 },
