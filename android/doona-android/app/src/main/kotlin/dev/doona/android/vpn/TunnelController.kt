@@ -360,7 +360,6 @@ internal class TunnelController(
 
     /** Null once honk runs the tunnel, or when a newer command superseded [g] before the tun was built. */
     private suspend fun startCore(g: Long, host: TunHost): StartFailure? {
-        if (host.lockdownEnabled) return StartFailure(FailureReason.LockdownEnabled)
         opening.value = true
         val opened = try {
             // Checked once the close deadline can see the flag: a close before this waits for no open.

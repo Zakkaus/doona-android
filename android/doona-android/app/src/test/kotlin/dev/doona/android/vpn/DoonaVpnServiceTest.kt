@@ -122,18 +122,13 @@ class DoonaVpnServiceTest {
     }
 
     @Test
-    fun lockdownStopsTheSystemStartAndExplainsWhyEvenWithDropAlertsOff() = withService { service, app, engine ->
-        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        runBlockingWithMainLooper { AppSettings.get(app).setNotifyOnDrop(false) }
+    fun aSystemStartUnderLockdownRunsTheTunnel() = withService { service, app, engine ->
         Shadow.extract<VpnPolicy>(service).lockdown = true
 
-        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1))
 
-        val ended = engine.awaitSession { it.status is Status.Failed }
-        assertEquals(Status.Failed(FailureReason.LockdownEnabled), ended.status)
-        assertFalse(ended.recovering)
-        assertEquals(0, app.establishCalls)
-        assertStartBlocked(service, app, R.string.vpn_failure_lockdown_enabled)
+        engine.awaitSession { it.status is Status.Running }
+        assertEquals(1, app.establishCalls)
     }
 
     @Test
