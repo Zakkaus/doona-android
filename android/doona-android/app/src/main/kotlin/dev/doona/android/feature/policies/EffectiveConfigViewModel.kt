@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.R
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.attempt
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
@@ -26,6 +27,7 @@ import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.NativeRuntime
+import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,11 +52,19 @@ internal data class EffectiveConfigUiState(
     val failure: ErrorCode? = null,
 )
 
+/** How the last 複製 or 匯出 stands: the file [saved], or why it failed; neither before one ends. */
+@Immutable
+internal data class EffectiveExport(val saved: Boolean = false, val failure: ErrorCode? = null)
+
 /**
  * 生效設定 on honk's native API: its groups, nodes, providers, rules, config files and DNS rules,
  * read on [io] at start and on 重試, with honk's mode (none while honk publishes none); how many apps 依 App lists comes
  * from the [engine]'s settings.
  * A read that fails shows its failure with 重試 over the configuration last read, if there is one.
+ *
+ * 複製 and 匯出 take honk's portable export of the accepted files: one inlined `.dae` without listener secrets, which
+ * keeps node credentials and subscription URLs, so the text is never kept in the page's state or logged. 匯出 stages it
+ * ([exported]) for the system's picker, as 版本紀錄's export does.
  */
 internal class EffectiveConfigViewModel(
     private val engine: Engine,
@@ -79,6 +90,48 @@ internal class EffectiveConfigViewModel(
 
     init {
         load()
+    }
+
+    private val _exported = MutableStateFlow<String?>(null)
+    val exported: StateFlow<String?> = _exported.asStateFlow()
+    private val _exportState = MutableStateFlow(EffectiveExport())
+    val exportState: StateFlow<EffectiveExport> = _exportState.asStateFlow()
+
+    /** 複製: reads the export and hands it to [put] (the clipboard). */
+    fun copy(put: (String) -> Unit) {
+        fetch(put)
+    }
+
+    /** 匯出: reads the export and stages it for the picker. */
+    fun export() {
+        fetch { _exported.value = it }
+    }
+
+    private fun fetch(use: (String) -> Unit) {
+        _exportState.value = EffectiveExport()
+        viewModelScope.launch {
+            attempt { withContext(io) { NativeConfig(api).export() } }.fold(use) { _exportState.value = EffectiveExport(failure = it.errorCode()) }
+        }
+    }
+
+    /** The picker answered: writes the staged export to what [open] gives, or drops it when the user chose no file. */
+    fun exportHandled(open: (() -> OutputStream?)?) {
+        val text = _exported.value
+        _exported.value = null
+        if (open == null) return
+        viewModelScope.launch {
+            // The text is checked before the file is opened, so a lost one never leaves the chosen file emptied.
+            val written = attempt {
+                val body = checkNotNull(text)
+                withContext(io) { checkNotNull(open()).bufferedWriter().use { it.write(body) } }
+            }
+            _exportState.value = if (written.isSuccess) EffectiveExport(saved = true) else EffectiveExport(failure = ErrorCode.WriteFailed)
+        }
+    }
+
+    /** The export's banner was read. */
+    fun exportSeen() {
+        _exportState.value = EffectiveExport()
     }
 
     /** The banner's 重試: reads again. */

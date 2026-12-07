@@ -8,5 +8,6 @@
     <string name="rv_rules_parse_failed_reason">来源的内容格式有误。</string>
     <string name="rv_rules_read_failed">无法读取规则</string>
     <string name="rv_effective_failed">无法读取生效配置</string>
+    <string name="rv_effective_copy_failed">无法复制配置文件</string>
     <string name="rv_effective_truncated">导出的文本已截断</string>
 </resources>
