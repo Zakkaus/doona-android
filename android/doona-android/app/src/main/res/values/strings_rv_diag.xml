@@ -123,7 +123,7 @@
     <string name="rv_diag_events">Events</string>
     <string name="rv_diag_without_runtime_updates">Exclude runtime updates</string>
     <string name="rv_diag_export_json">Export JSON</string>
-    <string name="rv_diag_revision">Revision %d</string>
+    <string name="rv_diag_revision">Version %d</string>
     <string name="rv_diag_ttl">TTL %d s</string>
     <plurals name="rv_diag_cache_caption">
         <item quantity="one">%s entry / in memory only, cleared on restart</item>

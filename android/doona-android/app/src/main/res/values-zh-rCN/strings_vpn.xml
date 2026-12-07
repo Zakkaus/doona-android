@@ -9,7 +9,7 @@
     <string name="vpn_status_failed">连接失败</string>
     <string name="vpn_rates">上传 %1$s，下载 %2$s</string>
     <string name="vpn_action_disconnect">断开连接</string>
-    <string name="vpn_action_restore">还原上一版</string>
+    <string name="vpn_action_restore">恢复上一版</string>
     <string name="vpn_failed_title">VPN 已断开连接</string>
     <string name="vpn_drop_revoked">其他 VPN 应用或系统设置关闭了 VPN。</string>
     <string name="vpn_failure_no_allowed_apps">列表中的应用均未安装。</string>

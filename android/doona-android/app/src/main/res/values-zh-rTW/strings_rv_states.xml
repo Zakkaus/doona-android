@@ -3,7 +3,7 @@
     <string name="rv_welcome_title">歡迎使用 doona</string>
     <string name="rv_welcome_line">新增訂閱後即可開始使用。</string>
     <string name="rv_welcome_core">自研核心</string>
-    <string name="rv_welcome_core_sub">以 Rust 寫成，不是 Clash 改版</string>
+    <string name="rv_welcome_core_sub">以 Rust 實作</string>
     <string name="rv_welcome_split">TCP/UDP 分開選節點</string>
     <string name="rv_welcome_split_sub">規則決定每個連線經由哪個節點或直連</string>
     <string name="rv_welcome_speed">10\u00A0Gbps 轉送</string>

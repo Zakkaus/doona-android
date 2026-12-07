@@ -123,7 +123,7 @@
     <string name="rv_diag_events">事件</string>
     <string name="rv_diag_without_runtime_updates">排除運作狀態更新</string>
     <string name="rv_diag_export_json">匯出 JSON</string>
-    <string name="rv_diag_revision">修訂 %d</string>
+    <string name="rv_diag_revision">第 %d 版</string>
     <string name="rv_diag_ttl">TTL %d 秒</string>
     <plurals name="rv_diag_cache_caption">
         <item quantity="other">%s 筆快取項目 / 僅存於記憶體，重新啟動後清空</item>
