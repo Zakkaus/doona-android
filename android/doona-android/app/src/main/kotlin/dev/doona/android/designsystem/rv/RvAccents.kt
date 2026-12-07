@@ -26,7 +26,7 @@ internal val RV_ACCENTS = listOf(
  * 主題's themes in their discs' order, by name: the nth is accent n, 0 the system's own colour and then [RV_ACCENTS].
  * A new theme is one entry there.
  */
-internal val RV_THEMES: List<Int> = listOf(R.string.rv_settings_theme_system) + RV_ACCENTS.map { it.name }
+internal val RV_THEMES: List<Int> = listOf(R.string.rv_settings_accent_system) + RV_ACCENTS.map { it.name }
 
 /** The accent as a primary: as it is in light, lifted toward white in dark so it keeps its contrast on the black page. */
 internal fun RvAccent.primary(dark: Boolean): Color = if (dark) lerp(light, Color.White, RvAccentColors.DARK_LIFT) else light

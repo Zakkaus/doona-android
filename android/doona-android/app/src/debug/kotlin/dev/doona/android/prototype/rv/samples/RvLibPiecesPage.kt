@@ -168,7 +168,7 @@ private fun ColorChoice(schemes: RvSchemes) {
                     }
                 }
                 Row(Modifier.fillMaxWidth()) {
-                    val own = stringResource(R.string.rv_settings_theme_system)
+                    val own = stringResource(R.string.rv_settings_accent_system)
                     RvNamedColorChoice(schemes.primary(dark = true), own, true, enabled, {}, Modifier.weight(1f), schemes.primary(dark = false))
                     RV_ACCENTS.forEach { accent ->
                         RvNamedColorChoice(accent.primary(Rv.colors.dark), stringResource(accent.name), false, enabled, {}, Modifier.weight(1f))

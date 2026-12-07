@@ -1,7 +1,10 @@
 package dev.doona.android.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -9,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -19,6 +23,7 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.LocalRvShared
 import dev.doona.android.designsystem.rv.RV_PICTURE_TAG
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvColors
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvSettingsSize
 import dev.doona.android.designsystem.rv.RvTheme
@@ -43,6 +48,8 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
     val isDark = appearance.isDark(Rv.colors.dark)
     val screen = RvSettingsSize.previewScreen
     val scale = width / screen.width
+    // The previewed page's own background, which the card's foot fades into.
+    val ground = RvColors(schemes.scheme(isDark, appearance.accent), isDark).page
     Box(modifier.size(width, screen.height * scale).rvPictureFrame().clearAndSetSemantics { testTag = RV_PICTURE_TAG }) {
         Box(
             Modifier
@@ -62,6 +69,13 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
                 RvTheme(schemes, isDark, appearance.accent, page)
             }
         }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(RvSettingsSize.previewFade)
+                .background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))), // literal: the fade starts transparent
+        )
         // Above the page, so no tap or drag reaches it.
         Box(Modifier.matchParentSize().pointerInput(Unit) {})
     }

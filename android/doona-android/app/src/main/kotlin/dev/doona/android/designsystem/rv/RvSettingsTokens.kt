@@ -67,6 +67,9 @@ internal object RvSettingsSize {
     val themeActionColumn = 110.dp
     val modeColumn = 64.dp
 
+    /** The foot of a preview card, which fades into the page it shows, so a line the frame cuts does not end it. */
+    val previewFade = 24.dp
+
     /** The library page's framed boxes, a phone's shape. */
     val frameSample = DpSize(64.dp, 96.dp)
 }
