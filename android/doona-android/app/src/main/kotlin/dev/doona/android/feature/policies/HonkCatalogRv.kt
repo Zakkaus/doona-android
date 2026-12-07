@@ -3,6 +3,7 @@ package dev.doona.android.feature.policies
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.RvMemberGroup
+import dev.doona.android.feature.model.RvMemberState
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.honk.ColdSamples
@@ -46,7 +47,17 @@ internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<
         nodes[selection.udp?.resolvedLeafNodeId],
         group.tcpLatencyMs(),
         compared = group.runtime.score?.coverage?.let { "${it.evaluated}/${it.candidates}" },
+        states = group.members.mapNotNull { member -> member.coverage?.let { rvMemberState(it.state) }?.let { member.id to it } }.toMap(),
     )
+}
+
+/** honk's member coverage `state`; null for one the app does not know. */
+private fun rvMemberState(state: String): RvMemberState? = when (state) {
+    "evaluated" -> RvMemberState.Compared
+    "pending" -> RvMemberState.Pending
+    "unevaluated" -> RvMemberState.Uncompared
+    "excluded" -> RvMemberState.Excluded
+    else -> null
 }
 
 /**

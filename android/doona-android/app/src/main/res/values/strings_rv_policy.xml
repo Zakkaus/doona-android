@@ -174,6 +174,9 @@
     <string name="rv_score_wait_testing">Testing</string>
     <string name="rv_score_wait_backoff">Retrying later</string>
     <string name="rv_score_coverage">Compared %1$s</string>
+    <string name="rv_score_member_compared">Compared</string>
+    <string name="rv_score_member_uncompared">Not compared</string>
+    <string name="rv_score_member_excluded">Excluded</string>
     <string name="rv_score_faster">Faster</string>
     <string name="rv_score_similar">Similar</string>
     <string name="rv_score_slower">Slower</string>
