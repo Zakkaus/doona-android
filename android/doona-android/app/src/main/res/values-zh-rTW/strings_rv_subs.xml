@@ -99,7 +99,7 @@
     <string name="rv_subs_add_subscription">訂閱</string>
     <string name="rv_subs_add_node">節點</string>
     <string name="rv_addnode_chain_help">依序選擇兩到四個節點，從入口節點到出口節點。</string>
-    <string name="rv_node_hop">跳點 %1$d</string>
+    <string name="rv_node_hop">躍點 %1$d</string>
     <string name="rv_node_name_taken">已有同名的節點。</string>
     <string name="rv_add_scan">掃描 QR 碼</string>
     <string name="rv_qr_scan_hint">將相機對準 QR 碼</string>

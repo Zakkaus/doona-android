@@ -33,7 +33,7 @@
     <plurals name="rv_conn_close_all_title">
         <item quantity="other">关闭 %1$d 条连接？</item>
     </plurals>
-    <string name="rv_conn_close_all_body">内核直连的连接无法关闭，会跳过。</string>
+    <string name="rv_conn_close_all_body">系统内核直连的连接无法关闭，将跳过。</string>
     <string name="rv_conn_closed_all">已关闭 %1$d 条，跳过 %2$d 条</string>
-    <string name="rv_conn_closed_all_skipped">跳过的是内核直连或关闭失败的连接。</string>
+    <string name="rv_conn_closed_all_skipped">跳过的连接为系统内核直连或关闭失败。</string>
 </resources>

@@ -38,5 +38,5 @@
     </plurals>
     <string name="rv_conn_close_all_body">Connections the kernel handles directly cannot be closed and are skipped.</string>
     <string name="rv_conn_closed_all">Closed %1$d, skipped %2$d</string>
-    <string name="rv_conn_closed_all_skipped">Skipped ones go directly through the kernel or could not be closed.</string>
+    <string name="rv_conn_closed_all_skipped">Skipped connections are handled directly by the kernel or failed to close.</string>
 </resources>

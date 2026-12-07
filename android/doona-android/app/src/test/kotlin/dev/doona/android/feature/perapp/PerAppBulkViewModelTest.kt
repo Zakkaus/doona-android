@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** The bulk row: 全選 and 反選. */
+/** The bulk row: 全選 and 反轉選取. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class PerAppBulkViewModelTest : PerAppViewModelFixtures() {
     @Test

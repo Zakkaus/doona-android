@@ -33,7 +33,7 @@
     <plurals name="rv_conn_close_all_title">
         <item quantity="other">關閉 %1$d 條連線？</item>
     </plurals>
-    <string name="rv_conn_close_all_body">kernel 直連的連線無法關閉，會略過。</string>
+    <string name="rv_conn_close_all_body">系統核心直連的連線無法關閉，將略過。</string>
     <string name="rv_conn_closed_all">已關閉 %1$d 條，略過 %2$d 條</string>
-    <string name="rv_conn_closed_all_skipped">略過的是 kernel 直連或關閉失敗的連線。</string>
+    <string name="rv_conn_closed_all_skipped">略過的連線為系統核心直連或關閉失敗。</string>
 </resources>

@@ -12,7 +12,7 @@
     <string name="perapp_no_apps_line">裝置上找不到可從主畫面開啟的 App。</string>
     <string name="perapp_no_match">找不到符合的 App</string>
     <string name="rv_perapp_check_all">全選</string>
-    <string name="rv_perapp_invert">反選</string>
+    <string name="rv_perapp_invert">反轉選取</string>
     <plurals name="rv_perapp_checked">
         <item quantity="other">已勾選 %1$d 個</item>
     </plurals>
