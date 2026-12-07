@@ -58,40 +58,57 @@ internal fun RvIntervalScreen(
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)
         RvSettingsColumn {
-            RvSettingsRadioCard {
-                choices.forEach { hours ->
-                    RvRadioRow(null, rvIntervalLabel(hours * SECONDS_PER_HOUR), hours == selected, enabled = onSelect != null) { onSelect?.invoke(hours) }
-                }
-                // As DNS's 自訂: no radio, a chevron, since it opens a field rather than choosing.
-                val custom = if (onSelect == null) {
-                    Modifier
-                } else {
-                    Modifier.rvRowPress(
-                        Role.Button,
-                        onClick = {
-                            typed = selected?.takeIf { it !in choices }?.toString().orEmpty()
-                            typing = true
-                        },
-                    )
-                }
-                RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), custom, enabled = onSelect != null) { RvChevron() }
+            RvIntervalChoices(selected, choices, onSelect) {
+                typed = it
+                typing = true
             }
             footnote?.let { RvFootnote(it) }
         }
     }
-    val hours = customHours(typed)
-    RvInputSheet(
+    RvIntervalCustomSheet(
         typing,
-        stringResource(R.string.rv_settings_interval_custom_title),
         typed,
         { typed = it },
         onSave = {
-            hours?.let {
-                typing = false
-                onSelect?.invoke(it)
-            }
+            typing = false
+            onSelect?.invoke(it)
         },
         onDismiss = { typing = false },
+    )
+}
+
+/**
+ * The interval choices as one card of radio rows: each preset of [choices] in hours, 0 as 關閉, then 自訂, which gives
+ * [onCustom] what its field starts with ([selected] when no preset names it). With [onSelect] null the rows are drawn
+ * disabled.
+ */
+@Composable
+internal fun RvIntervalChoices(selected: Int?, choices: List<Int>, onSelect: ((Int) -> Unit)?, onCustom: (String) -> Unit) {
+    RvSettingsRadioCard {
+        choices.forEach { hours ->
+            RvRadioRow(null, rvIntervalLabel(hours * SECONDS_PER_HOUR), hours == selected, enabled = onSelect != null) { onSelect?.invoke(hours) }
+        }
+        // As DNS's 自訂: no radio, a chevron, since it opens a field rather than choosing.
+        val custom = if (onSelect == null) {
+            Modifier
+        } else {
+            Modifier.rvRowPress(Role.Button, onClick = { onCustom(selected?.takeIf { it !in choices }?.toString().orEmpty()) })
+        }
+        RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), custom, enabled = onSelect != null) { RvChevron() }
+    }
+}
+
+/** 自訂's sheet: a field for 1 to 168 hours; [onSave] gets only a value in that range. */
+@Composable
+internal fun RvIntervalCustomSheet(visible: Boolean, typed: String, onTyped: (String) -> Unit, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    val hours = customHours(typed)
+    RvInputSheet(
+        visible,
+        stringResource(R.string.rv_settings_interval_custom_title),
+        typed,
+        onTyped,
+        onSave = { hours?.let(onSave) },
+        onDismiss = onDismiss,
         placeholder = CUSTOM_PLACEHOLDER,
         hint = stringResource(R.string.rv_settings_interval_custom_hint, 1, MAX_CUSTOM_HOURS),
         error = if (typed.isNotBlank() && hours == null) stringResource(R.string.rv_settings_interval_custom_invalid, 1, MAX_CUSTOM_HOURS) else null,

@@ -28,9 +28,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** What an import was asked to fetch: the link, and the name and User-Agent typed with it (null for the defaults). */
+/**
+ * What an import was asked to fetch: the link, the name and User-Agent typed with it and the update [interval] chosen
+ * for it, in seconds (0: no periodic refresh); each null for its default.
+ */
 @Immutable
-data class ImportRequest(val url: String, val name: String?, val userAgent: String?) {
+data class ImportRequest(val url: String, val name: String?, val userAgent: String?, val interval: Int? = null) {
     // The link and the User-Agent stay out of logs (D21).
     override fun toString() = "ImportRequest([redacted])"
 }
@@ -68,8 +71,8 @@ internal class SubscriptionImports(
     private val localNetwork: LocalNetworkAccess,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    /** 設定's 更新間隔 in seconds, given to a new provider; null leaves honk's default. */
-    private val interval: suspend () -> Int? = { null },
+    /** 設定's 更新間隔 in seconds, given to a new provider whose request chose none; null leaves honk's default. */
+    val defaultInterval: suspend () -> Int? = { null },
 ) {
     private val current = MutableStateFlow(ImportState())
     val state: StateFlow<ImportState> = current.asStateFlow()
@@ -97,7 +100,7 @@ internal class SubscriptionImports(
         if (onLocalNetwork(request.url) && !localNetwork.allowed()) throw EngineException(ErrorCode.LocalNetwork)
         return withContext(io) {
             val catalog = NativeCatalog(api)
-            val provider = catalog.target(request, lostCreate, interval())
+            val provider = catalog.target(request, lostCreate, request.interval ?: defaultInterval())
             current.update { it.copy(providerId = provider.id) }
             try {
                 catalog.refreshRetrying(provider.id, localNetwork) to false

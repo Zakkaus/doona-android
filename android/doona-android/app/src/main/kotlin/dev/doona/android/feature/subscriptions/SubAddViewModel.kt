@@ -2,6 +2,7 @@ package dev.doona.android.feature.subscriptions
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import kotlinx.coroutines.CancellationException
@@ -20,17 +21,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What 新增訂閱 typed and follows: the fields, whether the clipboard may hold a link, the import it waits for, and why the
- * last 掃描 QR 碼 could not scan.
+ * What 新增訂閱 typed and follows: the fields, the update interval chosen (null: the default), whether the clipboard may
+ * hold a link, the import it waits for, and why the last 掃描 QR 碼 could not scan.
  */
 internal data class SubAddLocal(
     val link: String = "",
     val name: String = "",
     val userAgent: String = "",
+    val interval: Int? = null,
     val clipboardHasLink: Boolean = false,
     val own: Long? = null,
     val scanProblem: RvScanProblem? = null,
 )
+
+/**
+ * The update interval a new subscription gets unless the page chooses one ([seconds], null until read), and whether
+ * honk's create takes one at all ([offered]).
+ */
+internal data class SubAddDefault(val seconds: Int? = null, val offered: Boolean = false)
 
 /**
  * Where the page's own import stands: none yet, running (the core reports neither a byte count nor a length, so the
@@ -45,10 +53,13 @@ internal fun rvAddPhase(own: Long?, import: ImportState, lanAsking: Boolean): Rv
     return import.added?.let { RvAddPhase.Done(it, import.degraded) } ?: RvAddPhase.Editing
 }
 
-internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boolean) = RvAddState(
+internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boolean, default: SubAddDefault) = RvAddState(
     link = local.link,
     name = local.name,
     userAgent = local.userAgent,
+    interval = local.interval,
+    defaultInterval = default.seconds,
+    intervalOffered = default.offered,
     clipboardHasLink = local.clipboardHasLink,
     phase = rvAddPhase(local.own, import, lanAsking),
     scanProblem = local.scanProblem,
@@ -70,14 +81,21 @@ internal class SubAddViewModel(
 ) : ViewModel() {
     private val local = MutableStateFlow(followed())
     private val counted = MutableStateFlow<List<RvProtocolCount>>(emptyList())
+    private val default = MutableStateFlow(SubAddDefault())
 
-    val uiState: StateFlow<RvAddState> = combine(local, imports.state, lanAsking, ::subAddState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), subAddState(local.value, imports.state.value, lanAsking = false))
+    val uiState: StateFlow<RvAddState> = combine(local, imports.state, lanAsking, default, ::subAddState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), subAddState(local.value, imports.state.value, lanAsking = false, default.value))
 
     val protocols: StateFlow<List<RvProtocolCount>> = counted
 
     init {
         refreshClipboard()
+        viewModelScope.launch {
+            val chosen = imports.defaultInterval()
+            // A failed read offers no choice; the import still sends 設定's interval where honk takes one.
+            val offered = withContext(io) { runCatching { NativeCatalog(api).createInterval() }.getOrNull() }
+            default.value = SubAddDefault(chosen ?: offered ?: DAE_DEFAULT_INTERVAL, offered != null)
+        }
         viewModelScope.launch {
             // Both flows: an import can end inside start(), before the page has noted it as its own.
             val added = combine(local, imports.state) { page, import -> import.added?.takeIf { page.own != null && import.lastId == page.own && !import.busy } }
@@ -102,7 +120,7 @@ internal class SubAddViewModel(
      */
     fun edit(state: RvAddState) = local.update {
         val renamed = state.name != it.name && (rvAddPhase(it.own, imports.state.value, lanAsking = false) as? RvAddPhase.Failed)?.nameTaken == true
-        it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent, scanProblem = null, own = it.own.takeUnless { renamed })
+        it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent, interval = state.interval, scanProblem = null, own = it.own.takeUnless { renamed })
     }
 
     /** Whether the clipboard may hold a link, from its description only; the page calls it when it comes to the front. */
@@ -116,7 +134,7 @@ internal class SubAddViewModel(
 
     /**
      * The page filled from outside it: a link another app sent or a QR code held ([IncomingImport]), the link and any
-     * name it gave in their fields, the User-Agent back to the default; text no sheet takes goes into the link field,
+     * name it gave in their fields, the User-Agent and the interval back to the default; text no sheet takes goes into the link field,
      * which says it is not valid. A finished or failed import of the page's is left for the new form; one that runs is
      * not interrupted, and its form stays as it is. Nothing is imported until 匯入.
      */
@@ -140,7 +158,7 @@ internal class SubAddViewModel(
     fun import() {
         val typed = local.value
         if (urlProblem(typed.link) != null || !rvNameValid(typed.name) || !rvAgentValid(typed.userAgent)) return
-        val id = imports.start(ImportRequest(typed.link.trim(), typed.name.trim().ifEmpty { null }, rvAgentOf(typed.userAgent))) ?: return
+        val id = imports.start(ImportRequest(typed.link.trim(), typed.name.trim().ifEmpty { null }, rvAgentOf(typed.userAgent), typed.interval)) ?: return
         local.update { it.copy(own = id) }
     }
 
@@ -149,6 +167,6 @@ internal class SubAddViewModel(
         val import = imports.state.value
         val request = import.request
         if (request == null || !(import.busy || import.error != null)) return SubAddLocal()
-        return SubAddLocal(request.url, request.name.orEmpty(), request.userAgent.orEmpty(), own = import.lastId)
+        return SubAddLocal(request.url, request.name.orEmpty(), request.userAgent.orEmpty(), request.interval, own = import.lastId)
     }
 }

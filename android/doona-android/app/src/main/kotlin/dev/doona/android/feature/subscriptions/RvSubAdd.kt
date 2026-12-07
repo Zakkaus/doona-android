@@ -11,7 +11,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -27,6 +31,7 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -38,6 +43,9 @@ import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvProgress
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
+import dev.doona.android.designsystem.rv.RvSheet
+import dev.doona.android.designsystem.rv.RvSheetBody
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -48,6 +56,13 @@ import dev.doona.android.designsystem.rv.rememberRvLast
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.reasonRes
+import dev.doona.android.feature.settings.RvIntervalChoices
+import dev.doona.android.feature.settings.RvIntervalCustomSheet
+import dev.doona.android.feature.settings.SECONDS_PER_HOUR
+import dev.doona.android.feature.settings.SUBSCRIPTION_INTERVAL_HOURS
+import dev.doona.android.feature.settings.intervalHours
+import dev.doona.android.feature.settings.rvIntervalLabel
+import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 
 /**
  * Why an import failed, as the core tells them apart: no answer, not a subscription, over the 8 MiB bound, or the
@@ -82,7 +97,8 @@ internal sealed interface RvAddPhase {
 }
 
 /**
- * The add page's state: the link and the optional name and User-Agent typed so far, whether the clipboard's description
+ * The add page's state: the link and the optional name and User-Agent typed so far, the update [interval] chosen in
+ * seconds (null: [defaultInterval], itself null until read), whether honk's create takes one ([intervalOffered]), whether the clipboard's description
  * says it holds a link (read from the description only, so Android shows no paste notice until the row is tapped), and
  * the phase. The local network prompt a link on the local network raises at 匯入 is the app's, shown over every page.
  */
@@ -91,6 +107,9 @@ internal data class RvAddState(
     val link: String = "",
     val name: String = "",
     val userAgent: String = "",
+    val interval: Int? = null,
+    val defaultInterval: Int? = DAE_DEFAULT_INTERVAL,
+    val intervalOffered: Boolean = true,
     val clipboardHasLink: Boolean = true,
     val phase: RvAddPhase = RvAddPhase.Editing,
     val scanProblem: RvScanProblem? = null,
@@ -99,7 +118,8 @@ internal data class RvAddState(
 /**
  * 新增訂閱, a pushed page with the large title, which collapses onto the bar as the page scrolls. While nothing is typed and the clipboard holds a link, a row offers it (the content
  * is read only when the row is tapped). Then the link, an optional name and an optional User-Agent (empty for the
- * default, which is its placeholder; a value the core would refuse shows the inline error and holds 匯入), and 匯入.
+ * default, which is its placeholder; a value the core would refuse shows the inline error and holds 匯入), the 更新間隔
+ * row, which says the interval the subscription gets and opens the choices in a sheet over the form, and 匯入.
  * While importing, the fields rest
  * and a card shows the download over the bar; when done, a card says what came in (nodes, format, protocols) and 完成
  * returns; when it fails, the banner gives the reason and 重試, and the fields keep what was typed. A name already in use
@@ -124,6 +144,7 @@ internal fun RvSubAdd(
     val phase = state.phase
     // Done fades through from the form, which keeps drawing what it last showed (the download card) while it goes.
     val form = rememberRvLast(state, phase !is RvAddPhase.Done)
+    var choosing by rememberSaveable { mutableStateOf(false) }
     RvScrollPage(
         stringResource(R.string.rv_add_subscription),
         insets,
@@ -145,10 +166,44 @@ internal fun RvSubAdd(
         val scan = state.scanProblem?.let { scanNotice(it, onOpenSettings, onDismissScan) }
         RvGutter(banner = (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failure(it, onImport) } ?: degraded ?: scan) {
             RvFadeThrough(phase as? RvAddPhase.Done, "imported", alignment = Alignment.TopStart) { done ->
-                if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan)
+                if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan) { choosing = true }
             }
         }
     }
+    IntervalSheets(choosing, { choosing = false }, (state.interval ?: state.defaultInterval)?.let(::intervalHours)) { onChange(state.copy(interval = it * SECONDS_PER_HOUR)) }
+}
+
+/** The interval choices in a sheet, and 自訂's sheet, which takes its place; a choice goes to [onHours] and closes. */
+@Composable
+private fun IntervalSheets(choosing: Boolean, onClose: () -> Unit, selected: Int?, onHours: (Int) -> Unit) {
+    var typing by rememberSaveable { mutableStateOf(false) }
+    var typed by rememberSaveable { mutableStateOf("") }
+    RvSheet(choosing, onClose, RvSheetHead(stringResource(R.string.rv_settings_update_interval))) {
+        RvSheetBody(null, block = {
+            RvIntervalChoices(
+                selected,
+                SUBSCRIPTION_INTERVAL_HOURS,
+                {
+                    onClose()
+                    onHours(it)
+                },
+            ) {
+                onClose()
+                typed = it
+                typing = true
+            }
+        })
+    }
+    RvIntervalCustomSheet(
+        typing,
+        typed,
+        { typed = it },
+        onSave = {
+            typing = false
+            onHours(it)
+        },
+        onDismiss = { typing = false },
+    )
 }
 
 /**
@@ -158,7 +213,7 @@ internal fun RvSubAdd(
  * jumping.
  */
 @Composable
-private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () -> Unit, onScan: (() -> Unit)?) {
+private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () -> Unit, onScan: (() -> Unit)?, onInterval: () -> Unit) {
     val phase = state.phase
     val editable = phase !is RvAddPhase.Importing
     val taken = (phase as? RvAddPhase.Failed)?.nameTaken == true
@@ -197,9 +252,28 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
                 enabled = editable,
             )
             RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, stringResource(R.string.rv_add_user_agent), editable)
+            IntervalRow(state.interval ?: state.defaultInterval, state.intervalOffered, editable, onInterval)
         }
         // One row whatever the download has reached: a new byte count updates the card, it does not bring another.
         RvItems(listOfNotNull(phase as? RvAddPhase.Importing), { PROGRESS }) { Progress(it, Modifier.padding(top = RvSpace.formGap)) }
+    }
+}
+
+/**
+ * The interval the new subscription gets, as its page's 自動更新 row. Where honk's create takes none ([offered] false) it
+ * rests with no chevron; while it imports it rests as the fields do.
+ */
+@Composable
+private fun IntervalRow(seconds: Int?, offered: Boolean, editable: Boolean, onClick: () -> Unit) {
+    RvCard {
+        RvRow(
+            { RvIconDisc(R.drawable.rv_sym_schedule) },
+            stringResource(R.string.rv_settings_update_interval),
+            seconds?.let { rvIntervalLabel(it) } ?: RV_NO_VALUE,
+            onClick = onClick,
+            enabled = offered && editable,
+            trailing = if (offered) ({ RvChevron() }) else null,
+        )
     }
 }
 

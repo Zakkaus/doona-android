@@ -22,7 +22,7 @@
     <string name="rv_language_zh_hant" translatable="false">繁體中文</string>
     <string name="rv_language_zh_hans" translatable="false">简体中文</string>
 
-    <string name="rv_settings_interval_footer">Applies to subscriptions added from now on.</string>
+    <string name="rv_settings_interval_footer">Applies to subscriptions added from now on. Each one can change it on its own page.</string>
     <plurals name="rv_interval_minutes">
         <item quantity="one">Every %1$d minute</item>
         <item quantity="other">Every %1$d minutes</item>

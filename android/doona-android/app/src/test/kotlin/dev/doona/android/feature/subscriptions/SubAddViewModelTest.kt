@@ -3,6 +3,7 @@ package dev.doona.android.feature.subscriptions
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
+import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,10 @@ import org.junit.Test
 /** 新增訂閱 adding to honk, which answers each add with the provider or with one of its refusals. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubAddViewModelTest {
-    private val honk = FakeHonk().apply { provide() }
+    private val honk = FakeHonk().apply {
+        on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available"))
+        provide()
+    }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -76,6 +80,17 @@ class SubAddViewModelTest {
 
     /** The last add's request [field]. */
     private fun sent(field: String) = Json.parseToJsonElement(adds().last().body!!).jsonObject[field]?.jsonPrimitive?.content
+
+    @Test
+    fun `the chosen update interval is sent with the add, in place of the default`() = runTest {
+        val vm = page()
+        assertEquals(DAE_DEFAULT_INTERVAL, vm.uiState.value.defaultInterval)
+        assertTrue(vm.uiState.value.intervalOffered)
+        vm.type()
+        vm.edit(vm.uiState.value.copy(interval = 21_600))
+        vm.import()
+        assertEquals("21600", sent("update_interval"))
+    }
 
     @Test
     fun `an import outlives its page and the next page follows it with what was typed`() = runTest {
