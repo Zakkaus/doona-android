@@ -1,10 +1,9 @@
 package dev.doona.android.feature.settings
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,9 +18,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +42,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.RV_ACCENTS
 import dev.doona.android.designsystem.rv.RV_THEMES
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
@@ -58,17 +56,14 @@ import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRoundButton
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvScrollPage
-import dev.doona.android.designsystem.rv.RvSettingsSection
 import dev.doona.android.designsystem.rv.RvSettingsSize
 import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.designsystem.rv.RvSettingsText
-import dev.doona.android.designsystem.rv.RvSheet
-import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
+import dev.doona.android.designsystem.rv.primary
 import dev.doona.android.designsystem.rv.rvPress
-import dev.doona.android.designsystem.rv.rvPressSelect
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.model.RV_DEFAULT_APPEARANCE
@@ -82,10 +77,10 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * The page 主題 opens, after Revolut's Theme preview (measured, orchestrator note 2): the back disc and the title on the
  * bar, ↺ at its end; a carousel of [previewPages], the app's main pages in the staged look; under it 模式 and 主題 as round
- * actions. 模式 swaps that row in place for the modes as discs with a back arrow; 主題 opens a sheet of the themes as
- * cards. Everything is staged: [stored] is what the app wears, and the page with it; [staged] is what the cards and discs
+ * actions. Each swaps that row in place for its choices as discs with a back arrow: 模式 the modes, 主題 the colours.
+ * Everything is staged: [stored] is what the app wears, and the page with it; [staged] is what the cards and discs
  * show. [onStage] takes the change a tap makes; ↺ stages [RV_DEFAULT_APPEARANCE]. 套用 ([onApply]) stores the staged
- * choice; it shows while the modes are open or the staged choice differs, and is off until it differs. Back ([onBack])
+ * choice; it shows while a row of discs is open or the staged choice differs, and is off until it differs. Back ([onBack])
  * leaves and stores nothing. [schemes] are the light and dark schemes the page and its cards wear.
  */
 @Composable
@@ -102,13 +97,12 @@ internal fun RvThemeScreen(
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_settings_theme)
     val pageDark = Rv.colors.dark
-    var modes by rememberSaveable { mutableStateOf(false) }
-    var gallery by rememberSaveable { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf<ThemeChoices?>(null) }
     val changed = staged != stored
     // The page wears what is stored, 純黑's black included; the cards wear what is staged.
     val worn = remember(schemes, stored.mode) { schemes.wornFor(stored.mode) }
     val cards = remember(schemes, staged.mode) { schemes.wornFor(staged.mode) }
-    val applyAction: (@Composable () -> Unit)? = if (modes || changed) {
+    val applyAction: (@Composable () -> Unit)? = if (open != null || changed) {
         { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = changed) }
     } else {
         null
@@ -127,20 +121,30 @@ internal fun RvThemeScreen(
             Spacer(Modifier.height(RvSettingsSpace.themeTop))
             PageCarousel(staged, cards, previewPages)
             Spacer(Modifier.height(RvSettingsSpace.themeActionsTop))
-            if (modes) {
-                // Back to the two actions; the modes' choice goes with them.
-                val close = {
-                    onStage { it.copy(mode = stored.mode) }
-                    modes = false
+            // Back to the two actions; the open row's choice goes with it.
+            when (open) {
+                null -> ActionRow(onModes = { open = ThemeChoices.Mode }, onThemes = { open = ThemeChoices.Color })
+                ThemeChoices.Mode -> {
+                    val close = {
+                        onStage { it.copy(mode = stored.mode) }
+                        open = null
+                    }
+                    ModeRow(staged.mode, schemes, close) { mode -> onStage { it.copy(mode = mode) } }
                 }
-                ModeRow(staged.mode, schemes, close) { mode -> onStage { it.copy(mode = mode) } }
-            } else {
-                ActionRow(onModes = { modes = true }, onThemes = { gallery = true })
+                ThemeChoices.Color -> {
+                    val close = {
+                        onStage { it.copy(accent = stored.accent) }
+                        open = null
+                    }
+                    ColorRow(staged.accent, schemes, close) { accent -> onStage { it.copy(accent = accent) } }
+                }
             }
         }
-        ThemeGallery(gallery, staged, cards, previewPages.first(), { gallery = false }) { accent -> onStage { it.copy(accent = accent) } }
     }
 }
+
+/** The row of discs open in the actions' place. */
+private enum class ThemeChoices { Mode, Color }
 
 /** These schemes as [mode] wears them: on pure black for 純黑. */
 private fun RvSchemes.wornFor(mode: RvThemeMode): RvSchemes = if (mode == RvThemeMode.Black) pureBlack() else this
@@ -188,17 +192,7 @@ private fun ModeRow(mode: RvThemeMode, schemes: RvSchemes, onClose: () -> Unit, 
     val light = remember(schemes) { schemes.colors(dark = false).page }
     val dark = remember(schemes) { schemes.colors(dark = true).page }
     val black = remember(schemes) { schemes.pureBlack().colors(dark = true).page }
-    val back = stringResource(R.string.ui_back)
-    Box(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = RvSpace.gutter - RvChrome.touchPad)
-                .size(RvSize.touch)
-                .rvPress(CircleShape, Role.Button, onClose)
-                .semantics { contentDescription = back },
-            contentAlignment = Alignment.Center,
-        ) { RvGlyph(R.drawable.rv_sym_undo, RvChrome.controlGlyph, Rv.colors.text) }
+    ChoiceRow(onClose) {
         Row(Modifier.align(Alignment.Center)) {
             MODES.forEach { each ->
                 val color = when (each) {
@@ -216,36 +210,50 @@ private fun ModeRow(mode: RvThemeMode, schemes: RvSchemes, onClose: () -> Unit, 
 private val MODES = listOf(RvThemeMode.Light, RvThemeMode.Dark, RvThemeMode.Black, RvThemeMode.System)
 
 /**
- * 主題's sheet while [visible], Revolut's Gallery: under the section title 主題, the themes of [RV_THEMES] as tall cards
- * in a row, each [page] in that theme over its name, the staged one outlined in the accent. A pick stages it ([onPick])
- * and closes the sheet ([onDismiss]).
+ * The colours of [RV_THEMES] in the action row's place, as [ModeRow]: the system's own first, its dark and light primaries
+ * in halves. Six do not fit centred beside the back arrow, so the columns share the room after it, at most
+ * [RvSettingsSize.modeColumn] each, the last disc ending no further out than the gutter. A name too wide for its column
+ * breaks onto more lines rather than be cut.
  */
 @Composable
-private fun ThemeGallery(visible: Boolean, staged: RvAppearance, schemes: RvSchemes, page: RvThemePreviewPage, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
-    val title = stringResource(R.string.rv_settings_theme)
-    RvSheet(visible, onDismiss, RvSheetHead(title)) {
-        RvSettingsSection(title, first = true)
+private fun ColorRow(accent: Int, schemes: RvSchemes, onClose: () -> Unit, onAccent: (Int) -> Unit) {
+    val dark = Rv.colors.dark
+    ChoiceRow(onClose) {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = RvSpace.gutter),
-            horizontalArrangement = Arrangement.spacedBy(RvSettingsSpace.galleryCardGap),
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(
+                    start = RvSpace.gutter - RvChrome.touchPad + RvSize.touch,
+                    end = RvSpace.gutter - (RvSize.touch - RvSettingsSize.accentDisc) / 2,
+                ),
+            horizontalArrangement = Arrangement.Center,
         ) {
-            RV_THEMES.forEachIndexed { accent, name ->
-                val chosen = staged.accent == accent
-                val shape = RoundedCornerShape(Rv.highlightRadius)
-                val pick = {
-                    onPick(accent)
-                    onDismiss()
-                }
-                Column(Modifier.rvPressSelect(shape, chosen, pick), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val outline = if (chosen) Modifier.border(RvSettingsSize.accentRingStroke, Rv.colors.selected, shape) else Modifier
-                    Box(outline.padding(RvSettingsSize.accentRingStroke)) {
-                        RvThemePreview(staged.copy(accent = accent), schemes, page, RvSettingsSize.galleryCard)
-                    }
-                    Spacer(Modifier.height(RvSettingsSpace.themeNameGap))
-                    RvSettingsText(stringResource(name), Rv.type.action, color = Rv.colors.textSecondary, align = TextAlign.Center)
-                }
+            RV_THEMES.forEachIndexed { each, name ->
+                val color = if (each == 0) schemes.primary(dark = true) else RV_ACCENTS[each - 1].primary(dark)
+                val split = if (each == 0) schemes.primary(dark = false) else null
+                val column = Modifier.weight(1f, fill = false).width(RvSettingsSize.modeColumn)
+                RvNamedColorChoice(color, stringResource(name), accent == each, true, { onAccent(each) }, column, split, maxLines = 4)
             }
         }
+    }
+}
+
+/** A row of discs, [choices], with the back arrow at its start that returns to the actions ([onClose]). */
+@Composable
+private fun ChoiceRow(onClose: () -> Unit, choices: @Composable BoxScope.() -> Unit) {
+    val back = stringResource(R.string.ui_back)
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = RvSpace.gutter - RvChrome.touchPad)
+                .size(RvSize.touch)
+                .rvPress(CircleShape, Role.Button, onClose)
+                .semantics { contentDescription = back },
+            contentAlignment = Alignment.Center,
+        ) { RvGlyph(R.drawable.rv_sym_undo, RvChrome.controlGlyph, Rv.colors.text) }
+        choices()
     }
 }
 

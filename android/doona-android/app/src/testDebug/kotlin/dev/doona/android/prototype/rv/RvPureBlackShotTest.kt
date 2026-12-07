@@ -61,9 +61,9 @@ class RvPureBlackShotTest {
         onNodeWithContentDescription(rvText(R.string.rv_settings_mode)).performClick()
     }) { BlackTheme() }
 
-    /** 藍色 staged and outlined. */
+    /** 藍 staged and ringed, 套用 on. */
     @Test
-    fun themeGallery() = compose.rvShot("black-theme-gallery", dark = true, windows = true, before = {
+    fun themeColors() = compose.rvShot("black-theme-colors", dark = true, before = {
         onNodeWithContentDescription(rvText(R.string.rv_settings_theme)).performClick()
     }) { BlackTheme(accent = 2) }
 

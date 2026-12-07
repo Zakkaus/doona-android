@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.text.input.KeyboardType
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -49,7 +48,6 @@ import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.rvAnimatorScale
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
-import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.seedSchemes
 import dev.doona.android.prototype.rv.settings.RV_SAMPLE_GEO_SHIPPED
 import dev.doona.android.prototype.rv.settings.RV_SAMPLE_THEME_PREVIEW
@@ -65,7 +63,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZoneId
@@ -215,27 +212,26 @@ class SettingsAppShotTest {
         onNodeWithContentDescription("深色").performClick()
     }) { Theme() }
 
-    @Test fun themeGalleryLight() = gallery()
-
-    @Test fun themeGalleryDark() = gallery(dark = true)
-
-    @Test fun themeGalleryFs200() = gallery(fontScale = RV_FS200)
-
-    /** The sheet scrolled to its last themes, with 橘色 staged. */
+    /** 主題 open: the colours in the actions' place, 套用 off until one differs. */
     @Test
-    fun themeGalleryEndLight() = compose.rvShot("settings-theme-gallery-end", dark = false, prefix = "app-rv", windows = true, before = {
-        stageTheme("橘色")
-        onNodeWithText("粉紅色").performScrollTo()
-    }) { Theme() }
+    @Config(qualifiers = THEME_PAGE)
+    fun themeColorsLight() = compose.app("settings-theme-colors", before = { openColors() }) { Theme() }
 
-    /**
-     * 主題's sheet with 藍色 staged and outlined, in every window (`app-rv-settings-theme-gallery-<variant>`). The sheet is
-     * a window of its own, so the system's font size is what scales it.
-     */
-    private fun gallery(dark: Boolean = false, fontScale: Float = 1f) {
-        if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
-        compose.rvShot("settings-theme-gallery", dark, before = { stageTheme("藍色") }, fontScale = fontScale, prefix = "app-rv", windows = true) { Theme() }
-    }
+    @Test
+    @Config(qualifiers = THEME_PAGE)
+    fun themeColorsDark() = compose.app("settings-theme-colors", dark = true, before = { openColors() }) { Theme() }
+
+    @Test
+    @Config(qualifiers = THEME_PAGE_FS200)
+    fun themeColorsFs200() = compose.app("settings-theme-colors", fontScale = RV_FS200, before = { openColors() }) { Theme() }
+
+    /** 藍 staged: the cards wear it and 套用 is on. */
+    @Test
+    @Config(qualifiers = THEME_PAGE)
+    fun themeColorsStagedLight() = compose.app("settings-theme-colors-staged", before = {
+        openColors()
+        onNodeWithContentDescription("藍").performClick()
+    }) { Theme() }
 
     @Test fun dnsLight() = compose.app("settings-dns", dark = false) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
 
@@ -509,10 +505,7 @@ private fun ComposeContentTestRule.openModes() {
     onNodeWithContentDescription("模式").performClick()
 }
 
-/** Picks [theme] in 主題's sheet, which closes it, then opens the sheet again. */
-private fun ComposeContentTestRule.stageTheme(theme: String) {
-    onNodeWithContentDescription("主題").performClick()
-    onNodeWithText(theme).performScrollTo().performClick()
+private fun ComposeContentTestRule.openColors() {
     onNodeWithContentDescription("主題").performClick()
 }
 

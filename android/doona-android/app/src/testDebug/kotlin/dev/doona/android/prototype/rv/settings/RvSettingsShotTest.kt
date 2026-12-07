@@ -145,16 +145,16 @@ class RvSettingsShotTest {
     fun themeModesDark() = compose.rvShot("settings-theme-modes", dark = true, before = { openModes() }) { Theme() }
 
     @Test
-    fun themeGalleryLight() = compose.rvShot("settings-theme-gallery", dark = false, before = { openGallery() }, windows = true) { Theme(accent = BLUE) }
+    fun themeColorsLight() = compose.rvShot("settings-theme-colors", dark = false, before = { openColors() }) { Theme() }
 
     @Test
-    fun themeGalleryDark() = compose.rvShot("settings-theme-gallery", dark = true, before = { openGallery() }, windows = true) { Theme(accent = BLUE) }
+    fun themeColorsDark() = compose.rvShot("settings-theme-colors", dark = true, before = { openColors() }) { Theme() }
 
     private fun ComposeContentTestRule.openModes() {
         onNodeWithContentDescription(rvText(R.string.rv_settings_mode)).performClick()
     }
 
-    private fun ComposeContentTestRule.openGallery() {
+    private fun ComposeContentTestRule.openColors() {
         onNodeWithContentDescription(rvText(R.string.rv_settings_theme)).performClick()
     }
 
@@ -170,10 +170,10 @@ class RvSettingsShotTest {
     @Composable
     private fun Settings() = RvSettingsScreenSample(rvSampleSettings(), onChange = {}, onOpenTheme = {})
 
-    /** 主題 with the sample's choice stored, and [accent] staged. */
+    /** 主題 with the sample's choice stored and staged. */
     @Composable
-    private fun Theme(accent: Int = rvSampleAppearance().accent) =
-        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance().copy(accent = accent), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
+    private fun Theme() =
+        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance(), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
 
     private companion object {
         /**
@@ -186,9 +186,6 @@ class RvSettingsShotTest {
         const val LONG_PAGE_EN = "en-w412dp-h2417dp-notnight-xhdpi"
 
         const val NEAR = 0.5f
-
-        /** 藍色's place in the themes. */
-        const val BLUE = 2
 
         /** revolut-08 (Security): the title's baseline (row 674) to the discs' top (row 743), 69 px at 1.46 px/dp. */
         const val REVOLUT_BASELINE_TO_DISC = 47f

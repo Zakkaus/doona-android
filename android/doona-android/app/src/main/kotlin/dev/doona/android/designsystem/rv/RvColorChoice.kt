@@ -47,13 +47,13 @@ internal fun RvColorChoice(color: Color, name: String, selected: Boolean, enable
     }
 }
 
-/** [RvColorChoice] over its [name], centred in a column as wide as [modifier] gives it. 主題's modes are four in a row. */
+/** [RvColorChoice] over its [name], centred in a column as wide as [modifier] gives it. 主題's modes are four in a row, its colours six. */
 @Composable
-internal fun RvNamedColorChoice(color: Color, name: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, split: Color? = null) {
+internal fun RvNamedColorChoice(color: Color, name: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, split: Color? = null, maxLines: Int = 2) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         RvColorChoice(color, name, selected, enabled, onClick, split = split)
         Spacer(Modifier.height(RvSettingsSpace.themeLabelGap))
         // The disc already says its name to a screen reader.
-        RvSettingsText(name, Rv.type.pill, Modifier.clearAndSetSemantics {}, Rv.colors.textSecondary, TextAlign.Center, maxLines = 2)
+        RvSettingsText(name, Rv.type.pill, Modifier.clearAndSetSemantics {}, Rv.colors.textSecondary, TextAlign.Center, maxLines = maxLines)
     }
 }

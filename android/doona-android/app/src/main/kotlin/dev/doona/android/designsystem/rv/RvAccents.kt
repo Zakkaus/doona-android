@@ -23,7 +23,7 @@ internal val RV_ACCENTS = listOf(
 )
 
 /**
- * 主題's themes in the carousel's order, by name: the nth is accent n, 0 the system's own colour and then [RV_ACCENTS].
+ * 主題's themes in their discs' order, by name: the nth is accent n, 0 the system's own colour and then [RV_ACCENTS].
  * A new theme is one entry there.
  */
 internal val RV_THEMES: List<Int> = listOf(R.string.rv_settings_theme_system) + RV_ACCENTS.map { it.name }

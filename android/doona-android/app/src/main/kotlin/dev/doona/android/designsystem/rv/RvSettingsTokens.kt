@@ -39,15 +39,12 @@ internal object RvSettingsSpace {
 
     /**
      * The theme page, measured on Revolut's Theme preview (Pixel 10 Pro): the carousel [themeTop] under the bar, its cards
-     * [themeCardGap] apart; the action row [themeActionsTop] under it, each label [themeLabelGap] under its disc; the
-     * gallery's cards [galleryCardGap] apart, each name [themeNameGap] under its card.
+     * [themeCardGap] apart; the action row [themeActionsTop] under it, each label [themeLabelGap] under its disc.
      */
     val themeTop = 64.dp
     val themeCardGap = 31.dp
     val themeActionsTop = 48.dp
     val themeLabelGap = 4.dp
-    val galleryCardGap = 8.dp
-    val themeNameGap = 8.dp
 }
 
 internal object RvSettingsSize {
@@ -61,13 +58,12 @@ internal object RvSettingsSize {
 
     /**
      * A preview card: a page laid out on a phone's [previewScreen] under a [previewStatus] status bar, shown whole and
-     * scaled down to [themeCard] wide in the carousel and [galleryCard] in the 主題 sheet; the action row's columns are
-     * [themeActionColumn] wide and the mode row's [modeColumn] (Revolut's Theme preview, measured).
+     * scaled down to [themeCard] wide in the carousel; the action row's columns are [themeActionColumn] wide and the mode
+     * row's [modeColumn] (Revolut's Theme preview, measured).
      */
     val previewScreen = DpSize(412.dp, 915.dp)
     val previewStatus = 24.dp
     val themeCard = 200.dp
-    val galleryCard = 133.dp
     val themeActionColumn = 110.dp
     val modeColumn = 64.dp
 
