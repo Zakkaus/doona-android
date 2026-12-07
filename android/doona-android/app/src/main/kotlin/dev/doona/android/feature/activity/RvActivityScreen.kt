@@ -45,6 +45,7 @@ import dev.doona.android.designsystem.rv.rememberRvGlass
 import dev.doona.android.designsystem.rv.rvGlassSource
 import dev.doona.android.designsystem.rv.rvNavMiddle
 import dev.doona.android.designsystem.rv.rvShade
+import dev.doona.android.engine.Mode
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvSubscription
@@ -80,7 +81,7 @@ internal fun RvActivityScreen(
     navFade: Boolean = false,
     rules: List<RvActivityRule>?,
     cards: RvActivityCards,
-    cycleMode: (() -> Unit)? = state.mode?.let { mode -> { onAction(ActivityAction.SetMode(mode.next())) } },
+    pickMode: ((Mode) -> Unit)? = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { state.mode != null },
 ) {
     val mode = state.mode
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -107,7 +108,7 @@ internal fun RvActivityScreen(
                 Box(Modifier.onSizeChanged { headerPx = it.height }) {
                     Header(steady, ticking, mode, pulseRests, insets, look, cards.node) {
                         NodesPill(pull, routes.nodes)
-                        HeroActions(steady, onAction, onConnect, routes, cycleMode)
+                        HeroActions(steady, onAction, onConnect, routes, pickMode)
                     }
                 }
                 RvGutter(Modifier, banner) {

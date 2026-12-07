@@ -39,11 +39,11 @@ internal data class RvActivityState(
 @Immutable
 internal data class RvMainNode(val id: String, val name: String, val latencyMs: Int?, val failed: Boolean)
 
-/** The engine mode the mode action switches to from [this]: 規則, 全域, 直連, then 規則 again. */
-internal fun RvRouteMode.next(): Mode = when (this) {
-    RvRouteMode.Rule -> Mode.Global
-    RvRouteMode.Global -> Mode.Direct
-    RvRouteMode.Direct -> Mode.Rule
+/** The engine mode the mode action's menu switches to for [this]. */
+internal fun RvRouteMode.engineMode(): Mode = when (this) {
+    RvRouteMode.Rule -> Mode.Rule
+    RvRouteMode.Global -> Mode.Global
+    RvRouteMode.Direct -> Mode.Direct
 }
 
 internal fun Mode.routeMode(): RvRouteMode = when (this) {

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
@@ -202,6 +204,7 @@ class ActivityPageTest {
         val model = model(rvSampleEngine(), honk)
         compose.rvContent(dark = false) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes()) }
         compose.onAllNodes(MODE_ACTION).onFirst().performClick()
+        compose.onNode(hasTestTag(RvRowPart.MENU_ROW) and hasText(rvText(R.string.mode_global))).performClick()
         compose.waitForIdle()
         assertEquals("""{"mode":"global","target":null}""", honk.calls.last { it.method == "PUT" }.body)
     }

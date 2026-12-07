@@ -306,12 +306,6 @@ class ActivityModelTest {
     }
 
     @Test
-    fun `the mode action cycles through all three modes and returns to 規則`() {
-        val visited = generateSequence(Mode.Rule) { it.routeMode().next() }.take(4).toList()
-        assertEquals(listOf(Mode.Rule, Mode.Global, Mode.Direct, Mode.Rule), visited)
-    }
-
-    @Test
     fun `the hour of the day follows the zone`() {
         assertEquals(13.5f, hourOf(13L * 3_600_000 + 1_800_000, java.time.ZoneOffset.UTC))
     }

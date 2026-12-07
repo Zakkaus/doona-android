@@ -2,9 +2,14 @@ package dev.doona.android.feature.activity
 
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.doona.android.R
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
@@ -29,6 +34,7 @@ import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
 import dev.doona.android.prototype.rv.rvSampleActivity
 import dev.doona.android.prototype.rv.rvShot
+import dev.doona.android.prototype.rv.rvText
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,6 +148,18 @@ class ActivityRvShotTest {
     @Test fun noNodeLight() = shot("activity-no-node", honk = { allUnavailable() }) { stop(Status.Stopped) }
 
     @Test fun emptyLight() = shot("activity-empty", honk = { empty() }) { stop(Status.Stopped) }
+
+    /** 出站模式's menu over the action, 規則 checked. */
+    @Test
+    fun modeMenuLight() {
+        val model = ActivityViewModel(rvSampleEngine(), ActivityHonkFixtures.sample(), MutableStateFlow(false), Dispatchers.Unconfined, { RvData.nowEpochMs }, { ZoneOffset.UTC }, io = Dispatchers.Unconfined)
+        model.load()
+        compose.rvShot("activity-mode-menu", dark = false, prefix = "app-rv", windows = true, before = {
+            onAllNodes(hasText(rvText(R.string.rv_action_mode)) and hasClickAction()).onFirst().performClick()
+        }) {
+            ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes())
+        }
+    }
 
     /** The engine before it is ready, disconnected. */
     private fun FakeEngine.loading() {

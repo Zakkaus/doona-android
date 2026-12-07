@@ -17,6 +17,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.Mode
 import dev.doona.android.engine.NetworkState
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.readMessageRes
@@ -94,7 +95,7 @@ internal fun ActivityRoute(
  * ([pull]) covers it, and read again once it is uncovered. Connecting needs the activity for the VPN consent, so it goes straight to [onConnect], as a
  * notice's 重新連線 and 重試 do; every other notice action leads where its cause can be mended
  * ([RvActivityNotice.remedy]). A failed action's banner, with its 重試, comes before the notice. [crash]: the crash offer
- * the crash notice marks shown and 匯出報告 dismisses. While honk's mode is writable, the mode action switches it and the
+ * the crash notice marks shown and 匯出報告 dismisses. While honk's mode is writable, the mode action picks it and the
  * outbound card's mode row opens 策略.
  */
 @Composable
@@ -134,7 +135,7 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         loading = ui.loading,
         rules = ui.rules,
         cards = ui.cards,
-        cycleMode = ui.state.mode?.takeIf { writable }?.let { mode -> { onAction(ActivityAction.SetMode(mode.next())) } },
+        pickMode = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { writable && ui.state.mode != null },
     )
 }
 

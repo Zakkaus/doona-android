@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.prototype.rv.data.RV_HARBOR
 import dev.doona.android.prototype.rv.data.RvData
@@ -182,14 +184,15 @@ class RvSampleActionsTest {
         compose.onAllNodes(hasText(rvText(R.string.rv_geodata_updated), substring = true)).onFirst().assertExists()
     }
 
-    /** 活動's 出站模式 switches the mode, which 活動 then names: 規則 to 全域 (策略, kept composed, names 全域 in its segments). */
+    /** 活動's 出站模式 opens the three modes; 全域 picked there is what 活動 then names (策略, kept composed, names 全域 in its segments). */
     @Test
     fun activitysModeActionSwitchesTheMode() {
         app(ACTIVITY)
-        // The outbound card's row, which names the mode under 出站模式; the hero's action of the same name switches it.
+        // The outbound card's row, which names the mode under 出站模式; the hero's action of the same name opens the menu.
         val row = { mode: Int -> compose.onAllNodes(hasText(rvText(R.string.act_mode)) and hasText(rvText(mode)) and hasClickAction()).fetchSemanticsNodes().size }
         assertEquals("規則 at first", 1, row(R.string.rv_mode_rule))
         tap(compose.onAllNodes(hasText(rvText(R.string.act_mode)) and hasClickAction() and !hasText(rvText(R.string.rv_mode_rule))).onFirst())
+        tap(compose.onNode(hasTestTag(RvRowPart.MENU_ROW) and hasText(rvText(R.string.mode_global))))
         assertEquals("全域 now", 1, row(R.string.mode_global))
     }
 

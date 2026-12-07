@@ -513,7 +513,7 @@ private val MODES = listOf(RvRouteMode.Rule, RvRouteMode.Global, RvRouteMode.Dir
  * A mode's glyph on the slider (look E): 規則 the rule glyph, 直連 the arrow 活動 and 連線 draw for direct traffic; the
  * library has no 全域 glyph, so the globe of 設定's language row stands in.
  */
-private val RvRouteMode.glyph: Int
+internal val RvRouteMode.glyph: Int
     get() = when (this) {
         RvRouteMode.Rule -> R.drawable.rv_sym_rule
         RvRouteMode.Global -> R.drawable.rv_settings_ic_language

@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -72,7 +73,8 @@ internal const val RV_MENU = "rv-menu"
  * its glyph in the error hue, as Revolut's destructive row (measured §13.2); a [separated] entry starts a group of its
  * own under a hairline, as the More menu sets its last row apart (revolut-UX.md §5). An entry that needs a question
  * first asks it in [RvConfirmSheet] from its [onClick]. Not [enabled] (an action the core cannot do yet), the entry
- * stays in its place at [RvAlpha.DISABLED], takes no press and is no screen-reader action.
+ * stays in its place at [RvAlpha.DISABLED], takes no press and is no screen-reader action. A menu of choices marks the
+ * one in use [selected], which a screen reader says; its glyph is the caller's check.
  */
 @Immutable
 internal class RvMenuItem(
@@ -81,6 +83,7 @@ internal class RvMenuItem(
     val destructive: Boolean = false,
     val separated: Boolean = false,
     val enabled: Boolean = true,
+    val selected: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -175,6 +178,7 @@ internal fun RvMenuPanel(items: List<RvMenuItem>, onPick: (RvMenuItem) -> Unit, 
                     .fillMaxWidth()
                     .testTag(RvRowPart.MENU_ROW)
                     .heightIn(min = RvMenuSize.row)
+                    .then(if (item.selected) Modifier.semantics { selected = true } else Modifier)
                     .then(
                         if (item.enabled) {
                             Modifier.rvRowPress(Role.Button, { onPick(item) })

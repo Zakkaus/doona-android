@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
@@ -46,6 +47,8 @@ import dev.doona.android.designsystem.rv.RvFilterChip
 import dev.doona.android.designsystem.rv.RvHeader
 import dev.doona.android.designsystem.rv.RvHero
 import dev.doona.android.designsystem.rv.RvHeroSwipe
+import dev.doona.android.designsystem.rv.RvMenuAnchor
+import dev.doona.android.designsystem.rv.RvMenuItem
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.designsystem.rv.RvSize
@@ -66,11 +69,13 @@ import dev.doona.android.designsystem.rv.rvGlidingRate
 import dev.doona.android.designsystem.rv.rvMapPan
 import dev.doona.android.designsystem.rv.rvPullAnchor
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.nodes.ui.rvLatencyFigure
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
+import dev.doona.android.feature.policies.glyph
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.collectLatest
 
@@ -194,7 +199,7 @@ private fun MainNodeFigure(state: RvActivityState, mode: RvRouteMode?, nodes: Li
  * the action takes no tap.
  */
 @Composable
-internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> Unit, onConnect: () -> Unit, routes: RvActivityRoutes, cycleMode: (() -> Unit)?) {
+internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> Unit, onConnect: () -> Unit, routes: RvActivityRoutes, pickMode: ((Mode) -> Unit)?) {
     val on = state.status is Status.Running || state.status.busy
     val labels = listOf(
         stringResource(if (on) R.string.rv_disconnect else R.string.rv_connect),
@@ -202,16 +207,7 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
         stringResource(R.string.rv_action_latency),
         stringResource(R.string.rv_more),
     )
-    val modeName = stringResource(R.string.act_mode)
     val testName = stringResource(R.string.rv_test_latency)
-    // The mode action turns a segment of 規則, 全域 and 直連, so it ticks as a segment does; a failed switch rejects (ActivityRoute's RvRejectHaptic).
-    val haptic = LocalHapticFeedback.current
-    val switchMode = cycleMode?.let { cycle ->
-        {
-            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            cycle()
-        }
-    }
     // Both words of the toggle, so connecting never changes the layout.
     val words = labels + stringResource(R.string.rv_connect) + stringResource(R.string.rv_disconnect)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
@@ -221,7 +217,7 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
             val toggle = if (on) ({ onAction(ActivityAction.Disconnect) }) else onConnect
             // A disconnect under way takes no second one: the tap would only start it again.
             RvAction(R.drawable.rv_sym_power, labels[0], toggle, Modifier.weight(1f), busy = state.status.busy, labelStyle = style, enabled = state.status != Status.Stopping)
-            RvAction(R.drawable.rv_sym_directions, labels[1], switchMode ?: {}, Modifier.weight(1f), labelStyle = style, enabled = switchMode != null, description = modeName)
+            ModeAction(state.mode, pickMode, labels[1], style, Modifier.weight(1f))
         }
         val second: @Composable RowScope.() -> Unit = {
             RvAction(R.drawable.rv_sym_speed, labels[2], routes.test, Modifier.weight(1f), busy = state.testing, labelStyle = style, enabled = !state.testing, description = testName)
@@ -240,6 +236,32 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
         }
     }
     ConnectionTicks(state.status)
+}
+
+/**
+ * 出站模式: a tap opens a menu of 規則, 全域 and 直連, the [current] one checked; picking another gives it to [pick].
+ * Disabled with no [pick]. A pick ticks as a segment does; a failed switch rejects (ActivityRoute's RvRejectHaptic).
+ */
+@Composable
+private fun ModeAction(current: RvRouteMode?, pick: ((Mode) -> Unit)?, label: String, style: TextStyle, modifier: Modifier) {
+    val haptic = LocalHapticFeedback.current
+    val items = if (pick == null) {
+        emptyList()
+    } else {
+        RvRouteMode.entries.map { mode ->
+            val chosen = mode == current
+            RvMenuItem(stringResource(mode.label), if (chosen) R.drawable.rv_sym_check else mode.glyph, selected = chosen) {
+                if (!chosen) {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    pick(mode.engineMode())
+                }
+            }
+        }
+    }
+    val name = stringResource(R.string.act_mode)
+    RvMenuAnchor(items, modifier) { open, _ ->
+        RvAction(R.drawable.rv_sym_directions, label, open ?: {}, Modifier.fillMaxWidth(), labelStyle = style, enabled = open != null, description = name)
+    }
 }
 
 /** A connect or a disconnect is under way. */
