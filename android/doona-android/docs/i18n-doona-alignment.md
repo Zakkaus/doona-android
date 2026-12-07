@@ -73,8 +73,15 @@ Scope: `android/doona-android` English, Traditional Chinese (zh-TW) and Simplifi
 | Subscription quota | Subscription quota | 訂閱額度 | 订阅额度 | `dashboard.providerBudget` | `rv_stats_quota` (label: Subscription data) |
 | Expires | Expires | 到期 | 到期 | `nodes.expires` | `rv_expires`, `rv_sub_expires` |
 | Updated | Updated | 更新時間 | 更新时间 | `nodes.updated` | `sub_updated`, `rv_updated` |
+| Reload | Reload | 重載 | 重载 | `ov.reload` | `rv_config_reload`, `rv_diag_reload` |
+| Dialing | Dialing | 撥號中 | 拨号中 | `conn.state.dialing` | `rv_diag_dialing` |
+| Flow records | Flows | 流程記錄 | 流程记录 | `flow.records` | `rv_diag_flows` |
+| Cache hit | Cache hit | 快取命中 | 缓存命中 | `dns.hit` | `rv_diag_cache_hit`, `rv_diag_from_the_cache` |
+| Routing rules | Routing rules | 路由規則 | 路由规则 | `rule.listTitle` | `rv_policy_rules`, `rv_sub_route_routing` |
+| Geodata | Update GeoData | 地理資料 | 地理数据 | `settings.geodata` | `rv_diag_operation_geodata_update` |
+| Config section | include block | 區段 | 区段 | `config.newSourceHelp` | `rv_config_file_not_included` |
 
-67 concepts. Rows whose only Android use is an approved RV zh-TW screen are marked
+74 concepts. Rows whose only Android use is an approved RV zh-TW screen are marked
 **owner check** and were not changed. `rule set` and `reject` exist in neither product;
 `per-app` exists only in the app.
 
@@ -100,6 +107,45 @@ zh-CN:
 | `values-zh-rCN/strings_vpn.xml` | `vpn_failed_title` | VPN 已断开 | VPN 已断开连接 |
 
 English unchanged.
+
+## Wording pass 2026-12-07
+
+Terms changed (strings with the same concept change in every locale where it exists):
+
+| Name | Locale | Before | After |
+| --- | --- | --- | --- |
+| `rv_config_reload` | zh-TW, zh-CN | 重新載入, 重新加载 | 重載, 重载 |
+| `rv_config_file_not_included` | zh-TW, zh-CN | 區塊, 块 | 區段, 区段 |
+| `rv_diag_dialing` | zh-TW, zh-CN | 連線中, 连接中 | 撥號中, 拨号中 |
+| `rv_diag_flows` | zh-TW, zh-CN | 流量記錄, 流量记录 | 流程記錄, 流程记录 |
+| `rv_diag_from_the_cache` | zh-TW, zh-CN | 命中快取, 命中缓存 | 快取命中, 缓存命中 |
+| `rv_diag_operation_geodata_update` | zh-TW, zh-CN | GeoData | 地理資料, 地理数据 |
+| `rv_policy_rules` | zh-TW, zh-CN | 分流規則, 分流规则 | 路由規則, 路由规则 |
+| `rv_policy_test_all` | zh-TW, zh-CN | 測試所有策略群組, 测试所有策略组 | 測試全部策略群組, 测试全部策略组 |
+| `rv_sub_route_routing` | zh-TW | 按路由規則 | 依路由規則 |
+| `rv_reason_publication_degraded` | zh-TW, zh-CN | 運作狀態異常, 运行状态异常 | 處於降級狀態, 处于降级状态 |
+| `rv_stats_no_quota` | zh-TW, zh-CN | 提供流量額度, 提供流量额度 | 回報額度, 回报额度 |
+| `rv_addnode_preview_count` | en, zh-TW, zh-CN | Importable nodes, 可匯入, 可导入 | Nodes to add, 可新增, 可添加 |
+| `rv_addnode_preview_name` | zh-CN | 核心 | 内核 |
+| `rv_diag_cache_caption` | zh-CN | 缓存项目 | 缓存项 |
+| `rv_diag_*_lost_*_disconnection` | zh-CN | 中断连接期间…找回 | 断开连接期间…取回 |
+| `rv_template_added`, `rv_policy_change_add` | zh-CN | 添加 | 新增 |
+| `rv_diag_logs` | zh-TW, zh-CN | 日誌檢視, 日志查看 | 日誌, 日志 |
+| `rv_effective_per_app` | en | Per app | Per-app |
+| `rv_mode_rule` | en | Rules | Rule |
+| `rv_addnode_group_every` | en | Takes every node | Includes every node |
+| `rv_diag_all_targets` | en | All targets | All modules |
+| `rv_diag_rate_window` | en | Rate window | Rate interval |
+| `rv_diag_running` | en | Active | Running |
+| `rv_diag_without_runtime_updates` | en | Without runtime updates | Exclude runtime updates |
+| `rv_config_dns_queries`, `rv_dns_query_title` | en | DNS query | DNS request |
+| `rv_retry` | en | Try again | Retry |
+| `rv_config_import_done_reason` | en | main config file | entry file |
+| `rv_failed_read_profile` | en | effective configuration | effective config |
+
+Not applied, owner decision pending: 版 against 修訂 for config revisions (the owner approved
+第 N 版), 鏈式節點 / 第 N 跳 against 代理鏈 / 跳點, 復原 against 還原, the welcome screen's
+product description, `rv_trace_title` (路由測試 against 追蹤模擬).
 
 ## New Simplified Chinese RV catalogues
 
