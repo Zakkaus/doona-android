@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -153,34 +154,49 @@ internal fun RvConnectionsPage(
         // One item always, so the banner's slot grows and shrinks it as it comes and goes.
         item(key = BANNER) { RvGutter(banner = banner) {} }
         if (connected && loaded && truncatedTotal != null) item(key = SCOPE) { RvGutter(rvItem()) { RvCaption(stringResource(R.string.rv_conn_loaded_scope, connections.size, truncatedTotal), lines = Int.MAX_VALUE) } }
-        // Each state of the list is an item of its own, so going from one to another fades the one out and the other in,
-        // and a row stays put (keyed by its connection) while the list is read again.
-        when {
-            !connected -> item(key = OFF) { Disconnected(rvItem()) }
+        states(shown, query, connected, loaded, banner, nowEpochMs, routes.open)
+    }
+    CloseAllSheet(asked, { asked = null }, routes.closeAll)
+}
 
-            !loaded -> if (banner == null) item(key = WAIT) { Waiting(rvItem()) }
+/**
+ * The list under the header: the tunnel off, the wait for the first read, an empty list or search, or the rows of
+ * [shown]. Each state of the list is an item of its own, so going from one to another fades the one out and the other
+ * in, and a row stays put (keyed by its connection) while the list is read again.
+ */
+private fun LazyListScope.states(
+    shown: List<RvConnection>,
+    query: String?,
+    connected: Boolean,
+    loaded: Boolean,
+    banner: RvNotice?,
+    nowEpochMs: Long,
+    open: (String) -> Unit,
+) {
+    when {
+        !connected -> item(key = OFF) { Disconnected(rvItem()) }
 
-            shown.isEmpty() -> item(key = if (query.isNullOrBlank()) EMPTY else NONE) {
-                RvGutter(rvItem()) {
-                    if (query.isNullOrBlank()) {
-                        RvEmptyCaption(stringResource(R.string.rv_conn_empty_title), stringResource(R.string.rv_conn_empty_line))
-                    } else {
-                        RvEmptyCaption(stringResource(R.string.rv_conn_none_title), stringResource(R.string.rv_conn_none_line))
-                    }
-                }
-            }
+        !loaded -> if (banner == null) item(key = WAIT) { Waiting(rvItem()) }
 
-            else -> itemsIndexed(shown, key = { _, c -> c.id }) { i, c ->
-                // The rows read as one card: only the first and the last round its corners.
-                val top = Rv.cardRadius * (if (i == 0) 1 else 0)
-                val bottom = Rv.cardRadius * (if (i == shown.lastIndex) 1 else 0)
-                Box(rvItem().padding(horizontal = RvSpace.gutter).testTag(RvPart.CARD_ROW).clip(RoundedCornerShape(top, top, bottom, bottom)).background(Rv.colors.card)) {
-                    RvLongPressTiming { RvConnectionRow(c, nowEpochMs) { routes.open(c.id) } }
+        shown.isEmpty() -> item(key = if (query.isNullOrBlank()) EMPTY else NONE) {
+            RvGutter(rvItem()) {
+                if (query.isNullOrBlank()) {
+                    RvEmptyCaption(stringResource(R.string.rv_conn_empty_title), stringResource(R.string.rv_conn_empty_line))
+                } else {
+                    RvEmptyCaption(stringResource(R.string.rv_conn_none_title), stringResource(R.string.rv_conn_none_line))
                 }
             }
         }
+
+        else -> itemsIndexed(shown, key = { _, c -> c.id }) { i, c ->
+            // The rows read as one card: only the first and the last round its corners.
+            val top = Rv.cardRadius * (if (i == 0) 1 else 0)
+            val bottom = Rv.cardRadius * (if (i == shown.lastIndex) 1 else 0)
+            Box(rvItem().padding(horizontal = RvSpace.gutter).testTag(RvPart.CARD_ROW).clip(RoundedCornerShape(top, top, bottom, bottom)).background(Rv.colors.card)) {
+                RvLongPressTiming { RvConnectionRow(c, nowEpochMs) { open(c.id) } }
+            }
+        }
     }
-    CloseAllSheet(asked, { asked = null }, routes.closeAll)
 }
 
 /** The list's header for [head]: nothing, the chips over the [summary], or how many of a search match. */
