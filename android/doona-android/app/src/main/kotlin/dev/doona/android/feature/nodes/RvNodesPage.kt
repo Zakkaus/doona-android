@@ -35,12 +35,13 @@ import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
-import dev.doona.android.designsystem.rv.RvChipToggle
+import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLatencyChange
 import dev.doona.android.designsystem.rv.RvMenuAnchor
+import dev.doona.android.designsystem.rv.RvMenuItem
 import dev.doona.android.designsystem.rv.RvNodesSize
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPageHeader
@@ -94,7 +95,7 @@ import kotlin.math.sign
  * switches to it (Addendum A). The line under the title, [caption], says that the node chosen here is the main node (item
  * 24); with no main group it says that none can be (q-p3a-nomain), and no node carries the check. The chips (decision 2026-11-25 19:25, shared with the pickers and a group's page)
  * are the page's own: 訂閱 shows one subscription's nodes, or 組態內's, across the page; 排序 orders the rows of each
- * part of the world. With no node (no subscription) the chips and the cards give way to the empty state, whose 新增訂閱
+ * part of the world, and its menu ends in 隱藏測試失敗. With no node (no subscription) the chips and the cards give way to the empty state, whose 新增訂閱
  * runs [onAdd]. A failed action ([banner]: a switch, a test, the read of the nodes' details) stands under the header with
  * its 重試, as on the pickers. While the main group's TCP and UDP choices differ, both its nodes carry the check. Before the
  * catalog is read ([loading]) the cards stand as their skeletons, in their bounds, and fade into them; the chips are there
@@ -135,8 +136,7 @@ internal fun RvNodesPage(
         } else {
             {
                 val (subChip, orderChip) = rvNodeChips(state.subscriptions, state.nodes, picked, order, { chosen = it }, { order = it }, comparable)
-                val hide = RvChipToggle(stringResource(R.string.rv_nodes_hide_failed), hideFailed) { hideFailed = !hideFailed }
-                RvFilterChipRow(subChip, orderChip, toggle = hide)
+                RvFilterChipRow(subChip, rvHidingFailed(orderChip, hideFailed) { hideFailed = !hideFailed })
             }
         }
         RvPageHeader(title, titleBlock, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = chips)
@@ -316,6 +316,15 @@ private fun RegionCard(region: RvRegion, nodes: List<RvNode>, current: Set<Strin
         RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> RegionRow(node, node.id in current, order, onOpen, score) }
         RvSeeAll(pluralStringResource(R.plurals.rv_nodes_see_all, nodes.size, nodes.size), shown = !all && nodes.size > REGION_ROWS) { all = true }
     }
+}
+
+/** The 排序 chip with 隱藏測試失敗 under its orders, checked while [on]; the chip then shows that the list is filtered. */
+@Composable
+private fun rvHidingFailed(order: RvChipPick, on: Boolean, onToggle: () -> Unit): RvChipPick {
+    val label = stringResource(R.string.rv_nodes_hide_failed)
+    val glyph = if (on) R.drawable.rv_sym_check else R.drawable.rv_sym_block
+    val item = RvMenuItem(label, glyph, separated = true, selected = on, onClick = onToggle)
+    return RvChipPick(order.label, order.items + item, label.takeIf { on })
 }
 
 /** The list's end while 隱藏測試失敗 leaves [count] nodes out; a tap lists them again. */

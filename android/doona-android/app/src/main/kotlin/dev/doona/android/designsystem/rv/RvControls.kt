@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -131,10 +132,11 @@ internal object RvControlSize {
  * A filter chip under a pushed page's large title, Revolut's small action button (`Personal ▾`, `This month ▾`): the
  * label on the segment track's fill and a chevron that says it opens a choice. The 40 dp pill is its layout box, so the
  * header measures from its visible edge (spacing audit row 3); its target reaches 48 dp (S7-07) through Compose's touch
- * target expansion, which does not move the layout.
+ * target expansion, which does not move the layout. While a [filter] is on, a check stands before the label, as on a
+ * chosen range chip.
  */
 @Composable
-internal fun RvFilterChip(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun RvFilterChip(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, filter: String? = null) {
     val size = RvControlSize
     val fill = Modifier.clip(CircleShape).background(Rv.colors.segmentTrack)
     val press = if (onClick != null) {
@@ -149,12 +151,15 @@ internal fun RvFilterChip(label: String, onClick: (() -> Unit)?, modifier: Modif
         modifier
             .heightIn(min = size.chip)
             .then(press)
+            .then(if (filter != null) Modifier.semantics { stateDescription = filter } else Modifier)
             .padding(start = size.chipStart, end = size.chipEnd, top = RvSpace.tight, bottom = RvSpace.tight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RvSpace.tight),
     ) {
         // A new choice fades its label through; the chip and its chevron stay.
-        RvFadeThrough(label, "chip label", Modifier.weight(1f, fill = false), Alignment.CenterStart) { RvText(it, Rv.type.rowTitle) }
+        RvFadeThrough(label, "chip label", Modifier.weight(1f, fill = false), Alignment.CenterStart) {
+            RvChoiceLabel(it, filter != null, Rv.type.rowTitle, Rv.type.rowTitle, Rv.colors.text)
+        }
         RvGlyph(R.drawable.rv_sym_keyboard_arrow_down, size.chipGlyph, Rv.colors.text)
     }
 }

@@ -272,9 +272,9 @@ class AppRvNodesShotTest {
     private companion object {
         val SHOTS = System.getProperty("doona.shots") ?: "src/test/screenshots"
         const val PERCENT = 100
-        const val WHOLE_PAGE = "+h3001dp"
-        const val WHOLE_PAGE_FS200 = "+h5043dp"
-        const val WHOLE_PAGE_EN = "en-w412dp-h3020dp-notnight-xhdpi"
+        const val WHOLE_PAGE = "+h2953dp"
+        const val WHOLE_PAGE_FS200 = "+h4980dp"
+        const val WHOLE_PAGE_EN = "en-w412dp-h2972dp-notnight-xhdpi"
         const val WHOLE_DETAIL = "+h1296dp"
         const val WHOLE_DETAIL_BANNER = "+h1445dp"
 

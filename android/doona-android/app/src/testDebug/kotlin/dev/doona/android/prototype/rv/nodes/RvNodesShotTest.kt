@@ -49,6 +49,7 @@ class RvNodesShotTest {
         "nodes-page-hidden",
         dark = false,
         before = {
+            onNodeWithText("依延遲").performClick()
             onNodeWithText("隱藏測試失敗").performClick()
             onNodeWithText("已隱藏 1 個，點按顯示").assertExists()
             assertWhole()
@@ -75,10 +76,10 @@ class RvNodesShotTest {
 
     private companion object {
         /** A window as tall as the whole 節點 page, so one capture holds every card. */
-        const val WHOLE_PAGE = "+h3001dp"
+        const val WHOLE_PAGE = "+h2953dp"
 
         /** [WHOLE_PAGE] for the page that hides the failed nodes. */
-        const val WHOLE_HIDING = "+h3075dp"
+        const val WHOLE_HIDING = "+h3027dp"
 
         /** A window as tall as the whole node page, so one capture holds every stat above the floating actions. */
         const val WHOLE_DETAIL = "+h1296dp"

@@ -199,15 +199,15 @@ class RvNodeScoreShotTest {
         val POINTS = Regex("\\d+ 分")
 
         /** Windows as tall as each page whole, rounded up to a whole dp. */
-        const val PAGE_A = "+h3001dp"
-        const val PAGE_A_FS115 = "+h3073dp"
-        const val PAGE_A_FS200 = "+h5124dp"
+        const val PAGE_A = "+h2953dp"
+        const val PAGE_A_FS115 = "+h3025dp"
+        const val PAGE_A_FS200 = "+h5061dp"
         const val DETAIL_A = "+h1296dp"
         const val DETAIL_A_FS115 = "+h1306dp"
         const val DETAIL_A_FS200 = "+h1520dp"
         const val DETAIL_BOTH_FS200 = "+h1571dp"
-        const val PAGE_BOTH = "+h3001dp"
-        const val PAGE_BOTH_FS115 = "+h3019dp"
-        const val PAGE_BOTH_FS200 = "+h5042dp"
+        const val PAGE_BOTH = "+h2953dp"
+        const val PAGE_BOTH_FS115 = "+h2971dp"
+        const val PAGE_BOTH_FS200 = "+h4979dp"
     }
 }
