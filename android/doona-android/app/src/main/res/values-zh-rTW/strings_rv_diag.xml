@@ -112,7 +112,7 @@
     <string name="rv_diag_engine_records_streaming">引擎日誌：%s及以上 / 串流中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
     <string name="rv_diag_no_new_records">目前沒有新記錄</string>
-    <string name="rv_diag_no_new_records_caption">引擎記下%s及以上的日誌後，會顯示在這裡。</string>
+    <string name="rv_diag_no_new_records_caption">引擎記錄 %s 及以上的日誌後，會顯示在這裡。</string>
     <string name="rv_diag_all_targets">全部模組</string>
     <string name="rv_diag_log_activity">日誌時間分布</string>
     <string name="rv_diag_busiest">記錄最多的時段</string>
@@ -189,7 +189,7 @@
     <string name="rv_diag_unavailable">不可用</string>
     <string name="rv_diag_title">診斷</string>
     <string name="rv_diag_running">運作中</string>
-    <string name="rv_diag_stream_off">即時串流尚未接入</string>
+    <string name="rv_diag_stream_off">即時串流尚未連線</string>
     <string name="rv_diag_read_failed">無法讀取診斷資料</string>
     <string name="rv_diag_query_failed">無法查詢</string>
     <string name="rv_diag_flush_failed">無法清除快取</string>

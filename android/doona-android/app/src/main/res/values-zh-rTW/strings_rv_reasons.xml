@@ -5,7 +5,7 @@
     <string name="rv_reason_invalid_argument">這個值無效。</string>
     <string name="rv_reason_not_found">這個項目已不存在。</string>
     <string name="rv_reason_unsupported">honk 不支援這項操作。</string>
-    <string name="rv_reason_duplicate_provider_name">已有同名訂閱，請換個名稱。</string>
+    <string name="rv_reason_duplicate_provider_name">已有同名訂閱，請使用其他名稱。</string>
     <string name="rv_reason_request_too_large">請求內容太大。</string>
     <string name="rv_add_conflict">無法新增訂閱。請確認名稱未被使用後重試。</string>
     <string name="rv_delete_unknown">honk 無法確認訂閱是否已刪除。</string>
@@ -25,7 +25,7 @@
     <string name="rv_reason_source_limit">檔案過多或過大。</string>
     <string name="rv_reason_non_native_source">這不是 honk 設定檔。</string>
     <string name="rv_reason_activation_failed">設定檔無法啟用。</string>
-    <string name="rv_reason_unconfirmed">honk 未確認這項變更，變更可能已經生效。</string>
+    <string name="rv_reason_unconfirmed">honk 未確認這項變更，可能已經生效。</string>
     <string name="rv_reason_publication_degraded">新節點已套用，但 honk 處於降級狀態。</string>
     <string name="rv_reason_publication_rejected">honk 拒絕套用新節點。</string>
     <string name="rv_reason_in_use">仍有群組或鏈式節點使用這個節點，請先從中移除。</string>
