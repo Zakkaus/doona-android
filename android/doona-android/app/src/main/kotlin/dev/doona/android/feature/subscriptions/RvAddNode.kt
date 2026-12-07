@@ -106,8 +106,8 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
         onConfirm = actions.confirmAdd,
         onDismiss = actions.close,
         confirmEnabled = (if (chain) form.chainReady else check.addable) && form?.adding != true,
+        control = { RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) }) },
         extra = {
-            RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) })
             if (chain) {
                 ChainHops(form, hopNodes, actions)
                 SheetBanner(readFailure)

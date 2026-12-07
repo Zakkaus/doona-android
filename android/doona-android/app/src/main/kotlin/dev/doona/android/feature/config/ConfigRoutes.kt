@@ -36,6 +36,8 @@ import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
+import dev.doona.android.designsystem.rv.RvSheetBody
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
@@ -278,19 +280,21 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
         if (reviewed && !diffShown) onDiff()
         diffShown = reviewed
     }
-    RvSheet(picking, { picking = false }, stringResource(R.string.rv_config_files)) {
-        RvSettingsRadioCard {
-            ui.paths.forEach { path ->
-                RvRadioRow(null, path, path == draft.path, onSelect = {
-                    picking = false
-                    onFile(path)
-                })
+    RvSheet(picking, { picking = false }, RvSheetHead(stringResource(R.string.rv_config_files))) {
+        RvSheetBody(null, block = {
+            RvSettingsRadioCard {
+                ui.paths.forEach { path ->
+                    RvRadioRow(null, path, path == draft.path, onSelect = {
+                        picking = false
+                        onFile(path)
+                    })
+                }
             }
-        }
+        })
     }
     val search = stringResource(R.string.rv_config_search)
     // The query stays while the editor is open; the sheet opens with the cursor in it.
-    RvSheet(searching, { searching = false }, search) {
+    RvSheet(searching, { searching = false }, RvSheetHead(search)) {
         val hit = remember(query, ui.value) { rvSourceFind(ui.value, query) }
         // The keyboard's search key does what the button does, while there is a hit to go to.
         val find = {
@@ -304,8 +308,9 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
             withFrameNanos {}
             focus.requestFocus()
         }
-        RvSearchField(null, query, { query = it }, focus = focus, hint = search, onSearch = find.takeIf { hit != null })
-        RvPrimaryButton(search, find, enabled = hit != null)
+        RvSheetBody(null, block = { RvSearchField(null, query, { query = it }, focus = focus, hint = search, onSearch = find.takeIf { hit != null }) }) {
+            RvPrimaryButton(search, find, enabled = hit != null)
+        }
     }
 }
 

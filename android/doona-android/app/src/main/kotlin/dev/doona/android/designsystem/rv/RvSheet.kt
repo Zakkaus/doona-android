@@ -65,10 +65,13 @@ import kotlinx.coroutines.launch
 
 /**
  * Revolut's modal sheet (measured §2): 8 dp in from the screen's sides and 10 dp above its bottom edge, about 41 dp round,
- * a 47 x 5 dp handle, over a scrim of black at 80 %. Inside, the title 20 dp under the handle, the body 8 dp under it,
- * and the actions 24 dp under the body; at least 8 dp under the last action, more over a taller system bar. Its parts
- * sit on the lines every page uses: buttons and fields on the page's edge line, 16 dp from the screen ([edge] in from
- * the sheet's side), so the primary button is a page's 380 dp; the title and body on the card-content line, 32 dp in.
+ * a 47 x 5 dp handle, over a scrim of black at 80 %. Inside, the head that never scrolls: the title 20 dp under the
+ * handle and, where the sheet has one, its switch [titleToControl] under the title. The body scrolls under the head,
+ * clipped [titleToBody] under it: its words first, a block (card, field, list) [blockGap] under the words or
+ * [headToBlock] more under the head, the actions 24 dp under the body; at least 8 dp under the last action, more over a
+ * taller system bar. Its parts sit on the lines every page uses: buttons and fields on the page's edge line, 16 dp from
+ * the screen ([edge] in from the sheet's side), so the primary button is a page's 380 dp; the title and body on the
+ * card-content line, 32 dp in.
  */
 internal object RvSheetSize {
     val inset = 8.dp
@@ -79,7 +82,14 @@ internal object RvSheetSize {
     val handleTop = 8.dp
     val titleTop = 20.dp
     val titleToBody = 8.dp
+    val titleToControl = RvSpace.gutter
     val bodyToActions = RvSpace.chartGap
+
+    /** Between the body's words and a block under them (a card, a field, a list). */
+    val blockGap = RvSpace.gutter
+
+    /** What a block that opens the body adds to [titleToBody]: as far under the head as under the words. */
+    val headToBlock = blockGap - titleToBody
 
     /** Between the primary button and the secondary pill under it: two controls stacked, as a list's search and order. */
     val actionGap = RvSpace.controlStack
@@ -90,15 +100,29 @@ internal object RvSheetSize {
 }
 
 /**
+ * What a sheet pins above its body: its [title] (held whole unless it names something: [keepWords] as [RvText]'s) and
+ * the [control] that belongs to the head, such as a segmented switch between the sheet's forms. Every sheet has one.
+ */
+internal class RvSheetHead(val title: String, val keepWords: Boolean = true, val control: (@Composable () -> Unit)? = null)
+
+/**
  * A modal sheet while [visible]: its own window, so a screen reader stays inside it, with the scrim drawn here (the
  * platform's dim is off). It rises in [RvMotion.MENU_MS] and falls in [RvMotion.MENU_OUT_MS] (the menu's measured
  * timings; Revolut's sheet was not timed); closed while it rises, it falls back from where it got to. Back, a tap on
  * the scrim, or a drag down past [RvMotion.SHEET_DISMISS_SHARE] or let go faster than [RvMotion.sheetFling] calls
  * [onDismiss]; the system's predictive back moves it down with the gesture ([rvOverlayBack]). [onGone] runs once a
- * close has settled and the window is gone. [label] names the pane for a screen reader.
+ * close has settled and the window is gone. [head] stays put while [content], the body, scrolls under it; [label] names
+ * the pane for a screen reader, the title unless the title is a name (a node's QR code).
  */
 @Composable
-internal fun RvSheet(visible: Boolean, onDismiss: () -> Unit, label: String, onGone: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun RvSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    head: RvSheetHead,
+    onGone: (() -> Unit)? = null,
+    label: String = head.title,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val shown = remember { MutableTransitionState(false) }
     shown.targetState = visible
     val settled = rvSettledClosed(shown)
@@ -115,7 +139,7 @@ internal fun RvSheet(visible: Boolean, onDismiss: () -> Unit, label: String, onG
         // A cancelled gesture lands the card back in place as a let-go drag does.
         val back = rvOverlayBack(visible, onDismiss, motion.spatial(RvSpring.Default))
         // Falling, it still shows its last words but takes no touch: its question has gone.
-        Box(Modifier.rvNoTouch(!visible)) { RvSheetLayout({ progress * (1f - back()) }, onDismiss, label, visible, content) }
+        Box(Modifier.rvNoTouch(!visible)) { RvSheetLayout({ progress * (1f - back()) }, onDismiss, head, visible, label, content) }
     }
 }
 
@@ -182,7 +206,14 @@ internal fun rvOverlayBack(enabled: Boolean, onDismiss: () -> Unit, cancel: Anim
  * window; a golden draws it over the page at 1.
  */
 @Composable
-internal fun RvSheetLayout(progress: () -> Float, onDismiss: () -> Unit, label: String, open: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+internal fun RvSheetLayout(
+    progress: () -> Float,
+    onDismiss: () -> Unit,
+    head: RvSheetHead,
+    open: Boolean = true,
+    label: String = head.title,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val density = LocalDensity.current
     var drag by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableFloatStateOf(0f) }
@@ -218,6 +249,7 @@ internal fun RvSheetLayout(progress: () -> Float, onDismiss: () -> Unit, label: 
                 .semantics { contentDescription = dismiss },
         )
         RvSheetPanel(
+            head,
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(start = RvSheetSize.inset, top = top, end = RvSheetSize.inset, bottom = RvSheetSize.bottom + keyboard)
@@ -258,11 +290,13 @@ internal fun rvSheetAway(drag: Float, height: Float, velocity: Float, fling: Flo
 internal fun rvSheetReturn(drag: Float, velocity: Float): Float = if (drag > 0f) velocity else 0f
 
 /**
- * The sheet's card: the card's fill, its rim in dark, the handle, and [content] on the page's edge line. Content taller
- * than the window scrolls under the fixed handle; content that fits does not scroll, so a drag on it moves the sheet.
+ * The sheet's card: the card's fill, its rim in dark, the handle and [head], which never scroll, and [content] on the
+ * page's edge line under them. Content taller than the window scrolls under the head and is clipped
+ * [RvSheetSize.titleToBody] under it, so nothing it brings into view (a field with an error) sits in the card's round
+ * top corner; content that fits does not scroll, so a drag on it moves the sheet.
  */
 @Composable
-internal fun RvSheetPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = Rv.colors
     val shape = RoundedCornerShape(RvSheetSize.radius)
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -275,23 +309,32 @@ internal fun RvSheetPanel(modifier: Modifier = Modifier, content: @Composable Co
     Column(modifier.fillMaxWidth().clip(shape).background(colors.card).then(rim).padding(horizontal = RvSheetSize.edge)) {
         Spacer(Modifier.height(RvSheetSize.handleTop))
         Box(Modifier.align(Alignment.CenterHorizontally).size(RvSheetSize.handleWidth, RvSheetSize.handleHeight).clip(CircleShape).background(colors.track))
+        SheetHead(head)
         // Scrolling only on overflow: an enabled scroll takes the drag even with nothing to scroll, which would leave a
-        // sheet that fits no way to be dragged down. The last gap sits inside the scroll, whose clip would otherwise cut
-        // the shadow the last button casts into it.
+        // sheet that fits no way to be dragged down. The gap under the head sits outside the scroll, so its clip runs
+        // there; the last gap sits inside, whose clip would otherwise cut the shadow the last button casts into it.
         val scroll = rememberScrollState()
-        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(bottom = last), content = content)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .padding(top = RvSheetSize.titleToBody)
+                .verticalScroll(scroll, enabled = scroll.maxValue > 0)
+                .padding(bottom = last),
+            content = content,
+        )
     }
 }
 
 /**
- * A question before something that cannot be taken back or needs the user's yes: [title], an optional [body], an
- * optional [extra] (stat rows, a field), then [confirm] as the primary button and [dismiss] as the neutral secondary
- * pill under it, as a card's notice sets its action: no action of the sheet is a coloured text link (the owner,
- * 2026-11-23). [titleKeepWords] and [bodyKeepWords] false for a title or body that quotes a name or an address
- * ([RvText]'s `keepWords`: 刪除「香港 01」?). Back and a tap above the sheet run [onDismissRequest], by default
- * [onDismiss]; a question whose secondary pill means no, while closing it means not yet, passes its own. While it
- * closes it keeps the words it last showed open: what it asked about may already be gone (a deleted subscription).
- * [onGone] as [RvSheet]'s.
+ * A question before something that cannot be taken back or needs the user's yes: [title] in the head, with the head's
+ * [control] if it has one, then an optional [body], an optional [extra] (stat rows, a field), then [confirm] as the
+ * primary button and [dismiss] as the neutral secondary pill under it, as a card's notice sets its action: no action of
+ * the sheet is a coloured text link (the owner, 2026-11-23). [titleKeepWords] and [bodyKeepWords] false for a title or
+ * body that quotes a name or an address ([RvText]'s `keepWords`: 刪除「香港 01」?). Back and a tap above the sheet run
+ * [onDismissRequest], by default [onDismiss]; a question whose secondary pill means no, while closing it means not yet,
+ * passes its own. While it closes it keeps the words it last showed open: what it asked about may already be gone (a
+ * deleted subscription). [onGone] as [RvSheet]'s.
  */
 @Composable
 internal fun RvConfirmSheet(
@@ -307,6 +350,7 @@ internal fun RvConfirmSheet(
     bodyKeepWords: Boolean = true,
     onDismissRequest: () -> Unit = onDismiss,
     onGone: (() -> Unit)? = null,
+    control: (@Composable () -> Unit)? = null,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val words = remember { ShownWords(title, body) }
@@ -314,44 +358,61 @@ internal fun RvConfirmSheet(
         words.title = title
         words.body = body
     }
-    RvSheet(visible, onDismissRequest, words.title, onGone) {
-        RvConfirmContent(words.title, words.body, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, titleKeepWords, bodyKeepWords, extra)
+    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control), onGone) {
+        RvConfirmContent(words.body, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra)
     }
 }
 
 /** The [title] and [body] an [RvConfirmSheet] last showed open; plain fields, as the sheet's own composition sets them. */
 private class ShownWords(var title: String, var body: String?)
 
-/** What [RvConfirmSheet] shows in its card. */
+/**
+ * A sheet's body, the one skeleton every sheet fills under its head: the optional [body] words, the optional [block]
+ * (a card, a field, a list) [RvSheetSize.blockGap] under them or under the head, and the optional [actions]
+ * [RvSheetSize.bodyToActions] under what is above them.
+ */
+@Composable
+internal fun ColumnScope.RvSheetBody(
+    body: String?,
+    bodyKeepWords: Boolean = true,
+    block: (@Composable ColumnScope.() -> Unit)? = null,
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    body?.let { RvText(it, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary, maxLines = BODY_LINES, keepWords = bodyKeepWords) }
+    block?.let {
+        Spacer(Modifier.height(if (body != null) RvSheetSize.blockGap else RvSheetSize.headToBlock))
+        it()
+    }
+    actions?.let {
+        Spacer(Modifier.height(RvSheetSize.bodyToActions))
+        it()
+    }
+}
+
+/** What [RvConfirmSheet] shows under its head. */
 @Composable
 internal fun ColumnScope.RvConfirmContent(
-    title: String,
     body: String?,
     confirm: String,
     dismiss: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirmEnabled: Boolean = true,
-    titleKeepWords: Boolean = true,
     bodyKeepWords: Boolean = true,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    SheetWords(title, body, titleKeepWords, bodyKeepWords)
-    extra?.let {
-        Spacer(Modifier.height(RvSpace.gutter))
-        it()
-    }
-    Spacer(Modifier.height(RvSheetSize.bodyToActions))
     // The yes to what cannot be taken back (a delete, a removal) is felt as well as seen.
     val haptic = LocalHapticFeedback.current
     val yes: () -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         onConfirm()
     }
-    RvPrimaryButton(confirm, yes, enabled = confirmEnabled)
-    Spacer(Modifier.height(RvSheetSize.actionGap))
-    // As tall as the primary over it, as [RvButtonPair] sets the two.
-    RvSecondaryButton(dismiss, onDismiss, height = RvControlSize.primary, labelStyle = Rv.type.button)
+    RvSheetBody(body, bodyKeepWords, extra) {
+        RvPrimaryButton(confirm, yes, enabled = confirmEnabled)
+        Spacer(Modifier.height(RvSheetSize.actionGap))
+        // As tall as the primary over it, as [RvButtonPair] sets the two.
+        RvSecondaryButton(dismiss, onDismiss, height = RvControlSize.primary, labelStyle = Rv.type.button)
+    }
 }
 
 /**
@@ -360,30 +421,27 @@ internal fun ColumnScope.RvConfirmContent(
  */
 @Composable
 internal fun RvInfoSheet(visible: Boolean, title: String, body: String, done: String, onDismiss: () -> Unit) {
-    RvSheet(visible, onDismiss, title) { RvInfoContent(title, body, done, onDismiss) }
+    RvSheet(visible, onDismiss, RvSheetHead(title)) { RvInfoContent(body, done, onDismiss) }
 }
 
-/** What [RvInfoSheet] shows in its card: [RvConfirmContent]'s words and its primary button alone. */
+/** What [RvInfoSheet] shows under its head: [RvConfirmContent]'s words and its primary button alone. */
 @Composable
-internal fun ColumnScope.RvInfoContent(title: String, body: String, done: String, onDone: () -> Unit) {
-    SheetWords(title, body)
-    Spacer(Modifier.height(RvSheetSize.bodyToActions))
-    RvPrimaryButton(done, onDone)
+internal fun ColumnScope.RvInfoContent(body: String, done: String, onDone: () -> Unit) {
+    RvSheetBody(body) { RvPrimaryButton(done, onDone) }
 }
 
 /**
- * The title [RvSheetSize.titleTop] under the handle and the optional [body] under it, on the card-content line, each
- * holding its words unless it names something ([titleKeepWords], [bodyKeepWords]).
+ * The head's title [RvSheetSize.titleTop] under the handle on the card-content line, and its control
+ * [RvSheetSize.titleToControl] under the title on the page's edge line.
  */
 @Composable
-private fun SheetWords(title: String, body: String?, titleKeepWords: Boolean = true, bodyKeepWords: Boolean = true) {
+private fun SheetHead(head: RvSheetHead) {
     Spacer(Modifier.height(RvSheetSize.titleTop))
     // The words on the card-content line, as a card's rows set theirs.
-    val text = Modifier.padding(horizontal = RvSpace.rowPadding)
-    RvText(title, Rv.type.section, text.semantics { heading() }, maxLines = TITLE_LINES, keepWords = titleKeepWords)
-    body?.let {
-        Spacer(Modifier.height(RvSheetSize.titleToBody))
-        RvText(it, Rv.type.rowSub, text, color = Rv.colors.textSecondary, maxLines = BODY_LINES, keepWords = bodyKeepWords)
+    RvText(head.title, Rv.type.section, Modifier.padding(horizontal = RvSpace.rowPadding).semantics { heading() }, maxLines = TITLE_LINES, keepWords = head.keepWords)
+    head.control?.let {
+        Spacer(Modifier.height(RvSheetSize.titleToControl))
+        it()
     }
 }
 

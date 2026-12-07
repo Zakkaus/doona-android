@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import dev.doona.android.designsystem.rv.RvPart
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRouteMode
@@ -157,7 +158,7 @@ class RvBoardTest {
             capture("sheet") {
                 Box(Modifier.fillMaxSize()) {
                     RvSubDetailSample(RvData.subscriptions.first(), RvSubDetailState(), {}, onBack = {}, onUpdate = {})
-                    RvSheetLayout({ 1f }, {}, "User-Agent") { RvUserAgentField("", {}) }
+                    RvSheetLayout({ 1f }, {}, RvSheetHead("User-Agent")) { RvUserAgentField("", {}) }
                 }
             },
             "sheet-light-1",

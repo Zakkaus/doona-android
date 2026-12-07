@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvInfoContent
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.feature.model.RvSettingsState
 import dev.doona.android.feature.settings.RvSettingsRoutes
@@ -155,8 +156,8 @@ class RvSettingsTileTest {
         Box(Modifier.fillMaxSize()) {
             Settings()
             val title = stringResource(R.string.rv_settings_quick_tile)
-            RvSheetLayout({ 1f }, {}, title) {
-                RvInfoContent(title, stringResource(R.string.rv_settings_quick_tile_manual), stringResource(R.string.rv_done), onDone = {})
+            RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
+                RvInfoContent(stringResource(R.string.rv_settings_quick_tile_manual), stringResource(R.string.rv_done), onDone = {})
             }
         }
     }

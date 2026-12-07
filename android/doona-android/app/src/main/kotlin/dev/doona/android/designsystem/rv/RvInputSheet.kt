@@ -28,10 +28,10 @@ internal fun RvInputSheet(
     error: String?,
     keyboardType: KeyboardType,
 ) {
-    RvSheet(open, onDismiss, title) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType) }
+    RvSheet(open, onDismiss, RvSheetHead(title)) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType) }
 }
 
-/** What [RvInputSheet] shows in its card. */
+/** What [RvInputSheet] shows under its head; [title] names the field. */
 @Composable
 internal fun ColumnScope.RvInputContent(
     title: String,
@@ -48,7 +48,6 @@ internal fun ColumnScope.RvInputContent(
     // Done on the keyboard saves as 儲存 does, felt as its yes is (RvConfirmContent).
     val haptic = LocalHapticFeedback.current
     RvConfirmContent(
-        title = title,
         body = null,
         confirm = stringResource(R.string.rv_save),
         dismiss = stringResource(R.string.rv_cancel),

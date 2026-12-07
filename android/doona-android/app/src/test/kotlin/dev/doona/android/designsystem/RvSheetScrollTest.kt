@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.testing.Seed
@@ -40,7 +41,7 @@ class RvSheetScrollTest {
     private fun sheet(rows: Int) =
         compose.setDoonaContent {
             RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) {
-                RvSheetLayout({ 1f }, { dismissed++ }, "sheet") {
+                RvSheetLayout({ 1f }, { dismissed++ }, RvSheetHead("sheet")) {
                     repeat(rows) { Box(Modifier.fillMaxWidth().height(ROW).testTag("row$it")) }
                 }
             }

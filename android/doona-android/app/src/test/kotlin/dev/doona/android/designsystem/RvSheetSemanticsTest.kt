@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.testing.Seed
@@ -33,7 +34,7 @@ class RvSheetSemanticsTest {
     fun theScrimReadsAsDismissNotAsTheSheetsTitle() {
         val title = "刪除「香港 01」?"
         compose.setDoonaContent {
-            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvSheetLayout({ 1f }, {}, title) {} }
+            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {} }
         }
         compose.onAllNodes(clickLabelled("關閉")).assertCountEquals(1)
         compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("關閉"))).assertCountEquals(1)

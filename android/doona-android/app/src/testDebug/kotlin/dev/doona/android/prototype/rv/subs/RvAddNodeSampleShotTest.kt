@@ -28,6 +28,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSegmented
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -110,9 +111,8 @@ class RvAddNodeSampleShotTest {
             variant == Variant.C -> R.string.rv_addnode_help_short
             else -> R.string.rv_addnode_help
         }
-        RvSheetLayout({ 1f }, {}, title) {
+        RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
             RvConfirmContent(
-                title,
                 stringResource(help),
                 stringResource(R.string.rv_add_import),
                 stringResource(R.string.rv_cancel),

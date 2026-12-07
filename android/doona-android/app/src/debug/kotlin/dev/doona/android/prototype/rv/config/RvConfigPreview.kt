@@ -23,6 +23,8 @@ import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
+import dev.doona.android.designsystem.rv.RvSheetBody
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.feature.config.ExportKind
 import dev.doona.android.feature.config.MORE_TEMPLATE_IDS
@@ -171,25 +173,28 @@ private fun SourcePage(at: String, push: (String) -> Unit, pop: () -> Unit) {
         query = ""
         searching = true
     }, { push(RvConfigPreviewRoutes.DIFF) }, searchRequest = searchRequest)
-    RvSheet(picking, { picking = false }, stringResource(R.string.rv_config_files)) {
-        RvSettingsRadioCard {
-            RvConfigData.files.forEach { file ->
-                RvRadioRow(null, file.path, file.path == path, onSelect = {
-                    picking = false
-                    if (file.path != path) push("${RvConfigPreviewRoutes.FILE}:${file.path}")
-                })
+    RvSheet(picking, { picking = false }, RvSheetHead(stringResource(R.string.rv_config_files))) {
+        RvSheetBody(null, block = {
+            RvSettingsRadioCard {
+                RvConfigData.files.forEach { file ->
+                    RvRadioRow(null, file.path, file.path == path, onSelect = {
+                        picking = false
+                        if (file.path != path) push("${RvConfigPreviewRoutes.FILE}:${file.path}")
+                    })
+                }
             }
-        }
+        })
     }
     val search = stringResource(R.string.rv_config_search)
-    RvSheet(searching, { searching = false }, search) {
+    RvSheet(searching, { searching = false }, RvSheetHead(search)) {
         val start = if (query.isEmpty()) -1 else value.text.indexOf(query, ignoreCase = true)
-        RvSearchField(null, query, { query = it }, hint = search)
-        RvPrimaryButton(search, {
-            value = value.copy(selection = TextRange(start, start + query.length))
-            searchRequest++
-            searching = false
-        }, enabled = start >= 0)
+        RvSheetBody(null, block = { RvSearchField(null, query, { query = it }, hint = search) }) {
+            RvPrimaryButton(search, {
+                value = value.copy(selection = TextRange(start, start + query.length))
+                searchRequest++
+                searching = false
+            }, enabled = start >= 0)
+        }
     }
 }
 

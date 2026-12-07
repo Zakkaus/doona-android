@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvMenuPanel
 import dev.doona.android.designsystem.rv.RvMenuSize
 import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.ErrorCode
@@ -392,7 +393,7 @@ class RvConfigHistoryShotTest {
     private fun Export() {
         Box(Modifier.fillMaxSize()) {
             History()
-            RvSheetLayout({ 1f }, {}, stringResource(R.string.rv_config_export_title)) { RvConfigExportContent(ExportKind.Portable, {}, {}, {}) }
+            RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_config_export_title))) { RvConfigExportContent(ExportKind.Portable, {}, {}, {}) }
         }
     }
 
@@ -456,8 +457,8 @@ class RvConfigHistoryShotTest {
         Box(Modifier.fillMaxSize()) {
             Revision(UNNAMED)
             val title = stringResource(R.string.rv_sub_rename)
-            RvSheetLayout({ 1f }, {}, title) {
-                RvConfirmContent(title, null, stringResource(R.string.rv_save), stringResource(R.string.rv_cancel), onConfirm = {}, onDismiss = {}) {
+            RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
+                RvConfirmContent(null, stringResource(R.string.rv_save), stringResource(R.string.rv_cancel), onConfirm = {}, onDismiss = {}) {
                     RvRevisionNameField(RvConfigHistoryData.rename) {}
                 }
             }

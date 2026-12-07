@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dev.doona.android.designsystem.rv.RvConfirmContent
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.localnetwork.text
@@ -61,8 +62,8 @@ class RvActivityLanShotTest {
         Box(Modifier.fillMaxSize()) {
             RvActivityScreenSample(rvSampleActivity(), onAction = {}, onConnect = {})
             val text = prompt.text()
-            RvSheetLayout({ 1f }, {}, text.title) {
-                RvConfirmContent(text.title, text.body, text.confirm, text.dismiss, onConfirm = {}, onDismiss = {})
+            RvSheetLayout({ 1f }, {}, RvSheetHead(text.title)) {
+                RvConfirmContent(text.body, text.confirm, text.dismiss, onConfirm = {}, onDismiss = {})
             }
         }
     }

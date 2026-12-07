@@ -11,6 +11,7 @@ import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
+import dev.doona.android.designsystem.rv.RvSheetHead
 
 /**
  * 匯出設定檔's sheet (config-plan row 16): the credential warning (either kind is one `.dae` file holding node
@@ -19,14 +20,13 @@ import dev.doona.android.designsystem.rv.RvSheet
  */
 @Composable
 internal fun RvConfigExportSheet(visible: Boolean, kind: ExportKind, onKind: (ExportKind) -> Unit, onExport: (ExportKind) -> Unit, onDismiss: () -> Unit) {
-    RvSheet(visible, onDismiss, stringResource(R.string.rv_config_export_title)) { RvConfigExportContent(kind, onKind, { onExport(kind) }, onDismiss) }
+    RvSheet(visible, onDismiss, RvSheetHead(stringResource(R.string.rv_config_export_title))) { RvConfigExportContent(kind, onKind, { onExport(kind) }, onDismiss) }
 }
 
-/** What [RvConfigExportSheet] shows in its card. */
+/** What [RvConfigExportSheet] shows under its head. */
 @Composable
 internal fun ColumnScope.RvConfigExportContent(kind: ExportKind, onKind: (ExportKind) -> Unit, onExport: () -> Unit, onDismiss: () -> Unit) {
     RvConfirmContent(
-        title = stringResource(R.string.rv_config_export_title),
         body = stringResource(R.string.rv_config_export_body),
         confirm = stringResource(R.string.rv_config_export_confirm),
         dismiss = stringResource(R.string.rv_cancel),

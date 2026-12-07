@@ -52,6 +52,7 @@ import dev.doona.android.designsystem.rv.RvRangeRow
 import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSegmented
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvSourceField
 import dev.doona.android.designsystem.rv.rvPress
@@ -148,7 +149,7 @@ class RvFocusTest {
         compose.rvContent(dark = false) {
             focus = LocalFocusManager.current
             input = LocalInputModeManager.current
-            RvSheetLayout({ 1f }, { dismissed++ }, SHEET) {
+            RvSheetLayout({ 1f }, { dismissed++ }, RvSheetHead(SHEET)) {
                 Box(Modifier.size(120.dp, 56.dp).testTag("a").rvPress(RoundedCornerShape(12.dp), Role.Button, onClick = {}))
             }
         }

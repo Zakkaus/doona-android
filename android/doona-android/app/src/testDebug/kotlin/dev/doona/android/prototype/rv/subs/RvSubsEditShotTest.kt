@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvConfirmContent
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.ErrorCode
@@ -91,15 +92,13 @@ class RvSubsEditShotTest {
     private fun Confirm() {
         Box(Modifier.fillMaxSize()) {
             List(STATE)
-            RvSheetLayout({ 1f }, {}, stringResource(R.string.rv_sub_delete_title, HARBOR.name)) {
+            RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_sub_delete_title, HARBOR.name), keepWords = false)) {
                 RvConfirmContent(
-                    stringResource(R.string.rv_sub_delete_title, HARBOR.name),
                     pluralStringResource(R.plurals.rv_sub_delete_body, HARBOR.nodes, HARBOR.nodes),
                     stringResource(R.string.rv_menu_delete),
                     stringResource(R.string.rv_cancel),
                     onConfirm = {},
                     onDismiss = {},
-                    titleKeepWords = false,
                 )
             }
         }

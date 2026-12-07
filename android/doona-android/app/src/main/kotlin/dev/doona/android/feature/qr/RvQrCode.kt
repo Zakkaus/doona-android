@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvHue
 import dev.doona.android.designsystem.rv.RvSheet
+import dev.doona.android.designsystem.rv.RvSheetHead
 
 /** A QR code's modules, [size] a side, row by row: true where a module is dark. No quiet zone; the drawing adds it. */
 @Immutable
@@ -84,21 +85,22 @@ internal data class RvShownLink(val name: String, val link: String)
  */
 @Composable
 internal fun RvQrSheet(shown: RvShownLink?, onCopy: (String) -> Unit, onDismiss: () -> Unit) {
-    RvSheet(shown != null, onDismiss, stringResource(R.string.rv_menu_show_qr)) {
-        // The last link stays drawn while the sheet falls away after a close.
-        val last = remember { mutableStateOf(RvShownLink("", "")) }
-        if (shown != null) last.value = shown
-        RvQrContent(last.value, onCopy, onDismiss)
-    }
+    // The last link stays drawn while the sheet falls away after a close.
+    val last = remember { mutableStateOf(RvShownLink("", "")) }
+    if (shown != null) last.value = shown
+    // The head names the node; the pane is read as what the sheet does.
+    RvSheet(shown != null, onDismiss, rvQrHead(last.value), label = stringResource(R.string.rv_menu_show_qr)) { RvQrContent(last.value, onCopy, onDismiss) }
 }
 
-/** What [RvQrSheet] shows in its card. */
+/** [RvQrSheet]'s head: the node's name, which may break anywhere. */
+internal fun rvQrHead(shown: RvShownLink) = RvSheetHead(shown.name, keepWords = false)
+
+/** What [RvQrSheet] shows under its head. */
 @Composable
 internal fun ColumnScope.RvQrContent(shown: RvShownLink, onCopy: (String) -> Unit, onDismiss: () -> Unit) {
-    val (name, link) = shown
+    val link = shown.link
     val modules = remember(link) { qrModules(link) }
     RvConfirmContent(
-        title = name,
         body = stringResource(if (modules == null) R.string.rv_qr_too_long else R.string.rv_qr_show_body),
         confirm = stringResource(R.string.rv_menu_copy_link),
         dismiss = stringResource(R.string.rv_done),
@@ -107,7 +109,6 @@ internal fun ColumnScope.RvQrContent(shown: RvShownLink, onCopy: (String) -> Uni
             onDismiss()
         },
         onDismiss = onDismiss,
-        titleKeepWords = false,
     ) {
         modules?.let { RvQrCode(it, stringResource(R.string.rv_menu_show_qr)) }
     }

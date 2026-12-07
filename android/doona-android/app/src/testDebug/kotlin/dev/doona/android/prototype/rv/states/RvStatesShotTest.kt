@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.doona.android.designsystem.rv.RvConfirmContent
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.activity.RvActivityNotice
@@ -188,8 +189,8 @@ class RvStatesShotTest {
         Box(Modifier.fillMaxSize()) {
             RvSubAddSample(rvAddSample(sample), {}, onPaste = {}, onImport = {}, onBack = {})
             val text = prompt.text()
-            RvSheetLayout({ 1f }, {}, text.title) {
-                RvConfirmContent(text.title, text.body, text.confirm, text.dismiss, onConfirm = {}, onDismiss = {})
+            RvSheetLayout({ 1f }, {}, RvSheetHead(text.title)) {
+                RvConfirmContent(text.body, text.confirm, text.dismiss, onConfirm = {}, onDismiss = {})
             }
         }
     }

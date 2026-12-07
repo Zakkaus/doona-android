@@ -20,6 +20,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
 import dev.doona.android.app.APP_THEME_PREVIEW
 import dev.doona.android.designsystem.rv.RvInputContent
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
@@ -230,7 +231,7 @@ class SettingsAppShotTest {
     private fun DnsCustom(state: DnsUiState) {
         Box(Modifier.fillMaxSize()) {
             RvDnsScreen(rvDnsUpstream(state.servers.firstOrNull()), onSelect = {}, onBack = {}, onCustom = {}, onServers = {}, onRules = {})
-            RvSheetLayout({ 1f }, {}, stringResource(R.string.rv_settings_dns_custom_title)) {
+            RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_settings_dns_custom_title))) {
                 val (title, hint, error) = dnsCustomWords(state)
                 RvInputContent(title, state.customText, {}, {}, {}, DNS_PLACEHOLDER, hint, error, KeyboardType.Uri)
             }
@@ -259,7 +260,7 @@ class SettingsAppShotTest {
         Box(Modifier.fillMaxSize()) {
             RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}, onCustom = {})
             val title = stringResource(R.string.rv_settings_interval_custom_title)
-            RvSheetLayout({ 1f }, {}, title) {
+            RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
                 val hint = stringResource(R.string.rv_settings_interval_custom_hint, 1, WEEK_HOURS)
                 val error = if (invalid) stringResource(R.string.rv_settings_interval_custom_invalid, 1, WEEK_HOURS) else null
                 RvInputContent(title, text, {}, {}, {}, "48", hint, error, KeyboardType.Number)

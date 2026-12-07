@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvMenuPanel
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.subscriptions.RvAddState
@@ -280,15 +281,13 @@ class RvSubsShotTest {
 
     @Composable
     private fun Sheet(title: String, body: String?, confirm: String, titleKeepWords: Boolean = true, bodyKeepWords: Boolean = true, extra: (@Composable () -> Unit)? = null) {
-        RvSheetLayout({ 1f }, {}, title) {
+        RvSheetLayout({ 1f }, {}, RvSheetHead(title, titleKeepWords)) {
             RvConfirmContent(
-                title,
                 body,
                 confirm,
                 stringResource(R.string.rv_cancel),
                 onConfirm = {},
                 onDismiss = {},
-                titleKeepWords = titleKeepWords,
                 bodyKeepWords = bodyKeepWords,
                 extra = extra?.let { { it() } },
             )

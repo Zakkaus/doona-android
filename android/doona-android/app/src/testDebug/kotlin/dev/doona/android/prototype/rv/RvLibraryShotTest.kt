@@ -33,12 +33,14 @@ import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvMenuPanel
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.qr.RvQrContent
 import dev.doona.android.feature.qr.RvShownLink
+import dev.doona.android.feature.qr.rvQrHead
 import dev.doona.android.feature.subscriptions.rvSubscriptionMenu
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.data.shareLink
@@ -210,15 +212,13 @@ class RvLibraryShotTest {
         Box(Modifier.fillMaxSize()) {
             Page { RvGalleryMenuCard() }
             val title = stringResource(R.string.rv_sub_delete_title, sub.name)
-            RvSheetLayout({ 1f }, {}, title) {
+            RvSheetLayout({ 1f }, {}, RvSheetHead(title, keepWords = false)) {
                 RvConfirmContent(
-                    title,
                     pluralStringResource(R.plurals.rv_sub_delete_body, sub.nodes, sub.nodes),
                     stringResource(R.string.rv_menu_delete),
                     stringResource(R.string.rv_cancel),
                     onConfirm = {},
                     onDismiss = {},
-                    titleKeepWords = false,
                 )
             }
         }
@@ -229,8 +229,9 @@ class RvLibraryShotTest {
     private fun QrSheetOpen() {
         Box(Modifier.fillMaxSize()) {
             Page { RvGalleryMenuCard() }
-            RvSheetLayout({ 1f }, {}, stringResource(R.string.rv_menu_show_qr)) {
-                RvQrContent(RvData.nodes.first().let { RvShownLink(it.name, it.shareLink()) }, onCopy = {}, onDismiss = {})
+            val shown = RvData.nodes.first().let { RvShownLink(it.name, it.shareLink()) }
+            RvSheetLayout({ 1f }, {}, rvQrHead(shown), label = stringResource(R.string.rv_menu_show_qr)) {
+                RvQrContent(shown, onCopy = {}, onDismiss = {})
             }
         }
     }
