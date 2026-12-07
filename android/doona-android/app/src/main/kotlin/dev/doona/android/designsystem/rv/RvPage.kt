@@ -150,7 +150,7 @@ internal fun RvScrollPage(
             }
         }
         bottomAction?.let {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().placedWhile(room::rides)) {
                 if (actionScrim) RvActionStrip(glass, Modifier.matchParentSize())
                 // The strip's fade is the action's top, part of the room the page's scroll ends above.
                 val fade = if (actionScrim) Modifier.padding(top = RvChrome.stripFade) else Modifier
@@ -160,7 +160,7 @@ internal fun RvScrollPage(
                         it()
                         Spacer(Modifier.height(RvSpace.gutter))
                     }
-                    // Over the keyboard while it rides it, else over the navigation bar's inset, behind the keyboard (A3).
+                    // Over the keyboard while it rides it, else over the navigation bar's inset (A3).
                     Spacer(Modifier.heightPx { room.foot() })
                 }
             }
@@ -174,7 +174,8 @@ internal fun RvScrollPage(
  * scroll ends at the action's top, its strip's fade included ([reserve]), so no content stands under the action at rest
  * or anywhere else; scrolled to its end, the last content stands the gutter above it, as before. The action rides above
  * the keyboard only while that leaves [RvChrome.actionRideRoom] between the bar's bottom ([barBottom]) and the action;
- * otherwise it stays over the navigation bar's inset, behind the keyboard, and the scroll ends at the keyboard.
+ * otherwise it stays over the navigation bar's inset, behind the keyboard, and the scroll ends at the keyboard; there it
+ * is not drawn at all, since a landscape keyboard leaves the display cutout's side of the window uncovered.
  */
 @Stable
 private class RvActionRoom(private val density: Density, private val insets: WindowInsets, private val ime: WindowInsets, private val barBottom: Int, private val acted: Boolean) {
@@ -195,7 +196,8 @@ private class RvActionRoom(private val density: Density, private val insets: Win
 
     private fun keyboard() = ime.getBottom(density)
 
-    private fun rides() = keyboard() <= nav() || height - keyboard() - body - barBottom >= ride
+    /** Whether the action stands over the keyboard or no keyboard is up; otherwise the keyboard takes its place. */
+    fun rides() = keyboard() <= nav() || height - keyboard() - body - barBottom >= ride
 
     /** What stands under the action: the keyboard while the action rides it, else the navigation bar's inset. */
     fun foot() = if (rides()) maxOf(nav(), keyboard()) else nav()
@@ -235,6 +237,12 @@ private fun Modifier.bottomRoom(room: () -> Int) = layout { measurable, constrai
     val cut = if (constraints.hasBoundedHeight) room().coerceIn(0, constraints.maxHeight) else 0
     val placeable = measurable.measure(constraints.copy(minHeight = (constraints.minHeight - cut).coerceAtLeast(0), maxHeight = constraints.maxHeight - cut))
     layout(placeable.width, placeable.height + cut) { placeable.place(0, 0) }
+}
+
+/** Placed only while [shown]: measured and sized as ever, but neither drawn nor touched. */
+private fun Modifier.placedWhile(shown: () -> Boolean) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { if (shown()) placeable.place(0, 0) }
 }
 
 /** A spacer [height] px tall, read at layout, so the keyboard's motion lays it out again without composing. */
