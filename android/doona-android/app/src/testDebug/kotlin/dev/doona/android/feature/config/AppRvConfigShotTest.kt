@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -160,6 +161,8 @@ class AppRvConfigShotTest {
         val stack = mutableStateListOf<NavKey>(ConfigSourceKey(path))
         compose.rvContent(dark = false) { RvNavHost(stack) { configEntries(stack) } }
         val editor = hasContentDescription(path) and hasSetTextAction()
+        // The sheet's own scroller stays in the tree while it falls; the page is the only one once it has gone.
+        val searchField = hasContentDescription("搜尋檔案") and hasSetTextAction()
         compose.onNode(editor).performTextInput("unique draft text")
         compose.onNodeWithText(path).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText(RvConfigSourceData.CN).performClick()
@@ -169,8 +172,9 @@ class AppRvConfigShotTest {
         compose.onNodeWithText("套用").performClick()
         compose.waitUntil(5_000) { stack.last() == ConfigSourceKey(path) }
         compose.onNodeWithContentDescription("搜尋檔案").performClick()
-        compose.onNode(hasContentDescription("搜尋檔案") and hasSetTextAction()).performTextInput("unique draft text")
+        compose.onNode(searchField).performTextInput("unique draft text")
         compose.onNodeWithText("搜尋檔案").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(searchField).fetchSemanticsNodes().isEmpty() }
         val semantics = compose.onNode(editor).fetchSemanticsNode().config
         val range = semantics[SemanticsProperties.TextSelectionRange]
         assertEquals("unique draft text", semantics[SemanticsProperties.EditableText].text.substring(range.min, range.max))
@@ -178,8 +182,9 @@ class AppRvConfigShotTest {
         page.performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, 100_000f) }
         val bottom = page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         compose.onNodeWithContentDescription("搜尋檔案").performClick()
-        compose.onNode(hasContentDescription("搜尋檔案") and hasSetTextAction()).performTextInput("unique draft text")
+        compose.onNode(searchField).assertTextEquals("unique draft text")
         compose.onNodeWithText("搜尋檔案").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(searchField).fetchSemanticsNodes().isEmpty() }
         compose.waitUntil(5_000) { page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() < bottom }
     }
 
