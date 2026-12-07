@@ -27,6 +27,13 @@ internal class RvNodesPageState(
     fun scoped(subscription: String?): RvNodesPageState =
         if (subscription == null) this else RvNodesPageState(nodes.filter { inPicked(it, subscription) }, current, subscriptions)
 
+    /** The nodes whose last test timed out; one never tested has not failed. */
+    val failed: Int get() = nodes.count { it.timedOut }
+
+    /** The page as 隱藏測試失敗 lists it: without the [failed] nodes while [hide]. */
+    fun withoutFailed(hide: Boolean): RvNodesPageState =
+        if (hide) RvNodesPageState(nodes.filterNot { it.timedOut }, current, subscriptions) else this
+
     /** The countries the map marks and the count counts: those with a spot on the map. */
     val places: Set<RvPlace> get() = nodes.mapTo(mutableSetOf()) { it.place }.filterTo(mutableSetOf()) { it.mapped }
 

@@ -35,6 +35,7 @@ import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvChipToggle
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
@@ -117,10 +118,13 @@ internal fun RvNodesPage(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, state.nodes)
     var order by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
+    var hideFailed by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.rv_nodes_title)
     val shown = remember(state, picked) { state.scoped(picked) }
+    // 隱藏測試失敗 takes nodes out of the rows only: the map and its counts keep every node of the subscription.
+    val listed = remember(shown, hideFailed) { shown.withoutFailed(hideFailed) }
     // honk-gap:node-history
-    val comparable = shown.nodes.count { it.answered >= 2 } >= 2
+    val comparable = listed.nodes.count { it.answered >= 2 } >= 2
     val showSteadiest = comparable && steadiest
     val titles = rememberRvNodeTitles()
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
@@ -131,7 +135,8 @@ internal fun RvNodesPage(
         } else {
             {
                 val (subChip, orderChip) = rvNodeChips(state.subscriptions, state.nodes, picked, order, { chosen = it }, { order = it }, comparable)
-                RvFilterChipRow(subChip, orderChip)
+                val hide = RvChipToggle(stringResource(R.string.rv_nodes_hide_failed), hideFailed) { hideFailed = !hideFailed }
+                RvFilterChipRow(subChip, orderChip, toggle = hide)
             }
         }
         RvPageHeader(title, titleBlock, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = chips)
@@ -144,12 +149,13 @@ internal fun RvNodesPage(
                     RvGutter { RvNoSubscription(onAdd, onAddNode) }
                 } else if (!loading) {
                     RvGutter {
-                        TopCard(shown.top(showSteadiest), shown.current, showSteadiest, comparable, { steadiest = it }, onOpen, onAllNodes)
+                        TopCard(listed.top(showSteadiest), shown.current, showSteadiest, comparable, { steadiest = it }, onOpen, onAllNodes)
                         MapCard(shown)
                     }
                     RvSectionTitle(stringResource(R.string.rv_nodes_all), Modifier.padding(horizontal = RvSpace.gutter), onAllNodes)
                     RvGutter {
-                        for ((region, nodes) in shown.byRegion(order, titles)) RegionCard(region, nodes, shown.current, onOpen, score)
+                        for ((region, nodes) in listed.byRegion(order, titles)) RegionCard(region, nodes, shown.current, onOpen, score)
+                        if (hideFailed && shown.failed > 0) HiddenCard(shown.failed) { hideFailed = false }
                     }
                 }
             }
@@ -310,6 +316,12 @@ private fun RegionCard(region: RvRegion, nodes: List<RvNode>, current: Set<Strin
         RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> RegionRow(node, node.id in current, order, onOpen, score) }
         RvSeeAll(pluralStringResource(R.plurals.rv_nodes_see_all, nodes.size, nodes.size), shown = !all && nodes.size > REGION_ROWS) { all = true }
     }
+}
+
+/** The list's end while 隱藏測試失敗 leaves [count] nodes out; a tap lists them again. */
+@Composable
+private fun HiddenCard(count: Int, onShow: () -> Unit) {
+    RvCard { RvSeeAll(pluralStringResource(R.plurals.rv_nodes_hidden, count, count), onClick = onShow) }
 }
 
 /**

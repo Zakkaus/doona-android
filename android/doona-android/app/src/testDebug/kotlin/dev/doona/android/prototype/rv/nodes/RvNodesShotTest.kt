@@ -2,6 +2,8 @@ package dev.doona.android.prototype.rv.nodes
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import dev.doona.android.feature.nodes.RvNodeDetail
 import dev.doona.android.feature.nodes.RvNodesPage
 import dev.doona.android.prototype.rv.Utc
@@ -19,7 +21,8 @@ import org.robolectric.annotation.GraphicsMode
  * The Revolut-style 節點 page and a node's page, light and dark, in the scheme of the owner's wallpaper, each in one
  * capture of the whole page: the 節點 page (`proto-rv-nodes-page-light` and `-dark`), and the node's page, sg-03
  * slowing down, with every key stat and the space it keeps clear above its floating actions
- * (`proto-rv-node-detail-light` and `-dark`).
+ * (`proto-rv-node-detail-light` and `-dark`),
+ * and the page with its failed nodes hidden (`proto-rv-nodes-page-hidden-light`).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -38,6 +41,19 @@ class RvNodesShotTest {
     @Test
     @Config(qualifiers = WHOLE_PAGE)
     fun pageDark() = compose.rvShot("nodes-page", dark = true, before = { assertWhole() }) { Page() }
+
+    /** 隱藏測試失敗 on: the sample's one timed-out node leaves the rows and is counted at the list's end. */
+    @Test
+    @Config(qualifiers = WHOLE_PAGE)
+    fun pageHidesFailed() = compose.rvShot(
+        "nodes-page-hidden",
+        dark = false,
+        before = {
+            onNodeWithText("隱藏測試失敗").performClick()
+            onNodeWithText("已隱藏 1 個，點按顯示").assertExists()
+            assertWhole()
+        },
+    ) { Page() }
 
     @Test
     @Config(qualifiers = WHOLE_DETAIL)

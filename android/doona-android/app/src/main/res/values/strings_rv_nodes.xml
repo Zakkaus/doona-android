@@ -115,4 +115,9 @@
     <string name="rv_nodes_by_region">By region</string>
     <string name="rv_nodes_apply_to">Apply to</string>
     <string name="rv_nodes_inline">In configuration</string>
+    <string name="rv_nodes_hide_failed">Hide failed</string>
+    <plurals name="rv_nodes_hidden">
+        <item quantity="one">Show %1$d hidden node</item>
+        <item quantity="other">Show %1$d hidden nodes</item>
+    </plurals>
 </resources>

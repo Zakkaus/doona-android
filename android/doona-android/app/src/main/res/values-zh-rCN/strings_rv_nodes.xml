@@ -107,4 +107,8 @@
     <string name="rv_nodes_by_region">按地区</string>
     <string name="rv_nodes_apply_to">应用到</string>
     <string name="rv_nodes_inline">配置内</string>
+    <string name="rv_nodes_hide_failed">隐藏测试失败</string>
+    <plurals name="rv_nodes_hidden">
+        <item quantity="other">已隐藏 %1$d 个，点按显示</item>
+    </plurals>
 </resources>
