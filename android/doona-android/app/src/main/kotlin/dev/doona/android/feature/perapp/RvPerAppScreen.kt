@@ -119,8 +119,11 @@ internal fun RvPerAppScreen(
             RvFold(listed && !state.unread) {
                 Column {
                     RvSearchSlot { RvSearchField(null, state.query, actions.query, it, hint = hint) }
-                    RvPerAppBulkRow(state, actions)
-                    Apps(state, actions, app)
+                    // The count and its actions label the apps' card: the two are one block of the column.
+                    Column(Modifier.testTag(RvPart.BLOCK)) {
+                        RvPerAppBulkRow(state, actions)
+                        Apps(state, actions, app)
+                    }
                 }
             }
         }

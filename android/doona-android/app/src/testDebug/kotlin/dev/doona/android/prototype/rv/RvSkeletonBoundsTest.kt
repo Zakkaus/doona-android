@@ -240,8 +240,10 @@ class RvSkeletonBoundsTest {
      * 依 App's skeleton rows stop above 儲存's room (the gap over the button and the button), as the loaded list's last
      * row clears it at the end of its scroll: a row ending past it keeps its place but draws nothing, so its disc's middle
      * shows the card; a row above it draws its disc.
+     * The window is taller than the phone's by the bulk row's 34 dp, so that a row's disc shows on each side of the room.
      */
     @Test
+    @Config(qualifiers = "zh-rTW-w412dp-h949dp-notnight-xhdpi")
     fun perAppDrawsNoSkeletonRowUnderSave() {
         rvAnimatorScale(0f)
         compose.rvContent(dark = false) { RvSkeletonPage(RvSkeletonPages.PER_APP, loading = true) }
