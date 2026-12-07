@@ -31,7 +31,7 @@ interface DropNoticeSettings {
 
 enum class ThemeMode { System, Light, Dark, Black }
 
-enum class ThemeAccent { System, Blue, Purple, Orange, Pink }
+enum class ThemeAccent { System, Teal, Blue, Purple, Orange, Pink }
 
 data class ThemeAppearance(val mode: ThemeMode, val accent: ThemeAccent)
 

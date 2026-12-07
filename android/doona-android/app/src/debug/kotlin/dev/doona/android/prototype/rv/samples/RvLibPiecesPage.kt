@@ -4,10 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,7 +20,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
-import dev.doona.android.designsystem.rv.RV_ACCENTS
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAlpha
 import dev.doona.android.designsystem.rv.RvBarChart
@@ -33,7 +30,6 @@ import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvMeter
 import dev.doona.android.designsystem.rv.RvNodesSize
 import dev.doona.android.designsystem.rv.RvPageEnd
-import dev.doona.android.designsystem.rv.RvPictureChoice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRing
 import dev.doona.android.designsystem.rv.RvRingSegment
@@ -48,9 +44,7 @@ import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatsAlpha
 import dev.doona.android.designsystem.rv.RvStatsSize
-import dev.doona.android.designsystem.rv.RvSwatch
 import dev.doona.android.designsystem.rv.RvUsageSize
-import dev.doona.android.designsystem.rv.primary
 import dev.doona.android.designsystem.rv.rvPictureFrame
 import dev.doona.android.feature.model.RvThemeMode
 
@@ -63,7 +57,6 @@ internal enum class RvLibPiece(val title: String) {
     Ring("RvRing"),
     Bars("RvBarChart"),
     RoundButton("RvRoundButton"),
-    Picture("RvPictureChoice"),
     Color("RvColorChoice"),
     Frame("rvPictureFrame"),
 }
@@ -80,9 +73,8 @@ internal fun RvLibPiecesPage(piece: RvLibPiece, schemes: RvSchemes) {
                 RvLibPiece.Ring -> Ring()
                 RvLibPiece.Bars -> Bars()
                 RvLibPiece.RoundButton -> RoundButton()
-                RvLibPiece.Picture -> Picture(schemes)
                 RvLibPiece.Color -> ColorChoice(schemes)
-                RvLibPiece.Frame -> Frame(schemes)
+                RvLibPiece.Frame -> Frame()
             }
         }
     }
@@ -150,61 +142,39 @@ private fun RoundButton() {
     }
 }
 
-/** 主題's 模式 card: the four modes as pictures, 跟隨系統 picked. */
-@Composable
-private fun Picture(schemes: RvSchemes) {
-    val light = remember(schemes) { schemes.colors(dark = false) }
-    val dark = remember(schemes) { schemes.colors(dark = true) }
-    val black = remember(schemes) { schemes.pureBlack().colors(dark = true) }
-    RvSettingsSection(stringResource(R.string.rv_settings_mode), first = true)
-    RvSettingsCard {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(horizontal = RvSpace.tight)) {
-            RvThemeMode.entries.forEach { mode ->
-                RvPictureChoice(stringResource(mode.label), mode == RvThemeMode.System, {}, Modifier.weight(1f).fillMaxHeight()) {
-                    when (mode) {
-                        RvThemeMode.Light -> RvSwatch(light)
-                        RvThemeMode.Dark -> RvSwatch(dark)
-                        RvThemeMode.Black -> RvSwatch(black)
-                        RvThemeMode.System -> RvSwatch(light, split = dark)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 強調色's discs, the scheme's own first and picked; then the same row dimmed and inert. */
+/** 主題's mode discs, 淺色 picked and 跟隨系統 split; then the same row dimmed and inert. */
 @Composable
 private fun ColorChoice(schemes: RvSchemes) {
-    val own = schemes.primary(Rv.colors.dark)
-    val onOwn = schemes.scheme(Rv.colors.dark).onPrimary
-    val colours = listOf(R.string.rv_settings_theme_system to own) + RV_ACCENTS.map { it.name to it.primary(Rv.colors.dark) }
+    val light = remember(schemes) { schemes.colors(dark = false).page }
+    val dark = remember(schemes) { schemes.colors(dark = true).page }
+    val black = remember(schemes) { schemes.pureBlack().colors(dark = true).page }
     for (enabled in listOf(true, false)) {
         RvSettingsSection(sampleText(if (enabled) "可選" else "停用", if (enabled) "可选" else "停用", if (enabled) "Enabled" else "Disabled"), first = enabled)
         RvSettingsCard {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = RvSettingsSpace.accentInset, vertical = RvSettingsSpace.accentPad)
+                    .padding(RvSpace.rowPadding)
                     .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED },
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                colours.forEachIndexed { i, (name, colour) -> RvColorChoice(colour, stringResource(name), i == 0, enabled, {}, mark = R.drawable.rv_sym_image.takeIf { i == 0 }, markColor = onOwn) }
+                RvColorChoice(light, stringResource(RvThemeMode.Light.label), true, enabled, {})
+                RvColorChoice(dark, stringResource(RvThemeMode.Dark.label), false, enabled, {})
+                RvColorChoice(black, stringResource(RvThemeMode.Black.label), false, enabled, {})
+                RvColorChoice(dark, stringResource(RvThemeMode.System.label), false, enabled, {}, split = light)
             }
         }
     }
 }
 
-/** The frame a picture in a card wears: round a mode picture, and round a bare box of the page's and the card's colour. */
+/** The frame a picture in a card wears, as 主題's preview cards wear it: round a bare box of the page's and the card's colour. */
 @Composable
-private fun Frame(schemes: RvSchemes) {
-    val light = remember(schemes) { schemes.colors(dark = false) }
+private fun Frame() {
     RvSettingsSection(sampleText("圖片外框", "图片外框", "Picture frame"), first = true)
     RvSettingsCard {
         Row(Modifier.fillMaxWidth().padding(RvSpace.rowPadding), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RvSwatch(light)
-            Box(Modifier.size(RvSettingsSize.modeThumb).rvPictureFrame().background(Rv.colors.page))
-            Box(Modifier.size(RvSettingsSize.modeThumb).rvPictureFrame().background(Rv.colors.card))
+            Box(Modifier.size(RvSettingsSize.frameSample).rvPictureFrame().background(Rv.colors.page))
+            Box(Modifier.size(RvSettingsSize.frameSample).rvPictureFrame().background(Rv.colors.card))
         }
     }
 }

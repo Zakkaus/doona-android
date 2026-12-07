@@ -171,7 +171,7 @@ class RvLayoutTest {
 
     @Test
     fun theme() = measure("settings-theme", Top.Title) {
-        RvThemeScreen(rvSampleAppearance(), onChange = {}, schemes = seedSchemes(), previewPage = RV_SAMPLE_THEME_PREVIEW, onBack = {})
+        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance(), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {})
     }
 
     @Test

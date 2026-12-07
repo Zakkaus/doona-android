@@ -63,15 +63,6 @@ class RvLibPiecesShotTest {
     fun roundButtonFs200() = shot(RvLibPiece.RoundButton, dark = false, fontScale = RV_FS200)
 
     @Test
-    fun pictureLight() = shot(RvLibPiece.Picture, dark = false)
-
-    @Test
-    fun pictureDark() = shot(RvLibPiece.Picture, dark = true)
-
-    @Test
-    fun pictureFs200() = shot(RvLibPiece.Picture, dark = false, fontScale = RV_FS200)
-
-    @Test
     fun colorLight() = shot(RvLibPiece.Color, dark = false)
 
     @Test

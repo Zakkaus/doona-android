@@ -47,6 +47,9 @@ internal enum class RvThemeMode(@StringRes val label: Int) {
 @Immutable
 internal data class RvAppearance(val mode: RvThemeMode, val accent: Int)
 
+/** What 主題's ↺ stages, as the store reads with nothing stored: 跟隨系統 for both the theme and the mode. */
+internal val RV_DEFAULT_APPEARANCE = RvAppearance(RvThemeMode.System, accent = 0)
+
 /** The DNS server the core asks (v0.2 picker): its name and address; the core sends the query through the main node. */
 internal enum class RvDnsUpstream(@StringRes val label: Int, val address: String) {
     Cloudflare(R.string.rv_settings_dns_cloudflare, "1.1.1.1"),

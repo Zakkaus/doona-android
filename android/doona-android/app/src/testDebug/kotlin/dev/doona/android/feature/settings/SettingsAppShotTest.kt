@@ -177,7 +177,7 @@ class SettingsAppShotTest {
     @Test
     @Config(qualifiers = THEME_PAGE)
     fun themeAppPreview() = compose.app("settings-theme-app", dark = false, whole = true) {
-        ThemeRoute(FakeSettingsStore(), seedSchemes(), APP_THEME_PREVIEW, onBack = {})
+        ThemeRoute(FakeSettingsStore(), seedSchemes(), listOf(APP_THEME_PREVIEW), onBack = {})
     }
 
     @Test fun dnsLight() = compose.app("settings-dns", dark = false) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
@@ -270,7 +270,7 @@ class SettingsAppShotTest {
 
     @Composable
     private fun Theme() =
-        ThemeRoute(FakeSettingsStore(), seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {})
+        ThemeRoute(FakeSettingsStore(), seedSchemes(), listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {})
 
     @Composable
     private fun Interval() = IntervalRoute(sampleStore(), onBack = {})

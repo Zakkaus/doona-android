@@ -8,7 +8,7 @@ import androidx.compose.ui.draw.clip
 
 /**
  * A picture inside a card: clipped to [Rv.highlightRadius] corners, with the flags' hairline ring ([RvChrome.ring] in
- * [RvColors.flagRing]) round it. 主題's mode pictures ([RvSwatch]) and its preview wear it.
+ * [RvColors.flagRing]) round it. 主題's theme cards wear it.
  */
 @Composable
 internal fun Modifier.rvPictureFrame(): Modifier {

@@ -13,13 +13,20 @@ import dev.doona.android.designsystem.theme.DoonaTheme
 /** One accent: its name for a screen reader and its primary in the light theme. */
 internal class RvAccent(@StringRes val name: Int, val light: Color)
 
-/** The four fixed colours the theme page offers after the first swatch, which follows the system's scheme (S8-10). */
+/** The fixed colours the theme page offers after the first theme, which follows the system's scheme (S8-10). */
 internal val RV_ACCENTS = listOf(
+    RvAccent(R.string.rv_settings_accent_teal, RvAccentColors.teal),
     RvAccent(R.string.rv_settings_accent_blue, RvAccentColors.blue),
     RvAccent(R.string.rv_settings_accent_purple, RvAccentColors.purple),
     RvAccent(R.string.rv_settings_accent_orange, RvAccentColors.orange),
     RvAccent(R.string.rv_settings_accent_pink, RvAccentColors.pink),
 )
+
+/**
+ * 主題's themes in the carousel's order, by name: the nth is accent n, 0 the system's own colour and then [RV_ACCENTS].
+ * A new theme is one entry there.
+ */
+internal val RV_THEMES: List<Int> = listOf(R.string.rv_settings_theme_system) + RV_ACCENTS.map { it.name }
 
 /** The accent as a primary: as it is in light, lifted toward white in dark so it keeps its contrast on the black page. */
 internal fun RvAccent.primary(dark: Boolean): Color = if (dark) lerp(light, Color.White, RvAccentColors.DARK_LIFT) else light

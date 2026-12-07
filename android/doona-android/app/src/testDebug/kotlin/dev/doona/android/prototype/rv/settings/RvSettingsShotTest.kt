@@ -150,7 +150,7 @@ class RvSettingsShotTest {
 
     @Composable
     private fun Theme() =
-        RvThemeScreen(rvSampleAppearance(), onChange = {}, schemes = seedSchemes(), previewPage = RV_SAMPLE_THEME_PREVIEW, onBack = {})
+        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance(), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {})
 
     private companion object {
         /**

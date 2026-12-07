@@ -37,12 +37,17 @@ internal object RvSettingsSpace {
     val mapTitleToActions = 24.dp
     val mapDrop = 16.dp
 
-    /** The theme page's colour row (48 dp targets 10 dp in, so a 36 dp disc's edge sits 16 dp in), its preview and its mode columns. */
-    val accentPad = 8.dp
-    val accentInset = 10.dp
-    val previewPad = 16.dp
-    val modePad = 16.dp
-    val modeGap = 8.dp
+    /**
+     * The theme page, measured on Revolut's Theme preview (Pixel 10 Pro): the carousel [themeTop] under the bar, its cards
+     * [themeCardGap] apart; the action row [themeActionsTop] under it, each label [themeLabelGap] under its disc; the
+     * gallery's cards [galleryCardGap] apart, each name [themeNameGap] under its card.
+     */
+    val themeTop = 64.dp
+    val themeCardGap = 31.dp
+    val themeActionsTop = 48.dp
+    val themeLabelGap = 4.dp
+    val galleryCardGap = 8.dp
+    val themeNameGap = 8.dp
 }
 
 internal object RvSettingsSize {
@@ -51,21 +56,23 @@ internal object RvSettingsSize {
 
     /** A colour disc, and the ring round the selected one. */
     val accentDisc = 36.dp
-    val accentMark = 20.dp
     val accentRing = 44.dp
     val accentRingStroke = 2.dp
 
     /**
-     * The preview: the 活動 page laid out on a phone's [previewScreen] under a [previewStatus] status bar, its top
-     * [previewHeight] shown scaled down in a rounded panel; and a mode's picture.
+     * A preview card: a page laid out on a phone's [previewScreen] under a [previewStatus] status bar, shown whole and
+     * scaled down to [themeCard] wide in the carousel and [galleryCard] in the 主題 sheet; the action row's columns are
+     * [themeActionColumn] wide and the mode row's [modeColumn] (Revolut's Theme preview, measured).
      */
     val previewScreen = DpSize(412.dp, 915.dp)
     val previewStatus = 24.dp
+    val themeCard = 200.dp
+    val galleryCard = 133.dp
+    val themeActionColumn = 110.dp
+    val modeColumn = 64.dp
 
-    // It ends in the gap between the round actions' labels (to 444) and the first card (from 462), so the labels show
-    // whole and no sliver of the card shows (L-15).
-    val previewHeight = 452.dp
-    val modeThumb = DpSize(64.dp, 96.dp)
+    /** The library page's framed boxes, a phone's shape. */
+    val frameSample = DpSize(64.dp, 96.dp)
 }
 
 internal object RvSettingsAlpha {
@@ -73,8 +80,9 @@ internal object RvSettingsAlpha {
     const val HERO_DOTS = 0.5f
 }
 
-/** The five accent colours, each a primary in light; the dark theme's is the same hue lifted toward white. */
+/** The fixed accent colours, each a primary in light; the dark theme's is the same hue lifted toward white. */
 internal object RvAccentColors {
+    val teal = Color(0xFF00897B)
     val blue = Color(0xFF366AD1)
     val purple = Color(0xFF7A4FD3)
     val orange = Color(0xFFD9680B)

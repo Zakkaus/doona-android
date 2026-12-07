@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import dev.doona.android.R
 import dev.doona.android.app.rvAppearance
 import dev.doona.android.app.themeAppearance
+import dev.doona.android.designsystem.rv.RV_THEMES
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvGeoInterval
@@ -61,7 +62,7 @@ import org.robolectric.annotation.Config
 import java.io.IOException
 
 /**
- * 檢查更新's newer release opens the releases page, and 日誌等級's row its page. 主題 stores each choice as it is made, in
+ * 檢查更新's newer release opens the releases page, and 日誌等級's row its page. 主題 stores a choice only on 套用, in
  * the form the app's theme reads; DNS saves a preset and 自訂's servers, IPv6 among them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -74,26 +75,25 @@ class ThemeDnsRouteTest {
     private val taps = RvTaps()
 
     @Test
-    fun aThemeChoiceIsStoredAtOnce() {
+    fun aThemeIsStoredOnlyOnApply() {
         val store = FakeSettingsStore()
         compose.rvContent(dark = false) {
-            ThemeRoute(store, seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {})
+            ThemeRoute(store, seedSchemes(), listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {})
         }
-        compose.onNodeWithText(DARK).performClick()
+        val before = store.appearance.value
+        compose.onNodeWithContentDescription(MODE).performClick()
+        compose.onNodeWithContentDescription(DARK).performClick()
+        compose.waitForIdle()
+        assertEquals(before, store.appearance.value)
+        compose.onNodeWithText(APPLY).performClick()
         compose.waitForIdle()
         assertEquals(RvThemeMode.Dark, store.appearance.value.mode)
-        // 跟隨系統, a colour, 跟隨系統 again: the swatches by what a screen reader hears.
-        for ((swatch, accent) in listOf(SYSTEM to 0, BLUE to 1, SYSTEM to 0)) {
-            compose.onNodeWithContentDescription(swatch).performClick()
-            compose.waitForIdle()
-            assertEquals(swatch, accent, store.appearance.value.accent)
-        }
     }
 
     @Test
     fun theStoredFormKeepsEveryChoice() {
         for (mode in RvThemeMode.entries) {
-            for (accent in 0..4) {
+            for (accent in RV_THEMES.indices) {
                 val appearance = RvAppearance(mode, accent)
                 assertEquals(appearance, rvAppearance(themeAppearance(appearance)))
             }
@@ -313,8 +313,10 @@ class ThemeDnsRouteTest {
         val store = object : SettingsStore by FakeSettingsStore() {
             override fun setAppearance(appearance: RvAppearance, saved: (Boolean) -> Unit) = saved(false)
         }
-        felt { ThemeRoute(store, seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {}) }
-        compose.onNodeWithText(DARK).performClick()
+        felt { ThemeRoute(store, seedSchemes(), listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {}) }
+        compose.onNodeWithContentDescription(MODE).performClick()
+        compose.onNodeWithContentDescription(DARK).performClick()
+        compose.onNodeWithText(APPLY).performClick()
         compose.waitForIdle()
         assertEquals(listOf(HapticFeedbackType.Reject), answers())
     }
@@ -346,8 +348,8 @@ class ThemeDnsRouteTest {
 
     private companion object {
         const val DARK = "深色"
-        const val SYSTEM = "跟隨系統"
-        const val BLUE = "藍色"
+        const val MODE = "模式"
+        const val APPLY = "套用"
         const val QUAD9 = "Quad9"
         const val CUSTOM = "自訂"
         const val SAVE = "儲存"

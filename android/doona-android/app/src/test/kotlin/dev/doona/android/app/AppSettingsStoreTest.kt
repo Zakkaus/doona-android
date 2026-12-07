@@ -10,6 +10,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.ThemeAccent
 import dev.doona.android.data.settings.ThemeAppearance
 import dev.doona.android.data.settings.ThemeMode
+import dev.doona.android.feature.model.RV_DEFAULT_APPEARANCE
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvThemeMode
 import dev.doona.android.feature.settings.ThemeViewModel
@@ -70,6 +71,27 @@ class AppSettingsStoreTest {
 
         val chosen = ThemeAppearance(ThemeMode.Dark, accent = ThemeAccent.entries[2])
         assertEquals(chosen, settings.appearance.reaches(chosen))
+    }
+
+    @Test
+    fun `主題 stores nothing until 套用, and reset stages the defaults`() {
+        val pages = ViewModelStore()
+        val viewModel = ViewModelProvider.create(pages, ThemeViewModel.factory(store))[ThemeViewModel::class]
+        val stored = RV_DEFAULT_APPEARANCE
+        val chosen = RvAppearance(RvThemeMode.Black, accent = 3)
+        viewModel.stage(stored) { chosen }
+        // 取消: the page goes and nothing is written.
+        pages.clear()
+        assertEquals(ThemeAppearance(ThemeMode.System, ThemeAccent.System), runBlocking { settings.appearance.first() })
+
+        val again = ViewModelProvider.create(ViewModelStore(), ThemeViewModel.factory(store))[ThemeViewModel::class]
+        again.stage(stored) { chosen }
+        again.apply {}
+        val kept = ThemeAppearance(ThemeMode.Black, ThemeAccent.entries[3])
+        assertEquals(kept, settings.appearance.reaches(kept))
+
+        again.stage(stored) { RV_DEFAULT_APPEARANCE }
+        assertEquals(RV_DEFAULT_APPEARANCE, again.staged.value)
     }
 
     @Test

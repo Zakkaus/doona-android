@@ -90,7 +90,7 @@ Exceptions (token, value, source), also listed in `tools/check-scale.sh`:
 - `noteGap` 10: Revolut's empty state sets its subtitle 10 below its title (revolut-ux3 §4); owner 2026-12-07 「組件庫下的第一行小字」: one gap for every note under its title or field, raising the caption's 4, the hero line's and field message's 6 and the field label's and sheet body's 8.
 - `barGap` 14, `controlGap` of `RvChrome` 10: Revolut's 10 dp between top-bar controls (§4) and the measured chart gaps (§10); not row spacing.
 - `headerTop` 152, `titleToActions` 40 (settings hero, measured against Revolut §5), `actionColumn` 96: page positions and sizes of the hero, not gaps.
-- `accentInset` 10: the theme page's 48 dp touch targets 10 in, so a 36 dp disc's edge sits 16 in.
+- `themeTop` 64, `themeCardGap` 31, `themeActionsTop` 48: 主題's carousel and action row, measured on Revolut's Theme preview (Pixel 10 Pro, 2.55 px per dp, 2026-12-08); page positions, not row spacing.
 
 ## Text roles
 

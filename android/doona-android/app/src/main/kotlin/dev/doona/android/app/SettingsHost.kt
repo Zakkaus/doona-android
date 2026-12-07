@@ -285,7 +285,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
         RvAboutScreen(RvAboutVersions(version.ifBlank { RV_NO_VALUE }, HONK_REVISION), onBack = { backStack.pop(key) }, routes)
     }
     entry<ThemeKey> { key ->
-        ThemeRoute(rememberSettingsStore(), rvSystemSchemes(), APP_THEME_PREVIEW, onBack = { backStack.pop(key) })
+        ThemeRoute(rememberSettingsStore(), rvSystemSchemes(), listOf(APP_THEME_PREVIEW), onBack = { backStack.pop(key) })
     }
     entry<DnsKey> { key ->
         DnsRoute(nativeApi(), onBack = { backStack.pop(key) }, onServers = { backStack.push(DnsServersKey) }, onRules = { backStack.push(DnsRulesKey) })

@@ -2,8 +2,6 @@ package dev.doona.android.feature.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -14,16 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import dev.doona.android.R
+import androidx.compose.ui.unit.Dp
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvSchemes
-import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsSize
-import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvPictureFrame
 import dev.doona.android.feature.model.RvAppearance
@@ -37,47 +31,34 @@ internal fun RvAppearance.isDark(systemDark: Boolean): Boolean = when (mode) {
 }
 
 /**
- * What the choices would look like, Revolut's Appearance preview: the top of the real 活動 page (its top bar, hero, dot
- * map and filled round actions, S8-12), scaled down in a phone-shaped panel in a card and wearing the chosen theme. It is
- * a picture of [page]: the screen reader hears 預覽 and a touch does nothing.
+ * One theme as Revolut's Theme preview shows it: the whole 活動 page (its top bar, hero, dot map, round actions and cards,
+ * S8-12) on a phone's screen, scaled down to [width] in a phone-shaped frame and wearing [appearance]. It is a picture of
+ * [page]: the screen reader hears nothing from it (the card's name speaks for it) and a touch does not reach the page.
  */
 @Composable
-internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: RvThemePreviewPage, modifier: Modifier = Modifier) {
+internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: RvThemePreviewPage, width: Dp, modifier: Modifier = Modifier) {
     val isDark = appearance.isDark(Rv.colors.dark)
-    val label = stringResource(R.string.rv_settings_preview)
-    val size = RvSettingsSize
-    RvSettingsCard(modifier) {
+    val screen = RvSettingsSize.previewScreen
+    val scale = width / screen.width
+    Box(modifier.size(width, screen.height * scale).rvPictureFrame().clearAndSetSemantics {}) {
         Box(
             Modifier
-                .fillMaxWidth()
-                .padding(RvSettingsSpace.previewPad)
-                .wrapContentSize(Alignment.TopCenter)
-                .size(size.previewScreen.width * PREVIEW_SCALE, size.previewHeight * PREVIEW_SCALE)
-                .rvPictureFrame()
-                .clearAndSetSemantics { contentDescription = label },
+                .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                .requiredSize(screen)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                },
         ) {
-            Box(
-                Modifier
-                    .wrapContentSize(Alignment.TopCenter, unbounded = true)
-                    .requiredSize(size.previewScreen)
-                    .graphicsLayer {
-                        scaleX = PREVIEW_SCALE
-                        scaleY = PREVIEW_SCALE
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                    },
-            ) {
-                CompositionLocalProvider(LocalFrameInsets provides WindowInsets(top = size.previewStatus)) {
-                    RvTheme(schemes, isDark, appearance.accent, page)
-                }
+            CompositionLocalProvider(LocalFrameInsets provides WindowInsets(top = RvSettingsSize.previewStatus)) {
+                RvTheme(schemes, isDark, appearance.accent, page)
             }
-            // Above the page, so no tap or drag reaches it.
-            Box(Modifier.matchParentSize().pointerInput(Unit) {})
         }
+        // Above the page, so no tap or drag reaches it.
+        Box(Modifier.matchParentSize().pointerInput(Unit) {})
     }
 }
-
-/** The preview shows the 活動 page at this share of its size. */
-private const val PREVIEW_SCALE = 0.6f
 
 /** The page the preview draws, scaled down, inside the RV theme the choices give: 活動. */
 internal typealias RvThemePreviewPage = @Composable () -> Unit
