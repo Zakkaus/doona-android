@@ -101,9 +101,10 @@ internal object RvSheetSize {
 
 /**
  * What a sheet pins above its body: its [title] (held whole unless it names something: [keepWords] as [RvText]'s) and
- * the [control] that belongs to the head, such as a segmented switch between the sheet's forms. Every sheet has one.
+ * the [control] that belongs to the head, such as a segmented switch between the sheet's forms; [words] the switch
+ * changes stand over it, as a body's words do under a title. Every sheet has one.
  */
-internal class RvSheetHead(val title: String, val keepWords: Boolean = true, val control: (@Composable () -> Unit)? = null)
+internal class RvSheetHead(val title: String, val keepWords: Boolean = true, val control: (@Composable () -> Unit)? = null, val words: String? = null)
 
 /**
  * A modal sheet while [visible]: its own window, so a screen reader stays inside it, with the scrim drawn here (the
@@ -335,7 +336,8 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
  * body that quotes a name or an address ([RvText]'s `keepWords`: 刪除「香港 01」?). Back and a tap above the sheet run
  * [onDismissRequest], by default [onDismiss]; a question whose secondary pill means no, while closing it means not yet,
  * passes its own. While it closes it keeps the words it last showed open: what it asked about may already be gone (a
- * deleted subscription). [onGone] as [RvSheet]'s.
+ * deleted subscription). [onGone] as [RvSheet]'s. [pinBody] holds [body] in the head over [control], for a sheet whose
+ * switch changes those words.
  */
 @Composable
 internal fun RvConfirmSheet(
@@ -352,6 +354,7 @@ internal fun RvConfirmSheet(
     onDismissRequest: () -> Unit = onDismiss,
     onGone: (() -> Unit)? = null,
     control: (@Composable () -> Unit)? = null,
+    pinBody: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val words = remember { ShownWords(title, body) }
@@ -359,8 +362,8 @@ internal fun RvConfirmSheet(
         words.title = title
         words.body = body
     }
-    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control), onGone) {
-        RvConfirmContent(words.body, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra)
+    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }), onGone) {
+        RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra)
     }
 }
 
@@ -379,7 +382,7 @@ internal fun ColumnScope.RvSheetBody(
     block: (@Composable ColumnScope.() -> Unit)? = null,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    body?.let { RvText(it, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary, maxLines = BODY_LINES, keepWords = bodyKeepWords) }
+    body?.let { SheetWords(it, bodyKeepWords) }
     block?.let {
         Spacer(Modifier.height(if (body != null) RvSheetSize.blockGap else RvSheetSize.headToBlock))
         it()
@@ -440,10 +443,20 @@ private fun SheetHead(head: RvSheetHead) {
     Spacer(Modifier.height(RvSheetSize.titleTop))
     // The words on the card-content line, as a card's rows set theirs.
     RvText(head.title, Rv.type.section, Modifier.padding(horizontal = RvSpace.rowPadding).semantics { heading() }, maxLines = TITLE_LINES, keepWords = head.keepWords)
+    head.words?.let {
+        Spacer(Modifier.height(RvSheetSize.titleToBody))
+        SheetWords(it, keepWords = true)
+    }
     head.control?.let {
-        Spacer(Modifier.height(RvSheetSize.titleToControl))
+        Spacer(Modifier.height(if (head.words != null) RvSheetSize.blockGap else RvSheetSize.titleToControl))
         it()
     }
+}
+
+/** A sheet's words, on the card-content line. */
+@Composable
+private fun SheetWords(text: String, keepWords: Boolean) {
+    RvText(text, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary, maxLines = BODY_LINES, keepWords = keepWords)
 }
 
 private const val TITLE_LINES = 2

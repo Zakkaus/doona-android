@@ -139,21 +139,40 @@ internal class AddNodeViewModel(
         local.update { it.copy(sheet = it.sheet?.copy(text = text, check = check(text), scanProblem = null)) }
     }
 
-    /** Share links 掃描 read: the field's next lines, so one code after another adds up. */
-    fun scanned(links: String) {
-        val held = local.value.sheet?.text.orEmpty().trimEnd()
-        edit(if (held.isEmpty()) links else "$held\n$links")
+    /**
+     * A QR [code] 掃描 read: share links become the field's next lines, so one code after another adds up; a subscription
+     * closes the sheet and is returned for 新增訂閱 to open; anything else is said in the sheet, which stays.
+     */
+    fun scanned(code: String): IncomingImport.Subscription? {
+        when (val import = classifyIncoming(code)) {
+            is IncomingImport.Nodes -> append(import.text)
+
+            is IncomingImport.Subscription -> {
+                close()
+                return import
+            }
+
+            is IncomingImport.Invalid, null -> scanFailed(RvScanProblem.NotLink)
+        }
+        return null
     }
 
     fun scanFailed(problem: RvScanProblem) = changeSheet { it.copy(scanProblem = problem) }
 
     fun dismissScanProblem() = changeSheet { it.copy(scanProblem = null) }
 
-    /** The clipboard's text into the field, read now that the user asked for it; a clip with no link disables 貼上. */
+    /** The clipboard's text as the field's next lines, read now that the user asked for it; an empty clip disables 貼上. */
     fun paste() {
-        val text = clipboard.text()?.takeIf { addNodeLines(it).any(AddNodeLine::linkLike) }
-        if (text == null) return local.update { it.copy(sheet = it.sheet?.copy(clipboard = false)) }
-        local.update { it.copy(sheet = it.sheet?.copy(text = text, clipboard = false, check = check(text), scanProblem = null)) }
+        val text = clipboard.text() ?: return changeSheet { it.copy(clipboard = false) }
+        append(text)
+    }
+
+    /** Asks the clipboard again, without reading it: something may have been copied while the app was away. */
+    fun refreshClipboard() = local.update { it.copy(sheet = it.sheet?.copy(clipboard = clipboard.mayHoldText())) }
+
+    private fun append(more: String) {
+        val held = local.value.sheet?.text.orEmpty().trimEnd()
+        edit(if (held.isEmpty()) more else "$held\n$more")
     }
 
     /**
@@ -171,7 +190,7 @@ internal class AddNodeViewModel(
 
         // The answer goes to the sheet that sent it; a sheet opened since is another add's.
         fun sheetUpdate(change: (RvAddNodeSheet) -> RvAddNodeSheet?) = local.update { if (opened == mine) it.copy(sheet = it.sheet?.let(change)) else it }
-        sheetUpdate { it.copy(adding = true) }
+        sheetUpdate { it.copy(adding = true, scanProblem = null) }
         viewModelScope.launch {
             val added = mutableListOf<Node>()
             val refused = mutableListOf<Int>()

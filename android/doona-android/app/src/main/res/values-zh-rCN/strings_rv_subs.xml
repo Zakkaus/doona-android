@@ -106,4 +106,5 @@
     <string name="rv_scan_denied_title">未允许使用相机</string>
     <string name="rv_scan_denied_reason">在系统设置中允许相机后，即可扫描 QR 码。</string>
     <string name="rv_scan_camera_failed">无法打开相机</string>
+    <string name="rv_scan_not_link">此 QR 码不是分享链接或订阅</string>
 </resources>

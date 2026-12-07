@@ -129,7 +129,7 @@ internal fun RvSubsRoute(route: String, run: RvSampleRun, push: (String) -> Unit
 
 /**
  * 新增節點's sheet answered as the app's AddNodeViewModel answers it, on the sample's node [names]: 貼上
- * pastes a 東京 03 link, the field says what it holds, and 新增 adds for [RV_TEST_MS], the sheet taking no change, then
+ * adds a 東京 03 link, the field says what it holds, and 新增 adds for [RV_TEST_MS], the sheet taking no change, then
  * closes it as an add that went through.
  */
 private fun addNodeActions(names: Set<String>, sheet: () -> RvAddNodeSheet?, set: (RvAddNodeSheet?) -> Unit): RvInlineActions {
@@ -137,12 +137,12 @@ private fun addNodeActions(names: Set<String>, sheet: () -> RvAddNodeSheet?, set
         sheet()?.takeIf { !it.adding }?.let { set(change(it)) }
     }
 
-    fun write(text: String) = change { it.copy(text = text, clipboard = false, check = addNodeCheck(addNodeLines(text), names, addNodeUnread(text))) }
+    fun write(text: String) = change { it.copy(text = text, check = addNodeCheck(addNodeLines(text), names, addNodeUnread(text))) }
     return RvInlineActions(
         add = { set(RvAddNodeSheet(clipboard = true)) },
         close = { set(null) },
         edit = ::write,
-        paste = { write(NODE_LINK) },
+        paste = { write(listOfNotNull(sheet()?.text?.trimEnd()?.ifEmpty { null }, NODE_LINK).joinToString("\n")) },
         confirmAdd = { change { it.copy(adding = true) } },
         tab = { chain -> change { it.copy(chain = chain) } },
         nameChain = { name -> change { it.copy(name = name, nameTaken = name.trim() in names) } },

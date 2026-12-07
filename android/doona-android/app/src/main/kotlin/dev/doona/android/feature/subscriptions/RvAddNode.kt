@@ -89,12 +89,13 @@ internal fun RvInlineCard(nodes: List<RvNode>, actions: RvInlineActions) {
 }
 
 /**
- * 新增節點's sheet (owner's pick, sample d of 2026-12-07), the library's confirm sheet: one line of help, the 連結 or
- * 鏈式節點 switch, then a banner when honk could not add or 掃描 could not run. The link tab's field has its label's line
- * to itself, with 掃描 ([onScan]; none without a camera) and 貼上 at its end (貼上 while the field is empty and the
- * clipboard may hold a link); it grows with its links, one a line, and says under it how many it will add or why it
- * cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. 新增 waits for an add
- * already sent. The 鏈式節點 tab asks for the chain's name and its hops, picked in order from [hopNodes] ([ChainHops]).
+ * 新增節點's sheet (owner's pick, sample d of 2026-12-07), the library's confirm sheet: one line of help and the 連結 or
+ * 鏈式節點 switch pinned in its head, then a banner when 掃描 gave nothing or honk could not add. The link tab's field has
+ * its label's line to itself, with 掃描 ([onScan]; none without a camera) and 貼上 at its end (貼上 while the clipboard
+ * may hold text, adding it on lines of its own); it grows with its links, one a line, and says under it how many it will
+ * add or why it cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. 新增 waits
+ * for an add already sent. The 鏈式節點 tab asks for the chain's name and its hops, picked in order from [hopNodes]
+ * ([ChainHops]).
  */
 @Composable
 internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, readFailure: RvNotice? = null, hopNodes: List<RvNode> = emptyList(), onScan: (() -> Unit)? = null) {
@@ -113,9 +114,9 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
         onConfirm = actions.confirmAdd,
         onDismiss = actions.close,
         confirmEnabled = (if (chain) form.chainReady else check.addable) && form?.adding != true,
+        control = { RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) }) },
+        pinBody = true,
         extra = {
-            RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) })
-            Spacer(Modifier.height(RvSpace.fieldGap))
             TopBanner(form, actions)
             if (chain) {
                 ChainHops(form, hopNodes, actions)
@@ -146,13 +147,14 @@ private fun LinkPreview() {
 }
 
 /**
- * The banner under the switch: honk's error that stopped the add, with 重試, else why 掃描 could not run. An add's error
- * can come after the user scrolled down to 加入群組 and tapped 新增, so the banner is brought into view when it appears.
+ * The banner under the switch: why the last 掃描 gave nothing, else honk's error that stopped the add, with 重試. An add's
+ * error can come after the user scrolled down to 加入群組 and tapped 新增, so the banner is brought into view when it
+ * appears.
  */
 @Composable
 private fun TopBanner(form: RvAddNodeSheet?, actions: RvInlineActions) {
     val failed = (form?.check as? RvAddNodeCheck.Failed)?.let { RvNotice(RvNoticeKind.Error, stringResource(it.code.messageRes()), null, stringResource(R.string.rv_retry), actions.confirmAdd) }
-    val notice = failed ?: form?.scanProblem?.let { scanNotice(it, actions.openSettings, actions.dismissScan) }
+    val notice = form?.scanProblem?.let { scanNotice(it, actions.openSettings, actions.dismissScan) } ?: failed
     val reveal = remember { BringIntoViewRequester() }
     LaunchedEffect(notice?.title) { if (notice != null) reveal.bringIntoView() }
     Column(Modifier.bringIntoViewRequester(reveal)) {
@@ -171,7 +173,7 @@ private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (
     LaunchedEffect(message) { if (message != null) reveal.bringIntoView() }
     RvFieldLabelRow(label) {
         onScan?.let { RvTextAction(R.drawable.rv_sym_qr_code_scanner, stringResource(R.string.rv_addnode_scan), it, enabled = idle) }
-        RvTextAction(R.drawable.rv_sym_content_paste, stringResource(R.string.rv_addnode_paste), actions.paste, enabled = idle && form?.clipboard == true && form.text.isEmpty())
+        RvTextAction(R.drawable.rv_sym_content_paste, stringResource(R.string.rv_addnode_paste), actions.paste, enabled = idle && form?.clipboard == true)
     }
     Spacer(Modifier.height(RvSpace.noteGap))
     RvTextField(

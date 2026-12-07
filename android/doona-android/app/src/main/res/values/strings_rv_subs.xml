@@ -115,4 +115,5 @@
     <string name="rv_scan_denied_title">Camera access is off</string>
     <string name="rv_scan_denied_reason">Allow the camera in the system settings to scan a QR code.</string>
     <string name="rv_scan_camera_failed">The camera could not be opened</string>
+    <string name="rv_scan_not_link">This QR code is not a share link or subscription</string>
 </resources>

@@ -169,7 +169,7 @@ Decided here (2026-11-25), to be confirmed with the package:
 
 Every popup is a bottom sheet (`RvSheet`, its confirm, info and input forms) or a menu (`RvMenu`); the app has no other dialog, dropdown or picker window.
 
-- **P1** Sheet head: handle 8 below the top, title (`section`, 20 Bold, x 32) 20 below the handle, the head's control (a segmented switch) 16 below the title (`titleToControl`); the head never scrolls; every sheet has one (`RvSheetHead`).
+- **P1** Sheet head: handle 8 below the top, title (`section`, 20 Bold, x 32) 20 below the handle, the head's control (a segmented switch) 16 below the title (`titleToControl`), or, where the switch changes the sheet's words, the words 10 below the title and the control 16 below them (`pinBody`); the head never scrolls; every sheet has one (`RvSheetHead`).
 - **P2** Sheet body (`RvSheetBody`): it scrolls under the head, clipped 10 below the title or control (`titleToBody` = `noteGap`); words (`rowSub`, secondary, x 32) first, a block 16 below the words or below the head (`blockGap`), actions 24 below the body (`bodyToActions`), 12 between the two actions (`actionGap`), 10 under the last (`lastPad`, the sheet's own `bottom`).
 - **P3** Sheet actions: primary 52, then a secondary pill 52 with the button label, the one place the 40 dp secondary is raised (as `RvButtonPair`); a choice list (radio card) that closes the sheet on a pick has no actions.
 - **P4** Menu (`RvMenuPanel`, every menu, anchor and long-press alike): card radius 20, raised fill, 8 above and below the rows (`panelPad`), item 58 high, 16 side padding, glyph 24, label `rowTitle` (19 SemiBold) 16 after the glyph, a group divider 1 dp `grid` inset 16 on both sides; 16 from the window's edges, 8 under its anchor.

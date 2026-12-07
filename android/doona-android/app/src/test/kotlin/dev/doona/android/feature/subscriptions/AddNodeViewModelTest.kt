@@ -49,17 +49,25 @@ class AddNodeViewModelTest {
         assertEquals(RvAddNodeSheet(clipboard = true), vm.sheet.copy(groups = emptyList()))
         vm.paste()
         assertEquals(TOKYO, vm.sheet.text)
-        assertFalse(vm.sheet.clipboard)
+        assertTrue(vm.sheet.clipboard)
         assertEquals(RvAddNodeCheck.One("東京 03"), vm.sheet.check)
     }
 
     @Test
-    fun aClipWithNoLinkHidesTheRowAndLeavesTheField() = runTest {
-        val vm = model(clipboard = HeldClipboard("hello"))
+    fun pasteAddsALineAndAnEmptiedClipboardDisablesIt() = runTest {
+        val clipboard = HeldClipboard("hello")
+        val vm = model(clipboard = clipboard)
         vm.open()
+        vm.edit(TOKYO)
         vm.paste()
-        assertEquals("", vm.sheet.text)
+        assertEquals("$TOKYO\nhello", vm.sheet.text)
+        clipboard.clip = null
+        vm.paste()
+        assertEquals("$TOKYO\nhello", vm.sheet.text)
         assertFalse(vm.sheet.clipboard)
+        clipboard.clip = "again"
+        vm.refreshClipboard()
+        assertTrue(vm.sheet.clipboard)
     }
 
     @Test
@@ -232,6 +240,17 @@ class AddNodeViewModelTest {
         assertEquals(1 to RvSkipped(notLink = listOf(2)), addNodeTally(vm.sheet.check))
         vm.scanned("vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.61:443#other")
         assertEquals(2 to RvSkipped(notLink = listOf(2)), addNodeTally(vm.sheet.check))
+    }
+
+    @Test
+    fun aScannedSubscriptionClosesTheSheetAndAnyOtherCodeStaysSaid() = runTest {
+        val vm = model()
+        vm.open()
+        assertNull(vm.scanned("WIFI:S:home;;"))
+        assertEquals(RvScanProblem.NotLink, vm.sheet.scanProblem)
+        assertEquals("", vm.sheet.text)
+        assertEquals(IncomingImport.Subscription("https://example.com/sub"), vm.scanned("https://example.com/sub"))
+        assertNull(vm.uiState.value.sheet)
     }
 
     @Test

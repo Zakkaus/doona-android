@@ -73,6 +73,7 @@ internal fun SubscriptionsRoute(
     LifecycleResumeEffect(viewModel, nodes) {
         viewModel.load()
         nodes.load()
+        nodes.refreshClipboard()
         onPauseOrDispose {}
     }
     val answered = rvAnswerHaptic()
@@ -137,29 +138,17 @@ private fun rememberInlineActions(nodes: AddNodeViewModel, onOpenNode: (String) 
 }
 
 /**
- * 新增節點's 掃描, null without a camera: share links go into the field; any other code closes the sheet and goes to
- * [onScanned], which opens 新增訂閱.
+ * 新增節點's 掃描, null without a camera: what it reads goes to [AddNodeViewModel.scanned], and a subscription it hands
+ * back to [onScanned], which opens 新增訂閱.
  */
 @Composable
 private fun rememberNodeScan(nodes: AddNodeViewModel, onScanned: (IncomingImport) -> Unit): (() -> Unit)? {
     val context = LocalContext.current
     val scan = rememberQrScan { result ->
         when (result) {
-            is QrScanResult.Text -> when (val import = classifyIncoming(result.text)) {
-                is IncomingImport.Nodes -> nodes.scanned(import.text)
-
-                null -> Unit
-
-                else -> {
-                    nodes.close()
-                    onScanned(import)
-                }
-            }
-
+            is QrScanResult.Text -> nodes.scanned(result.text)?.let(onScanned)
             QrScanResult.Denied -> nodes.scanFailed(RvScanProblem.Denied)
-
             QrScanResult.CameraFailed -> nodes.scanFailed(RvScanProblem.Camera)
-
             QrScanResult.Cancelled -> Unit
         }
     }
