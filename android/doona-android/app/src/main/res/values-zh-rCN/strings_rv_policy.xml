@@ -12,6 +12,9 @@
     <plurals name="rv_policy_node_count">
         <item quantity="other">%1$d 个节点</item>
     </plurals>
+    <plurals name="rv_policy_member_count">
+        <item quantity="other">%1$d 个成员</item>
+    </plurals>
     <plurals name="rv_policy_group_count">
         <item quantity="other">%1$d 个策略组</item>
     </plurals>

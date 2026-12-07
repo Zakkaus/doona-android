@@ -443,7 +443,7 @@ private fun GroupRow(group: RvPolicyGroup, onOpen: (String) -> Unit, remove: RvR
     RvGroupRow(
         group.kind.glyph,
         name,
-        groupLine(group),
+        groupLine(group, short = true),
         group.tcpLeaf ?: group.selected,
         group.latencyMs,
         modifier.rvRowPress(Role.Button, { onOpen(group.id) }),
@@ -455,12 +455,14 @@ private fun GroupRow(group: RvPolicyGroup, onOpen: (String) -> Unit, remove: RvR
 
 /**
  * A group's line under its name: how it picks ([kind]), how many nodes it has and, when groups are among its members,
- * how many. A group of groups alone leaves the nodes out.
+ * how many. A group of groups alone leaves the nodes out. [short], as a row says it beside the latency, counts nodes and
+ * groups together as members, so the latency stays on the line and every row has one height.
  */
 @Composable
-internal fun groupLine(group: RvPolicyGroup, kind: RvGroupKind = group.kind): String {
+internal fun groupLine(group: RvPolicyGroup, kind: RvGroupKind = group.kind, short: Boolean = false): String {
     val nodes = group.members.size
     val groups = group.groups.size
+    if (short && nodes > 0 && groups > 0) return stringResource(kind.label) + SEPARATOR + pluralStringResource(R.plurals.rv_policy_member_count, nodes + groups, nodes + groups)
     return listOfNotNull(
         stringResource(kind.label),
         pluralStringResource(R.plurals.rv_policy_node_count, nodes, nodes).takeIf { nodes > 0 || groups == 0 },

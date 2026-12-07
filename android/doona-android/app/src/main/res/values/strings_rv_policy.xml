@@ -13,6 +13,10 @@
         <item quantity="one">%1$d node</item>
         <item quantity="other">%1$d nodes</item>
     </plurals>
+    <plurals name="rv_policy_member_count">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
     <plurals name="rv_policy_group_count">
         <item quantity="one">%1$d group</item>
         <item quantity="other">%1$d groups</item>
