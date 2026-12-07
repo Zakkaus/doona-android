@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -75,6 +76,7 @@ class ActivityViewModel internal constructor(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     tickMs: Long = TICK_MS,
     private val after: AfterSwitch = AfterSwitch {},
+    private val reachable: suspend () -> Boolean = { online.first() },
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val routing = NativeRouting(api)
@@ -132,7 +134,7 @@ class ActivityViewModel internal constructor(
             activityCatalog(ActivityData(result?.getOrNull(), mode, rules, now, hourOf(now, zone()), pin, today), nodes) to result?.exceptionOrNull()?.errorCode()
         }.flowOn(work)
 
-    /** The steadied network as the notices last saw it: a latency test without one fails at once instead of waiting out honk's probes. */
+    /** The steadied network as the notices last saw it, to tell when it came back. */
     @Volatile
     private var networkUp = true
 
@@ -193,9 +195,9 @@ class ActivityViewModel internal constructor(
             .onFailure { readMode() }
             .map {}
 
-    /** Probes every group's direct members and every node, then reads the profile again for their results; offline, fails at once. */
+    /** Probes every group's direct members and every node, then reads the profile again for their results. With no network ([reachable]), fails at once: probes would record every node as failed. */
     private suspend fun testAll(): Result<Unit> = withContext(io) {
-        if (!networkUp) return@withContext Result.failure(EngineException(ErrorCode.Offline))
+        if (!reachable()) return@withContext Result.failure(EngineException(ErrorCode.Offline))
         val snapshot = profile.value?.getOrNull()
         runCatching<Unit> { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }
     }.also { load() }
@@ -240,10 +242,10 @@ class ActivityViewModel internal constructor(
 
         /**
          * 活動 over honk ([api]) with the crash offer it shows ([crashOffered]: `CrashOffer.offered`), whether a network is
-         * up ([online], already steadied by [steadyOnline]) and what the user refused on the way to connecting ([refusals]).
+         * up ([online], already steadied by [steadyOnline]; [reachable] reads it unsteadied, for the latency test) and what the user refused on the way to connecting ([refusals]).
          */
-        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after) }
+        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable) }
         }
     }
 }

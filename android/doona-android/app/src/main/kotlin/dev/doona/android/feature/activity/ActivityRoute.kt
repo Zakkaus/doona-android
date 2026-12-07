@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
@@ -83,7 +84,7 @@ internal fun ActivityRoute(
 ) {
     val offered = remember(crashOffer) { crashOffer?.offered ?: MutableStateFlow(false) }
     val online = remember(network) { steadyOnline(network.map { it.online }) }
-    val viewModel: ActivityViewModel = viewModel(factory = ActivityViewModel.factory(engine, nativeApi(), offered, online, refusals, afterSwitch()))
+    val viewModel: ActivityViewModel = viewModel(factory = ActivityViewModel.factory(engine, nativeApi(), offered, online, refusals, afterSwitch()) { network.first().online })
     LifecycleStartEffect(viewModel) {
         viewModel.load()
         onStopOrDispose {}

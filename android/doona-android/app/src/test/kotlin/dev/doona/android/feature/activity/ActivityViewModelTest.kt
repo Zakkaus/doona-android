@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -68,9 +69,10 @@ class ActivityViewModelTest {
         crash: Boolean = false,
         online: Flow<Boolean> = flowOf(true),
         refusals: ConnectRefusals = ConnectRefusals(),
+        reachable: suspend () -> Boolean = { online.first() },
     ): ActivityViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
-        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work)
+        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, reachable = reachable)
         vm.load()
         backgroundScope.launch(work) { vm.ui.collect {} }
         return vm
@@ -216,6 +218,15 @@ class ActivityViewModelTest {
         assertNull(vm.ui.value.notice)
         refusals.notifications.value = true
         assertEquals(RvActivityNotice.NotifyDenied, vm.ui.value.notice)
+    }
+
+    @Test
+    fun `a latency test before the offline notice appears probes nothing`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        val vm = shown(honk, reachable = { false })
+        vm.onAction(ActivityAction.TestLatency)
+        assertEquals(ErrorCode.Offline, vm.ui.value.failure?.code)
+        assertEquals(0, honk.calls.count { it.method == "POST" })
     }
 
     @Test
