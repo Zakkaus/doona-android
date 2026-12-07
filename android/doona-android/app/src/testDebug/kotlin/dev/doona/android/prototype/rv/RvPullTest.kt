@@ -31,7 +31,6 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -55,6 +54,7 @@ import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvPullState
 import dev.doona.android.designsystem.rv.rvPullAnchor
+import dev.doona.android.feature.activity.RV_NODES_PILL
 import dev.doona.android.feature.nodes.RV_PICKER
 import dev.doona.android.prototype.rv.data.RvData
 import org.junit.After
@@ -468,8 +468,8 @@ class RvPullTest {
     /** The screen's width in pixels. */
     private fun width(): Float = px(compose.onRoot().getBoundsInRoot().right)
 
-    /** 活動's 節點 pill, or the bare sheet's stand-in tagged [ANCHOR]. */
-    private fun pill() = compose.onNode(hasTestTag(ANCHOR) or (hasText(rvText(R.string.rv_nodes_title)) and hasClickAction() and !hasAnyAncestor(hasTestTag(RV_PICKER))))
+    /** 活動's node pill, or the bare sheet's stand-in tagged [ANCHOR]. */
+    private fun pill() = compose.onNode(hasTestTag(ANCHOR) or hasTestTag(RV_NODES_PILL))
 
     /** The pill in pixels, read at rest, before the pull grows it by [RvMotion.ANCHOR_GROW]. */
     private fun anchor(): Rect = with(compose.density) {

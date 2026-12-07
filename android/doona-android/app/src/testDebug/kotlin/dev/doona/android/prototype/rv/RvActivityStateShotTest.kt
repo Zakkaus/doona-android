@@ -14,7 +14,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 活動 while it connects (`proto-rv-activity-starting-*`), while it disconnects (`-activity-stopping-*`) and in Direct
  * (`-activity-direct-*`); each light, dark, fs115 and fs200. The two busy states run at animator scale 0, so the 連線
- * action's busy bar rests half full.
+ * action's busy bar rests half full. The node pill under the hero with a long name (`-activity-long-node-*`) and with
+ * no node (`-activity-no-node-*`); the others show a short one.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,6 +53,14 @@ class RvActivityStateShotTest {
     @Test fun directFs115() = shot("activity-direct", direct(), fontScale = RV_FS115)
 
     @Test fun directFs200() = shot("activity-direct", direct(), fontScale = RV_FS200)
+
+    @Test fun longNodeLight() = shot("activity-long-node", longNode())
+
+    @Test fun longNodeFs200() = shot("activity-long-node", longNode(), fontScale = RV_FS200)
+
+    @Test fun noNodeLight() = shot("activity-no-node", rvSampleActivity().copy(node = null))
+
+    private fun longNode() = rvSampleActivity().let { it.copy(node = it.node?.copy(name = "香港 IEPL 專線 02 高速串流解鎖 倍率 1.5 備用線路")) }
 
     private fun starting() = rvIdleActivity().copy(status = Status.Starting)
 

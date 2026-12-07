@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -114,7 +115,7 @@ internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mod
  * The hero ([placed] where the map keeps its dots faint) and the gap under it. H0 shows the
  * traffic. H1 shows it and the main node as two views a horizontal swipe turns between ([RvHeroPages]); 統計's pager dots
  * at the gap's top mark which one (owner item a11y-page-dots: they mark it only; TalkBack and the keyboard turn the
- * views on [RvHeroPages]). The dots' [RvSize.touch] band is the gap, so the 節點 pill under it ([NodesPill]) stays where it is.
+ * views on [RvHeroPages]). The dots' [RvSize.touch] band is the gap, so the node pill under it ([NodesPill]) stays where it is.
  */
 @Composable
 private fun HeroBlock(state: RvActivityState, ticking: State<RvActivityState>, mode: RvRouteMode?, hero: HeroLook, placed: Modifier) {
@@ -130,17 +131,22 @@ private fun HeroBlock(state: RvActivityState, ticking: State<RvActivityState>, m
 }
 
 /**
- * 節點 under the hero, as Revolut's Accounts pill under the balance, a gap over the actions: the pull-down's anchor
- * ([rvPullAnchor]), sharp while 活動 washes out under the pull, the picker growing out of it. A tap opens the picker as
- * the pull's release does, or 節點's page ([onNodes]) where 活動 has no pull.
+ * The main node's name under the hero, 節點 where there is none (Direct, or honk names none yet), as Revolut's Accounts
+ * pill under the balance, a gap over the actions: the pull-down's anchor ([rvPullAnchor]), sharp while 活動 washes out
+ * under the pull, the picker growing out of it. A tap opens the picker as the pull's release does, or 節點's page
+ * ([onNodes]) where 活動 has no pull. A long name ends in an ellipsis inside the gutters.
  */
 @Composable
-internal fun NodesPill(pull: RvPullLook, onNodes: () -> Unit) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        RvFilterChip(stringResource(R.string.rv_nodes_title), pull.open ?: onNodes, Modifier.rvPullAnchor(pull))
+internal fun NodesPill(state: RvActivityState, listed: (String) -> RvNode?, pull: RvPullLook, onNodes: () -> Unit) {
+    val node = state.node?.takeIf { state.mode != RvRouteMode.Direct }
+    val label = node?.let { rvNodeTitle(it.name, listed(it.id)?.place) } ?: stringResource(R.string.rv_nodes_title)
+    Box(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter), contentAlignment = Alignment.Center) {
+        RvFilterChip(label, pull.open ?: onNodes, Modifier.rvPullAnchor(pull).testTag(RV_NODES_PILL))
     }
     Spacer(Modifier.height(RvSpace.controlGap))
 }
+
+internal const val RV_NODES_PILL = "rv-nodes-pill"
 
 /**
  * The state and the mode over the download rate, the upload rate under it; a new state fades through the old (the two

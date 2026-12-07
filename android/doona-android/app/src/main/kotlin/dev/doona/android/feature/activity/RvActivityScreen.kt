@@ -115,9 +115,9 @@ internal fun RvActivityScreen(
                         if (short) {
                             HeroActions(steady, onAction, onConnect, routes, pickMode)
                             Spacer(Modifier.height(RvSpace.controlGap))
-                            NodesPill(pull, routes.nodes)
+                            NodesPill(steady, cards.node, pull, routes.nodes)
                         } else {
-                            NodesPill(pull, routes.nodes)
+                            NodesPill(steady, cards.node, pull, routes.nodes)
                             HeroActions(steady, onAction, onConnect, routes, pickMode)
                             Spacer(Modifier.height(RvSpace.controlGap))
                         }
