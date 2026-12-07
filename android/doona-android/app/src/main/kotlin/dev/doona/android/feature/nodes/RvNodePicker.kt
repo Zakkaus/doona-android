@@ -132,23 +132,13 @@ internal fun RvNodePicker(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val focus = remember { FocusRequester() }
-    val arrived = rvPageArrived()
     // A node picked becomes the main one: the pick is confirmed under the finger.
     val haptic = LocalHapticFeedback.current
     val pick: (String) -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         onPick(it)
     }
-    // The search page (G7): the keyboard comes up once the page has arrived, and the list's end follows it as it rises.
-    LaunchedEffect(searchPage) {
-        if (!searchPage) return@LaunchedEffect
-        RvFrames.begin(SEARCH_GESTURE)
-        snapshotFlow { arrived() }.first { it }
-        RvFrames.end(SEARCH_GESTURE)
-        // One frame later the field is placed and can take the focus.
-        withFrameNanos {}
-        trace(TRACE_FOCUS) { focus.requestFocus() }
-    }
+    SearchPageKeyboard(searchPage, focus)
     val bottom = if (searchPage) insets.union(WindowInsets.ime) else insets
     val scroll = rememberScrollState()
     // Composed ahead and kept between pulls (RvPullState.warm), it would open where it was left; once hidden it goes
@@ -216,6 +206,21 @@ internal fun RvNodePicker(
                 }
             }
         }
+    }
+}
+
+/** The search page (G7): the keyboard comes up on [focus] once the page has arrived, and the list's end follows it as it rises. */
+@Composable
+private fun SearchPageKeyboard(searchPage: Boolean, focus: FocusRequester) {
+    val arrived = rvPageArrived()
+    LaunchedEffect(searchPage) {
+        if (!searchPage) return@LaunchedEffect
+        RvFrames.begin(SEARCH_GESTURE)
+        snapshotFlow { arrived() }.first { it }
+        RvFrames.end(SEARCH_GESTURE)
+        // One frame later the field is placed and can take the focus.
+        withFrameNanos {}
+        trace(TRACE_FOCUS) { focus.requestFocus() }
     }
 }
 
