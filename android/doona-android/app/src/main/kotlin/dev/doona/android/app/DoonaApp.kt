@@ -319,8 +319,8 @@ private val HeldRulesSaver = listSaver<List<RvRuleDraft>, Any>(
 enum class SystemSettings { Network, Notifications }
 
 /**
- * Where 活動 leads: the pages with an entry here, 設定 for 更多 and 檢查更新 (q-actmore), 回報問題
- * for the crash notice's 匯出報告, and the system's settings for the notices that need them.
+ * Where 活動 leads: the pages with an entry here, among them those 更多 lists, [openReleases] for 檢查更新, 回報問題
+ * for the crash notice's 匯出報告 too, and the system's settings for the notices that need them.
  */
 private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (SystemSettings) -> Unit, openReleases: () -> Unit) = ActivityRoutes(
     traffic = { backStack.push(TrafficKey(it)) },
@@ -332,7 +332,9 @@ private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (Sy
     rule = { backStack.push(GroupKey(it)) },
     rules = { backStack.push(RulesKey) },
     subscriptions = { backStack.push(SubscriptionsKey) },
-    more = { backStack.selectTab(Tab.Settings) },
+    trace = { backStack.push(RouteTraceKey) },
+    diagnostics = { backStack.push(DiagnosticsKey) },
+    report = { backStack.push(ReportKey) },
     addSubscription = { backStack.push(SubAddKey) },
     perApp = { backStack.push(PerAppKey) },
     checkUpdate = openReleases,

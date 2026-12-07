@@ -1,6 +1,10 @@
 package dev.doona.android.feature.activity
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -10,6 +14,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvSheetHead
+import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
@@ -53,7 +59,7 @@ import java.time.ZoneOffset
  * tunnel and mode, through [ActivityViewModel] to the page ([ActivityPage]), at the sample's
  * 10:24 UTC. Goldens `app-rv-activity-*`, beside the prototype's `proto-rv-activity-*`: connected in light, dark, fs200
  * and English, idle, Global mode and loading in light and dark, and each notice the engine can raise, starting and
- * stopping in light. A notice's engine is disconnected,
+ * stopping in light, and 更多's sheet in light, dark, fs200 and English. A notice's engine is disconnected,
  * with no traffic, as the prototype's notices are.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -158,6 +164,28 @@ class ActivityRvShotTest {
             onAllNodes(hasText(rvText(R.string.rv_action_mode)) and hasClickAction()).onFirst().performClick()
         }) {
             ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes())
+        }
+    }
+
+    @Test fun moreLight() = more()
+
+    @Test fun moreDark() = more(dark = true)
+
+    @Test fun moreFs200() = more(fontScale = RV_FS200)
+
+    @Test
+    @Config(qualifiers = RV_EN)
+    fun moreEn() = more(english = true)
+
+    /** 更多's sheet over the page, laid out in the page's own window so the font size and the row rules reach it. */
+    private fun more(dark: Boolean = false, fontScale: Float = 1f, english: Boolean = false) {
+        val model = ActivityViewModel(rvSampleEngine(), ActivityHonkFixtures.sample(), MutableStateFlow(false), Dispatchers.Unconfined, { RvData.nowEpochMs }, { ZoneOffset.UTC }, io = Dispatchers.Unconfined)
+        model.load()
+        compose.rvShot("activity-more", dark, fontScale = fontScale, prefix = "app-rv", english = english) {
+            Box(Modifier.fillMaxSize()) {
+                ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes())
+                RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_more))) { RvMoreContent(activityTestRoutes()) {} }
+            }
         }
     }
 

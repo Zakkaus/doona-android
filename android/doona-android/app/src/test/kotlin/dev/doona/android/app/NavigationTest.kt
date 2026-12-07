@@ -2,9 +2,12 @@ package dev.doona.android.app
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -185,6 +188,30 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText(res.getString(R.string.rv_stats_title)).assertDoesNotExist()
         compose.onNodeWithContentDescription(res.getString(R.string.rv_stats)).assertExists()
+    }
+
+    @Test
+    fun `each row of 更多 on 活動 opens its page and back returns to 活動`() {
+        compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }
+        val home = hasContentDescription(string(R.string.rv_stats))
+        // Each row's label and its page's title.
+        val pages = listOf(
+            R.string.rv_subscriptions to R.string.rv_subscriptions,
+            R.string.rv_stats_title to R.string.rv_stats_title,
+            R.string.rv_settings_per_app to R.string.rv_settings_per_app,
+            R.string.rv_trace_title to R.string.rv_trace_title,
+            R.string.rv_diag_title to R.string.rv_diag_overview,
+            R.string.rv_report_title to R.string.rv_report_title,
+        )
+        pages.forEach { (row, title) ->
+            compose.onNode(hasClickAction() and hasText(string(R.string.rv_more))).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(hasClickAction() and hasText(string(row)) and hasAnyAncestor(isDialog())).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntil(READ_MS) { compose.onAllNodes(home).fetchSemanticsNodes().isEmpty() }
+            appears(string(title))
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitUntil(READ_MS) { compose.onAllNodes(home).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(isDialog()).assertDoesNotExist()
+        }
     }
 
     @Test
