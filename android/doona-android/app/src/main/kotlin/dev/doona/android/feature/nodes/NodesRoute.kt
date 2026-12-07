@@ -218,13 +218,14 @@ internal fun NodesPull(
 }
 
 /**
- * The main group's member groups for a picker, as the group's page lists them (null with none): a tap selects that group
- * by its own member id ([onPick]), so two groups that end on one node are two choices.
+ * The main group's member groups for a picker, as the group's page lists them (null with none) but with the groups that
+ * have a node to send through first and the [RvMemberGroup.empty] ones last, each set in its given order: a tap selects
+ * that group by its own member id ([onPick]), so two groups that end on one node are two choices.
  */
 private fun memberGroups(state: NodesState, onPick: (String) -> Unit): RvPickerGroups? {
     val main = state.main?.takeIf { it.groups.isNotEmpty() } ?: return null
     val choice = RvApplyChoice(main.selectedId, state.udpMemberId, state.split)
-    return RvPickerGroups(main.groups) { groups ->
+    return RvPickerGroups(main.groups.sortedBy { it.empty }) { groups ->
         // A member group picked is confirmed under the finger, as a node picked in the picker is.
         val haptic = LocalHapticFeedback.current
         MemberGroupsCard(groups, choice, main.kind == RvGroupKind.Score) {
