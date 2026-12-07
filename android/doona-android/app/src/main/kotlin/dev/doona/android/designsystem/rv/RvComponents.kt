@@ -272,6 +272,14 @@ internal fun RvAction(
 @Composable
 internal fun rvActionRowFit(labels: List<String>, column: Dp): TextStyle = rvRowFit(labels, Rv.type.action, column - RvSpace.actionLabelInset * 2)
 
+/**
+ * Whether a row of round actions whose columns would be [column] wide stacks: at a font larger than the default, once one
+ * of [words] (every label the row can show) is not whole at its size with a gutter to its neighbour's.
+ */
+@Composable
+internal fun rvActionsStack(words: List<String>, column: Dp): Boolean =
+    LocalDensity.current.fontScale > 1f && rvRowFit(words, Rv.type.action, column - RvSpace.gutter) != Rv.type.action
+
 /** A grouped card: rows run edge to edge inside its rounded fill, at one height ([RvCardRows]); no border, no shadow. */
 @Composable
 internal fun RvCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = RvCardRowsScope {

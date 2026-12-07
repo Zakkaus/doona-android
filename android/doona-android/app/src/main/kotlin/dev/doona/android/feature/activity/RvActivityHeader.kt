@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,7 @@ import dev.doona.android.designsystem.rv.RvValueFade
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.figure
 import dev.doona.android.designsystem.rv.rvActionRowFit
+import dev.doona.android.designsystem.rv.rvActionsStack
 import dev.doona.android.designsystem.rv.rvAwake
 import dev.doona.android.designsystem.rv.rvGlidingRate
 import dev.doona.android.designsystem.rv.rvMapPan
@@ -187,7 +189,7 @@ private fun MainNodeFigure(state: RvActivityState, mode: RvRouteMode?, nodes: Li
 
 /**
  * Connect or disconnect (busy while either is under way), the outbound mode and a latency test (Mode and Latency
- * drawn, their full names read, so the four labels keep their size) and more, their labels one size ([rvActionRowFit]). 中斷連線 holds from the connect's start to the disconnect's end, so a disconnect
+ * drawn, their full names read, so the four labels keep their size) and more, their labels one size ([rvActionRowFit]); two rows of two where a large font would crowd one ([rvActionsStack]). 中斷連線 holds from the connect's start to the disconnect's end, so a disconnect
  * under way keeps its word beside its busy bar and turns to 連線 with the glyph when it has ended; while it is under way
  * the action takes no tap.
  */
@@ -210,15 +212,31 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
             cycle()
         }
     }
+    // Both words of the toggle, so connecting never changes the layout.
+    val words = labels + stringResource(R.string.rv_connect) + stringResource(R.string.rv_disconnect)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
-        val style = rvActionRowFit(labels, maxWidth / labels.size)
-        Row(Modifier.fillMaxWidth()) {
+        val stacked = rvActionsStack(words, maxWidth / labels.size)
+        val style = rvActionRowFit(labels, maxWidth / if (stacked) 2 else labels.size)
+        val first: @Composable RowScope.() -> Unit = {
             val toggle = if (on) ({ onAction(ActivityAction.Disconnect) }) else onConnect
             // A disconnect under way takes no second one: the tap would only start it again.
             RvAction(R.drawable.rv_sym_power, labels[0], toggle, Modifier.weight(1f), busy = state.status.busy, labelStyle = style, enabled = state.status != Status.Stopping)
             RvAction(R.drawable.rv_sym_directions, labels[1], switchMode ?: {}, Modifier.weight(1f), labelStyle = style, enabled = switchMode != null, description = modeName)
+        }
+        val second: @Composable RowScope.() -> Unit = {
             RvAction(R.drawable.rv_sym_speed, labels[2], routes.test, Modifier.weight(1f), busy = state.testing, labelStyle = style, enabled = !state.testing, description = testName)
             RvAction(R.drawable.rv_sym_more_horiz, labels[3], routes.more, Modifier.weight(1f), labelStyle = style)
+        }
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(RvSpace.controlToControl)) {
+                Row(Modifier.fillMaxWidth(), content = first)
+                Row(Modifier.fillMaxWidth(), content = second)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                first()
+                second()
+            }
         }
     }
     ConnectionTicks(state.status)

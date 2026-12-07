@@ -68,6 +68,7 @@ Component code uses only these through tokens (`RvSpace`, `RvSettingsSpace`, a c
 | Text to trailing part | `trailingGap` | S3 |
 | Title to subtitle | `titleToSubtitle` | 2 dp, an exception (below); was S0, the line boxes touching |
 | Disc to label (round action) | `discToLabel` | S2 |
+| Round actions at a large font: labels a gutter apart at their size, else two rows of two (`rvActionsStack`) | `gutter` across, `controlToControl` between the rows | S4 |
 | Between two stacked controls (a search over chips, a form's slider over its field or line) | `controlToControl` | S4 (owner 2026-12-07: never under 16) |
 | Between a button pair's two pills | `controlStack` | S3 |
 | Between two stacked fields of a form | `fieldGap` | S4 (the Field row's 16 to the next) |
