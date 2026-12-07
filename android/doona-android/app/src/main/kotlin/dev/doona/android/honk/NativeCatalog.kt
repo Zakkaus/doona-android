@@ -47,8 +47,9 @@ internal class NativeCatalog(private val api: NativeApi) {
     fun canEditProviders(): Boolean = api.capabilities().flag("x-honk", "provider_edit", "available")
 
     /**
-     * Changes only the [fields] given of subscription [id]: `name`, `user_agent` (JSON null for honk's default) or
-     * `update_interval` in seconds (0: no periodic refresh). A new User-Agent can give it a new id. A name in use fails
+     * Changes only the [fields] given of subscription [id]: `name`, `user_agent` (JSON null for honk's default),
+     * `route` (`direct`, `routing` or a group's name) or `update_interval` in seconds (0: no periodic refresh). A new
+     * User-Agent can give it a new id. A name in use fails
      * with [ErrorCode.DuplicateProviderName], a subscription not declared in honk's main file with [ErrorCode.Unsupported].
      */
     fun editProvider(id: String, fields: JsonObject): ProviderEdit = api.read(

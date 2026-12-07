@@ -199,7 +199,19 @@ class SubDetailViewModelTest {
         vm.setRoute(ROUTE_ROUTING)
         advanceUntilIdle()
         assertEquals("按路由規則 is written out, as an entry without one takes assets.route", content(config()).replace(ENTRY, "$ENTRY {\n        route: routing\n    }"), put())
-        assertTrue("honk's own edit has no route", honk.calls.none { it.method == "PATCH" })
+        assertTrue("without honk's edit the entry is rewritten", honk.calls.none { it.method == "PATCH" })
+    }
+
+    @Test
+    fun `honk sets the route of a subscription it edits, and the subscription is updated through it`() = runTest {
+        honk.on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/db-store"))
+        honk.on("PATCH", "/api/v1/x-honk/providers/s1", 200, edited("s1", nodes = 32, cleared = false))
+        val vm = detail()
+        vm.setRoute(ROUTE_DIRECT)
+        advanceUntilIdle()
+        assertEquals(listOf("""{"route":"direct"}"""), honk.calls.filter { it.method == "PATCH" }.map { it.body })
+        assertTrue("the file is not rewritten", honk.calls.none { it.method == "PUT" })
+        assertEquals(1, refreshes())
     }
 
     @Test

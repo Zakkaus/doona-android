@@ -37,7 +37,7 @@ import kotlinx.serialization.json.put
  * one another page started is honk's to refuse ([ErrorCode.Busy]). [editable] while honk edits the subscription itself,
  * which the update interval needs; [cleared] after an edit for which honk dropped the nodes, until the next read.
  * [route] is the download route the subscription itself is fetched by, null when unknown, and [routeGroups] the groups
- * honk lists for one; [routeEditable] while its entry is in a file doona can rewrite, which a route needs.
+ * honk lists for one; [routeEditable] while honk edits the subscription or its entry is in a file doona can rewrite.
  */
 @Immutable
 internal data class SubDetailUiState(
@@ -71,9 +71,9 @@ private data class SubRead(
  * page offers 立即更新, 重新命名, the User-Agent and update interval sheets and 刪除訂閱. honk edits a subscription
  * declared in its main file itself (`PATCH /x-honk/providers/{id}`) and answers with it, its id new when its
  * User-Agent changed; one declared in an included file is renamed or given a User-Agent by rewriting its entry in the
- * `subscription {}` block, as doona web does, and honk reloads, after which the page follows it by its name. Only
- * honk's edit sets the interval, and only the rewrite the download route, which honk's edit has no field for. A call that fails leaves the subscription as honk has it and says why: a rename
- * under its field, the others in the page's banner.
+ * `subscription {}` block, as doona web does, and honk reloads, after which the page follows it by its name. The
+ * download route goes the same two ways; only honk's edit sets the interval. A call that fails leaves the subscription
+ * as honk has it and says why: a rename under its field, the others in the page's banner.
  */
 internal class SubDetailViewModel(
     api: NativeApi,
@@ -134,7 +134,7 @@ internal class SubDetailViewModel(
             }
             id = provider.id
             link = provider.urlRedacted
-            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, routeEditable = declared?.writable == true)
+            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, routeEditable = editable || declared?.writable == true)
         }
     }
 
@@ -192,14 +192,14 @@ internal class SubDetailViewModel(
     fun setInterval(seconds: Int) = call({ RvSubDetailFailure.Interval(it, seconds) }) { patch(buildJsonObject { put("update_interval", seconds) }) }
 
     /**
-     * Sets the download [route] by rewriting the entry (重試 on the banner, again), [ROUTE_ROUTING] written out too: an
-     * entry without one takes `assets.route`, direct in the starting configuration. Once the page has read the
-     * provider again, it is updated through that route.
+     * Sets the download [route] (重試 on the banner, again), [ROUTE_ROUTING] sent too: an entry without one takes
+     * `assets.route`, direct in the starting configuration. The subscription is then updated through that route.
      */
     fun setRoute(route: String) = call({ RvSubDetailFailure.Route(it, route) }) {
-        withCatalog { edit { it.withRoute(route) } }.map { name ->
-            load(name)
+        save(buildJsonObject { put("route", route) }) { it.withRoute(route) }.map {
+            // A rewritten entry is read again first; honk's edit has answered with the provider already.
             reading?.join()
+            read.update { it.copy(route = route) }
             update()
         }
     }
