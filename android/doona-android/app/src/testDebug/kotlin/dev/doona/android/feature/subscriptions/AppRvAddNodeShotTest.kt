@@ -180,22 +180,22 @@ class AppRvAddNodeShotTest {
     @Config(qualifiers = ZH)
     fun threeLight() = sheet("addnode-three", { paste(THREE) })
 
-    // A device with a camera: 掃描 before 貼上. Every other golden here is of one without.
+    // A device with a camera (掃描 before 貼上; every other golden here is without) after a scanned code that is no link.
     @Test
     @Config(qualifiers = ZH)
-    fun scanLight() = withCamera { sheet("addnode-scan", { open(TOKYO) }) }
+    fun scanLight() = withCamera { sheet("addnode-scan", { scanOther() }) }
 
     @Test
     @Config(qualifiers = ZH)
-    fun scanDark() = withCamera { sheet("addnode-scan", { open(TOKYO) }, dark = true) }
+    fun scanDark() = withCamera { sheet("addnode-scan", { scanOther() }, dark = true) }
 
     @Test
     @Config(qualifiers = ZH_927)
-    fun scanFs200() = withCamera { sheet("addnode-scan", { open(TOKYO) }, fontScale = RV_FS200) }
+    fun scanFs200() = withCamera { sheet("addnode-scan", { scanOther() }, fontScale = RV_FS200) }
 
     @Test
     @Config(qualifiers = EN)
-    fun scanEn() = withCamera { sheet("addnode-scan", { open(TOKYO) }, english = true) }
+    fun scanEn() = withCamera { sheet("addnode-scan", { scanOther() }, english = true) }
 
     @Test
     @Config(qualifiers = ZH)
@@ -420,12 +420,23 @@ class AppRvAddNodeShotTest {
         }, fontScale = fontScale, prefix = APP, english = english, windows = true) { Subs(io, build) }
     }
 
+    /** The sheet opened, and a scanned code that is no link read into it. */
+    private fun ComposeContentTestRule.scanOther() {
+        open(TOKYO)
+        runOnIdle { addNodes?.scanned("WIFI:S:home;;") }
+        waitForIdle()
+        onNodeWithText(string(R.string.rv_scan_not_link)).assertIsDisplayed()
+    }
+
+    /** The view model of the sheet [Subs] composed, for [scanOther]. */
+    private var addNodes: AddNodeViewModel? = null
+
     /** 訂閱 on [build]'s honk, the 組態內 card reading it on [io]. */
     @Composable
     private fun Subs(io: CoroutineDispatcher = Dispatchers.Unconfined, build: () -> InlineHonk = ::honk) {
         val honk = remember { build() }
         val subscriptions = remember { SubscriptionsViewModel(honk, clock = { RvData.nowEpochMs }, io = Dispatchers.Unconfined) }
-        val nodes = remember { AddNodeViewModel(honk, AndroidClipboardLinks(clipboard()), io) }
+        val nodes = remember { AddNodeViewModel(honk, AndroidClipboardLinks(clipboard()), io).also { addNodes = it } }
         SubscriptionsRoute(onBack = {}, onOpen = {}, onAdd = {}, clock = { RvData.nowEpochMs }, viewModel = subscriptions, nodes = nodes)
     }
 
