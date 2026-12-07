@@ -48,7 +48,7 @@ class LabRouteTest {
     }
 
     private companion object {
-        const val HINT = "重開 App 後生效"
-        const val RESTART = "重開 App"
+        const val HINT = "App 重啟後生效"
+        const val RESTART = "重啟 App"
     }
 }

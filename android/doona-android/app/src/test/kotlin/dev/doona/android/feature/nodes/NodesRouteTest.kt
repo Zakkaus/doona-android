@@ -232,7 +232,7 @@ class NodesRouteTest {
         compose.onNodeWithText("Could not switch the node").assertExists()
         assertEquals("n-jp", vm.ui.value.state.currentId)
 
-        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText("Retry").performClick()
         compose.waitUntil(5_000) { pull?.open == false }
         assertEquals(listOf(Triple(MAIN, "n-odd", "both"), Triple(MAIN, "n-odd", "both")), selected.toList())
         assertEquals(null, vm.ui.value.failure)
@@ -398,7 +398,7 @@ class NodesRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Could not read the nodes").assertExists()
         readsFail = false
-        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText("Retry").performClick()
         compose.waitUntil(5_000) { vm.ui.value.failure == null }
         compose.waitForIdle()
         compose.onNodeWithText("Could not read the nodes").assertDoesNotExist()

@@ -104,7 +104,7 @@ class PerAppRouteTest {
 
     @Test
     fun `retry on the rebuild notice connects through the activity and nothing else`() {
-        assertEquals(listOf("connect"), tapOnRebuildNotice(RebuildFailedException(FailureReason.StartFailed), "Try again"))
+        assertEquals(listOf("connect"), tapOnRebuildNotice(RebuildFailedException(FailureReason.StartFailed), "Retry"))
     }
 
     @Test
