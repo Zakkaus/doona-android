@@ -38,8 +38,6 @@ import dev.doona.android.report.reportDir
 import dev.doona.android.vpn.GeoUpdateScheduler
 import dev.doona.android.vpn.QuickTile
 import dev.doona.android.vpn.active
-import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +53,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Process-wide objects, created once by [DoonaApplication] (manual dependency injection, ARCH D6). Activities,

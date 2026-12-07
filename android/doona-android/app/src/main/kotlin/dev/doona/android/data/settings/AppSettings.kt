@@ -8,8 +8,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -41,6 +41,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     /** Whether a subscription close to its end or its quota posts a notice. */
     val subscriptionReminders = preference { it[SUBSCRIPTION_REMINDERS] ?: true }
+
     /** How often a new subscription refreshes, in seconds (0: never by itself); honk's own default until chosen. */
     val subscriptionInterval = preference { it[SUBSCRIPTION_INTERVAL] ?: DEFAULT_SUBSCRIPTION_INTERVAL }
     val appearance = preference { prefs ->

@@ -66,10 +66,13 @@ internal fun RvIntervalScreen(
                 val custom = if (onSelect == null) {
                     Modifier
                 } else {
-                    Modifier.rvRowPress(Role.Button) {
-                        typed = selected?.takeIf { it !in choices }?.toString().orEmpty()
-                        typing = true
-                    }
+                    Modifier.rvRowPress(
+                        Role.Button,
+                        onClick = {
+                            typed = selected?.takeIf { it !in choices }?.toString().orEmpty()
+                            typing = true
+                        },
+                    )
                 }
                 RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), custom, enabled = onSelect != null) { RvChevron() }
             }
