@@ -2,14 +2,17 @@ package dev.doona.android.vpn
 
 import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
+import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import dev.doona.android.R
@@ -49,6 +52,20 @@ internal class DoonaVpnService :
     @Volatile
     private var foreground = false
     private var lastStartId = 0
+
+    /**
+     * A second binding on the intent system_server's VPN binds with (Vpn.establish). When this process dies, the tun goes
+     * and system_server unbinds before Android has handled the death; were its binding the only one, Android would send
+     * the unbind to the dead process, fail, and drop the service from the process (ActiveServices.removeConnectionLocked),
+     * so the restart START_STICKY asks for is never scheduled and the 已連線 notification stays. While this binding lasts
+     * that unbind is not sent. Flags 0: it neither creates the service nor keeps it alive.
+     */
+    private val holder = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) = Unit
+
+        override fun onServiceDisconnected(name: ComponentName?) = Unit
+    }
+    private var holding = false
 
     override fun onCreate() {
         super.onCreate()
@@ -114,6 +131,14 @@ internal class DoonaVpnService :
     private fun opened() {
         notifications.cancelDrop()
         notifications.markSession(open = true)
+        if (holding) return
+        val intent = Intent(SERVICE_INTERFACE).setClassName(packageName, DoonaVpnService::class.java.name)
+        holding = bindService(intent, holder, 0)
+    }
+
+    private fun letGo() {
+        if (holding) unbindService(holder)
+        holding = false
     }
 
     /** Must run before onStartCommand returns, even for a repeated start: it came from startForegroundService. */
@@ -141,6 +166,7 @@ internal class DoonaVpnService :
     }
 
     private fun end(ended: Session) {
+        letGo()
         foreground = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         // Also posted when startForeground was refused, in which case stopForeground leaves it.
@@ -180,6 +206,7 @@ internal class DoonaVpnService :
 
     override fun onDestroy() {
         scope.cancel()
+        letGo()
         // Only the session this instance took: a start requested after this instance stopped itself is not its own.
         engine.controller.release(this)
         super.onDestroy()
@@ -269,7 +296,8 @@ internal class DoonaVpnService :
 
         /**
          * Stops what a process killed in a session left of this service. Android can keep it in the foreground with no
-         * process and no start to run (seen on Android 17 after a SIGKILL, until a force stop or the next session), and an
+         * process and no start to run (after a SIGKILL that system_server's unbind outran, until a force stop or the next
+         * session; [holder] prevents it while a session is open), and an
          * app may not cancel a foreground service's notification, so its 已連線 stays. A start waiting to run, such as a
          * system start Android redelivers, is left alone. Call it once this process has attached, as a post from
          * Application.onCreate runs: a start that waited for this process is then listed as this process's.
