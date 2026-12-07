@@ -172,7 +172,7 @@ internal fun RvQuotaCard(subscriptions: List<RvSubscription>, nowEpochMs: Long) 
                     val used = segments.sumOf { it.used }.takeIf { withQuota.isNotEmpty() && segments.size == withQuota.size }
                     RvStatsFigure(used?.let { format.bytes(it).figure() } ?: RvFigure(RV_NO_VALUE, ""))
                     if (withQuota.isEmpty()) {
-                        RvText(stringResource(R.string.rv_stats_no_quota), Rv.type.rowSub, color = Rv.colors.textSecondary)
+                        RvText(stringResource(R.string.rv_stats_no_quota), Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
                     } else {
                         val total = format.bytes(withQuota.sumOf { it.totalBytes ?: BigInteger.ZERO })
                         val count = pluralStringResource(R.plurals.rv_stats_subscriptions, withQuota.size, withQuota.size)

@@ -76,6 +76,10 @@ class AppRvStatsShotTest {
         compose.onNode(hasText("沒有訂閱回報額度")).assertDoesNotExist()
     }
 
+    /** With no quota reported, the card's line wraps beside the ring at 200 %, never cut. */
+    @Test
+    fun noQuotaFs200() = shot("stats-quota-none", dark = false, fontScale = RV_FS200) { RvQuotaCard(emptyList(), RvData.nowEpochMs) }
+
     @Test
     @Config(qualifiers = WINDOW)
     fun statsLight() = shot("stats", dark = false) { Page(::scoring) }
