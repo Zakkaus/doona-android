@@ -74,7 +74,8 @@ internal const val RV_MENU = "rv-menu"
  * own under a hairline, as the More menu sets its last row apart (revolut-UX.md §5). An entry that needs a question
  * first asks it in [RvConfirmSheet] from its [onClick]. Not [enabled] (an action the core cannot do yet), the entry
  * stays in its place at [RvAlpha.DISABLED], takes no press and is no screen-reader action. A menu of choices marks the
- * one in use [selected], which a screen reader says; its glyph is the caller's check.
+ * one in use [selected], which a screen reader says; its glyph is the caller's check. An entry that stands for an app
+ * ([app], its package) draws the app's own icon in the glyph's place, as the app's rows do.
  */
 @Immutable
 internal class RvMenuItem(
@@ -84,6 +85,7 @@ internal class RvMenuItem(
     val separated: Boolean = false,
     val enabled: Boolean = true,
     val selected: Boolean = false,
+    val app: String? = null,
     val onClick: () -> Unit,
 )
 
@@ -192,7 +194,7 @@ internal fun RvMenuPanel(items: List<RvMenuItem>, onPick: (RvMenuItem) -> Unit, 
                     .padding(horizontal = RvSpace.rowPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RvGlyph(item.icon, RvSize.actionGlyph, if (item.destructive) colors.error else colors.text)
+                if (item.app == null) RvGlyph(item.icon, RvSize.actionGlyph, if (item.destructive) colors.error else colors.text) else RvAppDisc(item.app, size = RvSize.actionGlyph)
                 Spacer(Modifier.width(RvSpace.rowGap))
                 RvText(item.label, Rv.type.rowTitle)
             }

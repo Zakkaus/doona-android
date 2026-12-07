@@ -285,7 +285,7 @@ private fun Filters(connections: List<RvConnection>, picked: String?, onApp: (St
     }
     val all = stringResource(R.string.rv_conn_all_apps)
     val owned = connections.filter { it.packageName.isNotEmpty() }.distinctBy { it.packageName }.sortedBy { it.app }
-    val apps = if (owned.isEmpty()) emptyList() else listOf(RvMenuItem(all, R.drawable.rv_sym_apps) { onApp(null) }) + owned.map { RvMenuItem(it.app, R.drawable.rv_sym_apps) { onApp(it.packageName) } }
+    val apps = if (owned.isEmpty()) emptyList() else listOf(RvMenuItem(all, R.drawable.rv_sym_apps) { onApp(null) }) + owned.map { RvMenuItem(it.app, R.drawable.rv_sym_apps, app = it.packageName) { onApp(it.packageName) } }
     RvFilterChipRow(RvChipPick(owned.firstOrNull { it.packageName == picked }?.app ?: all, items = apps), RvChipPick(stringResource(order), items = choices))
 }
 
