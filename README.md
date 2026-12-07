@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="doc/images/logo.svg" width="104" alt="doona">
+
 # doona for Android
 
 **An Android VPN client that runs the honk engine inside the app.**

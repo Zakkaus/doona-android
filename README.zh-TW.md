@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="doc/images/logo.svg" width="104" alt="doona">
+
 # doona Android 版
 
 **在 App 內執行 honk 引擎的 Android VPN 用戶端。**
