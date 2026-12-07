@@ -76,7 +76,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.doona.android.R
-import dev.doona.android.designsystem.tokens.SizeScale
+import dev.doona.android.designsystem.theme.DoonaTheme
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.max
@@ -201,7 +201,7 @@ internal fun RvHeader(
 
 /** A window too short to give the hero its full head (Material's compact height: a phone in landscape). */
 @Composable
-internal fun rvShortWindow(): Boolean = LocalConfiguration.current.screenHeightDp < SizeScale.compactHeight.value
+internal fun rvShortWindow(): Boolean = DoonaTheme.compactHeight
 
 /**
  * The hero figure as Revolut sets a balance (measured §5): the integer of [amount] at 44 sp, its decimals and unit at
