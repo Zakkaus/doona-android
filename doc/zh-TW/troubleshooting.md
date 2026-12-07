@@ -25,16 +25,8 @@
 VPN 意外停止後，必須開啟 doona 才能重新連線。
 
 1. 在 doona 中連線一次；如果 Android 詢問是否允許建立 VPN 連線，請同意。
-2. 在 Pixel 上開啟 **設定 > 網路和網際網路 > VPN**，輕觸 **doona** 旁的齒輪圖示，開啟 **一律開啟的 VPN**。請參閱 [Android 說明][vpn-help]。
+2. 在 Pixel 上開啟 **設定 > 網路和網際網路 > VPN**，輕觸 **doona** 旁的齒輪圖示，開啟 **一律開啟的 VPN**，也可以開啟[**封鎖沒有 VPN 的連線**][lockdown]。請參閱 [Android 說明][vpn-help]。
 3. 確認 doona 的 **活動** 顯示 **已連線**。doona 接受由 Android 發起的啟動；在 Android 啟動的工作階段中，VPN 引擎停止後 doona 會重試。手動啟動的工作階段在引擎停止後不會重試。
-
-## 開啟「封鎖沒有 VPN 的連線」後，VPN 無法啟動
-
-doona 支援 **一律開啟的 VPN**，但開啟[**封鎖沒有 VPN 的連線**][lockdown]時無法啟動。
-
-1. 在 Pixel 上開啟 **設定 > 網路和網際網路 > VPN**，輕觸 **doona** 旁的齒輪圖示。
-2. 如果網路政策允許，請關閉 **封鎖沒有 VPN 的連線**。**一律開啟的 VPN** 可以保持開啟。如果政策要求使用此選項，請改用支援此功能的 VPN。
-3. 如果 VPN 仍未啟動，請在 doona 的 **活動** 中連線。
 
 ## 重新開機後 VPN 沒有開啟
 
@@ -68,13 +60,6 @@ doona 支援 **一律開啟的 VPN**，但開啟[**封鎖沒有 VPN 的連線**]
 2. 如果網路政策允許，選擇 **自動**，輕觸 **儲存** 後再試。doona 不接受連往它提供給 Android 的那個 DNS 伺服器的 DNS-over-TLS 連線。無法使用加密 DNS 時，**自動** 可能改用一般的未加密 DNS。
 3. 如果需要指定供應商，測試完請改回 **私人 DNS 供應商主機名稱**。如果某個應用程式使用加密 DNS 而繞過 doona 的 DNS 伺服器，doona 可能無從得知網域名稱。在規則模式下，不需要網域名稱的規則仍可能比對成功；沒有任何規則比對成功時，改由主要代理群組處理。
 
-## 只支援 IPv6 的網站無法載入
-
-需要 IPv6 的網站在不開 VPN 時可以使用，但在經由 doona 路由的應用程式中無法使用。
-
-1. 如果網站或服務有支援 IPv4 的版本，請改用該版本。doona VPN 只傳送 IPv4。對經由它路由的應用程式，[Android 會封鎖 IPv6][ipv6]，不會讓 IPv6 流量繞過通道送出。
-2. 如果服務必須使用 IPv6，而你又需要 VPN 防護，請改用支援 IPv6 的 VPN。
-
 ## 手機閒置後流量卡住
 
 手機未接電源且螢幕關閉一段時間後，連線停止回應。手機閒置時，[Android 的 Doze 模式][doze]可能會暫停網路存取。
@@ -91,5 +76,4 @@ doona 支援 **一律開啟的 VPN**，但開啟[**封鎖沒有 VPN 的連線**]
 [always-on]: https://developer.android.com/develop/connectivity/vpn#always-on
 [wifi-help]: https://support.google.com/pixelphone/answer/6183600?hl=en
 [private-dns]: https://support.google.com/android/answer/9654714?hl=en
-[ipv6]: https://developer.android.com/reference/android/net/VpnService.Builder#allowFamily(int)
 [doze]: https://developer.android.com/training/monitoring-device-state/doze-standby

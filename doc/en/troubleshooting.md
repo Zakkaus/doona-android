@@ -25,16 +25,8 @@ The VPN still stops after you adjust Android's battery optimization for doona.
 The VPN stops unexpectedly and you have to open doona to reconnect.
 
 1. Connect in doona once and approve Android's VPN request if prompted.
-2. On Pixel, open **Settings > Network & internet > VPN**. Tap the gear next to **doona** and turn on **Always-on VPN**. See [Android Help][vpn-help].
+2. On Pixel, open **Settings > Network & internet > VPN**. Tap the gear next to **doona** and turn on **Always-on VPN**. You can also turn on [**Block connections without VPN**][lockdown]. See [Android Help][vpn-help].
 3. Check **Activity** in doona for **Connected**. The app accepts starts from Android and retries if the VPN engine stops during a session started by Android. A manually started session does not retry after an engine stop.
-
-## VPN cannot start with “Block connections without VPN” on
-
-doona supports **Always-on VPN**, but it cannot start while [**Block connections without VPN**][lockdown] is on.
-
-1. On Pixel, open **Settings > Network & internet > VPN** and tap the gear next to **doona**.
-2. If your network policy requires blocked connections, use a VPN that supports them. Otherwise, turn off **Block connections without VPN**. You can leave **Always-on VPN** on.
-3. If the VPN is still off, open **Activity** in doona and connect.
 
 ## VPN is off after a reboot
 
@@ -68,13 +60,6 @@ Sites fail to load by name, or a rule for a domain misses while you use a Privat
 2. If your network policy allows it, select **Automatic**, tap **Save**, and retry. The app declines DNS-over-TLS connections to the DNS server it presents to Android. **Automatic** can fall back to regular, unencrypted DNS when encrypted DNS is unavailable.
 3. If you need a specific provider, restore **Private DNS provider hostname** after the test. If an app uses encrypted DNS that skips doona's DNS server, doona may not learn the domain name. In rule mode, a rule that does not need a domain name can still match. If no rule matches, the main proxy group is the fallback.
 
-## IPv6-only sites do not load
-
-A site that requires IPv6 works without the VPN but not in an app routed through doona.
-
-1. Use an IPv4-capable version of the site or service if one is available. The doona VPN carries only IPv4. [Android blocks IPv6][ipv6] for apps routed through it rather than sending it around the tunnel.
-2. If the service requires IPv6 and you need VPN protection, use a VPN that carries IPv6.
-
 ## Traffic stalls after the phone has been idle
 
 A connection stops responding after the phone sits unplugged with its screen off. [Android's Doze mode][doze] can suspend network access while the phone is idle.
@@ -91,5 +76,4 @@ A connection stops responding after the phone sits unplugged with its screen off
 [always-on]: https://developer.android.com/develop/connectivity/vpn#always-on
 [wifi-help]: https://support.google.com/pixelphone/answer/6183600?hl=en
 [private-dns]: https://support.google.com/android/answer/9654714?hl=en
-[ipv6]: https://developer.android.com/reference/android/net/VpnService.Builder#allowFamily(int)
 [doze]: https://developer.android.com/training/monitoring-device-state/doze-standby
