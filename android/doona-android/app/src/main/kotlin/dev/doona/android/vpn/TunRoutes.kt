@@ -50,6 +50,53 @@ private fun ipv4(address: Long): InetAddress = InetAddress.getByAddress(ByteArra
  */
 internal fun ipv4(address: String): InetAddress = ipv4(Ipv4Prefix.parseAddress(address))
 
+/** [address] parsed here, as [ipv4] does. */
+internal fun ipv6(address: String): InetAddress = InetAddress.getByAddress(requireNotNull(Ipv6Prefix.parseAddress(address)) { "not an IPv6 address: $address" })
+
+/** An IPv6 prefix; [bytes] is its first address, host bits clear. Parsed here for the same reason as [ipv4]. */
+internal class Ipv6Prefix(private val bytes: ByteArray, val length: Int) {
+    init {
+        require(bytes.size == 16 && length in 0..128 && (0 until 128).none { it >= length && bit(bytes, it) }) { "not a prefix" }
+    }
+
+    val inetAddress: InetAddress get() = InetAddress.getByAddress(bytes.copyOf())
+
+    operator fun contains(address: ByteArray): Boolean = (0 until length).all { bit(address, it) == bit(bytes, it) }
+
+    override fun equals(other: Any?) = other is Ipv6Prefix && other.length == length && other.bytes.contentEquals(bytes)
+
+    override fun hashCode() = 31 * bytes.contentHashCode() + length
+
+    override fun toString() = "${inetAddress.hostAddress}/$length"
+
+    companion object {
+        private fun bit(address: ByteArray, index: Int) = (address[index / 8].toInt() shr (7 - index % 8)) and 1 == 1
+
+        private fun isGroup(group: String) = group.length in 1..4 && group.all { it in '0'..'9' || it.lowercaseChar() in 'a'..'f' }
+
+        /** The 16 bytes of [address] in hex groups with at most one `::`; null for any other form. */
+        fun parseAddress(address: String): ByteArray? {
+            val halves = address.split("::")
+            if (halves.size > 2) return null
+            val groups = halves.map { half ->
+                if (half.isEmpty()) emptyList() else half.split(':').map { group -> group.takeIf(::isGroup)?.toInt(16) ?: return null }
+            }
+            val missing = 8 - groups.sumOf { it.size }
+            if (if (halves.size == 2) missing < 1 else missing != 0) return null
+            val all = groups.first() + List(if (halves.size == 2) missing else 0) { 0 } + groups.drop(1).flatten()
+            return ByteArray(16) { (all[it / 2] shr (if (it % 2 == 0) 8 else 0)).toByte() }
+        }
+
+        /** The prefix of `address/length` after clearing [address]'s host bits. */
+        fun parse(cidr: String): Ipv6Prefix {
+            val (address, length) = cidr.split('/')
+            val bytes = ipv6(address).address
+            val bits = length.toInt()
+            return Ipv6Prefix(ByteArray(16) { i -> (bytes[i].toInt() and (0xFF shl (8 - (bits - 8 * i).coerceIn(0, 8)))).toByte() }, bits)
+        }
+    }
+}
+
 /**
  * What the tun routes. Android 17 gives an app targeting SDK 37 no local-network access without the runtime
  * permission ACCESS_LOCAL_NETWORK, so LAN traffic re-originated by the core from doona's process would be blocked.
@@ -85,6 +132,17 @@ internal object TunRoutes {
         if (routes.any { TUN in it }) routes else routes + TUN
     }
 
+    /** The tun's IPv6 address, in a unique local prefix of its own; the system resolver still queries [DNS]. */
+    const val ADDRESS6 = "fdfe:dcba:9876::1"
+    const val PREFIX6 = 126
+
+    /**
+     * What the tun routes of IPv6: global unicast, the well-known NAT64 prefix an IPv6-only network maps IPv4 into, and
+     * the tun's own prefix. Unique local, link-local, loopback and multicast stay outside, as the LAN does for IPv4.
+     * Without an IPv6 address or route on the tun Android blocks IPv6 for the apps it captures (`allowFamily`).
+     */
+    val IPV6: List<Ipv6Prefix> = listOf("2000::/3", "64:ff9b::/96", "$ADDRESS6/$PREFIX6").map(Ipv6Prefix::parse)
+
     /** Splits [prefix] only where it overlaps [excluded], so every kept prefix is as short as it can be. */
     private fun complement(prefix: Ipv4Prefix, excluded: List<Ipv4Prefix>): List<Ipv4Prefix> = when {
         excluded.any { prefix in it } -> emptyList()
@@ -94,8 +152,12 @@ internal object TunRoutes {
 }
 
 /**
- * Whether the tun carries [host] when it is an address: IPv4 outside the LAN prefixes it leaves out, and no IPv6 (any
- * host with a colon). Null when [host] is not an address.
+ * Whether the tun carries [host] when it is an address: IPv4 outside the LAN prefixes it leaves out, IPv6 inside
+ * [TunRoutes.IPV6]. Null when [host] is not an address; an IPv6 form this parser does not read (a zone, an embedded
+ * IPv4 tail) counts as an address the tun does not carry.
  */
-internal fun tunCarries(host: String): Boolean? =
-    if (':' in host) false else runCatching { Ipv4Prefix.parseAddress(host) }.getOrNull()?.let { ip -> TunRoutes.IPV4.any { ip in it } }
+internal fun tunCarries(host: String): Boolean? = if (':' in host) {
+    Ipv6Prefix.parseAddress(host)?.let { ip -> TunRoutes.IPV6.any { ip in it } } ?: false
+} else {
+    runCatching { Ipv4Prefix.parseAddress(host) }.getOrNull()?.let { ip -> TunRoutes.IPV4.any { ip in it } }
+}

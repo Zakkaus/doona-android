@@ -190,11 +190,13 @@ internal class DoonaVpnService :
             .setSession(getString(R.string.app_name))
             .setMtu(mtu)
             .addAddress(ipv4(TunRoutes.ADDRESS), TunRoutes.PREFIX)
+            .addAddress(ipv6(TunRoutes.ADDRESS6), TunRoutes.PREFIX6)
             .addDnsServer(ipv4(TunRoutes.DNS))
             // Since API 29 a VPN counts as metered unless told otherwise; this makes it follow the underlying network.
             .setMetered(false)
         // LAN, link-local, loopback and multicast stay outside the tunnel (Android 17 local-network permission).
         TunRoutes.IPV4.forEach { builder.addRoute(it.inetAddress, it.length) }
+        TunRoutes.IPV6.forEach { builder.addRoute(it.inetAddress, it.length) }
         when (routing) {
             is AppRouting.Exclude -> routing.packages.forEach { builder.addDisallowedApplication(it) }
             is AppRouting.Allow -> routing.packages.forEach { builder.addAllowedApplication(it) }
