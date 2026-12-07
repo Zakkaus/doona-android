@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,8 +15,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
@@ -53,6 +58,7 @@ import dev.doona.android.feature.nodes.rememberRowsComposed
  * its name and type: whether the cache answered, the status, the upstream, the route's source and rule, and the time;
  * then 回答記錄, each answer's data over its owner (when it is not the name asked, as down a CNAME chain), type and TTL.
  * 新增規則 starts a rule from the name; 檢視快取 opens DNS 快取.
+ * The keyboard's search key submits as 查詢 does, and either puts the keyboard away, off the result.
  * [onQuery] is null with no name to ask; while a query runs ([querying]) 查詢 shows it is busy and takes no second tap.
  */
 @Composable
@@ -69,13 +75,29 @@ internal fun RvDnsQueryScreen(
     onAddRule: () -> Unit,
     querying: Boolean = false,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val submit = {
+        keyboard?.hide()
+        focus.clearFocus()
+        onQuery?.invoke()
+        Unit
+    }
     RvDiagPage(
         stringResource(R.string.rv_diag_dns_query),
         onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_diag_query), { onQuery?.invoke() }, enabled = onQuery != null || querying, busy = querying) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_diag_query), submit, enabled = onQuery != null || querying, busy = querying) },
     ) {
         RvGutter(banner = banner) {
-            RvFieldStack { RvTextField(domain, onDomain, label = stringResource(R.string.rv_rule_edit_domain)) }
+            RvFieldStack {
+                RvTextField(
+                    domain,
+                    onDomain,
+                    label = stringResource(R.string.rv_rule_edit_domain),
+                    keyboard = KeyboardOptions(imeAction = ImeAction.Search),
+                    onAction = KeyboardActionHandler { submit() },
+                )
+            }
             RvSettingsCard {
                 // The type and the upstream have no picker yet: doona asks honk for A and AAAA through dns.routing.
                 RvSettingsRow(stringResource(R.string.rv_diag_type), icon = R.drawable.rv_sym_dns, subtitle = RV_DNS_TYPES.joinToString(SEPARATOR)) {}
