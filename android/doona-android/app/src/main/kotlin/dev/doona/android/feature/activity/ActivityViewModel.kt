@@ -136,7 +136,7 @@ class ActivityViewModel internal constructor(
     @Volatile
     private var networkUp = true
 
-    private val signals = combine(online.onEach { networkUp = it }, refusals.vpn, refusals.notifications, ::ActivitySignals)
+    private val signals = combine(online.onEach(::networkChanged), refusals.vpn, refusals.notifications, ::ActivitySignals)
 
     private val flags = combine(engine.ready, crashOffered, failure, signals, running) { ready, crash, failed, signals, running ->
         Flags(ready, crash, failed, signals, RvActivityAttempt.TestLatency in running)
@@ -151,6 +151,12 @@ class ActivityViewModel internal constructor(
     init {
         // A read made before honk opened, or while it was in recovery, failed: read again once it answers.
         viewModelScope.launch { engine.ready.drop(1).filter { it }.collect { load() } }
+    }
+
+    /** A network that came back clears a failed latency test; the next test is the user's to start. */
+    private fun networkChanged(up: Boolean) {
+        if (up && !networkUp) failure.update { it?.takeUnless { failed -> failed.attempt == RvActivityAttempt.TestLatency } }
+        networkUp = up
     }
 
     /** Reads honk's profile, a failed read keeping the last one, and its mode, which an applied configuration resets. */
