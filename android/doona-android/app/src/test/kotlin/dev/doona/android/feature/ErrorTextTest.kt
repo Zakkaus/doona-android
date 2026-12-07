@@ -47,7 +47,7 @@ class ErrorTextTest {
             ErrorCode.Unconfirmed to Triple(R.string.rv_reason_unconfirmed, "honk 未確認這項變更，可能已經生效。", "honk 未确认这项更改，可能已经生效。"),
             ErrorCode.PublicationDegraded to Triple(R.string.rv_reason_publication_degraded, "新節點已套用，但 honk 處於降級狀態。", "新节点已应用，但 honk 处于降级状态。"),
             ErrorCode.PublicationRejected to Triple(R.string.rv_reason_publication_rejected, "honk 拒絕套用新節點。", "honk 拒绝应用新节点。"),
-            ErrorCode.InUse to Triple(R.string.rv_reason_in_use, "仍有群組或鏈式節點使用這個節點，請先從中移除。", "仍有策略组或链式节点使用这个节点，请先从中移除。"),
+            ErrorCode.InUse to Triple(R.string.rv_reason_in_use, "仍有群組或代理鏈使用這個節點，請先從中移除。", "仍有策略组或代理链使用这个节点，请先从中移除。"),
             ErrorCode.SecretInContent to Triple(R.string.rv_reason_secret_in_content, "內容含有 honk 的 API 金鑰，honk 不會儲存。", "内容含有 honk 的 API 密钥，honk 不会保存。"),
             ErrorCode.ListTooLarge to Triple(R.string.rv_reason_list_too_large, "清單太大，honk 無法傳送。", "列表太大，honk 无法发送。"),
             ErrorCode.ReadFailed to Triple(R.string.rv_reason_read_failed, "honk 暫時無法讀取。", "honk 暂时无法读取。"),
