@@ -19,6 +19,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -102,11 +103,11 @@ internal const val RV_CODE_JOIN = '\u2060'
  * of [breaks] (and any characters after its end, as the source field's last joiner): an original offset at one lands
  * after it.
  */
-internal class RvCodeOffsets(private val breaks: IntArray, private val length: Int) {
-    fun originalToTransformed(offset: Int): Int = offset + count { breaks[it] <= offset }
+internal class RvCodeOffsets(private val breaks: IntArray, private val length: Int) : OffsetMapping {
+    override fun originalToTransformed(offset: Int): Int = offset + count { breaks[it] <= offset }
 
     // A break's shown offset is breaks[k] + k, which rises with k as breaks[k] does.
-    fun transformedToOriginal(offset: Int): Int = (offset - count { breaks[it] + it < offset }).coerceAtMost(length)
+    override fun transformedToOriginal(offset: Int): Int = (offset - count { breaks[it] + it < offset }).coerceAtMost(length)
 
     /** How many indices of [breaks] pass [before], which holds for a first run of them only: a binary search. */
     private inline fun count(before: (Int) -> Boolean): Int {

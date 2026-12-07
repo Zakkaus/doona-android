@@ -1,5 +1,6 @@
 package dev.doona.android.feature.config
 
+import android.content.ClipboardManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -35,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -160,6 +163,16 @@ class RvConfigSourceShotTest {
         value = TextFieldValue(draft.text.replace("-> stream", "-> media"))
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)).assertDoesNotExist()
         compose.onNodeWithText(REVIEW).assertIsEnabled()
+    }
+
+    @Test
+    fun copyingTheWholeFileCarriesItsLineFeeds() {
+        val draft = RvConfigSourceData.source
+        val all = TextFieldValue(draft.text, TextRange(0, draft.text.length))
+        compose.setContent { Themed { RvConfigSourcePage(draft, all, {}, onBack = {}) } }
+        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.CopyText)
+        val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
+        assertEquals(draft.text, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
     }
 
     @Test

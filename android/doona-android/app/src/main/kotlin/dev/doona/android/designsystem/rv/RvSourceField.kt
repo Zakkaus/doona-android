@@ -13,11 +13,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.OutputTransformation
-import androidx.compose.foundation.text.input.TextFieldBuffer
-import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.insert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,13 +36,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextIndent
@@ -83,7 +82,9 @@ internal fun RvSourceField(
     revealRequest: Int = 0,
 ) {
     val colors = Rv.colors
-    val text = value.text
+    val field = rememberSourceText(value)
+    val current = field.value
+    val text = current.text
     val ranges = remember(text, marks) { marks.map { rvSourceSelection(text, it) } }
     val shown = remember(text) { RvCodeShown(text) }
     val inks = rememberRvCodeColors()
@@ -100,27 +101,13 @@ internal fun RvSourceField(
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val reveal = remember { BringIntoViewRequester() }
-    val window = LocalWindowInfo.current.containerSize.height
-    val field = rememberSourceText(value, onValueChange)
-    // Opening at a line, search and a diff row's jump set the selection from outside the field ([SourceText.moves]),
-    // which does not scroll to it by itself; a tap or a keystroke in the field does not move the page. The line goes to
-    // the upper third of the page, clear of the bar over its top and of whatever floats at its foot: a window-tall span
-    // with the line a third down fills the page, which scrolls to show it all.
-    LaunchedEffect(field.moves, layout != null, revealRequest) {
-        val result = layout ?: return@LaunchedEffect
-        if (value.selection == TextRange.Zero) return@LaunchedEffect
-        val index = shown.offsets.originalToTransformed(value.selection.min)
-        if (index <= result.layoutInput.text.length) {
-            val cursor = result.getCursorRect(index)
-            val top = cursor.top - window / REVEAL_THIRD
-            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + window))
-        }
-    }
+    RevealMoves(field, layout, shown.offsets, revealRequest, reveal)
     val source = remember { MutableInteractionSource() }
     Column(modifier.fillMaxWidth()) {
         RvCard(Modifier.indication(source, rvFocusIndication(RoundedCornerShape(Rv.cardRadius)))) {
             BasicTextField(
-                field.state,
+                current,
+                { field.edit(it, onValueChange) },
                 Modifier
                     .padding(RvSpace.rowPadding)
                     .bringIntoViewRequester(reveal)
@@ -144,22 +131,44 @@ internal fun RvSourceField(
                         }
                     },
                 textStyle = style.copy(color = colors.text),
-                onTextLayout = { result -> layout = result() },
+                visualTransformation = SourceMarks(shown, space, inks),
+                onTextLayout = { layout = it },
                 interactionSource = source,
                 cursorBrush = SolidColor(colors.positive),
-                outputTransformation = SourceMarks(shown, space, inks),
-                decorator = TextFieldDecorator { field ->
+                decorationBox = { inner ->
                     Row {
                         Spacer(Modifier.width(gutter + RvSpace.trailingGap))
-                        Box(Modifier.weight(1f)) { field() }
+                        Box(Modifier.weight(1f)) { inner() }
                     }
                 },
             )
         }
         // The message of the mark the cursor stands on, as an editor shows it where the pointer rests.
-        val cursor = value.selection.takeIf { it.collapsed }?.start
+        val cursor = current.selection.takeIf { it.collapsed }?.start
         val here = cursor?.let { c -> ranges.indexOfFirst { c in it.start..it.end } } ?: -1
         if (here >= 0) RvFieldMessage(stringResource(R.string.rv_source_line, lineOf(lines, ranges[here].start) + 1, marks[here].message), keepWords = false)
+    }
+}
+
+/**
+ * Opening at a line, search and a diff row's jump set the selection from outside the field ([SourceText.moves], and
+ * [request] for the same hit again), which does not scroll to it by itself; a tap or a keystroke in the field does not
+ * move the page. The line goes to the upper third of the page, clear of the bar over its top and of whatever floats at
+ * its foot: a window-tall span with the line a third down fills the page, which scrolls to show it all.
+ */
+@Composable
+private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: RvCodeOffsets, request: Int, reveal: BringIntoViewRequester) {
+    val window = LocalWindowInfo.current.containerSize.height
+    LaunchedEffect(field.moves, layout != null, request) {
+        val result = layout ?: return@LaunchedEffect
+        val selection = field.value.selection
+        if (selection == TextRange.Zero) return@LaunchedEffect
+        val index = offsets.originalToTransformed(selection.min)
+        if (index <= result.layoutInput.text.length) {
+            val cursor = result.getCursorRect(index)
+            val top = cursor.top - window / REVEAL_THIRD
+            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + window))
+        }
     }
 }
 
@@ -242,96 +251,72 @@ internal fun rvLineNumberWidth(measurer: TextMeasurer, count: Int, style: TextSt
  * hangs by its indent ([rvHang]; [space] is one blank's width). A paragraph that ends in a line feed shows an empty line
  * after it, so the feed is drawn as a word joiner, which has no width and keeps its offset; a text that ends in a feed
  * gets one more joiner for its last, empty line. [RvCodeOffsets] maps the cursor past the inserted breaks.
+ *
+ * A visual transformation, not an output transformation: this builds the shown text once, in time linear in the file,
+ * and the field copies and cuts its own value. An output transformation puts each break and feed into a buffer, one
+ * edit each, and each edit away from the last copies the whole file (Compose 1.13's gap buffer), so a 2,000-line
+ * file took seconds per key; and the field copied the shown text, its feeds word joiners, which pasted as one line.
  */
-private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val inks: RvCodeColors) : OutputTransformation {
-    override fun TextFieldBuffer.transformOutput() {
-        val source = toString()
+private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val inks: RvCodeColors) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val source = text.text
         val view = if (shown.source == source) shown else RvCodeShown(source)
         val at = view.offsets::originalToTransformed
         val closed = source.endsWith('\n')
         val total = source.length + if (closed) 1 else 0
-        showMarks(view)
-        if (closed) insert(length, LINE_END.toString())
-        for (run in scripted(toString()).spanStyles) addStyle(run.item, run.start, run.end)
-        view.styleCode(inks) { style, start, end -> addStyle(style, start, end) }
-        var from = 0
-        while (from < total) {
-            val end = source.indexOf('\n', from).let { if (it < 0 || it + 1 >= total) total else it + 1 }
-            addStyle(ParagraphStyle(textIndent = rvHang(rvBlankColumns(source.substring(from, end.coerceAtMost(source.length))), space)), at(from), at(end))
-            from = end
+        val drawn = buildAnnotatedString {
+            append(scripted(view.text.replace('\n', LINE_END) + if (closed) LINE_END.toString() else ""))
+            addCode(view, inks)
+            var from = 0
+            while (from < total) {
+                val end = source.indexOf('\n', from).let { if (it < 0 || it + 1 >= total) total else it + 1 }
+                addStyle(ParagraphStyle(textIndent = rvHang(rvBlankColumns(source.substring(from, end.coerceAtMost(source.length))), space)), at(from), at(end))
+                from = end
+            }
         }
+        return TransformedText(drawn, view.offsets)
     }
 }
 
 /**
- * [view]'s marks and line feeds put into its source: each feed becomes a [LINE_END], and each mark goes in with the
- * character before it, one replaced span, so a cursor right after that character lands after the mark, as
- * [RvCodeOffsets] maps it (an insertion alone would put it before).
- */
-private fun TextFieldBuffer.showMarks(view: RvCodeShown) {
-    val source = view.source
-    val marks = view.marks
-    var next = 0
-    for (i in source.indices) {
-        val first = next
-        while (next < marks.size && marks[next] == i + 1) next++
-        if (source[i] != '\n' && next == first) continue
-        val shown = buildString {
-            append(if (source[i] == '\n') LINE_END else source[i])
-            for (k in first until next) append(view.text[marks[k] + k])
-        }
-        // Every mark before this character went in ahead of it, one character each.
-        replace(i + first, i + first + 1, shown)
-    }
-}
-
-/**
- * The field's state for a [TextFieldValue] its caller owns: an edit or a move of the cursor reaches the caller, and a
- * value the caller sets (opening at a line, search, a diff row's jump) reaches the field and counts in [moves].
+ * The field's value for a [TextFieldValue] its caller owns: an edit or a move of the cursor shows at once and goes to
+ * the caller, and a value the caller sets (opening at a line, search, a diff row's jump) goes into the field and counts
+ * in [moves].
  */
 @Stable
 private class SourceText(initial: TextFieldValue) {
-    val state = TextFieldState(initial.text, initial.selection)
+    /** What the field shows. */
+    var value by mutableStateOf(initial)
+        private set
 
-    /** The value the field and its caller last agreed on: the caller's last, or the field's last change. */
-    var agreed = initial
+    /** The caller's value as the field last saw it. */
+    private var caller = initial
 
     /** How many values the caller set since the field opened, at the value it opened with. */
     var moves by mutableIntStateOf(0)
         private set
 
-    /**
-     * Brings the field and its caller together after a composition that read the field's [typed] text and its
-     * selection [at]: a value the caller set wins and goes into the field; otherwise a change the user made in the
-     * field goes to the caller.
-     */
-    fun sync(value: TextFieldValue, typed: CharSequence, at: TextRange, onChange: (TextFieldValue) -> Unit) {
-        if (value != agreed) {
-            agreed = value
-            if (state.text.contentEquals(value.text) && state.selection == value.selection) return
-            state.edit {
-                if (!asCharSequence().contentEquals(value.text)) replace(0, length, value.text)
-                selection = value.selection
-            }
-            moves++
-            return
-        }
-        if (typed.contentEquals(agreed.text) && at == agreed.selection) return
-        agreed = TextFieldValue(typed.toString(), at)
-        onChange(agreed)
+    /** A change the user made in the field: shown at once and handed to the caller. */
+    fun edit(new: TextFieldValue, onChange: (TextFieldValue) -> Unit) {
+        value = new
+        onChange(new)
+    }
+
+    /** The caller's [given] value after a composition: one it set goes into the field. */
+    fun follow(given: TextFieldValue) {
+        if (given == caller) return
+        caller = given
+        if (given == value) return
+        value = given
+        moves++
     }
 }
 
-/**
- * [SourceText] for [value]. The field's text and selection are read here, so an edit or a move of the cursor recomposes
- * the field, which hands it to the caller: no collector outlives the field.
- */
+/** [SourceText] for the caller's [value], which it follows after each composition. */
 @Composable
-private fun rememberSourceText(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit): SourceText {
+private fun rememberSourceText(value: TextFieldValue): SourceText {
     val text = remember { SourceText(value) }
-    val typed = text.state.text
-    val at = text.state.selection
-    SideEffect { text.sync(value, typed, at, onValueChange) }
+    SideEffect { text.follow(value) }
     return text
 }
 
