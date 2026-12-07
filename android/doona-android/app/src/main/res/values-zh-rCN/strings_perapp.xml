@@ -11,4 +11,16 @@
     <string name="perapp_no_apps">没有可勾选的应用</string>
     <string name="perapp_no_apps_line">此设备上找不到可从主屏幕打开的应用。</string>
     <string name="perapp_no_match">没有匹配的应用</string>
+    <string name="rv_perapp_check_all">全选</string>
+    <string name="rv_perapp_invert">反选</string>
+    <string name="rv_perapp_bulk_body">点按“保存”后生效。</string>
+    <plurals name="rv_perapp_checked">
+        <item quantity="other">已勾选 %1$d 个</item>
+    </plurals>
+    <plurals name="rv_perapp_check_all_question">
+        <item quantity="other">勾选列出的 %1$d 个应用？</item>
+    </plurals>
+    <plurals name="rv_perapp_invert_question">
+        <item quantity="other">反选列出的 %1$d 个应用？</item>
+    </plurals>
 </resources>

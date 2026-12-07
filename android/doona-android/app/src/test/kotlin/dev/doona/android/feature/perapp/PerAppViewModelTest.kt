@@ -99,6 +99,19 @@ class PerAppViewModelTest {
     }
 
     @Test
+    fun `check all and invert change only the apps they are given`() = runTest {
+        val engine = FakeEngine().apply { setPerApp(PerApp(AppPolicy.ExceptListed, setOf(chrome))) }
+        val vm = collected(engine)
+        vm.onAction(PerAppAction.CheckAll(setOf(telegram)))
+        assertEquals(setOf(chrome, telegram), vm.state.checked)
+        vm.onAction(PerAppAction.Invert(setOf(chrome)))
+        assertEquals(setOf(telegram), vm.state.checked)
+        vm.onAction(PerAppAction.Invert(setOf(chrome, telegram)))
+        assertEquals(setOf(chrome), vm.state.checked)
+        assertFalse("back to what is saved", vm.state.canSave)
+    }
+
+    @Test
     fun `each of the three policies reaches the engine as its own`() = runTest {
         val cases = listOf(RvAppPolicy.Only to AppPolicy.OnlyListed, RvAppPolicy.Except to AppPolicy.ExceptListed, RvAppPolicy.All to AppPolicy.All)
         for ((policy, engined) in cases) {

@@ -11,4 +11,19 @@
     <string name="perapp_no_apps">No apps to check</string>
     <string name="perapp_no_apps_line">No app that opens from the home screen was found on this device.</string>
     <string name="perapp_no_match">No matching apps</string>
+    <string name="rv_perapp_check_all">Check all</string>
+    <string name="rv_perapp_invert">Invert</string>
+    <string name="rv_perapp_bulk_body">Takes effect when you save.</string>
+    <plurals name="rv_perapp_checked">
+        <item quantity="one">%1$d checked</item>
+        <item quantity="other">%1$d checked</item>
+    </plurals>
+    <plurals name="rv_perapp_check_all_question">
+        <item quantity="one">Check the %1$d listed app?</item>
+        <item quantity="other">Check the %1$d listed apps?</item>
+    </plurals>
+    <plurals name="rv_perapp_invert_question">
+        <item quantity="one">Invert the %1$d listed app?</item>
+        <item quantity="other">Invert the %1$d listed apps?</item>
+    </plurals>
 </resources>

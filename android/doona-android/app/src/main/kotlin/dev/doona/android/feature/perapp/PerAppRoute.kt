@@ -66,6 +66,8 @@ internal fun PerAppPage(viewModel: PerAppViewModel, onConnect: () -> Unit, syste
                 viewModel.onAction(PerAppAction.CheckUpdate)
                 system.checkUpdate()
             },
+            checkAll = { viewModel.onAction(PerAppAction.CheckAll(it)) },
+            invert = { viewModel.onAction(PerAppAction.Invert(it)) },
         )
     }
     RvPerAppScreen(state, actions, onBack)

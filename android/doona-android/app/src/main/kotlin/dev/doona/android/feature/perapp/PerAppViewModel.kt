@@ -28,6 +28,12 @@ internal sealed interface PerAppAction {
 
     data class Toggle(val packageName: String, val checked: Boolean) : PerAppAction
 
+    /** 全選: checks every one of [packages], the apps the page lists. */
+    data class CheckAll(val packages: Set<String>) : PerAppAction
+
+    /** 反選: flips each of [packages], the apps the page lists; the rest stay as they are. */
+    data class Invert(val packages: Set<String>) : PerAppAction
+
     data class SetQuery(val query: String) : PerAppAction
 
     data object Save : PerAppAction
@@ -88,6 +94,10 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
             is PerAppAction.SetPolicy -> edit { it.copy(policy = action.policy.toEngine()) }
 
             is PerAppAction.Toggle -> edit { it.copy(packages = if (action.checked) it.packages + action.packageName else it.packages - action.packageName) }
+
+            is PerAppAction.CheckAll -> edit { it.copy(packages = it.packages + action.packages) }
+
+            is PerAppAction.Invert -> edit { it.copy(packages = (it.packages - action.packages) + (action.packages - it.packages)) }
 
             is PerAppAction.SetQuery -> local.update { it.copy(query = action.query) }
 

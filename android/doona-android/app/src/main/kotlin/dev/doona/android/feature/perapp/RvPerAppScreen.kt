@@ -47,7 +47,7 @@ import dev.doona.android.feature.FailureFix
 import dev.doona.android.feature.model.RvAppPolicy
 
 /**
- * What the 依 App page does: pick a policy, check an app, search, save, read the apps again, and mend a tunnel that did
+ * What the 依 App page does: pick a policy, check an app, check or invert the listed ones, search, save, read the apps again, and mend a tunnel that did
  * not come back after a save: reconnect, add a subscription, leave the notice for the list, or check for an update.
  */
 internal class RvPerAppActions(
@@ -60,12 +60,15 @@ internal class RvPerAppActions(
     val editList: () -> Unit,
     val reload: () -> Unit,
     val checkUpdate: () -> Unit,
+    val checkAll: (Set<String>) -> Unit,
+    val invert: (Set<String>) -> Unit,
 )
 
 /**
  * 依 App, a page of 設定, in DNS's language: the large title under the back bar, then one card of the three policies as
  * radio rows. Under 只有勾選的 and 勾選的以外 a card lists the phone's apps, each its icon, name and package with a switch,
- * and the search field ([RvSearchField], the node picker's, in [RvSearchSlot]) stands over that card; a search
+ * and the search field ([RvSearchField], the node picker's, in [RvSearchSlot]) stands over that card, with 全選 and 反選
+ * between them ([RvPerAppBulkRow]); a search
  * that matches nothing says so in the library's empty caption. 只有勾選的 with nothing checked says what it needs under the policies, as a field says
  * its error ([RvFieldMessage]), and cannot be saved. 儲存 floats at the foot, enabled only when the edits can be saved, since a save rebuilds
  * the tunnel. A save under way, a failed one and a tunnel that would not come back after one show at the top: a busy
@@ -116,6 +119,7 @@ internal fun RvPerAppScreen(
             RvFold(listed && !state.unread) {
                 Column {
                     RvSearchSlot { RvSearchField(null, state.query, actions.query, it, hint = hint) }
+                    RvPerAppBulkRow(state, actions)
                     Apps(state, actions, app)
                 }
             }

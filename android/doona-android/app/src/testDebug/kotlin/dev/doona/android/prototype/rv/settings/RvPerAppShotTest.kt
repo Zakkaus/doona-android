@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
@@ -24,6 +25,7 @@ import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Seed
 import dev.doona.android.prototype.rv.rvAnimatorScale
+import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.rvText
 import dev.doona.android.prototype.rv.seedColorScheme
@@ -81,6 +83,23 @@ class RvPerAppShotTest {
     @Test fun exceptFs115() = shot("except", fontScale = RV_FS115)
 
     @Test fun exceptFs200() = shot("except", fontScale = RV_FS200)
+
+    /** 全選 over a search asks about the apps it matches. */
+    @Test
+    fun checkAllAsks() = compose.rvShot("perapp-check-all", dark = false, before = { onNodeWithText("全選").performClick() }, windows = true) {
+        RvPerAppScreen(rvPerAppSample("search"), rvPerAppActions(), onBack = {})
+    }
+
+    @Test
+    fun checkAllTakesTheListedAppsOnceAnswered() {
+        val state = rvPerAppSample("search")
+        var checked: Set<String>? = null
+        compose.rvContent(dark = false) { RvPerAppScreen(state, rvPerAppActions(checkAll = { checked = it }), onBack = {}) }
+        compose.onNodeWithText("全選").performClick()
+        assertEquals(null, checked)
+        compose.onAllNodesWithText("全選").onLast().performClick()
+        assertEquals(state.shown.map { it.packageName }.toSet(), checked)
+    }
 
     @Test fun searchLight() = shot("search", dark = false)
 
