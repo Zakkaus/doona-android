@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
+import dev.doona.android.designsystem.rv.RV_PICTURE_TAG
 import dev.doona.android.designsystem.rv.RvEditPart
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvRowPart
@@ -92,7 +93,8 @@ internal fun ComposeContentTestRule.rvRowNodes(): List<RvNode> {
         val at = out.size
         out += node
         if (parent >= 0) out[parent].kids += at
-        n.children.forEach { walk(it, at) }
+        // The unmerged tree keeps what a picture of a page cleared; its rows are not the golden's.
+        if (node.tag != RV_PICTURE_TAG) n.children.forEach { walk(it, at) }
     }
     walk(root, -1)
     return out

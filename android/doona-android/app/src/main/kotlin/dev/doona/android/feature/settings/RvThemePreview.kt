@@ -13,8 +13,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.RV_PICTURE_TAG
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvSettingsSize
@@ -40,7 +42,7 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
     val isDark = appearance.isDark(Rv.colors.dark)
     val screen = RvSettingsSize.previewScreen
     val scale = width / screen.width
-    Box(modifier.size(width, screen.height * scale).rvPictureFrame().clearAndSetSemantics {}) {
+    Box(modifier.size(width, screen.height * scale).rvPictureFrame().clearAndSetSemantics { testTag = RV_PICTURE_TAG }) {
         Box(
             Modifier
                 .wrapContentSize(Alignment.TopCenter, unbounded = true)
