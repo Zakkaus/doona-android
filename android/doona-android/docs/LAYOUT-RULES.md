@@ -64,13 +64,17 @@ Component code uses only these through tokens (`RvSpace`, `RvSettingsSpace`, a c
 | Text to trailing part | `trailingGap` | S3 |
 | Title to subtitle | `titleToSubtitle` | 2 dp, an exception (below); was S0, the line boxes touching |
 | Disc to label (round action) | `discToLabel` | S2 |
-| Between two stacked controls | `controlStack` | S3 |
+| Between two stacked controls (a search over chips, a form's slider over its field or line) | `controlToControl` | S4 (owner 2026-12-07: never under 16) |
+| Between a button pair's two pills | `controlStack` | S3 |
 | Between two stacked fields of a form | `fieldGap` | S4 (the Field row's 16 to the next) |
+| Between the blocks of a page-long form (新增訂閱: row card, field, download card), every state | `formGap` | S5 |
 | Notice text to its button | `noticeToAction` | S4 |
 | Chart and body to actions | `chartGap`, `controlGap` | S5 |
 | Tile gap | `tileGap` | S4 |
-| Search to first content, tab block gap, actions to card | `searchGap`, `tabBlockGap`, `actionsToCard` | S4 |
-| A tab home's head (連線): chips under the search, then the caption as the list's header over its card (owner, 2026-12-01, variant B) | `searchGap`; chips to caption `sectionAbove`, caption to card `sectionBelow`; chips with no caption to card `tabBlockGap` | S4; S5, S3; S4 |
+| Page head rhythm: title or caption to its first control; last control (a search, chips, a segmented control, round actions) to the first block | `controlGap` | S5 |
+| First block under the head (card, section title, empty state, hero's card), counted once: a first section title or empty state adds nothing above itself | `headerGap`, or `controlGap` under a control | S5 (owner 2026-12-07: never under 24) |
+| A tab home's head: chips under the bar's search, then the caption as the list's header over its card (owner, 2026-12-01, variant B) | search to chips `controlToControl`; search or chips to caption `sectionAbove`, caption to card `sectionBelow`; search or chips to the first card `controlGap` | S4; S5, S3; S5 |
+| An in-page search (`RvSearchSlot`) | `controlGap` above and below | S5 |
 | Tight gaps | `tight`, `captionGap`, `headerInset` | S1 |
 
 Exceptions (token, value, source), also listed in `tools/check-scale.sh`:
