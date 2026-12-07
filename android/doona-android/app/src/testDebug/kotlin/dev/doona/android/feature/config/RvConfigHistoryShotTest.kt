@@ -376,7 +376,7 @@ class RvConfigHistoryShotTest {
     fun aRefusedPortableCopyOffersTheArchive() {
         var archive = false
         compose.setContent { Themed { History(rvExportBanner(RvExportNotice(true, listOf(RvSampleConfig.HOSTS_PATH)), { archive = true }, {})) } }
-        compose.onNodeWithText("設定檔用到範圍外的檔案：/etc/hosts。").assertExists()
+        compose.onNodeWithText("設定檔引用範圍外的檔案：/etc/hosts。").assertExists()
         compose.onNodeWithText("改為匯出完整封存").performClick()
         assertEquals(true, archive)
     }

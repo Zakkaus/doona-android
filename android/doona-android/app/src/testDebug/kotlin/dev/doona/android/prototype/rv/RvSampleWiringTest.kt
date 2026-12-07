@@ -114,11 +114,13 @@ class RvSampleWiringTest {
     private fun app(vararg routes: String) = compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart(routes = routes.toList())) }
 
     /**
-     * Taps the entry showing [entry] (by its click action: a floating button may cover the row), checks [title] heads the
+     * Taps the entry whose text is [entry], else one containing it (by its click action: a floating button may cover the row), checks [title] heads the
      * page it opened, then goes back to [under], when it is a heading (unless [keep]).
      */
     private fun opensAndGoesBack(entry: String, title: Int, under: Int?, keep: Boolean = false) {
-        compose.onAllNodes(hasText(entry, substring = true) and hasClickAction()).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        val exact = hasText(entry) and hasClickAction()
+        val row = if (compose.onAllNodes(exact).fetchSemanticsNodes().isEmpty()) hasText(entry, substring = true) and hasClickAction() else exact
+        compose.onAllNodes(row).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         heading(title)
         if (keep) return
