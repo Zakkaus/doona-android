@@ -211,4 +211,7 @@
     <string name="rv_trace_skipped_title">前面的規則可能符合</string>
     <string name="rv_trace_skipped_reason">缺少判定 %1$s 第 %2$d 行所需的輸入。</string>
     <string name="rv_trace_failed">無法執行追蹤模擬</string>
+    <plurals name="rv_groups_empty">
+        <item quantity="other">%1$d 個群組沒有節點</item>
+    </plurals>
 </resources>

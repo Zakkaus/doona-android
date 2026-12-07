@@ -232,4 +232,8 @@
     <string name="rv_trace_skipped_title">An earlier rule may match</string>
     <string name="rv_trace_skipped_reason">Line %2$d of %1$s needs more input.</string>
     <string name="rv_trace_failed">Couldn’t run the trace simulation</string>
+    <plurals name="rv_groups_empty">
+        <item quantity="one">%1$d group has no nodes</item>
+        <item quantity="other">%1$d groups have no nodes</item>
+    </plurals>
 </resources>

@@ -11,6 +11,7 @@ import dev.doona.android.feature.model.RvScorePick
 import dev.doona.android.feature.model.RvSplit
 import dev.doona.android.feature.model.rvUsageDays
 import dev.doona.android.feature.model.rvUsageToday
+import dev.doona.android.feature.policies.usable
 import dev.doona.android.feature.subscriptions.rvSubscription
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.GroupScore
@@ -114,11 +115,12 @@ private fun rvStatsScore(groups: List<Group>, nodes: List<RvNode>): RvStatsScore
         val value = group.runtime.score?.let(count)?.toLongOrNull()
         if (sum == null || value == null) null else sum + value
     }
+    val byId = groups.associateBy { it.id }
     return RvStatsScore(
         starts = total { it.connectionsStarted },
         trialsOk = total { it.trialsSucceeded },
         trialsFailed = total { it.trialsFailed },
-        groups = score.map { RvStatsScoreGroup(it.id, it.name, nodes, scorePick(it, Transport.Tcp), scorePick(it, Transport.Udp)) },
+        groups = score.map { RvStatsScoreGroup(it.id, it.name, nodes, scorePick(it, Transport.Tcp), scorePick(it, Transport.Udp), !it.usable(byId)) },
     )
 }
 

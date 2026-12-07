@@ -87,7 +87,7 @@ internal class RvStatsScore(val starts: Long?, val trialsOk: Long?, val trialsFa
 
 /**
  * A Score group as the card names it when there are several, what it chose on each network ([tcp], [udp]), and the nodes
- * to find that choice among ([members]).
+ * to find that choice among ([members]). [empty]: the group has no node to send through.
  */
 @Immutable
-internal class RvStatsScoreGroup(val id: String, val name: String, val members: List<RvNode>, val tcp: RvScorePick, val udp: RvScorePick)
+internal class RvStatsScoreGroup(val id: String, val name: String, val members: List<RvNode>, val tcp: RvScorePick, val udp: RvScorePick, val empty: Boolean = false)

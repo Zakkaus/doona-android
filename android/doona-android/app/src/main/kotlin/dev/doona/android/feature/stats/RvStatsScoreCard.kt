@@ -18,6 +18,7 @@ import dev.doona.android.designsystem.rv.RvMeter
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvScorePick
+import dev.doona.android.feature.nodes.ui.RvEmptyGroupsRow
 import dev.doona.android.feature.nodes.ui.RvScoreChoiceRow
 import dev.doona.android.feature.nodes.ui.rvNodeLine
 import dev.doona.android.feature.nodes.ui.stateText
@@ -27,7 +28,8 @@ import java.text.NumberFormat
  * 綜合評分, in 分流比例's grammar: the connections the Score groups started as the figure ([RvStatsScore.starts]), and a
  * bar each for the trials honk ran to compare their nodes that succeeded and failed, their sum as the header's tag, as
  * the group page's cards carry their coverage (cancelled trials have no result and are left out). Then, per group and network, the node it chose with its state, as the group
- * page's first row draws it, its line beginning with the group's name when there are several. The counts are honk's,
+ * page's first row draws it, its line beginning with the group's name when there are several; groups with no node fold into
+ * one row at the foot. The counts are honk's,
  * summed over its Score groups; a count honk does not give shows 「—」 over empty bars (owner, 2026-11-27, keep-1127).
  */
 @Composable
@@ -56,11 +58,13 @@ internal fun RvScoreStatsCard(score: RvStatsScore) {
         }
         // The group's name begins the line only when there is more than one group to tell apart.
         val named = score.groups.size > 1
-        for (group in score.groups) {
+        val (empty, listed) = score.groups.partition { it.empty }
+        for (group in listed) {
             val name = group.name.takeIf { named }
             Choice(name, TCP, group.tcp, group.members)
             Choice(name, UDP, group.udp, group.members)
         }
+        if (empty.isNotEmpty()) RvEmptyGroupsRow(empty.map { it.name })
     }
 }
 

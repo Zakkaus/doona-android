@@ -68,6 +68,7 @@ import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRowsComposed
 import dev.doona.android.feature.nodes.ui.RvApplyCard
 import dev.doona.android.feature.nodes.ui.RvApplyTo
+import dev.doona.android.feature.nodes.ui.RvEmptyGroupsRow
 import dev.doona.android.feature.nodes.ui.RvNodePickRow
 import dev.doona.android.feature.nodes.ui.RvNodeSection
 import dev.doona.android.feature.nodes.ui.RvRowsComposed
@@ -308,29 +309,30 @@ private fun Caption(group: RvPolicyGroup, score: Boolean) {
 /**
  * The groups among the members (honk lets a group list groups), above the search, which filters nodes: each under its
  * kind's glyph, flagged while chosen, its name over the networks that chose it and how it picks, and the node its own
- * choice ends on with that node's latency. A tap chooses the group as a tap on a node chooses the node. A group with no
- * node to send through ([RvMemberGroup.empty]) cannot be chosen: its row is faded and says why, as every proxied flow
- * would fail through it. The node pickers list the main group's member groups the same way, so each is selected by its
+ * choice ends on with that node's latency. A tap chooses the group as a tap on a node chooses the node. Groups with no
+ * node to send through ([RvMemberGroup.empty]) cannot be chosen, as every proxied flow would fail through them: they
+ * fold into one row at the card's foot ([RvEmptyGroupsRow]). The node pickers list the main group's member groups the same way, so each is selected by its
  * own member id. [states] adds a Score member's coverage state to its line.
  */
 @Composable
 internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice, score: Boolean, states: Map<String, RvMemberState> = emptyMap(), onTap: ((String) -> Unit)?) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_policy_groups))
-        groups.forEach { member ->
+        val (empty, listed) = groups.partition { it.empty }
+        listed.forEach { member ->
             val chosen = choice.chosen(member.id)
-            val how = if (member.empty) stringResource(R.string.rv_group_empty) else stringResource(member.kind.label)
+            val how = stringResource(member.kind.label)
             RvGroupRow(
                 member.kind.glyph,
                 member.name.text(),
                 rvNodeLine(lead(choice, member.id, score), states[member.id]?.let { stringResource(it.label) }, how),
                 member.node,
                 member.latencyMs,
-                if (score || onTap == null) Modifier else Modifier.rvRowSelect(chosen, { onTap(member.id) }, enabled = !member.empty),
+                if (score || onTap == null) Modifier else Modifier.rvRowSelect(chosen, { onTap(member.id) }),
                 current = chosen,
-                enabled = !member.empty,
             )
         }
+        if (empty.isNotEmpty()) RvEmptyGroupsRow(empty.map { it.name.text() })
     }
 }
 
