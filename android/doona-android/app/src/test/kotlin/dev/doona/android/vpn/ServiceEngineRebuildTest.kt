@@ -68,10 +68,15 @@ class ServiceEngineRebuildTest {
     /** What the save of [perApp] answers on a running tunnel that the rebuild with it takes down. */
     private suspend fun savedOverARunningTunnel(perApp: PerApp, beforeSave: () -> Unit = {}): RebuildFailedException {
         engine.launch(Dispatchers.IO.limitedParallelism(1))
+        // 依 App saves only once the policy is read: a first read still under way can show the old one over the save.
+        withTimeout(5_000) { engine.perAppLoaded.first { it } }
         engine.connect()
         assertTrue(engine.controller.start(StartHost(installed = emptySet()), requested.single()))
         withTimeout(5_000) { engine.status.first { it is Status.Running } }
         beforeSave()
-        return engine.setPerApp(perApp).exceptionOrNull() as RebuildFailedException
+        val failure = engine.setPerApp(perApp).exceptionOrNull() as RebuildFailedException
+        // The save answers from the session, which the controller publishes just before the status.
+        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        return failure
     }
 }
