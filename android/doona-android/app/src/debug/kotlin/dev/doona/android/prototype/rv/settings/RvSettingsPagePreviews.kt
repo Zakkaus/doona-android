@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.feature.NOT_WIRED
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.report.RvRedaction
 import dev.doona.android.feature.report.RvReportBuild
@@ -67,7 +66,7 @@ private fun RvLanguageScreenPreview() {
 private fun RvIntervalScreenPreview() {
     val dark = isSystemInDarkTheme()
     var hours by remember { mutableIntStateOf(RvData.UPDATE_HOURS) }
-    RvTheme(rvSystemScheme(dark), dark) { RvIntervalScreen(hours, RvData.UPDATE_INTERVALS, { hours = it }, onBack = {}, onCustom = NOT_WIRED) }
+    RvTheme(rvSystemScheme(dark), dark) { RvIntervalScreen(hours, RvData.UPDATE_INTERVALS, { hours = it }, onBack = {}) }
 }
 
 @Preview(name = "Light", locale = "zh-rTW", widthDp = 412, heightDp = 915)

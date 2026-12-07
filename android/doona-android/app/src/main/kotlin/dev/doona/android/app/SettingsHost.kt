@@ -86,6 +86,9 @@ internal class AppSettingsStore(
     override val notifyOnDrop: Flow<Boolean> = settings.notifyOnDrop
     override val subscriptionReminders: Flow<Boolean> = settings.subscriptionReminders
     override val appearance: Flow<RvAppearance> = settings.appearance.map(::rvAppearance)
+    override val subscriptionInterval: Flow<Int> = settings.subscriptionInterval
+
+    override fun setSubscriptionInterval(seconds: Int, saved: (Boolean) -> Unit) = write(saved) { settings.setSubscriptionInterval(seconds) }
 
     override fun setAppearance(appearance: RvAppearance, saved: (Boolean) -> Unit) = write(saved) { settings.setAppearance(themeAppearance(appearance)) }
     override val tileAdded: Flow<Boolean> = tile.added
@@ -293,7 +296,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
     }
     entry<LanguageKey> { key -> LanguageRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
     // 自訂 has no page yet (plan 8: built, not hidden).
-    entry<IntervalKey> { key -> IntervalRoute(onBack = { backStack.pop(key) }) }
+    entry<IntervalKey> { key -> IntervalRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
     entry<LabKey> { key ->
         val context = LocalContext.current
         LabRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }, onRestart = { restartApp(context) })

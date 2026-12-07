@@ -10,6 +10,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,7 +35,11 @@ import dev.doona.android.feature.qr.openAppSettings
 import dev.doona.android.feature.qr.rememberQrScan
 import dev.doona.android.feature.rvAnswerHaptic
 import dev.doona.android.feature.rvAnswered
+import dev.doona.android.feature.settings.RvIntervalScreen
+import dev.doona.android.feature.settings.SECONDS_PER_HOUR
+import dev.doona.android.feature.settings.SUBSCRIPTION_INTERVAL_HOURS
 import dev.doona.android.feature.settings.changeBanner
+import dev.doona.android.feature.settings.intervalHours
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -217,17 +223,27 @@ internal fun SubAddRoute(
 }
 
 /**
- * Subscription [id]'s page; it leaves ([onBack]) once the subscription is gone, deleted here or elsewhere.
+ * Subscription [id]'s page; it leaves ([onBack]) once the subscription is gone, deleted here or elsewhere. 自動更新 opens
+ * 更新間隔 through [onInterval] with the subscription's id as it is then.
  */
 @Composable
 internal fun SubDetailRoute(
     id: String,
     onBack: () -> Unit,
+    onInterval: (String) -> Unit = {},
     viewModel: SubDetailViewModel = localNetwork().let { net -> nativeApi().let { api -> viewModel(factory = viewModelFactory { initializer { SubDetailViewModel(api, id, localNetwork = net) } }) } },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (state.gone) LaunchedEffect(Unit) { onBack() }
     val failure = state.readError?.let { changeBanner(stringResource(R.string.rv_sub_failed_read), it, viewModel::retryRead) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+    val openInterval = {
+        val shown = state.sub
+        if (shown != null) {
+            viewModel.intervalOpened()
+            onInterval(shown.id)
+        }
+    }
     // 更新 is felt when honk took it; the sheets' saves and the delete confirmed on their yes. Any refusal rejects.
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -241,7 +257,7 @@ internal fun SubDetailRoute(
         onBack,
         update,
         viewModel::setUserAgent,
-        viewModel::setInterval.takeIf { state.editable },
+        openInterval.takeIf { state.entryEditable },
         viewModel::rename,
         viewModel::delete,
         failure,
@@ -250,6 +266,29 @@ internal fun SubDetailRoute(
         onCopyLink = { viewModel.copyLink { context.copySensitive(it, haptic) } },
         route = state.route,
         routeGroups = state.routeGroups,
-        onRoute = viewModel::setRoute.takeIf { state.routeEditable },
+        onRoute = viewModel::setRoute.takeIf { state.entryEditable },
+        interval = state.interval,
+    )
+}
+
+/** 更新間隔 of subscription [id] (自動更新 on its page): a preset is saved at once, and the page shows what was saved. */
+@Composable
+internal fun SubIntervalRoute(
+    id: String,
+    onBack: () -> Unit,
+    viewModel: SubDetailViewModel = localNetwork().let { net -> nativeApi().let { api -> viewModel(factory = viewModelFactory { initializer { SubDetailViewModel(api, id, localNetwork = net) } }) } },
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    if (state.gone) LaunchedEffect(Unit) { onBack() }
+    RvRejectHaptic(state.sheet.failed)
+    val failed = state.sheet.failed as? RvSubDetailFailure.Interval
+    val banner = failed?.let { rvIntervalFailedBanner(it.code) { viewModel.setInterval(it.seconds) } }
+        ?: state.readError?.let { changeBanner(stringResource(R.string.rv_sub_failed_read), it, viewModel::retryRead) }
+    RvIntervalScreen(
+        state.interval?.let(::intervalHours),
+        SUBSCRIPTION_INTERVAL_HOURS,
+        { hours: Int -> viewModel.setInterval(hours * SECONDS_PER_HOUR) }.takeIf { state.entryEditable },
+        onBack,
+        banner,
     )
 }

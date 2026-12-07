@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import dev.doona.android.data.settings.UpdateCheck
-import dev.doona.android.feature.NOT_WIRED
 import dev.doona.android.feature.diagnostics.RvOverviewScreen
 import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvGeoUpdate
@@ -119,7 +118,7 @@ internal fun RvSettingsPreview(
 
         RvSettingsPreviewRoutes.INTERVAL -> {
             var hours by rememberSaveable { mutableIntStateOf(RvData.UPDATE_HOURS) }
-            RvIntervalScreen(hours, RvData.UPDATE_INTERVALS, { hours = it }, onBack = pop, onCustom = NOT_WIRED)
+            RvIntervalScreen(hours, RvData.UPDATE_INTERVALS, { hours = it }, onBack = pop)
         }
 
         RvSettingsPreviewRoutes.GEO_INTERVAL -> RvGeoIntervalScreen(settings.geoInterval, { onSettings(settings.copy(geoInterval = it)) }, onBack = pop)

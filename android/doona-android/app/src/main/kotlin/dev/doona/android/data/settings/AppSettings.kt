@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -40,6 +41,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     /** Whether a subscription close to its end or its quota posts a notice. */
     val subscriptionReminders = preference { it[SUBSCRIPTION_REMINDERS] ?: true }
+    /** How often a new subscription refreshes, in seconds (0: never by itself); honk's own default until chosen. */
+    val subscriptionInterval = preference { it[SUBSCRIPTION_INTERVAL] ?: DEFAULT_SUBSCRIPTION_INTERVAL }
     val appearance = preference { prefs ->
         val name = prefs[ACCENT]
         val accent = ThemeAccent.entries.firstOrNull { it.name == name } ?: ThemeAccent.Default
@@ -64,6 +67,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     override suspend fun setNotifyOnDrop(enabled: Boolean) = set(NOTIFY_ON_DROP, enabled)
 
     suspend fun setSubscriptionReminders(enabled: Boolean) = set(SUBSCRIPTION_REMINDERS, enabled)
+
+    suspend fun setSubscriptionInterval(seconds: Int) = set(SUBSCRIPTION_INTERVAL, seconds)
 
     /** The reminders already posted whose condition still holds, by their keys. */
     suspend fun reminded(): Set<String> = store.data.first()[REMINDED].orEmpty()
@@ -92,6 +97,9 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     }
 
     companion object {
+        /** honk's own refresh interval for a subscription that sets none, in seconds. */
+        private const val DEFAULT_SUBSCRIPTION_INTERVAL = 86_400
+        private val SUBSCRIPTION_INTERVAL = intPreferencesKey("subscription_interval")
         private val NOTIFY_ON_DROP = booleanPreferencesKey("notify_on_drop")
         private val CLOSE_ON_SWITCH = booleanPreferencesKey("close_on_switch")
         private val THEME_MODE = stringPreferencesKey("theme_mode")

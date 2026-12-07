@@ -19,7 +19,13 @@ internal class FakeSettingsStore(
     override val appearance = MutableStateFlow(appearance)
     override val tileAdded = MutableStateFlow(tileAdded)
     override val performanceMode = MutableStateFlow(performanceMode)
+    override val subscriptionInterval = MutableStateFlow(86_400)
     private val started = performanceMode
+
+    override fun setSubscriptionInterval(seconds: Int, saved: (Boolean) -> Unit) {
+        subscriptionInterval.value = seconds
+        saved(true)
+    }
 
     override fun setAppearance(appearance: RvAppearance, saved: (Boolean) -> Unit) {
         this.appearance.value = appearance

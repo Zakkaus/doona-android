@@ -177,12 +177,26 @@ class SubDetailViewModelTest {
     }
 
     @Test
+    fun `the interval shown is the entry's, else honk's default, and a change rewrites the entry`() = runTest {
+        val vm = detail()
+        assertEquals(86400, vm.uiState.value.interval)
+
+        vm.setInterval(6 * 3600)
+        advanceUntilIdle()
+        assertEquals(content(config()).replace(ENTRY, "$ENTRY {\n        interval: 21600s\n    }"), put())
+        assertEquals(21600, vm.uiState.value.interval)
+
+        honk.on("GET", "/api/v1/config", 200, config { it.replace(ENTRY, "$ENTRY {\n        interval: 30m\n    }") })
+        assertEquals(1800, detail().uiState.value.interval)
+    }
+
+    @Test
     fun `the route can be set only on an entry in a file doona rewrites`() = runTest {
-        assertTrue(detail().uiState.value.routeEditable)
+        assertTrue(detail().uiState.value.entryEditable)
         honk.on("GET", "/api/v1/config", 200, config { it.replace(ENTRY, "") })
-        assertFalse(detail().uiState.value.routeEditable)
+        assertFalse(detail().uiState.value.entryEditable)
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("\"writable\": true", "\"writable\": false"))
-        assertFalse(detail().uiState.value.routeEditable)
+        assertFalse(detail().uiState.value.entryEditable)
     }
 
     @Test

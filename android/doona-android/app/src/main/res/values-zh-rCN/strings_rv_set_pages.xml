@@ -16,6 +16,13 @@
     <string name="rv_geodata_updated">已更新</string>
     <string name="rv_geodata_failed">无法更新</string>
 
+    <string name="rv_settings_interval_footer">用于之后添加的订阅。</string>
+    <plurals name="rv_interval_minutes">
+        <item quantity="other">每 %1$d 分钟</item>
+    </plurals>
+    <plurals name="rv_interval_seconds">
+        <item quantity="other">每 %1$d 秒</item>
+    </plurals>
     <plurals name="rv_interval_hours">
         <item quantity="other">每 %1$d 小时</item>
     </plurals>

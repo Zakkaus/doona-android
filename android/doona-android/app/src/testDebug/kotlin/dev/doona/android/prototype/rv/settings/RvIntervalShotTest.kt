@@ -2,13 +2,16 @@ package dev.doona.android.prototype.rv.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvTheme
-import dev.doona.android.feature.NOT_WIRED
 import dev.doona.android.feature.settings.RvIntervalScreen
+import dev.doona.android.feature.settings.customHours
+import dev.doona.android.feature.settings.intervalAmount
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Seed
@@ -27,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 更新間隔 (`proto-rv-settings-interval-*`), light, dark, fs115 and fs200, at the sample's 12 hours; then that a preset
- * row chooses its hours and 自訂 opens the field.
+ * row chooses its hours and 自訂 saves the hours typed.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,18 +48,22 @@ class RvIntervalShotTest {
     @Test fun fs200() = compose.rvShot("settings-interval", dark = false, fontScale = RV_FS200) { Page() }
 
     @Test
-    fun aPresetChoosesItsHoursAndCustomOpensTheField() {
+    fun aPresetChoosesItsHoursAndCustomSavesTheHoursTyped() {
         val picked = mutableListOf<Int>()
-        var custom = 0
         compose.setContent {
-            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, { picked += it }, onBack = {}, onCustom = { custom++ }) }
+            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, { picked += it }, onBack = {}) }
         }
         compose.onNodeWithText(hours(RvData.UPDATE_HOURS)).assertIsSelected()
         compose.onNodeWithText(hours(1)).performClick()
         compose.onNodeWithText(hours(24)).performClick()
+        compose.onNodeWithText(rvText(R.string.rv_sub_interval_off)).performClick()
         compose.onNodeWithText(rvText(R.string.rv_settings_dns_custom)).performClick()
-        assertEquals(listOf(1, 24), picked)
-        assertEquals(1, custom)
+        compose.onNode(hasSetTextAction()).performTextInput("72")
+        compose.onNodeWithText(rvText(R.string.rv_save)).performClick()
+        assertEquals(listOf(1, 24, 0, 72), picked)
+        assertEquals(listOf(null, null, 1, 168, null), listOf("0", "169", " 1 ", "168", "1.5").map(::customHours))
+        val units = listOf(21600, 1800, 90).map(::intervalAmount)
+        assertEquals(listOf(R.plurals.rv_interval_hours to 6, R.plurals.rv_interval_minutes to 30, R.plurals.rv_interval_seconds to 90), units)
     }
 
     private fun hours(n: Int) = RuntimeEnvironment.getApplication().resources.getQuantityString(R.plurals.rv_interval_hours, n, n)
@@ -68,5 +75,5 @@ class RvIntervalShotTest {
     }
 
     @Composable
-    private fun Page() = RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}, onCustom = NOT_WIRED)
+    private fun Page() = RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {})
 }

@@ -6,9 +6,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -134,7 +136,12 @@ internal data class HonkConfigCapabilities(val create: Boolean, val rename: Bool
 @Serializable
 internal class HonkCapabilities(val profiles: List<String> = emptyList(), val resources: JsonObject = JsonObject(emptyMap())) {
     /** Whether the value at [keys] under [resources] is true. */
-    fun flag(vararg keys: String): Boolean = keys.fold<String, JsonElement?>(resources) { at, key -> (at as? JsonObject)?.get(key) }?.jsonPrimitive?.booleanOrNull == true
+    fun flag(vararg keys: String): Boolean = value(keys)?.booleanOrNull == true
+
+    /** The whole number at [keys] under [resources], or null when there is none. */
+    fun number(vararg keys: String): Int? = value(keys)?.intOrNull
+
+    private fun value(keys: Array<out String>): JsonPrimitive? = keys.fold<String, JsonElement?>(resources) { at, key -> (at as? JsonObject)?.get(key) }?.jsonPrimitive
 }
 
 internal fun NativeApi.capabilities(): HonkCapabilities = read("GET", "/api/v1/capabilities", HonkCapabilities.serializer())

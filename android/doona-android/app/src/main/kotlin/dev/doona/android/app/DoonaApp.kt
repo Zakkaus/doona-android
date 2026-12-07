@@ -75,6 +75,7 @@ import dev.doona.android.feature.stats.StatsRoute
 import dev.doona.android.feature.subscriptions.IncomingImport
 import dev.doona.android.feature.subscriptions.SubAddRoute
 import dev.doona.android.feature.subscriptions.SubDetailRoute
+import dev.doona.android.feature.subscriptions.SubIntervalRoute
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.feature.subscriptions.SubscriptionsRoute
 import dev.doona.android.feature.subscriptions.rememberSubscriptionImports
@@ -265,8 +266,9 @@ internal fun DoonaApp(
                 SubAddRoute(imports, lanAsking, onBack = { backStack.pop(key) }, prefill = prefill.subscription, onPrefilled = { prefill.subscription = null }, onScanned = takeIncoming)
             }
             entry<SubDetailKey> { key ->
-                SubDetailRoute(key.subscriptionId, onBack = { backStack.pop(key) })
+                SubDetailRoute(key.subscriptionId, onBack = { backStack.pop(key) }, onInterval = { backStack.push(SubIntervalKey(it)) })
             }
+            entry<SubIntervalKey> { key -> SubIntervalRoute(key.subscriptionId, onBack = { backStack.pop(key) }) }
             // 設定 and its pages draw their own floating nav.
             settingsEntries(backStack, engine, version, onTab)
             entry<StatsKey> { key -> StatsRoute(onBack = { backStack.pop(key) }, onOpenReport = { backStack.push(ReportKey) }) }

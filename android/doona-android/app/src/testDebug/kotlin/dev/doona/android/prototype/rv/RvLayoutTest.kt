@@ -12,7 +12,6 @@ import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.feature.NOT_WIRED
 import dev.doona.android.feature.config.RvConfigHistoryData
 import dev.doona.android.feature.config.RvConfigImportPage
 import dev.doona.android.feature.model.RvDnsUpstream
@@ -208,7 +207,7 @@ class RvLayoutTest {
     }
 
     @Test
-    fun interval() = measure("settings-interval", Top.Title) { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}, onCustom = NOT_WIRED) }
+    fun interval() = measure("settings-interval", Top.Title) { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}) }
 
     @Test
     fun logLevel() = measure("settings-log-level", Top.Title) { RvLogLevelScreen(RvLogLevel.Info, onSelect = {}, onBack = {}) }

@@ -2,6 +2,7 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import kotlin.math.ceil
 
 /**
  * Subscription [name]'s entry in the `subscription {}` block of honk's configuration [text], or null when the block has
@@ -124,6 +125,28 @@ internal class DaeSubscription internal constructor(
         return out.joinToString("\n")
     }
 
+    /** The `interval` the entry's block sets, in seconds (0: no periodic refresh); null for honk's default. */
+    val updateInterval: Int? = optionLine("interval")?.let { daeDurationSeconds(daeCode(lines[it]).substringAfter(':').trim().unquoted()) }
+
+    /** The whole text with the entry's `interval` set to [seconds], as honk writes it; a one-line entry gains a block. */
+    fun withInterval(seconds: Int): String {
+        if (entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), entry.name)).withInterval(seconds)
+        val out = lines.toMutableList()
+        val value = "interval: ${seconds}s"
+        val line = optionLine("interval")
+        when {
+            line != null -> out[line] = out[line].withOption(value)
+
+            close != null -> out.add(index + 1, bodyIndent() + value + eol)
+
+            else -> {
+                out[index] = out[index].replaceRange(codeEnd(out[index]), codeEnd(out[index]), " {")
+                out.addAll(index + 1, listOf(bodyIndent() + value + eol, "$indent}$eol"))
+            }
+        }
+        return out.joinToString("\n")
+    }
+
     /** The block's `ua` line, when the entry has a block that sets one. */
     private fun uaLine(): Int? = optionLine("ua")
 
@@ -206,6 +229,28 @@ private fun daeParenEnd(code: String, open: Int): Int? {
     }
     return null
 }
+
+/**
+ * An `interval` value in seconds as honk reads it (`500ms` rounds up, `30s`, `15m`, `6h`, or a bare number of seconds);
+ * 0, no periodic refresh, for one honk does not read.
+ */
+internal fun daeDurationSeconds(value: String): Int {
+    val text = value.trim()
+    val (digits, scale) = when {
+        text.endsWith("ms") -> return text.dropLast(2).toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }?.let { ceil(it / MS_PER_SECOND).toInt() } ?: 0
+        text.endsWith("s") -> text.dropLast(1) to 1L
+        text.endsWith("m") -> text.dropLast(1) to 60L
+        text.endsWith("h") -> text.dropLast(1) to 3600L
+        else -> text to 1L
+    }
+    val count = digits.toLongOrNull()?.takeIf { it >= 0 } ?: return 0
+    return if (count > Int.MAX_VALUE / scale) Int.MAX_VALUE else (count * scale).toInt()
+}
+
+private const val MS_PER_SECOND = 1000.0
+
+/** honk's refresh interval for a subscription whose entry sets none, in seconds. */
+internal const val DAE_DEFAULT_INTERVAL = 86_400
 
 /** The line closing the block [lines][open] opens. */
 private fun daeClosing(lines: List<String>, open: Int): Int {

@@ -68,6 +68,8 @@ internal class SubscriptionImports(
     private val localNetwork: LocalNetworkAccess,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** 設定's 更新間隔 in seconds, given to a new provider; null leaves honk's default. */
+    private val interval: suspend () -> Int? = { null },
 ) {
     private val current = MutableStateFlow(ImportState())
     val state: StateFlow<ImportState> = current.asStateFlow()
@@ -95,7 +97,7 @@ internal class SubscriptionImports(
         if (onLocalNetwork(request.url) && !localNetwork.allowed()) throw EngineException(ErrorCode.LocalNetwork)
         return withContext(io) {
             val catalog = NativeCatalog(api)
-            val provider = catalog.target(request, lostCreate)
+            val provider = catalog.target(request, lostCreate, interval())
             current.update { it.copy(providerId = provider.id) }
             try {
                 catalog.refreshRetrying(provider.id, localNetwork) to false
@@ -117,7 +119,7 @@ internal class SubscriptionImports(
      * The provider [request] fetches, once the stale one is gone: the one kept from a failed first fetch while honk has
      * it, the one a lost create made, found by its name, or a new one.
      */
-    private suspend fun NativeCatalog.target(request: ImportRequest, lostCreate: Boolean): Provider {
+    private suspend fun NativeCatalog.target(request: ImportRequest, lostCreate: Boolean, interval: Int?): Provider {
         current.value.stale?.let { stale ->
             try {
                 removeProvider(stale)
@@ -138,7 +140,7 @@ internal class SubscriptionImports(
         val name = request.name ?: subscriptionHost(request.url)
         val listed = { providers().firstOrNull { it.kind == ProviderKind.Subscription && it.name == name } }
         return kept ?: (if (lostCreate) listed() else null) ?: try {
-            addProvider(name, request.url, request.userAgent)
+            addProvider(name, request.url, request.userAgent, interval)
         } catch (error: EngineException) {
             // honk took the create; a name honk lists now is the provider it made.
             if (error.code != ErrorCode.Unconfirmed) throw error

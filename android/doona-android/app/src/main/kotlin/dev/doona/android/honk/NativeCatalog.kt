@@ -31,13 +31,21 @@ internal class NativeCatalog(private val api: NativeApi) {
 
     fun provider(id: String): Provider = api.read("GET", "/api/v1/providers/$id", Provider.serializer())
 
-    /** A [userAgent] of null leaves honk's default. A name already in use fails with [ErrorCode.DuplicateProviderName]. */
-    suspend fun addProvider(name: String, url: String, userAgent: String?): Provider {
+    /** The interval in seconds honk gives a new subscription (`create_options`), null when its create takes none. */
+    fun createInterval(): Int? = api.capabilities().number("providers", "create_options", "update_interval")
+
+    /**
+     * A [userAgent] of null leaves honk's default, as an [interval] (seconds, 0: none) of null does, or one honk's create
+     * does not list. A name already in use fails with [ErrorCode.DuplicateProviderName].
+     */
+    suspend fun addProvider(name: String, url: String, userAgent: String?, interval: Int? = null): Provider {
+        val offered = interval?.takeIf { runCatching { createInterval() }.getOrNull() != null }
         val body = buildJsonObject {
             put("name", name)
             put("kind", "subscription")
             put("url", url)
             userAgent?.let { put("user_agent", it) }
+            offered?.let { put("update_interval", it) }
         }
         val response = try {
             api.expect("POST", "/api/v1/providers", body.toString(), conflict = ErrorCode.Conflict)

@@ -42,11 +42,10 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.rvReasonLine
-import dev.doona.android.feature.settings.SUBSCRIPTION_INTERVAL_HOURS
+import dev.doona.android.feature.settings.rvIntervalLabel
 
 /**
- * A subscription's page: which sheet is open, if any, the name or User-Agent being typed into it or the [interval]
- * picked in it (seconds) or the download [route], the code of the last rename the core refused ([renameFailed], why
+ * A subscription's page: which sheet is open, if any, the name or User-Agent being typed into it or the download [route], the code of the last rename the core refused ([renameFailed], why
  * under the field until the name changes), and the last update, User-Agent, interval, route or delete it refused
  * ([failed], a banner saying why over the page until the next try).
  */
@@ -55,7 +54,6 @@ internal data class RvSubDetailState(
     val sheet: RvSubSheet? = null,
     val name: String = "",
     val userAgent: String = "",
-    val interval: Int? = null,
     val renameFailed: ErrorCode? = null,
     val failed: RvSubDetailFailure? = null,
     val route: String? = null,
@@ -80,7 +78,7 @@ internal sealed interface RvSubDetailFailure {
     data class Delete(override val code: ErrorCode) : RvSubDetailFailure
 }
 
-internal enum class RvSubSheet { Rename, UserAgent, Interval, Route, Delete }
+internal enum class RvSubSheet { Rename, UserAgent, Route, Delete }
 
 /** A subscription fetched as the routing rules send it; with [ROUTE_DIRECT] and a group's name, a download route. */
 internal const val ROUTE_ROUTING = "routing"
@@ -90,8 +88,8 @@ internal const val ROUTE_DIRECT = "direct"
 
 /**
  * A subscription's page, pushed from 訂閱: the name as the large title; its key stats (nodes, used of its quota, end
- * date, last update, format); 更新 with the auto-update interval and the User-Agent honk fetches with. The interval
- * opens a sheet of presets when [onInterval] is set, none chosen, since honk does not say the current one. The
+ * date, last update, format); 更新 with the auto-update [interval] (seconds, 「—」 when unknown) and the User-Agent honk
+ * fetches with. The interval opens 更新間隔 through [onInterval] when set. The
  * User-Agent opens a sheet with an empty field, the current one its placeholder: 儲存 saves what was typed through
  * [onUserAgent], and 恢復預設 sends null, back to honk's default. 下載路由 shows the [route] the subscription itself is
  * fetched by, 「—」 when unknown, and, when [onRoute] is set, opens a sheet of 按路由規則, 直連 and honk's [routeGroups], the current one
@@ -110,7 +108,7 @@ internal fun RvSubDetail(
     onBack: () -> Unit,
     onUpdate: () -> Unit,
     onUserAgent: (String?) -> Unit = {},
-    onInterval: ((Int) -> Unit)? = null,
+    onInterval: (() -> Unit)? = null,
     onRename: (String) -> Unit = {},
     onDelete: () -> Unit = {},
     readFailure: RvNotice? = null,
@@ -120,6 +118,7 @@ internal fun RvSubDetail(
     route: String? = ROUTE_ROUTING,
     routeGroups: List<String> = emptyList(),
     onRoute: ((String) -> Unit)? = null,
+    interval: Int? = null,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val waiting = stringResource(R.string.rv_sub_section)
@@ -138,7 +137,7 @@ internal fun RvSubDetail(
                 if (sub == null) {
                     RvGutter(banner = readFailure) {}
                 } else {
-                    SubDetailBody(sub, state, onChange, readFailure, cleared, onUpdate, onUserAgent, onInterval, onDelete, onCopyLink, route, onRoute)
+                    SubDetailBody(sub, state, onChange, readFailure, cleared, onUpdate, onUserAgent, interval, onInterval, onDelete, onCopyLink, route, onRoute)
                 }
             }
         }
@@ -180,25 +179,6 @@ internal fun RvSubDetail(
         confirmEnabled = rvAgentOf(state.userAgent) != null && rvAgentValid(state.userAgent),
         onDismissRequest = close,
     ) { RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, current = sub.userAgent) }
-    RvConfirmSheet(
-        visible = state.sheet == RvSubSheet.Interval,
-        title = stringResource(R.string.rv_settings_update_interval),
-        body = null,
-        confirm = stringResource(R.string.rv_save),
-        dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = {
-            close()
-            state.interval?.let { onInterval?.invoke(it) }
-        },
-        onDismiss = close,
-        confirmEnabled = state.interval != null,
-    ) {
-        RvCard {
-            INTERVAL_SECONDS.forEach { seconds ->
-                RvRadioRow(null, rvIntervalLabel(seconds), seconds == state.interval) { onChange(state.copy(interval = seconds)) }
-            }
-        }
-    }
     RvConfirmSheet(
         visible = state.sheet == RvSubSheet.Route,
         title = stringResource(R.string.rv_sub_route),
@@ -244,7 +224,8 @@ private fun SubDetailBody(
     cleared: Boolean,
     onUpdate: () -> Unit,
     onUserAgent: (String?) -> Unit,
-    onInterval: ((Int) -> Unit)?,
+    interval: Int?,
+    onInterval: (() -> Unit)?,
     onDelete: () -> Unit,
     onCopyLink: (() -> Unit)?,
     route: String?,
@@ -258,7 +239,8 @@ private fun SubDetailBody(
     RvGutter {
         UpdatesCard(
             sub.userAgent,
-            onInterval?.let { { onChange(state.copy(sheet = RvSubSheet.Interval, interval = null)) } },
+            interval,
+            onInterval,
             route,
             onRoute?.let { { onChange(state.copy(sheet = RvSubSheet.Route, route = route)) } },
         ) { onChange(state.copy(sheet = RvSubSheet.UserAgent, userAgent = "")) }
@@ -283,7 +265,7 @@ private fun rvSubDetailBanner(
     failed: RvSubDetailFailure,
     onUpdate: () -> Unit,
     onUserAgent: (String?) -> Unit,
-    onInterval: ((Int) -> Unit)?,
+    onInterval: (() -> Unit)?,
     onRoute: ((String) -> Unit)?,
     onDelete: () -> Unit,
 ) = when (failed) {
@@ -291,13 +273,7 @@ private fun rvSubDetailBanner(
 
     is RvSubDetailFailure.UserAgent -> rvAgentFailedBanner(failed.code) { onUserAgent(failed.userAgent) }
 
-    is RvSubDetailFailure.Interval -> RvNotice(
-        RvNoticeKind.Error,
-        stringResource(R.string.rv_sub_interval_failed_title),
-        rvReasonLine(failed.code, stringResource(R.string.rv_sub_interval_failed_reason)),
-        stringResource(R.string.rv_retry),
-        { onInterval?.invoke(failed.seconds) },
-    )
+    is RvSubDetailFailure.Interval -> rvIntervalFailedBanner(failed.code) { onInterval?.invoke() }
 
     is RvSubDetailFailure.Route -> RvNotice(
         RvNoticeKind.Error,
@@ -309,6 +285,16 @@ private fun rvSubDetailBanner(
 
     is RvSubDetailFailure.Delete -> rvDeleteFailedBanner(sub, failed.code, onDelete)
 }
+
+/** The banner of an update interval the core refused, with why; 重試 runs [retry]. */
+@Composable
+internal fun rvIntervalFailedBanner(code: ErrorCode, retry: () -> Unit) = RvNotice(
+    RvNoticeKind.Error,
+    stringResource(R.string.rv_sub_interval_failed_title),
+    rvReasonLine(code, stringResource(R.string.rv_sub_interval_failed_reason)),
+    stringResource(R.string.rv_retry),
+    retry,
+)
 
 /**
  * The rename sheet's field: the sheet's title names it, so it has no label of its own (Addendum 3). A name the core
@@ -386,13 +372,12 @@ private fun KeyStats(sub: RvSubscription) {
 }
 
 @Composable
-private fun UpdatesCard(userAgent: String?, onInterval: (() -> Unit)?, route: String?, onRoute: (() -> Unit)?, onUserAgent: () -> Unit) {
+private fun UpdatesCard(userAgent: String?, interval: Int?, onInterval: (() -> Unit)?, route: String?, onRoute: (() -> Unit)?, onUserAgent: () -> Unit) {
     RvCard {
         RvRow(
             { RvIconDisc(R.drawable.rv_sym_schedule) },
             stringResource(R.string.rv_sub_auto_update),
-            // honk-gap:sub-interval
-            RV_NO_VALUE,
+            interval?.let { rvIntervalLabel(it) } ?: RV_NO_VALUE,
             onClick = onInterval,
             trailing = onInterval?.let { { RvChevron() } },
         )
@@ -431,15 +416,6 @@ internal val RvSubFormat.label: Int
         RvSubFormat.Links -> R.string.rv_sub_format_links
         RvSubFormat.Records -> R.string.rv_sub_format_records
     }
-
-/** The update interval's presets in seconds: none, then 設定's hours. */
-private val INTERVAL_SECONDS = listOf(0) + SUBSCRIPTION_INTERVAL_HOURS.map { it * SECONDS_PER_HOUR }
-
-private const val SECONDS_PER_HOUR = 3600
-
-@Composable
-private fun rvIntervalLabel(seconds: Int) =
-    if (seconds == 0) stringResource(R.string.rv_sub_interval_off) else pluralStringResource(R.plurals.rv_interval_hours, seconds / SECONDS_PER_HOUR, seconds / SECONDS_PER_HOUR)
 
 /** honk dropped the nodes of the old User-Agent: 立即更新 fetches the new ones. */
 @Composable

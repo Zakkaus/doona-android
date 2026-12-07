@@ -38,6 +38,8 @@ import dev.doona.android.report.reportDir
 import dev.doona.android.vpn.GeoUpdateScheduler
 import dev.doona.android.vpn.QuickTile
 import dev.doona.android.vpn.active
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -49,11 +51,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Process-wide objects, created once by [DoonaApplication] (manual dependency injection, ARCH D6). Activities,
@@ -170,7 +171,7 @@ class AppContainer(
     // tunnel that failed on the local network asks for nothing; imports, refreshes and probes still ask.
 
     /** The subscription import in flight, above every screen that can start one: a slow fetch survives leaving the page. */
-    internal val imports: SubscriptionImports by lazy { SubscriptionImports(nativeApi, localNetwork, uiScope, io) }
+    internal val imports: SubscriptionImports by lazy { SubscriptionImports(nativeApi, localNetwork, uiScope, io) { AppSettings.get(application).subscriptionInterval.first() } }
 
     /**
      * The crash files of the core and the app: the core's `crash/` directory under the data directory it is given. The

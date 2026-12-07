@@ -44,6 +44,17 @@ class DaeSubscriptionsTest {
     }
 
     @Test
+    fun theIntervalIsReadAsHonkReadsItAndSetAsHonkWritesIt() {
+        assertEquals(10000, entry("detailed").updateInterval)
+        assertNull(entry("primary").updateInterval)
+        // `500ms` rounds up; a form honk does not read is no periodic refresh.
+        assertEquals(listOf(1, 30, 900, 21600, 7200, 0, 0), listOf("500ms", "30s", "15m", "6h", "7200", "1d", "-5s").map(::daeDurationSeconds))
+        assertEquals(text.replace("        interval: 10000s", "        interval: 21600s"), entry("detailed").withInterval(21600))
+        val line = "    primary: 'https://example.com/sub'"
+        assertEquals(text.replace("$line # the main one", "$line { # the main one\n        interval: 0s\n    }"), entry("primary").withInterval(0))
+    }
+
+    @Test
     fun aRenameRewritesOnlyTheTag() {
         assertEquals(text.replace("    primary: 'https", "    'Harbor 2': 'https"), entry("primary").renamed("Harbor 2"))
         assertEquals(text.replace("    'Harbor Cloud': \"https", "    harbor: \"https"), entry("Harbor Cloud").renamed("harbor"))

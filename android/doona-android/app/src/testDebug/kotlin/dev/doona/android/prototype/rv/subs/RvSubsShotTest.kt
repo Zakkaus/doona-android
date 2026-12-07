@@ -26,6 +26,7 @@ import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.subscriptions.RvAddState
 import dev.doona.android.feature.subscriptions.RvRenameField
 import dev.doona.android.feature.subscriptions.RvScanProblem
+import dev.doona.android.feature.subscriptions.RvSubDetail
 import dev.doona.android.feature.subscriptions.RvSubDetailState
 import dev.doona.android.feature.subscriptions.RvSubSheet
 import dev.doona.android.feature.subscriptions.RvSubsActions
@@ -97,6 +98,12 @@ class RvSubsShotTest {
     @Test
     @Config(qualifiers = WHOLE_DETAIL)
     fun detailDark() = shot("sub-detail", true) { Detail() }
+
+    @Test
+    fun detailInterval() = shot("sub-detail-interval", false) { IntervalDetail(6 * 3600) }
+
+    @Test
+    fun detailIntervalOff() = shot("sub-detail-interval-off", false) { IntervalDetail(0) }
 
     @Test fun renameLight() = shot("sub-detail-rename", false, whole = false) { Rename() }
 
@@ -220,6 +227,10 @@ class RvSubsShotTest {
 
     @Composable
     private fun Detail() = RvSubDetailSample(HARBOR, RvSubDetailState(), {}, onBack = {}, onUpdate = {})
+
+    /** 自動更新 with an interval honk lets the page change. */
+    @Composable
+    private fun IntervalDetail(seconds: Int) = RvSubDetail(HARBOR, RvSubDetailState(), {}, onBack = {}, onUpdate = {}, onInterval = {}, interval = seconds)
 
     @Composable
     private fun Add(phase: String) = RvSubAddSample(rvAddSample(phase), {}, onPaste = {}, onImport = {}, onBack = {})

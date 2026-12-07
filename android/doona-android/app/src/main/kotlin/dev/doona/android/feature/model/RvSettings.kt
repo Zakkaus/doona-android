@@ -85,4 +85,6 @@ internal data class RvSettingsState(
     val subscriptionAutoUpdate: Boolean? = null,
     val subscriptionReminders: Boolean = true,
     val closeOnSwitch: Boolean = true,
+    /** 更新間隔 for new subscriptions, in seconds (0: never by itself). */
+    val subscriptionInterval: Int = 86_400,
 )

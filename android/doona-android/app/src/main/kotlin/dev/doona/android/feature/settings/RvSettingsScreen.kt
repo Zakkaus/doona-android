@@ -113,7 +113,7 @@ internal fun RvSettingsScreen(
         }
         RvSettingsColumn {
             ConnectionGroup(state, onChange, routes, perAppLoaded)
-            SubscriptionGroup(state, onChange)
+            SubscriptionGroup(state, onChange, routes.interval)
             AppearanceGroup(state, onOpenTheme, routes.language)
             AdvancedGroup(state, routes, configRev, dnsLoaded, logLevel)
             RvUpdateGroup(version, update, routes.checkUpdate, geoData, routes.geoUpdate, routes.lab, state.geoInterval, routes.geoInterval)
@@ -163,7 +163,7 @@ private fun Hero(titleBlock: Modifier, insets: WindowInsets, routes: RvSettingsR
  * and the hero's 匯出診斷, 日誌等級 ([logLevel]), 關於 doona (which holds the licences), and the configuration's overview; and 加到快速設定
  * ([addTile]), the system's dialog or the sheet that tells how; the GeoIP/GeoSite update ([geoUpdate], with its sample flag); and
  * how often that data updates by itself ([geoInterval], the page GeoIP/GeoSite 自動更新's row opens); the update check ([checkUpdate], the hero's action) and a newer release's GitHub page ([release]); and the
- * language page ([language]), the update interval page ([interval], which no row opens while honk sends no interval) and 實驗室 ([lab]). The app downloads nothing: the
+ * language page ([language]), the update interval page for new subscriptions ([interval]) and 實驗室 ([lab]). The app downloads nothing: the
  * release opens in the browser.
  */
 internal class RvSettingsRoutes(
@@ -220,12 +220,11 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
 }
 
 @Composable
-private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState) -> Unit) {
+private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState) -> Unit, onInterval: () -> Unit) {
     RvSettingsSection(stringResource(R.string.rv_settings_group_subscription))
     RvSettingsCard {
         // The interval's row has a second line; 自動更新 has one only with honk's switch, so it goes last (owner, 2026-12-01).
-        // honk-gap:sub-interval: honk sends no interval to show, so the row is disabled (GOLIVE-OWNER-1130 §3).
-        RvSettingsRow(stringResource(R.string.rv_settings_update_interval), icon = R.drawable.rv_sym_schedule, subtitle = RV_NO_VALUE, enabled = false)
+        RvSettingsNavRow(stringResource(R.string.rv_settings_update_interval), R.drawable.rv_sym_schedule, onInterval, rvIntervalLabel(state.subscriptionInterval))
         RvSwitchRow(
             R.drawable.rv_settings_ic_notifications,
             stringResource(R.string.rv_settings_sub_reminders),

@@ -118,11 +118,23 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
 @Composable
 internal fun RvSettingsLoading() = Box(Modifier.fillMaxSize().background(Rv.colors.page))
 
-// honk-gap:sub-interval
-
-/** honk schedules each subscription itself and offers no call that reads or sets its interval, so nothing is chosen. */
+/** 更新間隔 for new subscriptions, kept in the [store]; each subscription's own is set on its page. */
 @Composable
-internal fun IntervalRoute(onBack: () -> Unit) = RvIntervalScreen(null, SUBSCRIPTION_INTERVAL_HOURS, null, onBack, null)
+internal fun IntervalRoute(store: SettingsStore, onBack: () -> Unit) {
+    val seconds = store.subscriptionInterval.collectAsStateWithLifecycle(null).value ?: return RvSettingsLoading()
+    var failed by remember(store) { mutableStateOf<Int?>(null) }
+    RvRejectHaptic(failed)
+    val save = { value: Int -> store.setSubscriptionInterval(value) { saved -> failed = value.takeUnless { saved } } }
+    val banner = failed?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { save(it) } }
+    RvIntervalScreen(
+        intervalHours(seconds),
+        SUBSCRIPTION_INTERVAL_HOURS,
+        { save(it * SECONDS_PER_HOUR) },
+        onBack,
+        banner,
+        stringResource(R.string.rv_settings_interval_footer),
+    )
+}
 
 /**
  * 語言: the app's per-app locale, which Android keeps; a choice goes to Android, which shows the app again in that

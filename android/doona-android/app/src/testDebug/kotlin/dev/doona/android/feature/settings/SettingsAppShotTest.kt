@@ -253,12 +253,12 @@ class SettingsAppShotTest {
 
     /**
      * The 更新間隔 page under 自訂's sheet with [text] typed, drawn open in the page's window as DNS's is: the approved
-     * sample (s1126b) of a sheet the app gets when honk sends an interval; a count past a week is [invalid].
+     * sample (s1126b) of 自訂's sheet; a count past a week is [invalid].
      */
     @Composable
     private fun IntervalCustom(text: String, invalid: Boolean = false) {
         Box(Modifier.fillMaxSize()) {
-            RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}, onCustom = {})
+            RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {})
             val title = stringResource(R.string.rv_settings_interval_custom_title)
             RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
                 val hint = stringResource(R.string.rv_settings_interval_custom_hint, 1, WEEK_HOURS)
@@ -273,7 +273,7 @@ class SettingsAppShotTest {
         ThemeRoute(FakeSettingsStore(), seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {})
 
     @Composable
-    private fun Interval() = IntervalRoute(onBack = {})
+    private fun Interval() = IntervalRoute(sampleStore(), onBack = {})
 
     @Composable
     private fun LogLevel() = LogLevelRoute(InfoLevels, onBack = {})
@@ -305,9 +305,9 @@ class SettingsAppEnShotTest {
     fun labRestart() =
         compose.app("settings-lab-restart-en", dark = false, whole = true, before = { turnPerformance() }) { LabRoute(FakeSettingsStore(), onBack = {}, onRestart = {}) }
 
-    @Test fun interval() = compose.app("settings-interval-en", dark = false) { IntervalRoute(onBack = {}) }
+    @Test fun interval() = compose.app("settings-interval-en", dark = false) { IntervalRoute(sampleStore(), onBack = {}) }
 
-    @Test fun intervalSample() = compose.sample("settings-interval-en") { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}, onCustom = {}) }
+    @Test fun intervalSample() = compose.sample("settings-interval-en") { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, onSelect = {}, onBack = {}) }
 
     @Test fun logLevel() = compose.app("settings-log-level-en", dark = false) { LogLevelRoute(InfoLevels, onBack = {}) }
 

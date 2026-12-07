@@ -17,6 +17,11 @@ internal interface SettingsStore {
     /** Whether subscriptions post reminders. */
     val subscriptionReminders: Flow<Boolean>
 
+    /** How often a new subscription refreshes, in seconds (0: never by itself). */
+    val subscriptionInterval: Flow<Int>
+
+    fun setSubscriptionInterval(seconds: Int, saved: (Boolean) -> Unit = {})
+
     /** The theme page's choices; 設定 shows the mode on 主題's row. */
     val appearance: Flow<RvAppearance>
 

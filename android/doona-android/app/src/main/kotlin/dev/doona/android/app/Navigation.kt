@@ -150,6 +150,10 @@ data object SubAddKey : AppKey
 @Serializable
 data class SubDetailKey(val subscriptionId: String) : AppKey
 
+/** 更新間隔 of one subscription, from 自動更新 on its page. */
+@Serializable
+data class SubIntervalKey(val subscriptionId: String) : AppKey
+
 @Serializable
 data object PerAppKey : AppKey
 

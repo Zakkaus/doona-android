@@ -100,7 +100,9 @@ internal class SettingsViewModel(
                 geoData = geoData(local),
                 update = local.update,
             )
-        }.combine(levels.level) { state, level -> state.copy(logLevel = level) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState())
+        }.combine(levels.level) { state, level -> state.copy(logLevel = level) }
+            .combine(store.subscriptionInterval) { state, interval -> state.copy(settings = state.settings?.copy(subscriptionInterval = interval)) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState())
 
     val failedNotification = MutableStateFlow<Boolean?>(null)
     val failedReminders = MutableStateFlow<Boolean?>(null)
