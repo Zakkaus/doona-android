@@ -111,6 +111,6 @@
     <plurals name="rv_nodes_hidden">
         <item quantity="other">已隐藏 %1$d 个，点按显示</item>
     </plurals>
-    <string name="rv_score_mark">综合评分</string>
-    <string name="rv_score_pick">综合评分 %1$s</string>
+    <string name="rv_score_mark">评分</string>
+    <string name="rv_score_pick">评分 %1$s</string>
 </resources>
