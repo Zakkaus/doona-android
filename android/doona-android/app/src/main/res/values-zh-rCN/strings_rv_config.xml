@@ -23,7 +23,7 @@
     <string name="rv_config_compat">兼容性</string>
     <string name="rv_config_constrained">部分生效</string>
     <plurals name="rv_config_items">
-        <item quantity="other">honk 报告已跳过 %1$d 项</item>
+        <item quantity="other">honk 报告跳过 %1$d 项</item>
     </plurals>
     <plurals name="rv_config_skipped_count">
         <item quantity="other">%1$d 项已跳过</item>
@@ -61,10 +61,10 @@
     <string name="rv_config_export">导出配置文件</string>
     <string name="rv_config_import_refused">无法导入</string>
     <string name="rv_config_import_done">已导入配置文件</string>
-    <string name="rv_config_import_done_reason">选的文件已替换主配置文件，honk 已重新加载。</string>
-    <string name="rv_config_import_rejected_reason">这个文件没有通过 honk 的检查，没有任何改动。</string>
+    <string name="rv_config_import_done_reason">所选文件已替换主配置文件，honk 已重载。</string>
+    <string name="rv_config_import_rejected_reason">honk 未接受此文件，没有任何改动。</string>
     <plurals name="rv_config_import_limit">
-        <item quantity="other">导入最多 %1$d 个文件，共 %2$s。</item>
+        <item quantity="other">每次导入最多 %1$d 个文件，共 %2$s。</item>
     </plurals>
     <string name="rv_config_pick_again">选择其他文件</string>
     <string name="rv_config_still_in_use">第 %1$s 版仍在使用。</string>
@@ -94,16 +94,16 @@
     <string name="rv_config_export_title">导出配置文件？</string>
     <string name="rv_config_export_done">已导出配置文件</string>
     <string name="rv_config_export_failed">无法导出配置文件</string>
-    <string name="rv_config_export_denied">完整归档含有 honk 的 API 密钥，honk 不提供给此应用，请改为导出可移植版本。</string>
+    <string name="rv_config_export_denied">完整归档含有 honk 的 API 密钥，honk 不将其提供给应用，请改为导出可移植版本。</string>
     <string name="rv_config_rename_failed">无法重命名版本</string>
-    <string name="rv_config_export_body">两种都是单个 .dae 文件，含有节点的密码和密钥，以及订阅网址。</string>
+    <string name="rv_config_export_body">两种都是单个 .dae 文件，含节点的密码、密钥和订阅网址。</string>
     <string name="rv_config_export_confirm">导出</string>
     <string name="rv_config_export_archive">完整归档</string>
     <string name="rv_config_export_archive_line">另含 honk 的 API 密钥。</string>
     <string name="rv_config_export_portable">可移植版本</string>
     <string name="rv_config_export_portable_line">不含 honk 的 API 密钥。</string>
     <string name="rv_config_export_refused_title">无法导出可移植版本</string>
-    <string name="rv_config_export_refused_reason">配置文件用到范围外的文件：%1$s。</string>
+    <string name="rv_config_export_refused_reason">配置文件引用范围外的文件：%1$s。</string>
     <string name="rv_config_export_archive_action">改为导出完整归档</string>
     <string name="rv_config_export_partial_title">归档未包含部分文件</string>
     <string name="rv_config_export_partial_reason">配置文件仍指向 %1$s，请另外复制这些文件。</string>
