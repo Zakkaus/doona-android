@@ -318,7 +318,7 @@ private fun RegionCard(region: RvRegion, nodes: List<RvNode>, current: Set<Strin
     }
 }
 
-/** The 排序 chip with 隱藏測試失敗 under its orders, checked while [on]; the chip then shows that the list is filtered. */
+/** The 排序 chip with 隱藏測試失敗的節點 under its orders, checked while [on]; the chip then shows that the list is filtered. */
 @Composable
 private fun rvHidingFailed(order: RvChipPick, on: Boolean, onToggle: () -> Unit): RvChipPick {
     val label = stringResource(R.string.rv_nodes_hide_failed)
@@ -327,7 +327,7 @@ private fun rvHidingFailed(order: RvChipPick, on: Boolean, onToggle: () -> Unit)
     return RvChipPick(order.label, order.items + item, label.takeIf { on })
 }
 
-/** The list's end while 隱藏測試失敗 leaves [count] nodes out; a tap lists them again. */
+/** The list's end while 隱藏測試失敗的節點 leaves [count] nodes out; a tap lists them again. */
 @Composable
 private fun HiddenCard(count: Int, onShow: () -> Unit) {
     RvCard { RvSeeAll(pluralStringResource(R.plurals.rv_nodes_hidden, count, count), onClick = onShow) }

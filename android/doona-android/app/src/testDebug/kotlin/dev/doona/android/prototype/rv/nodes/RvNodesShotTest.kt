@@ -42,7 +42,7 @@ class RvNodesShotTest {
     @Config(qualifiers = WHOLE_PAGE)
     fun pageDark() = compose.rvShot("nodes-page", dark = true, before = { assertWhole() }) { Page() }
 
-    /** 隱藏測試失敗 on: the sample's one timed-out node leaves the rows and is counted at the list's end. */
+    /** 隱藏測試失敗的節點 on: the sample's one timed-out node leaves the rows and is counted at the list's end. */
     @Test
     @Config(qualifiers = WHOLE_HIDING)
     fun pageHidesFailed() = compose.rvShot(
@@ -50,8 +50,8 @@ class RvNodesShotTest {
         dark = false,
         before = {
             onNodeWithText("依延遲").performClick()
-            onNodeWithText("隱藏測試失敗").performClick()
-            onNodeWithText("已隱藏 1 個，點按顯示").assertExists()
+            onNodeWithText("隱藏測試失敗的節點").performClick()
+            onNodeWithText("顯示已隱藏的 1 個節點").assertExists()
             assertWhole()
         },
     ) { Page() }
