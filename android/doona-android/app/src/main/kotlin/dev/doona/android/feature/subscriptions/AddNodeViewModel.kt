@@ -85,11 +85,12 @@ internal class AddNodeViewModel(
     private var opened = 0
 
     /**
-     * Opens a fresh form, checks the clipboard without reading it and loads the group choices.
+     * Opens a fresh form, checks the clipboard without reading it and loads the group choices. [text] fills the field:
+     * share links another app sent or a QR code held ([IncomingImport.Nodes]); nothing is added until 新增.
      */
-    fun open() {
+    fun open(text: String = "") {
         opened++
-        local.update { it.copy(sheet = RvAddNodeSheet(clipboard = clipboard.mayHoldText()), added = null, deleteFailed = null, copyFailed = null) }
+        local.update { it.copy(sheet = RvAddNodeSheet(text = text, clipboard = clipboard.mayHoldText(), check = check(text)), added = null, deleteFailed = null, copyFailed = null) }
         loadGroups()
     }
 

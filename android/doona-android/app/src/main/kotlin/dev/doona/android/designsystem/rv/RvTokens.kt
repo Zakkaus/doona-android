@@ -358,6 +358,10 @@ internal object RvHue {
     val slowLight = Color(0xFFB3261E)
     val slowDark = Color(0xFFFF8A80)
     val switchOffThumb = Color(0xFFFAFAFA)
+
+    /** A QR code's modules and its paper: dark on white in either theme, as a reader needs. */
+    val qrInk = Color(0xFF000000)
+    val qrPaper = Color(0xFFFFFFFF)
 }
 
 internal object RvAlpha {

@@ -72,6 +72,7 @@ import dev.doona.android.feature.policies.ServiceRulesRoute
 import dev.doona.android.feature.policies.TemplateImpactRoute
 import dev.doona.android.feature.policies.TemplateRoute
 import dev.doona.android.feature.stats.StatsRoute
+import dev.doona.android.feature.subscriptions.IncomingImport
 import dev.doona.android.feature.subscriptions.SubAddRoute
 import dev.doona.android.feature.subscriptions.SubDetailRoute
 import dev.doona.android.feature.subscriptions.SubscriptionImports
@@ -81,6 +82,7 @@ import dev.doona.android.feature.traffic.TrafficRoute
 import dev.doona.android.report.CrashOffer
 import dev.doona.android.vpn.tunCarries
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -92,7 +94,8 @@ import kotlinx.coroutines.flow.flowOf
  * engine's by default) and [refusals] (`AppContainer.connectRefusals`) put its offline and refusal notices there;
  * [onSystemSettings] opens one of the system's settings pages, which the activity starts; [lanAsking] is whether the
  * local network prompt is up (one of [AppSheets]), so 新增訂閱 waits for it. A host without them refuses nothing, opens
- * no settings and never asks.
+ * no settings and never asks. [incoming] is what another app sent ([MainActivity]); the app takes it (sets it back to
+ * null) and opens 新增節點 or 新增訂閱 filled with it, as a QR code scanned on 新增訂閱 does.
  */
 @Composable
 internal fun DoonaApp(
@@ -107,14 +110,19 @@ internal fun DoonaApp(
     refusals: ConnectRefusals = remember { ConnectRefusals() },
     onSystemSettings: (SystemSettings) -> Unit = {},
     lanAsking: Flow<Boolean> = flowOf(false),
+    incoming: MutableStateFlow<IncomingImport?> = remember { MutableStateFlow(null) },
 ) {
     val backStack = rememberNavBackStack(*start.toTypedArray())
     val destination = backStack.lastOrNull()
     var openNodeSheet by rememberSaveable { mutableStateOf(false) }
+    val prefill = remember { AddPrefill() }
     val addNode: () -> Unit = {
+        prefill.nodeText = ""
         openNodeSheet = true
         backStack.push(SubscriptionsKey)
     }
+    val takeIncoming: (IncomingImport) -> Unit = { backStack.openIncoming(it, prefill) { openNodeSheet = true } }
+    TakeIncoming(incoming, takeIncoming)
     // The rules 全部規則's 新增 holds, in order, on their way from the rule's page back to the list (owner, q-rule-draft
     // 2026-11-29): a second can come back before the list's first read lands. Saved, since the draft has left its page.
     var heldRules by rememberSaveable(stateSaver = HeldRulesSaver) { mutableStateOf(emptyList<RvRuleDraft>()) }
@@ -242,11 +250,15 @@ internal fun DoonaApp(
                     onOpenNode = { backStack.push(NodeKey(it)) },
                     onViewGroups = { backStack.selectTab(Tab.Policies) },
                     openNodeSheet = openNodeSheet,
-                    onSheetOpened = { openNodeSheet = false },
+                    nodeText = prefill.nodeText,
+                    onSheetOpened = {
+                        openNodeSheet = false
+                        prefill.nodeText = ""
+                    },
                 )
             }
             entry<SubAddKey> { key ->
-                SubAddRoute(imports, lanAsking, onBack = { backStack.pop(key) })
+                SubAddRoute(imports, lanAsking, onBack = { backStack.pop(key) }, prefill = prefill.subscription, onPrefilled = { prefill.subscription = null }, onScanned = takeIncoming)
             }
             entry<SubDetailKey> { key ->
                 SubDetailRoute(key.subscriptionId, onBack = { backStack.pop(key) })

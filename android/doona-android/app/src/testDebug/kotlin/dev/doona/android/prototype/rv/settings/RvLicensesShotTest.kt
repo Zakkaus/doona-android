@@ -174,8 +174,8 @@ class RvLicensesShotTest {
 
     private companion object {
         /** As tall as the whole 授權條款 page at each font size, so its last row shows as the phone shows it. */
-        const val LONG_PAGE = "+h1546dp"
-        const val LONG_PAGE_FS115 = "+h1554dp"
-        const val LONG_PAGE_FS200 = "+h2149dp"
+        const val LONG_PAGE = "+h1590dp"
+        const val LONG_PAGE_FS115 = "+h1608dp"
+        const val LONG_PAGE_FS200 = "+h2190dp"
     }
 }

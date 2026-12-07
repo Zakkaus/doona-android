@@ -24,6 +24,7 @@ import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.subscriptions.RvAddState
 import dev.doona.android.feature.subscriptions.RvRenameField
+import dev.doona.android.feature.subscriptions.RvScanProblem
 import dev.doona.android.feature.subscriptions.RvSubDetailState
 import dev.doona.android.feature.subscriptions.RvSubSheet
 import dev.doona.android.feature.subscriptions.RvSubsActions
@@ -59,7 +60,7 @@ import org.robolectric.annotation.GraphicsMode
  * (`-subs-delete-*`); a subscription's page (`-sub-detail-*`), its rename sheet (`-sub-detail-rename-*`) and its
  * User-Agent sheet (`-sub-detail-user-agent-*`); 新增訂閱 with the clipboard's row (`-sub-add-*`), with a User-Agent
  * typed (`-sub-add-user-agent-*`) and with one the core refuses (`-sub-add-user-agent-invalid-*`), importing, done, and
- * failed for each reason; and the deep link's question over 活動 (`-sub-import-*`). Sheets are drawn as their window
+ * failed for each reason; with 掃描 QR 碼's row (`-sub-add-scan-*`) and its refused camera (`-sub-add-scan-denied-*`); and the deep link's question over 活動 (`-sub-import-*`). Sheets are drawn as their window
  * draws them once in.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -107,6 +108,14 @@ class RvSubsShotTest {
     @Test fun addLight() = shot("sub-add", false) { Add("") }
 
     @Test fun addDark() = shot("sub-add", true) { Add("") }
+
+    @Test fun scanLight() = shot("sub-add-scan", false) { Scan(null) }
+
+    @Test fun scanDark() = shot("sub-add-scan", true) { Scan(null) }
+
+    @Test fun scanDeniedLight() = shot("sub-add-scan-denied", false) { Scan(RvScanProblem.Denied) }
+
+    @Test fun scanDeniedDark() = shot("sub-add-scan-denied", true) { Scan(RvScanProblem.Denied) }
 
     @Test fun importingLight() = shot("sub-add-importing", false) { Add("importing") }
 
@@ -213,6 +222,10 @@ class RvSubsShotTest {
 
     @Composable
     private fun Add(phase: String) = RvSubAddSample(rvAddSample(phase), {}, onPaste = {}, onImport = {}, onBack = {})
+
+    /** 新增訂閱 on a device with a camera: 掃描 QR 碼 under the clipboard's row, and the banner of a scan that could not run. */
+    @Composable
+    private fun Scan(problem: RvScanProblem?) = RvSubAddSample(rvAddSample("").copy(scanProblem = problem), {}, onPaste = {}, onImport = {}, onBack = {}, onScan = {})
 
     /** The list with the menu where a finger held Harbor Cloud's card, as the popup places it. */
     @Composable

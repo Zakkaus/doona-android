@@ -86,7 +86,11 @@ internal data class RvAddState(
     val userAgent: String = "",
     val clipboardHasLink: Boolean = true,
     val phase: RvAddPhase = RvAddPhase.Editing,
+    val scanProblem: RvScanProblem? = null,
 )
+
+/** Why 掃描 QR 碼 could not scan: the camera permission refused, or a camera that would not open. */
+internal enum class RvScanProblem { Denied, Camera }
 
 /**
  * 新增訂閱, a pushed page with the large title, which collapses onto the bar as the page scrolls. While nothing is typed and the clipboard holds a link, a row offers it (the content
@@ -95,7 +99,9 @@ internal data class RvAddState(
  * While importing, the fields rest
  * and a card shows the download over the bar; when done, a card says what came in (nodes, format, protocols) and 完成
  * returns; when it fails, the banner gives the reason and 重試, and the fields keep what was typed. [protocols] counts
- * what came in by protocol, most nodes first.
+ * what came in by protocol, most nodes first. Under the clipboard's row, while nothing is typed, 掃描 QR 碼 runs
+ * [onScan] (none on a device without a camera); a scan that could not run says why in the banner, with 開啟設定
+ * ([onOpenSettings]) for a refused permission or 完成 ([onDismissScan]) for a camera that would not open.
  */
 @Composable
 internal fun RvSubAdd(
@@ -105,6 +111,9 @@ internal fun RvSubAdd(
     onImport: () -> Unit,
     onBack: () -> Unit,
     protocols: List<RvProtocolCount>,
+    onScan: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit = {},
+    onDismissScan: () -> Unit = {},
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val phase = state.phase
@@ -128,25 +137,29 @@ internal fun RvSubAdd(
     ) { titleBlock ->
         RvLargeTitle(stringResource(R.string.rv_add_subscription), titleBlock, insets)
         val degraded = (phase as? RvAddPhase.Done)?.takeIf { it.degraded }?.let { degradedNotice(it.sub, onBack) }
-        RvGutter(banner = (phase as? RvAddPhase.Failed)?.let { failure(it, onImport) } ?: degraded) {
+        val scan = state.scanProblem?.let { scanNotice(it, onOpenSettings, onDismissScan) }
+        RvGutter(banner = (phase as? RvAddPhase.Failed)?.let { failure(it, onImport) } ?: degraded ?: scan) {
             RvFadeThrough(phase as? RvAddPhase.Done, "imported", alignment = Alignment.TopStart) { done ->
-                if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste)
+                if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan)
             }
         }
     }
 }
 
 /**
- * The form: the clipboard's row, the fields, and while it imports the download card. The clipboard's row and the card
- * come and go as rows do ([RvItems]), each with the gap beside it, so the fields move instead of jumping.
+ * The form: the clipboard's row, 掃描 QR 碼's row, the fields, and while it imports the download card. The two rows and
+ * the card come and go as rows do ([RvItems]), each with the gap beside it, so the fields move instead of jumping.
  */
 @Composable
-private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () -> Unit) {
+private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () -> Unit, onScan: (() -> Unit)?) {
     val phase = state.phase
     val editable = phase !is RvAddPhase.Importing
     Column(Modifier.fillMaxWidth()) {
         RvItems(listOfNotNull(CLIPBOARD.takeIf { state.clipboardHasLink && state.link.isEmpty() }), { CLIPBOARD }) {
             RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_content_paste) }, stringResource(R.string.rv_add_clipboard), null, onClick = onPaste) }
+        }
+        RvItems(listOfNotNull(onScan?.takeIf { state.link.isEmpty() && editable }), { SCAN }) { scan ->
+            RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_qr_code_scanner) }, stringResource(R.string.rv_add_scan), null, onClick = scan) }
         }
         Column(Modifier.padding(top = RvSpace.tight), verticalArrangement = Arrangement.spacedBy(RvSpace.chartGap)) {
             RvTextField(
@@ -173,8 +186,9 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
     }
 }
 
-/** The keys of [Form]'s clipboard row and download card. */
+/** The keys of [Form]'s clipboard and 掃描 QR 碼 rows and its download card. */
 private val CLIPBOARD = Any()
+private val SCAN = Any()
 private val PROGRESS = Any()
 
 /** The key of the download card's bar. */
@@ -234,6 +248,13 @@ private fun degradedNotice(sub: RvSubscription, onBack: () -> Unit) = RvNotice(
     onBack,
     titleKeepWords = false,
 )
+
+/** Why 掃描 QR 碼 could not scan, a warning over the form: a refused permission leads to the app's settings. */
+@Composable
+private fun scanNotice(problem: RvScanProblem, onOpenSettings: () -> Unit, onDismiss: () -> Unit): RvNotice = when (problem) {
+    RvScanProblem.Denied -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_denied_title), stringResource(R.string.rv_scan_denied_reason), stringResource(R.string.rv_lan_open_settings), onOpenSettings)
+    RvScanProblem.Camera -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_camera_failed), null, stringResource(R.string.rv_done), onDismiss)
+}
 
 /** A failed import, an error, over the form: why, and 重試 importing again. */
 @Composable

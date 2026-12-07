@@ -102,4 +102,9 @@
     <string name="rv_addnode_chain_help">依次选择两到四个节点，从入口节点到出口节点。</string>
     <string name="rv_node_hop">第 %1$d 跳</string>
     <string name="rv_node_name_taken">已有同名节点。</string>
+    <string name="rv_add_scan">扫描 QR 码</string>
+    <string name="rv_qr_scan_hint">将相机对准 QR 码</string>
+    <string name="rv_scan_denied_title">未允许使用相机</string>
+    <string name="rv_scan_denied_reason">在系统设置中允许相机后，即可扫描 QR 码。</string>
+    <string name="rv_scan_camera_failed">无法打开相机</string>
 </resources>

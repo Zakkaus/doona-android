@@ -19,13 +19,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What 新增訂閱 typed and follows: the fields, whether the clipboard may hold a link, and the import it waits for. */
+/**
+ * What 新增訂閱 typed and follows: the fields, whether the clipboard may hold a link, the import it waits for, and why the
+ * last 掃描 QR 碼 could not scan.
+ */
 internal data class SubAddLocal(
     val link: String = "",
     val name: String = "",
     val userAgent: String = "",
     val clipboardHasLink: Boolean = false,
     val own: Long? = null,
+    val scanProblem: RvScanProblem? = null,
 )
 
 /**
@@ -47,6 +51,7 @@ internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boo
     userAgent = local.userAgent,
     clipboardHasLink = local.clipboardHasLink,
     phase = rvAddPhase(local.own, import, lanAsking),
+    scanProblem = local.scanProblem,
 )
 
 /**
@@ -92,7 +97,7 @@ internal class SubAddViewModel(
     }
 
     /** The fields as typed; the link is trimmed, as a pasted link often ends in a space or a newline. */
-    fun edit(state: RvAddState) = local.update { it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent) }
+    fun edit(state: RvAddState) = local.update { it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent, scanProblem = null) }
 
     /** Whether the clipboard may hold a link, from its description only; the page calls it when it comes to the front. */
     fun refreshClipboard() = local.update { it.copy(clipboardHasLink = clipboard.mayHoldLink()) }
@@ -100,8 +105,30 @@ internal class SubAddViewModel(
     /** The clipboard's link into the link field, read now that the user asked for it. */
     fun paste() {
         val link = clipboard.link()
-        local.update { if (link == null) it.copy(clipboardHasLink = false) else it.copy(link = link) }
+        local.update { if (link == null) it.copy(clipboardHasLink = false) else it.copy(link = link, scanProblem = null) }
     }
+
+    /**
+     * The page filled from outside it: a link another app sent or a QR code held ([IncomingImport]), the link and any
+     * name it gave in their fields, the User-Agent back to the default; text no sheet takes goes into the link field,
+     * which says it is not valid. A finished or failed import of the page's is left for the new form; one that runs is
+     * not interrupted, and its form stays as it is. Nothing is imported until 匯入.
+     */
+    fun prefill(incoming: IncomingImport) {
+        val (link, name) = when (incoming) {
+            is IncomingImport.Subscription -> incoming.url to incoming.name.orEmpty()
+            is IncomingImport.Invalid -> incoming.text to ""
+            is IncomingImport.Nodes -> return
+        }
+        val import = imports.state.value
+        if (import.busy && local.value.own.let { it != null && it == import.lastId }) return
+        local.update { SubAddLocal(link = link.trim(), name = name, clipboardHasLink = it.clipboardHasLink) }
+    }
+
+    /** Why 掃描 QR 碼 could not scan, said over the form until the user does something else ([dismissScanProblem]). */
+    fun scanFailed(problem: RvScanProblem) = local.update { it.copy(scanProblem = problem) }
+
+    fun dismissScanProblem() = local.update { it.copy(scanProblem = null) }
 
     /** Imports what the fields describe (重試 does the same). Nothing starts while an import runs or the fields are not valid. */
     fun import() {

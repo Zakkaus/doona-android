@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Asked for only after something on the local network failed: a subscription or node on a LAN (ARCH D26). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- 掃描 QR 碼 only, asked for when its row is tapped. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- The camera permission implies a camera; doona runs without one and then offers no scan. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <!-- Per-app routing names launchable apps only, so these are the packages doona must see (ARCH D16). -->
     <queries>
@@ -37,7 +43,47 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A link or a text file shared from another app opens 新增訂閱 or 新增節點 filled with it; nothing is added
+                 until the user presses the sheet's button. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- Clash's and sing-box's links that name a subscription to import. http(s) is not claimed. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="clash" android:host="install-config" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sing-box" android:host="import-remote-profile" />
+            </intent-filter>
+            <!-- Node share links, the schemes 新增節點 names nodes by. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ss" />
+                <data android:scheme="ssr" />
+                <data android:scheme="vmess" />
+                <data android:scheme="vless" />
+                <data android:scheme="trojan" />
+                <data android:scheme="socks" />
+                <data android:scheme="socks5" />
+                <data android:scheme="hysteria2" />
+                <data android:scheme="hy2" />
+                <data android:scheme="tuic" />
+            </intent-filter>
         </activity>
+        <!-- 掃描 QR 碼: opened by this app alone, after the camera permission is given. -->
+        <activity
+            android:name=".app.QrScanActivity"
+            android:exported="false" />
         <!-- The only way in that may connect: not exported, so other apps cannot start a connection. -->
         <activity-alias
             android:name=".app.ConnectEntry"

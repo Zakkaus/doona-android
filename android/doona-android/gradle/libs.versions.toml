@@ -35,6 +35,10 @@ benchmark = "1.6.0-alpha03"
 profileinstaller = "1.4.1"
 # https://developer.android.com/jetpack/androidx/releases/test-uiautomator: 2.4.1 stable.
 uiautomator = "2.4.1"
+# https://developer.android.com/jetpack/androidx/releases/camera: 1.7.0 stable. 掃描 QR 碼's viewfinder and frames.
+camerax = "1.7.0"
+# https://central.sonatype.com/artifact/com.google.zxing/core: 3.5.4 (Apache-2.0). Reads and draws QR codes; no Play Services.
+zxing = "3.5.4"
 
 [libraries]
 android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
@@ -66,6 +70,10 @@ androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core",
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camerax" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 

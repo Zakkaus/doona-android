@@ -27,6 +27,10 @@ import dev.doona.android.feature.nodes.copySensitive
 import dev.doona.android.feature.nodes.shareReason
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvRowActions
+import dev.doona.android.feature.qr.QrScanResult
+import dev.doona.android.feature.qr.hasCamera
+import dev.doona.android.feature.qr.openAppSettings
+import dev.doona.android.feature.qr.rememberQrScan
 import dev.doona.android.feature.rvAnswerHaptic
 import dev.doona.android.feature.rvAnswered
 import dev.doona.android.feature.settings.changeBanner
@@ -37,7 +41,7 @@ import kotlinx.coroutines.flow.Flow
  * them the 組態內 card, whose nodes open their page ([onOpenNode]) and whose 新增節點 opens its sheet. After an add the
  * banner's 查看策略群組 runs [onViewGroups]. End dates count from [clock]. The subscriptions are honk's, read through the
  * app's [nativeApi] unless a caller (a test) gives its own [viewModel]; so are the 組態內 card's nodes, unless it gives
- * its own [nodes].
+ * its own [nodes]. [openNodeSheet] opens 新增節點 on arrival, its field holding [nodeText].
  */
 @Composable
 internal fun SubscriptionsRoute(
@@ -53,13 +57,14 @@ internal fun SubscriptionsRoute(
         viewModel(factory = viewModelFactory { initializer { AddNodeViewModel(api, AndroidClipboardLinks(clipboard)) } })
     },
     openNodeSheet: Boolean = false,
+    nodeText: String = "",
     onSheetOpened: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val inline by nodes.uiState.collectAsStateWithLifecycle()
     if (openNodeSheet) {
         LaunchedEffect(nodes) {
-            nodes.open()
+            nodes.open(nodeText)
             onSheetOpened()
         }
     }
@@ -91,7 +96,7 @@ internal fun SubscriptionsRoute(
         )
     }
     val inlineActions = remember(nodes, onOpenNode, onViewGroups) {
-        RvInlineActions(nodes::open, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop)
+        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop)
     }
     // A delete, a node's deletion and an add confirmed on their sheets' yes; each is felt again only when it fails.
     RvRejectHaptic(state.page.deleteFailed)
@@ -119,7 +124,8 @@ internal fun SubscriptionsRoute(
 
 /**
  * 新增訂閱 over [imports], the app's import in flight; 完成 and back run [onBack]. The clipboard is asked whether it may
- * hold a link each time the page comes to the front. [lanAsking] is whether the local network prompt is up: an import
+ * hold a link each time the page comes to the front. [prefill] fills the form once ([onPrefilled] takes it): a link
+ * another app sent, or a QR code scanned here, which the app routes through [onScanned] (share links go to 新增節點). [lanAsking] is whether the local network prompt is up: an import
  * waiting on it leaves the form as it is under the prompt. The import adds to honk; the page counts the new
  * subscription's nodes through the app's [nativeApi] unless a caller (a test) gives its own [viewModel].
  */
@@ -128,12 +134,31 @@ internal fun SubAddRoute(
     imports: SubscriptionImports,
     lanAsking: Flow<Boolean>,
     onBack: () -> Unit,
+    prefill: IncomingImport? = null,
+    onPrefilled: () -> Unit = {},
+    onScanned: (IncomingImport) -> Unit = {},
     viewModel: SubAddViewModel = nativeApi().let { api ->
         val clipboard = LocalContext.current.applicationContext.getSystemService(ClipboardManager::class.java)
         viewModel(factory = viewModelFactory { initializer { SubAddViewModel(api, imports, AndroidClipboardLinks(clipboard), lanAsking) } })
     },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    if (prefill != null) {
+        LaunchedEffect(viewModel, prefill) {
+            viewModel.prefill(prefill)
+            onPrefilled()
+        }
+    }
+    val context = LocalContext.current
+    val scan = rememberQrScan { result ->
+        when (result) {
+            is QrScanResult.Text -> classifyIncoming(result.text)?.let(onScanned)
+            QrScanResult.Denied -> viewModel.scanFailed(RvScanProblem.Denied)
+            QrScanResult.CameraFailed -> viewModel.scanFailed(RvScanProblem.Camera)
+            QrScanResult.Cancelled -> Unit
+        }
+    }
+    val canScan = remember(context) { context.hasCamera() }
     val protocols by viewModel.protocols.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshClipboard()
@@ -141,7 +166,20 @@ internal fun SubAddRoute(
     }
     // The import is felt when it ends: a confirm when the subscription came in, a reject when it failed.
     RvActionHaptic(state.phase) { before, now -> rvAnswered(before is RvAddPhase.Importing && now !is RvAddPhase.Importing && now !is RvAddPhase.Editing, now is RvAddPhase.Failed) }
-    RvSubAdd(state, viewModel::edit, viewModel::paste, viewModel::import, onBack, protocols)
+    RvSubAdd(
+        state,
+        viewModel::edit,
+        viewModel::paste,
+        viewModel::import,
+        onBack,
+        protocols,
+        onScan = scan.takeIf { canScan },
+        onOpenSettings = {
+            viewModel.dismissScanProblem()
+            context.openAppSettings()
+        },
+        onDismissScan = viewModel::dismissScanProblem,
+    )
 }
 
 /**

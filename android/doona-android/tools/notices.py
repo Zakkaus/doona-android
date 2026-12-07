@@ -209,6 +209,8 @@ def maven():
         for i, label in enumerate(names):
             if 'apache' in label.lower() and '2.0' in label:
                 names[i] = 'Apache-2.0'
+            elif label.strip().lower() in ('mit', 'mit license', 'the mit license'):
+                names[i] = 'MIT'
         lic = ' AND '.join(dict.fromkeys(names))
         if not texts and lic != 'Apache-2.0':
             raise SystemExit(f'Review {name} ({lic}): archive has no licence text')

@@ -35,11 +35,16 @@ import dev.doona.android.feature.permissions.NotifyState
 import dev.doona.android.feature.permissions.Permission
 import dev.doona.android.feature.permissions.PermissionStep
 import dev.doona.android.feature.permissions.PermissionViewModel
+import dev.doona.android.feature.subscriptions.IncomingImport
+import dev.doona.android.feature.subscriptions.classifyIncoming
 import dev.doona.android.vpn.VpnLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
@@ -47,11 +52,15 @@ import java.io.IOException
  * notification permission once it has, each explained first ([PermissionAsks]); and the local network permission's
  * system dialog and the app's settings page, which the screens' engine asks for after a failure (ARCH D26). Every
  * connect request, from the UI or from [connectIntent], goes through [connect]. No other intent connects or
- * disconnects.
+ * disconnects. A link or text another app shares or opens here ([isIncoming]) opens 新增訂閱 or 新增節點 filled with it
+ * ([incoming]); nothing is added until the user presses the sheet's button.
  */
 class MainActivity : ComponentActivity() {
     private val container get() = (application as DoonaApplication).container
     private val engine get() = container.engine
+
+    /** What another app sent, on its way to the add sheet it opens; the app takes it and sets it back to null. */
+    private val incoming = MutableStateFlow<IncomingImport?>(null)
 
     private val permissions by viewModels<PermissionViewModel> { PermissionViewModel.Factory }
     private val asks get() = permissions.asks
@@ -112,6 +121,7 @@ class MainActivity : ComponentActivity() {
                         refusals = container.connectRefusals,
                         onSystemSettings = ::openSystemSettings,
                         lanAsking = lanAsking,
+                        incoming = incoming,
                     )
                     AppSheets(asks, ::onPermissionStep, localNetwork)
                 }
@@ -151,6 +161,15 @@ class MainActivity : ComponentActivity() {
     // alias proves the request came from this app.
     private fun handle(intent: Intent) {
         if (intent.action == ACTION_CONNECT && intent.component?.className == CONNECT_ENTRY) connect()
+        if (isIncoming(intent)) receive(intent)
+    }
+
+    /** Reads what [intent] brings (a shared file off the main thread) and hands it to the app, classified. */
+    private fun receive(intent: Intent) {
+        lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) { incomingText(intent, contentResolver) }
+            incoming.value = classifyIncoming(text.orEmpty()) ?: IncomingImport.Invalid("")
+        }
     }
 
     /** 連線: at once when the consent is given; otherwise the VPN is explained before the system's consent dialog. */

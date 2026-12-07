@@ -295,6 +295,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.tracing)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.compose)
+    implementation(libs.zxing.core)
     // Installs the shipped baseline profile on a sideload or an adb install too, where no store applies it.
     implementation(libs.profileinstaller)
 

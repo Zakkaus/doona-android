@@ -59,7 +59,7 @@ artwork · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notic
 
     Copyright Google LLC. From google/material-design-icons at commit
 
-- [NOTICE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37274) Upstream NOTICE; retain with this component.
+- [NOTICE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37344) Upstream NOTICE; retain with this component.
 
 ### Noto Sans TC @fontsource-variable/noto-sans-tc 5.3.0
 
@@ -92,7 +92,7 @@ artwork · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#
     Copyright (c) 2026 HatScripts
     Copyright (c) 2026 HatScripts. From HatScripts/circle-flags at commit
 
-- [NOTICE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37299) Upstream NOTICE; retain with this component.
+- [NOTICE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37369) Upstream NOTICE; retain with this component.
 
 ### aead 0.5.2
 
@@ -127,7 +127,7 @@ cargo · [Unlicense](android/doona-android/app/src/main/assets/licenses/notices.
 
     Copyright (c) 2015 Andrew Gallant
 
-- [COPYING](android/doona-android/app/src/main/assets/licenses/notices.txt#L37309) Upstream wording does not match a complete declared SPDX body.
+- [COPYING](android/doona-android/app/src/main/assets/licenses/notices.txt#L37379) Upstream wording does not match a complete declared SPDX body.
 
 ### alloc-no-stdlib 3.0.0
 
@@ -150,7 +150,7 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
     Copyright 2016 Nicolas Silva
     Copyright (c) 2013 Nicolas Silva
 
-- [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37257) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37327) Upstream wording does not match a complete declared SPDX body.
 
 ### anstream 1.0.1
 
@@ -317,7 +317,7 @@ cargo · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
               2013-2014 Steven Fackler
               2020 Ivan Nikulin <ifaaan@gmail.com>
 
-- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37218) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37288) Upstream wording does not match a complete declared SPDX body.
 
 ### boring-sys 5.2.0
 
@@ -463,7 +463,7 @@ cargo · [CC0-1.0](android/doona-android/app/src/main/assets/licenses/notices.tx
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2952) Upstream omits the end of the SPDX Apache-2.0 text.
 
-- [LICENSE-MIT0](android/doona-android/app/src/main/assets/licenses/notices.txt#L37125) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE-MIT0](android/doona-android/app/src/main/assets/licenses/notices.txt#L37195) Upstream wording does not match a complete declared SPDX body.
 
 ### cpubits 0.1.1
 
@@ -875,7 +875,7 @@ cargo · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
     Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
     Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
-- [LICENSE-ISC](android/doona-android/app/src/main/assets/licenses/notices.txt#L37143) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE-ISC](android/doona-android/app/src/main/assets/licenses/notices.txt#L37213) Upstream wording does not match a complete declared SPDX body.
 
 ### hyper-util 0.1.21
 
@@ -1145,7 +1145,7 @@ cargo · [Unlicense](android/doona-android/app/src/main/assets/licenses/notices.
 
     Copyright (c) 2015 Andrew Gallant
 
-- [COPYING](android/doona-android/app/src/main/assets/licenses/notices.txt#L37309) Upstream wording does not match a complete declared SPDX body.
+- [COPYING](android/doona-android/app/src/main/assets/licenses/notices.txt#L37379) Upstream wording does not match a complete declared SPDX body.
 
 ### memoffset 0.9.1
 
@@ -1367,15 +1367,15 @@ cargo · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
     Copyright 2015-2025 Brian Smith.
     Copyright 2015-2020 the fiat-crypto authors (see the AUTHORS file)
 
-- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37238) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37308) Upstream wording does not match a complete declared SPDX body.
 
-- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37286) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37356) Upstream wording does not match a complete declared SPDX body.
 
 - [LICENSE-BoringSSL](android/doona-android/app/src/main/assets/licenses/notices.txt#L34641) Upstream includes additional text after the Apache-2.0 body.
 
-- [LICENSE-MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L37075) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE-MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L37145) Upstream wording does not match a complete declared SPDX body.
 
-- [LICENSE-other-bits](android/doona-android/app/src/main/assets/licenses/notices.txt#L37201) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE-other-bits](android/doona-android/app/src/main/assets/licenses/notices.txt#L37271) Upstream wording does not match a complete declared SPDX body.
 
 ### rusqlite 0.41.1
 
@@ -1390,7 +1390,7 @@ cargo · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
     Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
     Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
-- [LICENSE-ISC](android/doona-android/app/src/main/assets/licenses/notices.txt#L37143) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE-ISC](android/doona-android/app/src/main/assets/licenses/notices.txt#L37213) Upstream wording does not match a complete declared SPDX body.
 
 ### rustls-pki-types 1.16.0
 
@@ -1411,7 +1411,7 @@ cargo · [ISC](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
     Copyright 2015 Brian Smith.
 
-- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37102) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37172) Upstream wording does not match a complete declared SPDX body.
 
 ### ryu 1.0.23
 
@@ -1802,7 +1802,7 @@ cargo · [ISC](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
     // Copyright 2015-2016 Brian Smith.
 
-- [LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L37162) Upstream wording does not match a complete declared SPDX body.
+- [LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L37232) Upstream wording does not match a complete declared SPDX body.
 
 ### url 2.5.9
 
@@ -1956,7 +1956,7 @@ MetaCubeX compiles v2fly/domain-list-community with Loyalsoldier/domain-list-cus
 
 - [GPL-3.0-only.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L31066) Upstream wording does not match a complete declared SPDX body.
 
-- [geo-dnsmasq.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L37179) Upstream wording does not match a complete declared SPDX body.
+- [geo-dnsmasq.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L37249) Upstream wording does not match a complete declared SPDX body.
 
 - [geo-gfwlist.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L32409) Upstream wording does not match a complete declared SPDX body.
 
@@ -2009,6 +2009,69 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx)
 
+
+### androidx.camera.featurecombinationquery:featurecombinationquery 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera-featurecombinationquery#1.7.0)
+
+
+- [META-INF/androidx/camera/featurecombinationquery/featurecombinationquery/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera.viewfinder:viewfinder-compose 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera-viewfinder#1.7.0)
+
+
+- [META-INF/androidx/camera/viewfinder/viewfinder-compose/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera.viewfinder:viewfinder-core 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera-viewfinder#1.7.0)
+
+
+- [META-INF/androidx/camera/viewfinder/viewfinder-core/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera:camera-camera2 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera#1.7.0)
+
+
+- [META-INF/androidx/camera/camera-camera2/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera:camera-camera2-pipe 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera#1.7.0)
+
+
+- [META-INF/androidx/camera/camera-camera2-pipe/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera:camera-common 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera#1.7.0)
+
+
+- [META-INF/androidx/camera/camera-common/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera:camera-compose 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera#1.7.0)
+
+
+- [META-INF/androidx/camera/camera-compose/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera:camera-core 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) AND [BSD-3-Clause](android/doona-android/app/src/main/assets/licenses/notices.txt#L332) · [Source](https://developer.android.com/jetpack/androidx/releases/camera#1.7.0)
+
+
+- [META-INF/androidx/camera/camera-core/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.camera:camera-lifecycle 1.7.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/camera#1.7.0)
+
+
+- [META-INF/androidx/camera/camera-lifecycle/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 ### androidx.collection:collection-jvm 1.6.0
 
@@ -2175,6 +2238,11 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/topic/libraries/architecture/index.html)
 
 
+### androidx.concurrent:concurrent-futures-ktx 1.1.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/topic/libraries/architecture/index.html)
+
+
 ### androidx.core:core 1.19.0
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/core#1.19.0)
@@ -2188,6 +2256,13 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 
 - [META-INF/androidx/core/core/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.core:core-backported-fixes 1.0.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/core#1.0.0)
+
+
+- [META-INF/androidx/core/core-backported-fixes/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 ### androidx.core:core-ktx 1.19.0
 
@@ -2266,6 +2341,13 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/emoji2/emoji2/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
+### androidx.exifinterface:exifinterface 1.4.2
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/exifinterface#1.4.2)
+
+
+- [META-INF/androidx/exifinterface/exifinterface/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
 ### androidx.graphics:graphics-path 1.1.0
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/graphics#1.1.0)
@@ -2299,12 +2381,26 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
+### androidx.lifecycle:lifecycle-livedata 2.11.1
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1)
+
+
+- [META-INF/androidx/lifecycle/lifecycle-livedata/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
 ### androidx.lifecycle:lifecycle-livedata-core 2.11.1
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1)
 
 
 - [META-INF/androidx/lifecycle/lifecycle-livedata-core/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### androidx.lifecycle:lifecycle-livedata-core-ktx 2.11.1
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1)
+
+
+- [META-INF/androidx/lifecycle/lifecycle-livedata-core-ktx/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
 ### androidx.lifecycle:lifecycle-process 2.11.1
 
@@ -2437,6 +2533,13 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/tracing/tracing/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
+### androidx.tracing:tracing-ktx 2.0.5
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/tracing#2.0.5)
+
+
+- [META-INF/androidx/tracing/tracing-ktx/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
+
 ### androidx.versionedparcelable:versionedparcelable 1.1.1
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://developer.android.com/tools/extras/support-library.html)
@@ -2456,15 +2559,70 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/window/window-core/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### com.google.guava:listenablefuture 1.0
+### com.google.auto.value:auto-value-annotations 1.6.3
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://www.apache.org/licenses/LICENSE-2.0.txt)
+
+
+### com.google.code.findbugs:jsr305 3.0.2
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://findbugs.sourceforge.net/)
+
+
+### com.google.dagger:dagger 2.59
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/google/dagger)
+
+
+### com.google.errorprone:error_prone_annotations 2.26.1
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://www.apache.org/licenses/LICENSE-2.0.txt)
+
+
+### com.google.guava:failureaccess 1.0.2
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://www.apache.org/licenses/LICENSE-2.0.txt)
+
+
+### com.google.guava:guava 33.2.1-jre
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/google/guava)
+
+
+### com.google.guava:listenablefuture 9999.0-empty-to-avoid-conflict-with-guava
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://www.apache.org/licenses/LICENSE-2.0.txt)
+
+
+### com.google.zxing:core 3.5.4
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://www.apache.org/licenses/LICENSE-2.0.txt)
 
 
 ### com.squareup.okio:okio-jvm 3.17.0
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/square/okio/)
 
+
+### jakarta.inject:jakarta.inject-api 2.0.1
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/eclipse-ee4j/injection-api)
+
+
+- [META-INF/NOTICE.md](android/doona-android/app/src/main/assets/licenses/notices.txt#L37101) Upstream NOTICE; retain with this component.
+
+### javax.inject:javax.inject 1
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://code.google.com/p/atinject/)
+
+
+### org.checkerframework:checker-qual 3.42.0
+
+maven · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) · [Source](https://checkerframework.org/)
+
+    Copyright 2004-present by the Checker Framework developers
+
+- [META-INF/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L37075) Upstream wording does not match a complete declared SPDX body.
 
 ### org.jetbrains.kotlin:kotlin-stdlib 2.5.0
 
@@ -2488,6 +2646,11 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 
 ### org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm 1.9.0
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/Kotlin/kotlinx.coroutines)
+
+
+### org.jetbrains.kotlinx:kotlinx-coroutines-guava 1.9.0
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/Kotlin/kotlinx.coroutines)
 
