@@ -5,9 +5,12 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.doona.android.R
 import dev.doona.android.designsystem.rv.rememberRvPullState
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.honk.FakeHonk
@@ -20,6 +23,7 @@ import dev.doona.android.prototype.rv.nodes.RV_NODES_DETAIL
 import dev.doona.android.prototype.rv.rvAnimatorScale
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
+import dev.doona.android.prototype.rv.rvText
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +34,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -171,6 +176,17 @@ class AppRvNodesShotTest {
     fun mainNodeLoadingLight() = shot("main-node-loading", dark = false, io = Unread) { MainNodeRoute(it, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) }
 
     @Test fun pickerLight() = shot("node-picker", dark = false) { Picker(it) }
+
+    /** 隱藏測試失敗的節點 under the picker's 排序 sets the choice 節點 reads. */
+    @Test
+    fun pickerHidingLight() {
+        val act = { _: FakeHonk, vm: NodesViewModel ->
+            compose.onNodeWithText(rvText(R.string.rv_nodes_by_latency)).performClick()
+            compose.onNodeWithText(rvText(R.string.rv_nodes_hide_failed)).performClick()
+            compose.runOnIdle { assertTrue(vm.hideFailed.value) }
+        }
+        shot("node-picker-hiding", act = act) { Picker(it) }
+    }
 
     @Test fun pickerDark() = shot("node-picker", dark = true) { Picker(it) }
 

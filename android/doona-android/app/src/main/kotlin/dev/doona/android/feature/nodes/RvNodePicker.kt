@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -159,11 +160,15 @@ internal fun RvNodePicker(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, nodes)
     var order by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
+    var hideFailed by rememberRvHideFailed()
     val labels = nodes.associate { it.id to stringResource(it.place.label) }
     val titles = rememberRvNodeTitles()
     val scoped = nodes.filter { inPicked(it, picked) }
-    val matching = scoped.filter { it.matches(query.trim(), labels.getValue(it.id)) }.mapTo(mutableSetOf()) { it.id }
-    val groupsCard = rvGroupsCard(memberGroups, query.trim(), matching)
+    val found = scoped.filter { it.matches(query.trim(), labels.getValue(it.id)) }.mapTo(mutableSetOf()) { it.id }
+    val groupsCard = rvGroupsCard(memberGroups, query.trim(), found)
+    // 節點's 隱藏測試失敗的節點: a hidden node's row folds away as one the search leaves out does.
+    val hidden = if (hideFailed) scoped.filter { it.timedOut }.mapTo(mutableSetOf()) { it.id } else emptySet<String>()
+    val matching = found - hidden
     // Every subscription that gave nodes, then 組態內 (a null subscription) when it has nodes: one the 訂閱 chip leaves
     // out folds away, as one no search matches does.
     val given = nodes.mapTo(HashSet()) { it.subscriptionId }
@@ -178,7 +183,7 @@ internal fun RvNodePicker(
                     val (subChip, orderChip) = rvNodeChips(subscriptions, nodes, picked, order, { chosen = it }, { order = it })
                     // With no node the chips have nothing to pick or order; the empty state takes the list's place. Before the
                     // catalog is read the chips stand (their labels are known) over the list's skeleton.
-                    val chips: (@Composable () -> Unit)? = if (rvNoChips(empty, loading, banner)) null else ({ RvFilterChipRow(subChip, orderChip) })
+                    val chips: (@Composable () -> Unit)? = if (rvNoChips(empty, loading, banner)) null else ({ RvFilterChipRow(subChip, rvHidingFailed(orderChip, hideFailed) { hideFailed = !hideFailed }) })
                     RvPageHeader(title, Modifier, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = chips)
                     RvBannerSlot(banner)
                 }
@@ -196,6 +201,7 @@ internal fun RvNodePicker(
                                 }
                                 if (members.any { it.id in matching }) first += 1 + members.size
                             }
+                            HiddenAtEnd(hidden.size) { hideFailed = false }
                         }
                     }
                 }
@@ -210,6 +216,16 @@ internal fun RvNodePicker(
                 }
             }
         }
+    }
+}
+
+/** 節點's card counting the [count] nodes left out, after the sections and spaced as one of them. */
+@Composable
+private fun HiddenAtEnd(count: Int, onShow: () -> Unit) {
+    if (count == 0) return
+    Column(Modifier.padding(horizontal = RvSpace.gutter)) {
+        HiddenCard(count, onShow)
+        Spacer(Modifier.height(RvSpace.cardGap))
     }
 }
 

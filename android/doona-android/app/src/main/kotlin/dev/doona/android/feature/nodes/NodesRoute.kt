@@ -263,6 +263,7 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
         LocalRvTestingNodes provides if (shown) ui.testing.orEmpty() else emptySet(),
         LocalRvUpdating provides if (shown) ui.updating else emptySet(),
         LocalRvRowActions provides actions,
+        LocalRvHideFailed provides viewModel.hideFailed,
     ) {
         content()
         // One sheet for the one view model: a pull-down picker not drawn leaves it to the page in front.

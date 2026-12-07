@@ -1,5 +1,6 @@
 package dev.doona.android.feature.nodes
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -63,6 +64,9 @@ class NodesViewModel internal constructor(
     private val running = MutableStateFlow<Set<String>?>(null) // null: idle; empty: all groups; otherwise: the node under test.
     private val updating = MutableStateFlow(emptySet<String>())
     private var reading: Job? = null
+
+    /** 隱藏測試失敗的節點, one choice for 節點 and the node picker. */
+    internal val hideFailed = mutableStateOf(false)
 
     /** The node of the last one-node test (null: every group's). */
     private var lastTest: String? = null

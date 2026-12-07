@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -119,7 +121,7 @@ internal fun RvNodesPage(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, state.nodes)
     var order by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
-    var hideFailed by rememberSaveable { mutableStateOf(false) }
+    var hideFailed by rememberRvHideFailed()
     val title = stringResource(R.string.rv_nodes_title)
     val shown = remember(state, picked) { state.scoped(picked) }
     // 隱藏測試失敗 takes nodes out of the rows only: the map and its counts keep every node of the subscription.
@@ -318,9 +320,16 @@ private fun RegionCard(region: RvRegion, nodes: List<RvNode>, current: Set<Strin
     }
 }
 
+/** 隱藏測試失敗的節點 as the app keeps it ([NodesViewModel.hideFailed]), one choice for 節點 and the node picker. */
+internal val LocalRvHideFailed = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
+/** [LocalRvHideFailed], or the page's own where none is given, as in a sample. */
+@Composable
+internal fun rememberRvHideFailed(): MutableState<Boolean> = LocalRvHideFailed.current ?: rememberSaveable { mutableStateOf(false) }
+
 /** The 排序 chip with 隱藏測試失敗的節點 under its orders, checked while [on]; the chip then shows that the list is filtered. */
 @Composable
-private fun rvHidingFailed(order: RvChipPick, on: Boolean, onToggle: () -> Unit): RvChipPick {
+internal fun rvHidingFailed(order: RvChipPick, on: Boolean, onToggle: () -> Unit): RvChipPick {
     val label = stringResource(R.string.rv_nodes_hide_failed)
     val glyph = if (on) R.drawable.rv_sym_check else R.drawable.rv_sym_block
     val item = RvMenuItem(label, glyph, separated = true, selected = on, onClick = onToggle)
@@ -329,7 +338,7 @@ private fun rvHidingFailed(order: RvChipPick, on: Boolean, onToggle: () -> Unit)
 
 /** The list's end while 隱藏測試失敗的節點 leaves [count] nodes out; a tap lists them again. */
 @Composable
-private fun HiddenCard(count: Int, onShow: () -> Unit) {
+internal fun HiddenCard(count: Int, onShow: () -> Unit) {
     RvCard { RvSeeAll(pluralStringResource(R.plurals.rv_nodes_hidden, count, count), onClick = onShow) }
 }
 
