@@ -12,7 +12,8 @@ import dev.doona.android.feature.model.RvSubscription
 /**
  * What the rows' long-press menus do (brief rv-gestures G3), given by the app's 節點 routes and by the running sample:
  * [useNode] makes a node the main one, [testNode] tests one node's latency, [copyLink] asks honk for a node's share link
- * and puts it on the clipboard (null: no 複製分享連結), [updateSubscription] updates one subscription,
+ * and puts it on the clipboard (null: no 複製分享連結), [showQr] draws it as a QR code on a sheet (null: no 顯示 QR 碼),
+ * [updateSubscription] updates one subscription,
  * [deleteSubscription] removes it, [deleteNode] asks to delete a node added by hand (組態內). The default does nothing
  * and offers no menu, as in the goldens and previews. [carried] are the nodes a pick can make the
  * main one (those a member of the main group carries); a row of any other node is faded, a tap on it picks nothing, and
@@ -25,6 +26,7 @@ internal class RvRowActions(
     val updateSubscription: ((String) -> Unit)? = null,
     val deleteSubscription: ((String) -> Unit)? = null,
     val copyLink: ((String) -> Unit)? = null,
+    val showQr: ((String) -> Unit)? = null,
     val deleteNode: ((String) -> Unit)? = null,
     val carried: Set<String>? = null,
 ) {
@@ -38,7 +40,7 @@ internal val LocalRvRowActions = staticCompositionLocalOf { RvRowActions() }
  * A node row's menu: 設為主節點 (left out for the main node or where [use] is null, disabled for a node no member of the
  * main group carries), 測試延遲 (where the page tests one node), 詳情 (its page, through [details]) and 複製分享連結
  * (honk's link through [RvRowActions.copyLink], to the clipboard; Android shows that it was copied), disabled for a node
- * honk never writes as a link ([RvNode.shareable]); then, for a node added by hand (no subscription, 組態內) where the page can delete one,
+ * honk never writes as a link ([RvNode.shareable]), and beside it 顯示 QR 碼 ([RvRowActions.showQr]) on the same terms; then, for a node added by hand (no subscription, 組態內) where the page can delete one,
  * 刪除節點 set apart, its glyph in the error hue, which asks first. [use] is the page's own switch: the picker's closes
  * it as a tap does. A page that neither tests nor deletes offers no menu.
  */
@@ -52,12 +54,14 @@ internal fun rvNodeMenu(node: RvNode, current: Boolean, use: ((String) -> Unit)?
     val testLabel = stringResource(R.string.rv_test_latency)
     val detailsLabel = stringResource(R.string.rv_menu_details)
     val copy = stringResource(R.string.rv_menu_copy_link)
+    val qr = stringResource(R.string.rv_menu_show_qr)
     val deleteLabel = stringResource(R.string.rv_node_delete)
     return buildList {
         if (use != null && !current) add(RvMenuItem(setMain, R.drawable.rv_nodes_ic_check_circle, enabled = actions.canPick(node.id)) { use(node.id) })
         if (test != null) add(RvMenuItem(testLabel, R.drawable.rv_sym_speed) { test(node.id) })
         add(RvMenuItem(detailsLabel, R.drawable.rv_sym_info) { details(node.id) })
         actions.copyLink?.let { copyLink -> add(RvMenuItem(copy, R.drawable.rv_sym_ios_share, enabled = node.shareable) { copyLink(node.id) }) }
+        actions.showQr?.let { showQr -> add(RvMenuItem(qr, R.drawable.rv_sym_qr_code, enabled = node.shareable) { showQr(node.id) }) }
         if (delete != null) add(RvMenuItem(deleteLabel, R.drawable.rv_sym_delete, destructive = true, separated = true) { delete(node.id) })
     }
 }

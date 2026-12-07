@@ -62,4 +62,7 @@
     <string name="rv_meter_value">%1$s %2$s</string>
     <!-- A chart legend's label, then its value: "Download 1.2 GB". -->
     <string name="rv_legend_value">%1$s %2$s</string>
+    <string name="rv_menu_show_qr">顯示 QR 碼</string>
+    <string name="rv_qr_show_body">用另一台裝置掃描，即可新增這個節點。</string>
+    <string name="rv_qr_too_long">這個分享連結太長，無法畫成 QR 碼，請改用複製。</string>
 </resources>

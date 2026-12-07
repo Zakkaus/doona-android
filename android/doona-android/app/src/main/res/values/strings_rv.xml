@@ -67,4 +67,7 @@
     <string name="rv_meter_value">%1$s %2$s</string>
     <!-- A chart legend's label, then its value: "Download 1.2 GB". -->
     <string name="rv_legend_value">%1$s %2$s</string>
+    <string name="rv_menu_show_qr">Show QR code</string>
+    <string name="rv_qr_show_body">Scan it with another device to add this node.</string>
+    <string name="rv_qr_too_long">This share link is too long for a QR code. Copy it instead.</string>
 </resources>

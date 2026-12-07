@@ -14,6 +14,7 @@ import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.byNode
 import dev.doona.android.feature.policies.memberFor
+import dev.doona.android.feature.qr.RvShownLink
 import dev.doona.android.feature.subscriptions.refreshAsking
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HealthObservation
@@ -65,6 +66,13 @@ class NodesViewModel internal constructor(
 
     /** The node of the last copy of a share link, which [retry] makes again after it failed. */
     private var lastShare: String? = null
+
+    /** Whether the last share link asked for was for 顯示 QR 碼 rather than the clipboard, so 重試 does the same. */
+    private var lastShareShown = false
+    private val shownLink = MutableStateFlow<RvShownLink?>(null)
+
+    /** The share link 顯示 QR 碼's sheet draws, while it is open; never saved or logged. */
+    internal val shown: StateFlow<RvShownLink?> = shownLink
 
     /**
      * The last pick that has not succeeded yet; [retry] makes it again after it failed. Ids alone: a page's callbacks hold
@@ -198,7 +206,21 @@ class NodesViewModel internal constructor(
      */
     fun copyLink(id: String, put: (String) -> Unit) {
         lastShare = id
+        lastShareShown = false
         viewModelScope.launch { attempt(NodesAction.Share) { put(withContext(io) { catalog.shareLink(id) }) } }
+    }
+
+    /** As [copyLink], for 顯示 QR 碼: the link goes to its sheet ([shown]), with the node's name; a failure is the same banner. */
+    fun showQr(id: String) {
+        lastShare = id
+        lastShareShown = true
+        val name = read.value?.state?.node(id)?.name.orEmpty()
+        viewModelScope.launch { attempt(NodesAction.Share) { shownLink.value = RvShownLink(name, withContext(io) { catalog.shareLink(id) }) } }
+    }
+
+    /** Closes 顯示 QR 碼's sheet; the link goes with it. */
+    fun closeQr() {
+        shownLink.value = null
     }
 
     /**
@@ -213,7 +235,7 @@ class NodesViewModel internal constructor(
             NodesAction.Read -> load()
             NodesAction.Update -> failed.providerId?.let(::update)
             NodesAction.Remove -> failed.providerId?.let(::remove)
-            NodesAction.Share -> lastShare?.let { copyLink(it, put) }
+            NodesAction.Share -> lastShare?.let { if (lastShareShown) showQr(it) else copyLink(it, put) }
         }
     }
 

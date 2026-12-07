@@ -42,6 +42,7 @@ import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvRowActions
 import dev.doona.android.feature.policies.MemberGroupsCard
 import dev.doona.android.feature.policies.RvApplyChoice
+import dev.doona.android.feature.qr.RvQrSheet
 import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.flow.filter
 
@@ -236,8 +237,8 @@ private fun memberGroups(state: NodesState, onPick: (String) -> Unit): RvPickerG
 /**
  * What every 節點 route gives its page: the test running ([LocalRvTesting]), the subscriptions updating
  * ([LocalRvUpdating]) and the rows' menus' actions ([LocalRvRowActions]) on [viewModel]: 設為主節點 (for a node a member
- * of the main group carries), 測試延遲, 複製分享連結, and a subscription's 更新 and 刪除. A pull-down picker not [shown]
- * follows no test or update, as [RvPullDown] keeps it (a busy bar would run in each row).
+ * of the main group carries), 測試延遲, 複製分享連結, 顯示 QR 碼 (whose sheet is drawn here), and a subscription's 更新 and
+ * 刪除. A pull-down picker not [shown] follows no test or update, as [RvPullDown] keeps it (a busy bar would run in each row).
  */
 @Composable
 private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean = true, content: @Composable () -> Unit) {
@@ -251,6 +252,7 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
             updateSubscription = viewModel::update,
             deleteSubscription = viewModel::remove,
             copyLink = { id -> viewModel.copyLink(id, copy) },
+            showQr = viewModel::showQr,
             carried = carried,
         )
     }
@@ -259,8 +261,14 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
         LocalRvTestingNodes provides if (shown) ui.testing.orEmpty() else emptySet(),
         LocalRvUpdating provides if (shown) ui.updating else emptySet(),
         LocalRvRowActions provides actions,
-        content = content,
-    )
+    ) {
+        content()
+        // One sheet for the one view model: a pull-down picker not drawn leaves it to the page in front.
+        if (shown) {
+            val qr by viewModel.shown.collectAsStateWithLifecycle()
+            RvQrSheet(qr, copy, viewModel::closeQr)
+        }
+    }
 }
 
 /**

@@ -37,8 +37,11 @@ import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.RvTheme
+import dev.doona.android.feature.qr.RvQrContent
+import dev.doona.android.feature.qr.RvShownLink
 import dev.doona.android.feature.subscriptions.rvSubscriptionMenu
 import dev.doona.android.prototype.rv.data.RvData
+import dev.doona.android.prototype.rv.data.shareLink
 import dev.doona.android.prototype.rv.gallery.RV_SAMPLE_LINK
 import dev.doona.android.prototype.rv.gallery.RvGalleryBanners
 import dev.doona.android.prototype.rv.gallery.RvGalleryEmpty
@@ -56,7 +59,8 @@ import org.robolectric.annotation.GraphicsMode
  * The library parts added for the subscription and state pages, light and dark, each on the page under the status bar:
  * the text field in four states (`proto-rv-text-field-*`), the menu open over the subscription rows at the finger
  * (`proto-rv-menu-*`), three error banners (`proto-rv-banner-*`), the empty state (`proto-rv-empty-*`) and the confirm
- * sheet over a page (`proto-rv-confirm-sheet-*`, the phone's whole window); then what each does.
+ * sheet over a page (`proto-rv-confirm-sheet-*`, the phone's whole window) and 顯示 QR 碼's sheet (`proto-rv-qr-sheet-*`); then
+ * what each does.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -102,6 +106,12 @@ class RvLibraryShotTest {
 
     @Test
     fun sheetDark() = compose.rvShot("confirm-sheet", dark = true) { SheetOpen() }
+
+    @Test
+    fun qrSheetLight() = compose.rvShot("qr-sheet", dark = false) { QrSheetOpen() }
+
+    @Test
+    fun qrSheetDark() = compose.rvShot("qr-sheet", dark = true) { QrSheetOpen() }
 
     @Test
     fun aLongPressOpensTheMenuAfterHalfASecond() {
@@ -210,6 +220,17 @@ class RvLibraryShotTest {
                     onDismiss = {},
                     titleKeepWords = false,
                 )
+            }
+        }
+    }
+
+    /** A page under 顯示 QR 碼's sheet for a node's share link, as the sheet's window draws it once it is in. */
+    @Composable
+    private fun QrSheetOpen() {
+        Box(Modifier.fillMaxSize()) {
+            Page { RvGalleryMenuCard() }
+            RvSheetLayout({ 1f }, {}, stringResource(R.string.rv_menu_show_qr)) {
+                RvQrContent(RvData.nodes.first().let { RvShownLink(it.name, it.shareLink()) }, onCopy = {}, onDismiss = {})
             }
         }
     }
