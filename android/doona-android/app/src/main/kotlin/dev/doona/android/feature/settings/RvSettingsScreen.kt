@@ -113,7 +113,7 @@ internal fun RvSettingsScreen(
         }
         RvSettingsColumn {
             ConnectionGroup(state, onChange, routes, perAppLoaded)
-            SubscriptionGroup(state, onChange, routes.interval)
+            SubscriptionGroup(state, onChange, routes)
             AppearanceGroup(state, onOpenTheme, routes.language)
             AdvancedGroup(state, routes, configRev, dnsLoaded, logLevel)
             RvUpdateGroup(version, update, routes.checkUpdate, geoData, routes.geoUpdate, routes.lab, state.geoInterval, routes.geoInterval)
@@ -184,6 +184,7 @@ internal class RvSettingsRoutes(
     val interval: () -> Unit,
     val lab: () -> Unit,
     val diagnostics: () -> Unit,
+    val notifySettings: () -> Unit = {},
 )
 
 /**
@@ -214,23 +215,39 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
         }
         RvSettingsNavRow(stringResource(R.string.rv_settings_per_app), R.drawable.rv_sym_apps, routes.perApp, perAppValue(state.perApp).takeIf { perAppLoaded })
         RvSwitchRow(R.drawable.rv_sym_link, stringResource(R.string.rv_settings_close_on_switch), state.closeOnSwitch, onChange = { onChange(state.copy(closeOnSwitch = it)) })
-        RvSwitchRow(R.drawable.rv_settings_ic_notifications, stringResource(R.string.rv_settings_notify_drop), state.notifyOnDrop, onChange = { onChange(state.copy(notifyOnDrop = it)) })
+        if (state.notificationsBlocked) {
+            NotificationsBlockedRow(stringResource(R.string.rv_settings_notify_drop), routes.notifySettings)
+        } else {
+            RvSwitchRow(R.drawable.rv_settings_ic_notifications, stringResource(R.string.rv_settings_notify_drop), state.notifyOnDrop, onChange = { onChange(state.copy(notifyOnDrop = it)) })
+        }
     }
     RvFootnote(stringResource(R.string.rv_settings_connection_footer))
 }
 
+/**
+ * A notification switch while Android blocks doona's notifications: whatever it was set to, nothing is posted, so it
+ * is a row that says so and opens the system's notification settings, as 永遠開啟 opens the VPN settings.
+ */
 @Composable
-private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState) -> Unit, onInterval: () -> Unit) {
+private fun NotificationsBlockedRow(title: String, onClick: () -> Unit) =
+    RvSettingsNavRow(title, R.drawable.rv_settings_ic_notifications, onClick, subtitle = stringResource(R.string.rv_notify_denied))
+
+@Composable
+private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState) -> Unit, routes: RvSettingsRoutes) {
     RvSettingsSection(stringResource(R.string.rv_settings_group_subscription))
     RvSettingsCard {
         // The interval's row has a second line; 自動更新 has one only with honk's switch, so it goes last (owner, 2026-12-01).
-        RvSettingsNavRow(stringResource(R.string.rv_settings_update_interval), R.drawable.rv_sym_schedule, onInterval, rvIntervalLabel(state.subscriptionInterval))
-        RvSwitchRow(
-            R.drawable.rv_settings_ic_notifications,
-            stringResource(R.string.rv_settings_sub_reminders),
-            state.subscriptionReminders,
-            stringResource(R.string.rv_settings_sub_reminders_sub),
-        ) { onChange(state.copy(subscriptionReminders = it)) }
+        RvSettingsNavRow(stringResource(R.string.rv_settings_update_interval), R.drawable.rv_sym_schedule, routes.interval, rvIntervalLabel(state.subscriptionInterval))
+        if (state.notificationsBlocked) {
+            NotificationsBlockedRow(stringResource(R.string.rv_settings_sub_reminders), routes.notifySettings)
+        } else {
+            RvSwitchRow(
+                R.drawable.rv_settings_ic_notifications,
+                stringResource(R.string.rv_settings_sub_reminders),
+                state.subscriptionReminders,
+                stringResource(R.string.rv_settings_sub_reminders_sub),
+            ) { onChange(state.copy(subscriptionReminders = it)) }
+        }
         val auto = state.subscriptionAutoUpdate
         if (auto != null) {
             RvSwitchRow(R.drawable.rv_sym_rss_feed, stringResource(R.string.rv_settings_auto_update), auto, stringResource(R.string.rv_settings_auto_update_sub)) {

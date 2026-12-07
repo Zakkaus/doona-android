@@ -56,7 +56,12 @@ internal fun SettingsRoute(
 @Composable
 internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, nav: SettingsNav, version: String, onTab: (Int) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+    // Read again on each return: the user may have changed it in the system settings meanwhile.
+    var notificationsBlocked by remember(system) { mutableStateOf(!system.notificationsAllowed()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onResume()
+        notificationsBlocked = !system.notificationsAllowed()
+    }
     val routes = remember(viewModel, system, nav, version) {
         RvSettingsRoutes(
             alwaysOn = system::openVpnSettings,
@@ -76,6 +81,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
             interval = nav.interval,
             lab = nav.lab,
             diagnostics = nav.diagnostics,
+            notifySettings = system::openNotificationSettings,
         )
     }
     val failedNotification = viewModel.failedNotification.collectAsStateWithLifecycle().value
@@ -92,7 +98,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     val drawn = state.settings ?: return RvSettingsLoading()
     // The page's switches send the state they were drawn from, so the ViewModel writes only the field turned.
     RvSettingsScreen(
-        drawn,
+        drawn.copy(notificationsBlocked = notificationsBlocked),
         // A shell that could not read its version shows a dash, as every row with no value does.
         version.ifBlank { RV_NO_VALUE },
         { viewModel.onChange(drawn, it) },

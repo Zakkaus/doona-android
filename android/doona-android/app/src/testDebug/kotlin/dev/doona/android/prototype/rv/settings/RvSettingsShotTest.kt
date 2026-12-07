@@ -35,7 +35,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Revolut-style settings sample, light and dark, in the scheme of the owner's wallpaper: the 設定 page captured in
- * one long frame (goldens `proto-rv-settings-light`, `-dark`, `-fs115` and `-fs200`), and the 主題 page it opens
+ * one long frame (goldens `proto-rv-settings-light`, `-dark`, `-fs115` and `-fs200`, and `proto-rv-settings-notify-blocked-light` with
+ * notifications blocked), and the 主題 page it opens
  * (`proto-rv-settings-theme-light` and `-dark`), and the DNS picker of 進階 (`proto-rv-settings-dns-*`); and that
  * 進階's 回報問題 row opens the report page, and the 依 App and licences rows theirs; and that its top is the hero (the
  * owner's S1), with its title and no search capsule, and its round actions as far under the title as Revolut's
@@ -63,6 +64,13 @@ class RvSettingsShotTest {
     @Test
     @Config(qualifiers = LONG_PAGE_FS200)
     fun settingsFs200() = compose.rvShot("settings", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { Settings() }
+
+    /** Notifications blocked in the system settings: both notification switches are rows that open them. */
+    @Test
+    @Config(qualifiers = LONG_PAGE)
+    fun settingsNotificationsBlocked() = compose.rvShot("settings-notify-blocked", dark = false, before = { assertWhole() }) {
+        RvSettingsScreenSample(rvSampleSettings().copy(notificationsBlocked = true), onChange = {}, onOpenTheme = {})
+    }
 
     @Test
     @Config(qualifiers = LONG_PAGE_EN)

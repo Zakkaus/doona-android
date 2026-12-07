@@ -70,7 +70,8 @@ internal enum class RvGeoInterval(@StringRes val label: Int) {
  * What the settings page shows. The appearance is the theme page's state, so the 主題 row reads what the page sets;
  * [perApp] is what 依 App saved; [dns] the preset the core's DNS servers are, null for servers no preset names
  * (自訂). Until the quick settings tile is [tileAdded], 連線 offers 加到快速設定; [tileSheet] is
- * the sheet that tells how to add it by hand. [geoInterval] is how often the GeoIP/GeoSite data updates by itself.
+ * the sheet that tells how to add it by hand. While Android blocks doona's notifications ([notificationsBlocked]), the
+ * notification switches give way to rows that open the system's notification settings. [geoInterval] is how often the GeoIP/GeoSite data updates by itself.
  */
 @Immutable
 internal data class RvSettingsState(
@@ -87,4 +88,5 @@ internal data class RvSettingsState(
     val closeOnSwitch: Boolean = true,
     /** 更新間隔 for new subscriptions, in seconds (0: never by itself). */
     val subscriptionInterval: Int = 86_400,
+    val notificationsBlocked: Boolean = false,
 )

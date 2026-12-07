@@ -1,6 +1,7 @@
 package dev.doona.android.app
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -163,6 +164,12 @@ internal fun themeAppearance(appearance: RvAppearance) = ThemeAppearance(
 internal class ActivitySettingsSystem(private val activity: Activity, private val tile: QuickTile) : SettingsSystem {
     override fun openVpnSettings() {
         activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+    }
+
+    override fun notificationsAllowed(): Boolean = activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+
+    override fun openNotificationSettings() {
+        activity.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
     }
 
     override fun openReleases() {
