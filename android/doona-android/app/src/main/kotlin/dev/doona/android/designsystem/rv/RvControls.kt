@@ -235,8 +235,8 @@ internal fun Modifier.rvRaised(shape: Shape): Modifier {
  * take one size, bold as the chosen one is ([rvSegmentParts]), and the control grows with the line of the full size at a
  * large font size ([rvSegmentHeight]), so no label is cut; the labels' own fitted size, which a skeleton cannot know,
  * never changes its height. Where a label does not fit its equal part at the full size, the parts take the labels'
- * widths first (`TCP/UDP｜TCP｜UDP` at 200%, s1125c: they shrank), and only labels that do not fit even so shrink
- * together. The track is the control's layout box, so what is above and below it measures from its visible edge
+ * widths first (`TCP/UDP｜TCP｜UDP` at 200%, s1125c: they shrank), then drop their glyphs (策略's modes at 200%), and only
+ * labels that do not fit even so shrink together. The track is the control's layout box, so what is above and below it measures from its visible edge
  * (spacing audit row 4); each part's target reaches 48 dp through Compose's touch target expansion, which does not move
  * the layout. The press shrinks and lights only its part, not the sliding pill. [disabledIndex]'s part, or every part unless [enabled], dims and takes no tap.
  */
@@ -247,7 +247,7 @@ internal fun RvSegmented(options: List<String>, selected: Int, onSelect: (Int) -
     // Each segment's pill as the row lays it out; one raised pill rests there and slides to the next selection.
     val slots = remember(options.size) { mutableStateListOf<IntRect?>().apply { repeat(options.size) { add(null) } } }
     var width by remember { mutableIntStateOf(0) }
-    val (style, weights) = rvSegmentParts(options, glyphs.isNotEmpty(), width)
+    val (style, weights, glyphed) = rvSegmentParts(options, glyphs.isNotEmpty(), width)
     val pick = rvPick(selected, onSelect)
     Box(modifier.fillMaxWidth().height(rvSegmentHeight(Rv.type.segment)).onSizeChanged { width = it.width }.testTag(RvPart.SEGMENTED)) {
         Box(Modifier.matchParentSize().clip(CircleShape).background(colors.segmentTrack))
@@ -274,29 +274,39 @@ internal fun RvSegmented(options: List<String>, selected: Int, onSelect: (Int) -
                         .clip(CircleShape)
                         .indication(source, rvPressIndication(CircleShape)),
                     contentAlignment = Alignment.Center,
-                ) { RvSegmentLabel(label, glyphs.getOrNull(i), i == selected, style, ink) }
+                ) { RvSegmentLabel(label, glyphs.getOrNull(i).takeIf { glyphed }, i == selected, style, ink) }
             }
         }
     }
 }
 
+/** A segmented control's labels: their size, the parts' weights and whether they keep their glyphs. */
+private data class RvSegmentLook(val style: TextStyle, val weights: List<Float>, val glyphs: Boolean)
+
 /**
  * Labels' size, bold as the chosen one is set, and parts' weights: full size in equal parts, else in parts as wide as the
- * labels, else [rvRowFit]'s.
+ * labels, else the same without their glyphs (a large font keeps the words at their size), else [rvRowFit]'s.
  */
 @Composable
-private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): Pair<TextStyle, List<Float>> {
+private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): RvSegmentLook {
     val style = Rv.type.segment.rvChosen()
     val density = LocalDensity.current
     // Each part keeps a check's room, as the chosen one is set, so a choice never cuts or wraps its label.
-    val pad = with(density) { (RvChartSize.segmentInset + RvChartSize.rangePad) * 2 + rvCheckReserve + if (glyph) RvChartSize.segmentGlyph + RvChartSize.segmentGlyphGap else 0.dp } // literal: no glyph
-    val fit = rvRowFit(options, style, maxOf(RvSpace.none, with(density) { (width / maxOf(1, options.size)).toDp() } - pad))
+    val bare = (RvChartSize.segmentInset + RvChartSize.rangePad) * 2 + rvCheckReserve
+    val pad = if (glyph) bare + RvChartSize.segmentGlyph + RvChartSize.segmentGlyphGap else bare
+    val part = with(density) { (width / maxOf(1, options.size)).toDp() }
+    val fit = rvRowFit(options, style, maxOf(RvSpace.none, part - pad))
+    val bareFit = rvRowFit(options, style, maxOf(RvSpace.none, part - bare))
     val measurer = rememberTextMeasurer()
-    val need = remember(options, style, measurer, pad, density) { options.map { measurer.measure(scripted(it), style, maxLines = 1).size.width + with(density) { pad.toPx() } } }
+    val words = remember(options, style, measurer, density) { options.map { measurer.measure(scripted(it), style, maxLines = 1).size.width } }
+    val need = words.map { it + with(density) { pad.toPx() } }
+    val bareNeed = words.map { it + with(density) { bare.toPx() } }
+    fun wide(need: List<Float>) = need.map { it + (width - need.sum()) / options.size }
     return when {
-        width == 0 || options.isEmpty() || fit == style -> style to options.map { 1f }
-        need.sum() <= width -> style to need.map { it + (width - need.sum()) / options.size }
-        else -> fit to options.map { 1f }
+        width == 0 || options.isEmpty() || fit == style -> RvSegmentLook(style, options.map { 1f }, glyph)
+        need.sum() <= width -> RvSegmentLook(style, wide(need), glyph)
+        bareNeed.sum() <= width -> RvSegmentLook(style, wide(bareNeed), false)
+        else -> RvSegmentLook(bareFit, options.map { 1f }, false)
     }
 }
 

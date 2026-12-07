@@ -2,6 +2,7 @@ package dev.doona.android.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.rvActionRowFit
+import dev.doona.android.designsystem.rv.rvActionsStack
 import dev.doona.android.designsystem.rv.rvBarHeight
 import dev.doona.android.designsystem.rv.rvDotMap
 import dev.doona.android.designsystem.rv.rvOnBlack
@@ -147,12 +149,41 @@ private fun Hero(titleBlock: Modifier, insets: WindowInsets, routes: RvSettingsR
             }
             Spacer(Modifier.height(RvSettingsSpace.titleToActions))
             val labels = listOf(stringResource(R.string.rv_settings_export_diagnostics), rvUpdateActionLabel(update))
-            val style = rvActionRowFit(labels, RvSettingsSpace.actionColumn)
-            val checking = update == RvUpdate.Checking
+            HeroPair(labels, routes, update)
+        }
+    }
+}
+
+/**
+ * The hero's two round actions, side by side in [RvSettingsSpace.actionColumn] each; at a larger font each takes half the
+ * page, and the two stack where a label is not whole even there, so the labels grow with the font.
+ */
+@Composable
+private fun HeroPair(labels: List<String>, routes: RvSettingsRoutes, update: RvUpdate) {
+    val checking = update == RvUpdate.Checking
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter), contentAlignment = Alignment.TopCenter) {
+        val half = (maxWidth - RvSettingsSpace.actionGap) / 2
+        val stacked = rvActionsStack(labels, half)
+        val width = when {
+            LocalDensity.current.fontScale <= 1f -> RvSettingsSpace.actionColumn
+            stacked -> maxWidth
+            else -> half
+        }
+        val style = rvActionRowFit(labels, width)
+        val column = Modifier.width(width)
+        val report: @Composable () -> Unit = { RvAction(R.drawable.rv_sym_ios_share, labels[0], routes.report, column, labelStyle = style) }
+        val check: @Composable () -> Unit = {
+            RvAction(R.drawable.rv_settings_ic_update, labels[1], routes.checkUpdate, column, busy = checking, labelStyle = style, enabled = !checking, description = rvUpdateLabel(update))
+        }
+        if (stacked) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(RvSpace.controlToControl)) {
+                report()
+                check()
+            }
+        } else {
             Row(horizontalArrangement = Arrangement.spacedBy(RvSettingsSpace.actionGap)) {
-                RvAction(R.drawable.rv_sym_ios_share, labels[0], routes.report, Modifier.width(RvSettingsSpace.actionColumn), labelStyle = style)
-                val column = Modifier.width(RvSettingsSpace.actionColumn)
-                RvAction(R.drawable.rv_settings_ic_update, labels[1], routes.checkUpdate, column, busy = checking, labelStyle = style, enabled = !checking, description = rvUpdateLabel(update))
+                report()
+                check()
             }
         }
     }
