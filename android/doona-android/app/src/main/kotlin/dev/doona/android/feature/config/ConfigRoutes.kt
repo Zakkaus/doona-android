@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -267,10 +269,7 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     // One page from the first wait on: before the read it is the title over the read's failure.
     val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review)
     val leave = discardBack(ui.edited && ui.diff == null, onBack)
-    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, {
-        query = ""
-        searching = true
-    }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1)
+    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1)
     if (draft == null) return
     // Opened once per review: the editor shows again under the diff while that leaves, the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }
@@ -290,16 +289,23 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
         }
     }
     val search = stringResource(R.string.rv_config_search)
+    // The query stays while the editor is open; the sheet opens with the cursor in it.
     RvSheet(searching, { searching = false }, search) {
-        val start = if (query.isEmpty()) -1 else ui.value.text.indexOf(query, ignoreCase = true)
+        val hit = remember(query, ui.value) { rvSourceFind(ui.value, query) }
         // The keyboard's search key does what the button does, while there is a hit to go to.
         val find = {
-            viewModel.onValueChange(ui.value.copy(selection = TextRange(start, start + query.length)))
+            hit?.let { viewModel.onValueChange(ui.value.copy(selection = it)) }
             searchRequest++
             searching = false
         }
-        RvSearchField(null, query, { query = it }, hint = search, onSearch = find.takeIf { start >= 0 })
-        RvPrimaryButton(search, find, enabled = start >= 0)
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(focus) {
+            // One frame later the field is placed and can take the focus.
+            withFrameNanos {}
+            focus.requestFocus()
+        }
+        RvSearchField(null, query, { query = it }, focus = focus, hint = search, onSearch = find.takeIf { hit != null })
+        RvPrimaryButton(search, find, enabled = hit != null)
     }
 }
 

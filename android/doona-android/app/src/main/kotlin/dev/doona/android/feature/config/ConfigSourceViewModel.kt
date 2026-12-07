@@ -72,9 +72,8 @@ internal class ConfigSourceViewModel(
         val source = config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
         base = source
         val text = source.content
-        val start = generateSequence(0) { offset -> text.indexOf('\n', offset).takeIf { it >= 0 }?.plus(1) }.elementAtOrNull(line - 1) ?: 0
-        val end = if (line > 1) text.indexOfAny(charArrayOf('\r', '\n'), start).let { if (it < 0) text.length else it } else start
-        state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, TextRange(start, end)), paths = config.files.map { it.path })
+        val at = if (line > 1) rvLineSelection(text, line) else TextRange.Zero
+        state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path })
     }
 
     /** 檢視變更: honk's check of the buffer, then the diff. */
@@ -138,6 +137,30 @@ internal class ConfigSourceViewModel(
     companion object {
         fun factory(api: NativeApi, path: String, line: Int): ViewModelProvider.Factory = viewModelFactory { initializer { ConfigSourceViewModel(api, path, line = line) } }
     }
+}
+
+/** The 1-based [line] of [text] selected, its line feed left out; past the last line, the first. */
+internal fun rvLineSelection(text: String, line: Int): TextRange {
+    val start = generateSequence(0) { offset -> text.indexOf('\n', offset).takeIf { it >= 0 }?.plus(1) }.elementAtOrNull(line - 1) ?: 0
+    val end = text.indexOfAny(charArrayOf('\r', '\n'), start).let { if (it < 0) text.length else it }
+    return TextRange(start, end)
+}
+
+/**
+ * Where 搜尋檔案 goes for [query] in [value]: a bare number is that line, selected as opening at a line selects it, and
+ * nothing past the last line; other text is its next hit, ignoring case, after the selection (so searching again goes
+ * on to the next), from the top again past the last; null when there is none.
+ */
+internal fun rvSourceFind(value: TextFieldValue, query: String): TextRange? {
+    val text = value.text
+    val number = query.trim()
+    if (number.isNotEmpty() && number.all { it in '0'..'9' }) {
+        val line = number.toIntOrNull() ?: return null
+        return rvLineSelection(text, line).takeIf { line in 1..text.count { it == '\n' } + 1 }
+    }
+    if (query.isEmpty()) return null
+    val at = text.indexOf(query, value.selection.max, ignoreCase = true).takeIf { it >= 0 } ?: text.indexOf(query, ignoreCase = true)
+    return if (at < 0) null else TextRange(at, at + query.length)
 }
 
 /** honk's code for a rule or setting naming a group or outbound it does not know. */

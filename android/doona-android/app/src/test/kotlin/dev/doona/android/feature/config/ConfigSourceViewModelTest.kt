@@ -44,6 +44,26 @@ class ConfigSourceViewModelTest {
         assertEquals(TextRange(start, start + value.text.lines()[2].length), value.selection)
     }
 
+    @Test
+    fun searchingAgainGoesToTheNextHitAndWrapsToTheFirst() {
+        val text = "a direct\nb DIRECT\nc direct\n"
+        val first = rvSourceFind(TextFieldValue(text), "direct")
+        assertEquals(TextRange(2, 8), first)
+        val second = rvSourceFind(TextFieldValue(text, first!!), "direct")
+        assertEquals(TextRange(11, 17), second)
+        assertEquals(first, rvSourceFind(TextFieldValue(text, TextRange(20, 26)), "direct"))
+        assertNull(rvSourceFind(TextFieldValue(text), "reject"))
+    }
+
+    @Test
+    fun aBareNumberSelectsThatLine() {
+        val text = "first\nsecond\nthird"
+        assertEquals(TextRange(6, 12), rvSourceFind(TextFieldValue(text), " 2 "))
+        assertEquals(TextRange(13, 18), rvSourceFind(TextFieldValue(text), "3"))
+        assertNull(rvSourceFind(TextFieldValue(text), "4"))
+        assertNull(rvSourceFind(TextFieldValue(text), "0"))
+    }
+
     private fun editor(reads: CoroutineDispatcher = Dispatchers.Unconfined) = ConfigSourceViewModel(honk, CN, reads).apply {
         onValueChange(TextFieldValue(RvSampleConfig.cn("media", wiki = true)))
     }
