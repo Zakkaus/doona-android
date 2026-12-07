@@ -3,6 +3,7 @@ package dev.doona.android.feature.activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,12 +40,14 @@ import dev.doona.android.designsystem.rv.RvPageEndRoom
 import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.designsystem.rv.RvSkeletonCards
 import dev.doona.android.designsystem.rv.RvSkeletonHero
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTopBar
 import dev.doona.android.designsystem.rv.figure
 import dev.doona.android.designsystem.rv.rememberRvGlass
 import dev.doona.android.designsystem.rv.rvGlassSource
 import dev.doona.android.designsystem.rv.rvNavMiddle
 import dev.doona.android.designsystem.rv.rvShade
+import dev.doona.android.designsystem.rv.rvShortWindow
 import dev.doona.android.engine.Mode
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
@@ -102,13 +105,22 @@ internal fun RvActivityScreen(
     val steady = state.steady()
     val look = remember(hero, nodes, loading) { HeroLook(hero, nodes, loading) }
     val fastest = remember(nodes) { nodes.fastest(FASTEST) }
+    val short = rvShortWindow()
     CompositionLocalProvider(LocalRvCovered provides resting) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
                 Box(Modifier.onSizeChanged { headerPx = it.height }) {
                     Header(steady, ticking, mode, pulseRests, insets, look, cards.node) {
-                        NodesPill(pull, routes.nodes)
-                        HeroActions(steady, onAction, onConnect, routes, pickMode)
+                        // In a short window the round actions come first, so 連線 is on the first screen.
+                        if (short) {
+                            HeroActions(steady, onAction, onConnect, routes, pickMode)
+                            Spacer(Modifier.height(RvSpace.controlGap))
+                            NodesPill(pull, routes.nodes)
+                        } else {
+                            NodesPill(pull, routes.nodes)
+                            HeroActions(steady, onAction, onConnect, routes, pickMode)
+                            Spacer(Modifier.height(RvSpace.controlGap))
+                        }
                     }
                 }
                 RvGutter(Modifier, banner) {

@@ -24,8 +24,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvTheme
@@ -89,6 +91,21 @@ class RvWindowShotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun wideSettingsDark() = compose.rvShot("wide-settings", dark = true) { Settings() }
+
+    @Test
+    @Config(qualifiers = SHORT)
+    fun shortActivityDark() = compose.rvShot("short-activity", dark = true) { Activity() }
+
+    /** A phone in landscape: the four round actions are on the first screen, over the bottom bar. */
+    @Test
+    @Config(qualifiers = SHORT)
+    fun aShortWindowShowsTheActionsOverTheNav() {
+        compose.rvContent(dark = true) { Activity() }
+        compose.waitForIdle()
+        val more = compose.onNodeWithText(rvText(R.string.rv_more)).fetchSemanticsNode().boundsInRoot
+        val tab = compose.onNodeWithText(rvText(R.string.hub_settings)).fetchSemanticsNode().boundsInRoot
+        assertTrue("更多 ends at ${more.bottom}, the bar's label starts at ${tab.top}", more.bottom < tab.top)
+    }
 
     @Test fun cutoutActivityLight() = compose.rvShot("cutout-activity", dark = false) { Cutout { Activity() } }
 
@@ -213,6 +230,9 @@ class RvWindowShotTest {
     private companion object {
         /** The 840 dp window of the old shell's `*-wide` goldens, as tall as the phone. */
         const val WIDE = "zh-rTW-w840dp-h915dp-notnight-xhdpi"
+
+        /** The Pixel 7 Pro in landscape. */
+        const val SHORT = "zh-rTW-w891dp-h412dp-notnight-xhdpi"
 
         val CUTOUT_BAR = 48.dp
         val NOTCH_WIDTH = 154.dp

@@ -39,6 +39,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAction
+import dev.doona.android.designsystem.rv.RvChrome
 import dev.doona.android.designsystem.rv.RvDelta
 import dev.doona.android.designsystem.rv.RvDotMotion
 import dev.doona.android.designsystem.rv.RvDots
@@ -68,6 +69,7 @@ import dev.doona.android.designsystem.rv.rvAwake
 import dev.doona.android.designsystem.rv.rvGlidingRate
 import dev.doona.android.designsystem.rv.rvMapPan
 import dev.doona.android.designsystem.rv.rvPullAnchor
+import dev.doona.android.designsystem.rv.rvShortWindow
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
@@ -83,8 +85,10 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mode: RvRouteMode?, resting: () -> Boolean, insets: WindowInsets, hero: HeroLook, node: (String) -> RvNode?, actions: @Composable () -> Unit) {
     val running = state.status is Status.Running || state.status is Status.Starting
-    // Direct traffic uses no node, so the map marks no place; a node marks its city, or its country's centroid.
-    val spot = state.node?.takeIf { mode != RvRouteMode.Direct }?.let { node(it.id)?.spot }
+    // Direct traffic uses no node, so the map marks no place; a node marks its city, or its country's centroid. A short
+    // window marks none either: its hero stands where the marker would.
+    val short = rvShortWindow()
+    val spot = state.node?.takeIf { mode != RvRouteMode.Direct && !short }?.let { node(it.id)?.spot }
     val statusBar = with(LocalDensity.current) { insets.getTop(this).toDp() }
     var heroBounds by remember { mutableStateOf<Rect?>(null) }
     val pan = rvMapPan(spot)
@@ -98,10 +102,11 @@ internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mod
     }
     RvHeader(spot, statusBar + RvDots.focusTop, statusBar, dots, heroBounds, live = live) {
         Spacer(Modifier.windowInsetsTopHeight(insets))
-        Spacer(Modifier.height(RvSpace.headerTop))
+        // A short window (a phone in landscape) keeps only the bar's row over the hero, so the round actions are on the
+        // first screen; every gap and target under it stays as it is.
+        Spacer(Modifier.height(if (short) RvChrome.tabBarTop + RvChrome.control + RvSpace.controlToControl else RvSpace.headerTop))
         HeroBlock(state, ticking, mode, hero, Modifier.onPlaced { heroBounds = it.boundsInParent() })
         actions()
-        Spacer(Modifier.height(RvSpace.controlGap))
     }
 }
 
