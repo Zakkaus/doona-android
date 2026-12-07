@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
@@ -19,7 +18,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,7 +34,6 @@ import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPageEnd
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvScrollPage
@@ -102,13 +99,13 @@ internal fun RvNodeDetail(
         title,
         insets,
         onBack = onBack,
-        overlay = {
-            RvSkeletonFade(waiting, {}, Modifier.align(Alignment.BottomCenter)) {
-                if (node != null) Actions(current, canUse, onUse, onTest, insets)
+        // The page's bottom action, as every page's (LAYOUT-RULES A1): the cards scroll above it, never under it.
+        bottomAction = {
+            RvSkeletonFade(waiting, {}) {
+                if (node != null) Actions(current, canUse, onUse, onTest)
             }
         },
-        // The floating actions' room under the last card (S7-17, N05): the gap, the companion, and its 16 dp over the inset.
-        end = RvPageEnd.Inset(RvSpace.gutter + RvSize.roundButton + RvSpace.gutter),
+        actionScrim = false,
     ) { titleBlock ->
         RvSkeletonFade(waiting, { DetailSkeleton(insets) }) {
             Column(Modifier.fillMaxWidth()) {
@@ -274,21 +271,17 @@ private fun StatsCard(node: RvNode, lastTest: String) {
     }
 }
 
-/** The floating actions, with no scrim: the page reserves their room, so the cards scroll under them (S7-17, N05). */
+/** The floating actions, with no scrim (S7-17, N05): the page's scroll ends above them, so no card stands under them. */
 @Composable
-private fun Actions(current: Boolean, canUse: Boolean, onUse: () -> Unit, onTest: () -> Unit, insets: WindowInsets) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
-        RvFloatingActions(
-            stringResource(if (current) R.string.rv_nodes_in_use else R.string.rv_nodes_use),
-            onUse,
-            R.drawable.rv_sym_speed,
-            stringResource(R.string.rv_test_latency),
-            onTest,
-            enabled = canUse,
-        )
-        Spacer(Modifier.height(RvSpace.gutter))
-        Spacer(Modifier.windowInsetsBottomHeight(insets))
-    }
+private fun Actions(current: Boolean, canUse: Boolean, onUse: () -> Unit, onTest: () -> Unit) {
+    RvFloatingActions(
+        stringResource(if (current) R.string.rv_nodes_in_use else R.string.rv_nodes_use),
+        onUse,
+        R.drawable.rv_sym_speed,
+        stringResource(R.string.rv_test_latency),
+        onTest,
+        enabled = canUse,
+    )
 }
 
 private const val TLS = "TLS"
