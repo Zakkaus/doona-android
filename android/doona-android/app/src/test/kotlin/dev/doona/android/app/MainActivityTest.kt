@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Looper
+import android.service.quicksettings.TileService
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -167,6 +168,15 @@ class MainActivityTest {
             ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java).setAction(action)).close()
             assertEquals("$action does not disconnect", running, app.container.engine.status.value)
         }
+    }
+
+    @Test
+    fun `a long press on the tile resolves to the activity and asks for the nodes page`() {
+        val pressed = Intent(TileService.ACTION_QS_TILE_PREFERENCES).setPackage(app.packageName)
+        val resolved = app.packageManager.resolveActivity(pressed, PackageManager.MATCH_DEFAULT_ONLY)
+        assertEquals(MainActivity::class.java.name, resolved?.activityInfo?.name)
+        assertEquals(NodesKey, requestedPage(pressed))
+        assertNull(requestedPage(Intent(Intent.ACTION_MAIN)))
     }
 
     @Test

@@ -3,12 +3,19 @@ package dev.doona.android.app
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
+import android.service.quicksettings.TileService
 import androidx.core.content.IntentCompat
 import dev.doona.android.vpn.VpnLog
 import java.io.IOException
 
 /** Whether [intent] brings a text from another app: a link opened (VIEW) or a text or text file shared (SEND). */
 internal fun isIncoming(intent: Intent): Boolean = intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND
+
+/** The page [intent] asks for: a long press on the Quick Settings tile opens 節點. */
+internal fun requestedPage(intent: Intent): AppKey? = when (intent.action) {
+    TileService.ACTION_QS_TILE_PREFERENCES -> NodesKey
+    else -> null
+}
 
 /**
  * The text [intent] brings: a link opened, a text shared, or a shared text file, read through [resolver] up to

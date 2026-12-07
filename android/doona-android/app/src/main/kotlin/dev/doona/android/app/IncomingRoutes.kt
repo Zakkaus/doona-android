@@ -22,9 +22,9 @@ internal class AddPrefill {
     var subscription by mutableStateOf<IncomingImport?>(null)
 }
 
-/** Takes each import [incoming] holds, once (it is set back to null), and hands it to [open]. */
+/** Takes each value [incoming] holds, once (it is set back to null), and hands it to [open]. */
 @Composable
-internal fun TakeIncoming(incoming: MutableStateFlow<IncomingImport?>, open: (IncomingImport) -> Unit) {
+internal fun <T : Any> TakeIncoming(incoming: MutableStateFlow<T?>, open: (T) -> Unit) {
     val take by rememberUpdatedState(open)
     LaunchedEffect(incoming) {
         incoming.filterNotNull().collect {

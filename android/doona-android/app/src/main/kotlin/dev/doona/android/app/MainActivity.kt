@@ -53,7 +53,8 @@ import java.io.IOException
  * system dialog and the app's settings page, which the screens' engine asks for after a failure (ARCH D26). Every
  * connect request, from the UI or from [connectIntent], goes through [connect]. No other intent connects or
  * disconnects. A link or text another app shares or opens here ([isIncoming]) opens 新增訂閱 or 新增節點 filled with it
- * ([incoming]); nothing is added until the user presses the sheet's button.
+ * ([incoming]); nothing is added until the user presses the sheet's button. An intent that asks for a page
+ * ([requestedPage]) only opens it.
  */
 class MainActivity : ComponentActivity() {
     private val container get() = (application as DoonaApplication).container
@@ -61,6 +62,9 @@ class MainActivity : ComponentActivity() {
 
     /** What another app sent, on its way to the add sheet it opens; the app takes it and sets it back to null. */
     private val incoming = MutableStateFlow<IncomingImport?>(null)
+
+    /** The page an intent asked for, on its way to the app, which takes it as it takes [incoming]. */
+    private val page = MutableStateFlow<AppKey?>(null)
 
     private val permissions by viewModels<PermissionViewModel> { PermissionViewModel.Factory }
     private val asks get() = permissions.asks
@@ -122,6 +126,7 @@ class MainActivity : ComponentActivity() {
                         onSystemSettings = ::openSystemSettings,
                         lanAsking = lanAsking,
                         incoming = incoming,
+                        page = page,
                     )
                     AppSheets(asks, ::onPermissionStep, localNetwork)
                 }
@@ -162,6 +167,7 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent) {
         if (intent.action == ACTION_CONNECT && intent.component?.className == CONNECT_ENTRY) connect()
         if (isIncoming(intent)) receive(intent)
+        requestedPage(intent)?.let { page.value = it }
     }
 
     /** Reads what [intent] brings (a shared file off the main thread) and hands it to the app, classified. */

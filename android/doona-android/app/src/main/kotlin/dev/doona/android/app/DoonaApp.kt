@@ -95,7 +95,8 @@ import kotlinx.coroutines.flow.flowOf
  * [onSystemSettings] opens one of the system's settings pages, which the activity starts; [lanAsking] is whether the
  * local network prompt is up (one of [AppSheets]), so 新增訂閱 waits for it. A host without them refuses nothing, opens
  * no settings and never asks. [incoming] is what another app sent ([MainActivity]); the app takes it (sets it back to
- * null) and opens 新增節點 or 新增訂閱 filled with it, as a QR code scanned on 新增訂閱 does.
+ * null) and opens 新增節點 or 新增訂閱 filled with it, as a QR code scanned on 新增訂閱 does. [page] is a page an intent
+ * asked for, taken the same way.
  */
 @Composable
 internal fun DoonaApp(
@@ -111,6 +112,7 @@ internal fun DoonaApp(
     onSystemSettings: (SystemSettings) -> Unit = {},
     lanAsking: Flow<Boolean> = flowOf(false),
     incoming: MutableStateFlow<IncomingImport?> = remember { MutableStateFlow(null) },
+    page: MutableStateFlow<AppKey?> = remember { MutableStateFlow(null) },
 ) {
     val backStack = rememberNavBackStack(*start.toTypedArray())
     val destination = backStack.lastOrNull()
@@ -123,6 +125,7 @@ internal fun DoonaApp(
     }
     val takeIncoming: (IncomingImport) -> Unit = { backStack.openIncoming(it, prefill) { openNodeSheet = true } }
     TakeIncoming(incoming, takeIncoming)
+    TakeIncoming(page) { backStack.push(it) }
     // The rules 全部規則's 新增 holds, in order, on their way from the rule's page back to the list (owner, q-rule-draft
     // 2026-11-29): a second can come back before the list's first read lands. Saved, since the draft has left its page.
     var heldRules by rememberSaveable(stateSaver = HeldRulesSaver) { mutableStateOf(emptyList<RvRuleDraft>()) }
