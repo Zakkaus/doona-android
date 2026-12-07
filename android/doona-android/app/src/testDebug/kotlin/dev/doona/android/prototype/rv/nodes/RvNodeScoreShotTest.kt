@@ -113,7 +113,7 @@ class RvNodeScoreShotTest {
     @Config(qualifiers = PAGE_BOTH)
     fun bothNetworksMarkScoreAlone() {
         compose.rvContent(dark = false) { Page(both) }
-        assertEquals(listOf(listOf("Score / VLESS / 香港")), markedLinesNow())
+        assertEquals(listOf(listOf("綜合評分 / VLESS / 香港")), markedLinesNow())
     }
 
     @Test
@@ -123,7 +123,7 @@ class RvNodeScoreShotTest {
         val marks = compose.onAllNodesWithText(MARK, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
             .flatMap { it.config[SemanticsProperties.Text] }
             .map { it.text.replace(WORD_JOINER, "") }
-        assertEquals(listOf("Score TCP/UDP"), marks)
+        assertEquals(listOf("綜合評分 TCP/UDP"), marks)
     }
 
     /** A marks the TCP choice (the node in use) and the UDP choice, each with its network, and shows no number. */
@@ -132,11 +132,11 @@ class RvNodeScoreShotTest {
     fun aMarksTheChosenNodesOnly() {
         compose.rvContent(dark = false) { Page(marks) }
         // RvText binds a line's words with word joiners; the words themselves are compared.
-        val marked = compose.onAllNodesWithText("Score", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+        val marked = compose.onAllNodesWithText("綜合評分", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
             .flatMap { it.config[SemanticsProperties.Text] }
             .map { it.text.replace(WORD_JOINER, "") }
             .filter { it.startsWith(MARK) }
-        assertEquals(listOf("Score TCP / VLESS / 香港", "Score UDP / Trojan / 香港"), marked)
+        assertEquals(listOf("綜合評分 TCP / VLESS / 香港", "綜合評分 UDP / Trojan / 香港"), marked)
         val points = compose.onAllNodesWithText("分", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
             .flatMap { it.config[SemanticsProperties.Text] }
             .filter { it.text.replace(WORD_JOINER, "").matches(POINTS) }
@@ -146,13 +146,13 @@ class RvNodeScoreShotTest {
     /** A marked row's line fits one line at the default size, as an unmarked row's does. */
     @Test
     @Config(qualifiers = PAGE_A)
-    fun aMarkKeepsTheLineOnOneLine() = assertEquals(listOf(listOf("Score TCP / VLESS / 香港"), listOf("Score UDP / Trojan / 香港")), markedLines(1f))
+    fun aMarkKeepsTheLineOnOneLine() = assertEquals(listOf(listOf("綜合評分 TCP / VLESS / 香港"), listOf("綜合評分 UDP / Trojan / 香港")), markedLines(1f))
 
     /** At fs115 the line is too long for one line and breaks after the mark's slash: the protocol begins the second line. */
     @Test
     @Config(qualifiers = PAGE_A_FS115)
     fun aMarkBreaksAfterTheSlashAtFs115() =
-        assertEquals(listOf(listOf("Score TCP /", "VLESS / 香港"), listOf("Score UDP /", "Trojan / 香港")), markedLines(RV_FS115))
+        assertEquals(listOf(listOf("綜合評分 TCP /", "VLESS / 香港"), listOf("綜合評分 UDP /", "Trojan / 香港")), markedLines(RV_FS115))
 
     /** At fs200 too the slash ends the first line and the protocol begins the next. */
     @Test
@@ -194,7 +194,7 @@ class RvNodeScoreShotTest {
         val page = sampleNodesPage()
         val chosen: RvNode = page.nodes.first { it.id == RvScoreSample.chosen.tcp.selectedId }
 
-        const val MARK = "Score "
+        const val MARK = "綜合評分 "
         const val WORD_JOINER = "\u2060"
         val POINTS = Regex("\\d+ 分")
 
