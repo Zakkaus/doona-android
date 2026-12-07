@@ -33,6 +33,7 @@ Icon alignment: **C** = centred on the row; **T** = top on the title's top (the 
 | Primary button | – | – | – | – | – | 52 | – | 12 to a secondary below |
 | Secondary button, chip, segmented control | – | – | – | – | – | 40; a segmented control's parts take their labels' widths where a label does not fit an equal part (s1125c) | 12 each side in a chip | 8 between buttons |
 | Field | – | – | 16 | – | – | 52 | label 10 above (`noteGap`; was 8), message 10 below (`noteGap`; was 6) | 16 |
+| Field label line with text actions, `RvFieldLabelRow` + `RvTextAction` | – | glyph 16 | 32 | – | actions end at 380; on a line of their own when they do not fit | the label's line (24); each target 48 tall | 16 past the ink on each side | 10 to the field (`noteGap`) |
 | Bottom sheet | – | – | 16 | – | – | – | edge 8, bottom 10, handle 8 below the top, title 20 below the handle, 10 under the last action; a pinned head (P1) | 10 to the body, 16 to a block, 24 to the actions (P2) |
 | Bottom bar, `RvNavBar` | – | glyph 24 (collapsed 20) | – | – | – | 60 open and collapsed (owner 2026-12-07; collapsed was 52); collapsed 336 wide | 4 pill inset | – |
 | Top bar | – | control 44 | 76 (title after the back control) | – | actions 44, 16 from the edge, 8 apart | 44 | 6 under the status bar | – |
