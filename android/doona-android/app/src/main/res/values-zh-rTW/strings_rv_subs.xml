@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="rv_subs_nodes_updated">%1$s / %2$s 更新</string>
     <string name="rv_subs_nodes_not_updated">%1$s / 尚未更新</string>
     <string name="rv_subs_no_expiry">未提供到期日</string>
@@ -56,6 +56,8 @@
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">新增節點</string>
     <string name="rv_addnode_help">貼上節點的分享連結。名稱取自連結的 #⁠片段或主機名稱。兩者皆無時，以編號命名。</string>
+    <!-- Sample c of 新增節點 (proto-rv-addnode-sample-c-*) until the owner picks a variant; no screen uses it yet. -->
+    <string name="rv_addnode_help_short" tools:ignore="UnusedResources">貼上節點的分享連結，一行一個。</string>
     <string name="rv_addnode_preview_name">核心預覽：節點名稱</string>
     <string name="rv_addnode_preview_count">可新增的節點數</string>
     <string name="rv_addnode_preview_skipped">略過的行</string>

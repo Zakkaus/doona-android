@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Revolut-style sample's subscription pages (prototype/rv/subs), debug builds only. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="rv_subs_nodes_updated">%1$s / updated %2$s</string>
     <string name="rv_subs_nodes_not_updated">%1$s / not updated yet</string>
     <string name="rv_subs_used" translatable="false">%1$s/%2$s</string>
@@ -58,6 +58,8 @@
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">Add node</string>
     <string name="rv_addnode_help">Paste a node\'s share link. The name comes from its #fragment or host. Links without a visible host get a numbered name.</string>
+    <!-- Sample c of 新增節點 (proto-rv-addnode-sample-c-*) until the owner picks a variant; no screen uses it yet. -->
+    <string name="rv_addnode_help_short" tools:ignore="UnusedResources">Paste node share links, one per line.</string>
     <string name="rv_addnode_preview_name">Core preview: node name</string>
     <string name="rv_addnode_preview_count">Nodes to add</string>
     <string name="rv_addnode_preview_skipped">Skipped lines</string>

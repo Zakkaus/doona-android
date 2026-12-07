@@ -1,0 +1,217 @@
+package dev.doona.android.prototype.rv.subs
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RV_NODE_LINK_PLACEHOLDER
+import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvBanner
+import dev.doona.android.designsystem.rv.RvCaption
+import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvCheckRow
+import dev.doona.android.designsystem.rv.RvConfirmContent
+import dev.doona.android.designsystem.rv.RvDelta
+import dev.doona.android.designsystem.rv.RvEndMark
+import dev.doona.android.designsystem.rv.RvIconDisc
+import dev.doona.android.designsystem.rv.RvLatencyText
+import dev.doona.android.designsystem.rv.RvNodesSize
+import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvNoticeKind
+import dev.doona.android.designsystem.rv.RvRow
+import dev.doona.android.designsystem.rv.RvSegmented
+import dev.doona.android.designsystem.rv.RvSheetLayout
+import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.RvStatRow
+import dev.doona.android.designsystem.rv.RvTextField
+import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.messageRes
+import dev.doona.android.feature.model.RvNode
+import dev.doona.android.feature.nodes.ui.RvNodeDisc
+import dev.doona.android.feature.nodes.ui.rvNodeLine
+import dev.doona.android.feature.nodes.ui.rvNodeTitle
+import dev.doona.android.feature.subscriptions.RvGroupPick
+import dev.doona.android.feature.subscriptions.RvSubsActions
+import dev.doona.android.feature.subscriptions.RvSubsPage
+import dev.doona.android.prototype.rv.Utc
+import dev.doona.android.prototype.rv.data.RvData
+import dev.doona.android.prototype.rv.rvShot
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Samples of 新增節點's sheet redesigned inside the library (`proto-rv-addnode-sample-<a|b|c>-<state>`), for the owner
+ * to pick one before the build-out (「我是說界面難看」, 2026-12-07). Each over 訂閱, at the phone's height, in three states:
+ * the link tab empty with a link on the clipboard (`link`), a link honk refused (`error`), the chain tab (`chain`).
+ * - a: 新增訂閱's form spacing. The segmented control, clipboard row, field and preview card stand [RvSpace.fieldGap] and
+ *   [RvSpace.cardGap] apart; chain rows are 節點's row (latency on the title and subtitle lines, no info mark).
+ * - b: a, the error as a banner under the switch (in sight with the title, with 重試), and the four preview rows, which
+ *   only show 「—」 (honk-gap:node-link-preview), moved to the sheet's end and shown only once something is pasted.
+ * - c: b, a one-line explanation, and the clipboard row as a paste mark inside the field's end.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "zh-rTW-w412dp-h915dp-notnight-xhdpi")
+class RvAddNodeSampleShotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @get:Rule
+    val utc = Utc()
+
+    @Test fun aLink() = shot(Variant.A, State.Link)
+
+    @Test fun aError() = shot(Variant.A, State.Error)
+
+    @Test fun aChain() = shot(Variant.A, State.Chain)
+
+    @Test fun bLink() = shot(Variant.B, State.Link)
+
+    @Test fun bError() = shot(Variant.B, State.Error)
+
+    @Test fun bChain() = shot(Variant.B, State.Chain)
+
+    @Test fun cLink() = shot(Variant.C, State.Link)
+
+    @Test fun cError() = shot(Variant.C, State.Error)
+
+    @Test fun cChain() = shot(Variant.C, State.Chain)
+
+    private enum class Variant { A, B, C }
+
+    private enum class State { Link, Error, Chain }
+
+    private fun shot(variant: Variant, state: State) =
+        compose.rvShot("addnode-sample-${variant.name.lowercase()}-${state.name.lowercase()}", dark = false) {
+            Box(Modifier.fillMaxSize()) {
+                RvSubsPage(rvSubsStateSample(), RvSubsActions())
+                Sheet(variant, state)
+            }
+        }
+
+    @Composable
+    private fun Sheet(variant: Variant, state: State) {
+        val title = stringResource(R.string.rv_addnode)
+        val chain = state == State.Chain
+        val help = when {
+            chain -> R.string.rv_addnode_chain_help
+            variant == Variant.C -> R.string.rv_addnode_help_short
+            else -> R.string.rv_addnode_help
+        }
+        RvSheetLayout({ 1f }, {}, title) {
+            RvConfirmContent(
+                title,
+                stringResource(help),
+                stringResource(R.string.rv_add_import),
+                stringResource(R.string.rv_cancel),
+                onConfirm = {},
+                onDismiss = {},
+                confirmEnabled = state == State.Error,
+                extra = {
+                    RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, {})
+                    Spacer(Modifier.height(RvSpace.fieldGap))
+                    if (chain) Chain() else Link(variant, state == State.Error)
+                },
+            )
+        }
+    }
+
+    /** The link tab: the clipboard's row (a, b) or mark (c), the field, the preview, and 加入策略群組 once it can add. */
+    @Composable
+    private fun ColumnScope.Link(variant: Variant, failed: Boolean) {
+        val message = if (failed) stringResource(ErrorCode.Internal.messageRes()) else null
+        if (failed && variant != Variant.A) {
+            RvBanner(RvNotice(RvNoticeKind.Error, message.orEmpty(), null, stringResource(R.string.rv_retry), {}))
+            Spacer(Modifier.height(RvSpace.cardGap))
+        }
+        val paste = stringResource(R.string.rv_add_clipboard)
+        if (!failed && variant != Variant.C) {
+            RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_content_paste) }, paste, null, onClick = {}) }
+        }
+        RvTextField(
+            if (failed) LINK else "",
+            {},
+            stringResource(R.string.rv_addnode_link),
+            placeholder = RV_NODE_LINK_PLACEHOLDER,
+            error = message.takeIf { variant == Variant.A },
+            trailing = if (variant == Variant.C && !failed) ({ RvEndMark(R.drawable.rv_sym_content_paste, paste) {} }) else null,
+            lines = LINK_LINES,
+        )
+        // honk-gap:node-link-preview: a keeps the card under the field; b and c show it at the end once a link is in.
+        if (variant == Variant.A) Preview(Modifier.padding(top = RvSpace.cardGap))
+        if (failed) Groups()
+        if (variant != Variant.A && failed) Preview(Modifier.padding(top = RvSpace.cardGap))
+    }
+
+    @Composable
+    private fun Preview(modifier: Modifier) {
+        RvCard(modifier) {
+            RvStatRow(stringResource(R.string.rv_addnode_preview_name), RV_NO_VALUE)
+            RvStatRow(stringResource(R.string.rv_addnode_preview_count), RV_NO_VALUE)
+            RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), RV_NO_VALUE)
+            RvStatRow(stringResource(R.string.rv_addnode_preview_error), RV_NO_VALUE)
+        }
+    }
+
+    /** 加入策略群組 as the sheet has it today (GroupPicks): a gutter under what it follows, its caption a tight gap over the card. */
+    @Composable
+    private fun Groups() {
+        Column(Modifier.padding(top = RvSpace.gutter)) {
+            Box(Modifier.padding(horizontal = RvSpace.rowPadding)) { RvCaption(stringResource(R.string.rv_addnode_groups)) }
+            Spacer(Modifier.height(RvSpace.tight))
+            RvCard {
+                GROUPS.forEach { group ->
+                    val line = if (group.every) stringResource(R.string.rv_addnode_group_every) else null
+                    RvCheckRow({ RvIconDisc(R.drawable.rv_sym_account_tree) }, group.name, line, group.every, {}, enabled = group.enabled, titleKeepWords = false)
+                }
+            }
+        }
+    }
+
+    /** The chain tab: its name, then the nodes as 節點's rows, the first two picked as hops 2 and 1. */
+    @Composable
+    private fun Chain() {
+        RvTextField(CHAIN, {}, stringResource(R.string.rv_sub_name))
+        val nodes = RvData.nodes.filter { it.name.startsWith("Hong Kong") }.sortedBy { it.name } + RvData.nodes.filter { it.name.startsWith("Taipei") }.take(2)
+        val hops = nodes.take(2).map { it.id }.reversed()
+        RvCard(Modifier.padding(top = RvSpace.cardGap)) {
+            nodes.forEach { node ->
+                val at = hops.indexOf(node.id)
+                HopRow(node, at.takeIf { it >= 0 }?.let { stringResource(R.string.rv_node_hop, it + 1) })
+            }
+        }
+    }
+
+    /** 節點's row (RvNodeList's NodeRow): the latency on the title's line, its change on the subtitle's, no info mark. */
+    @Composable
+    private fun HopRow(node: RvNode, lead: String?) {
+        RvRow(
+            { RvNodeDisc(node, RvNodesSize.rowFlag, current = lead != null) },
+            rvNodeTitle(node),
+            rvNodeLine(lead, node.protocol, stringResource(node.place.label)),
+            onClick = {},
+            titleEnd = { RvLatencyText(node.latencyMs, node.timedOut) },
+            subtitleEnd = { RvDelta(node.changeMs) },
+            titleKeepWords = false,
+        )
+    }
+
+    private companion object {
+        const val LINK = "vless://b831381d-6324-4d53-ad4f-8cda48b30811@203.0.113.24:443?security=reality&type=tcp#%E6%9D%B1%E4%BA%AC%2003"
+        const val CHAIN = "HK relay"
+        const val LINK_LINES = 4
+        val GROUPS = listOf(RvGroupPick("Proxy", every = true, writable = true), RvGroupPick("Auto", every = true, writable = true), RvGroupPick("Streaming", every = false, writable = true))
+    }
+}
