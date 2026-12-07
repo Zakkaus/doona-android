@@ -13,11 +13,13 @@ internal fun isIncoming(intent: Intent): Boolean = intent.action == Intent.ACTIO
 /**
  * The text [intent] brings: a link opened, a text shared, or a shared text file, read through [resolver] up to
  * [INCOMING_MAX_BYTES] (as many share links as 新增節點 reads, with room to spare). Reads a file, so it runs off the main
- * thread. Null when the intent brings none or the file cannot be read.
+ * thread. Null when the intent brings none or the file cannot be read. Only a `content://` stream is read, through the
+ * read grant its sender gives with it: a `file://` one is refused unread, as it would be the app's own private files
+ * or a path the sender could not hand over (Android has made handing a `file://` URI to another app an error since 7).
  */
 internal fun incomingText(intent: Intent, resolver: ContentResolver): String? = when (intent.action) {
     Intent.ACTION_VIEW -> intent.dataString
-    Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { readShared(resolver, it) }
+    Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }?.let { readShared(resolver, it) }
     else -> null
 }
 
