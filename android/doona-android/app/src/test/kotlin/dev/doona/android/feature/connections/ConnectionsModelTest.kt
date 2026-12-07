@@ -85,7 +85,7 @@ class ConnectionsModelTest {
 
     @Test
     fun standaloneNodeAndFallbackNeedNoChain() {
-        val shown = map(listOf(connection("Tokyo 02").copy(ruleExpression = "fallback"))).single()
+        val shown = map(listOf(connection("Tokyo 02").copy(ruleExpression = "fallback: Tokyo 02"))).single()
         assertEquals("Tokyo 02", shown.node?.name)
         assertNull(shown.group)
         assertNull(shown.end)

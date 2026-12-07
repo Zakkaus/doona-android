@@ -57,7 +57,7 @@ internal class DiagNav(
 /** 總覽 on `GET /runtime`, `/version`, `/runtime/memory` and `/capabilities`; its card opens the other pages. */
 @Composable
 internal fun DiagOverviewRoute(api: NativeApi, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit) {
-    DiagRead(stringResource(R.string.rv_diag_overview), onBack, diagRead { api.overview() }) { o, _, _ -> RvOverviewScreen(o, onBack, onPage) }
+    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, _, _ -> RvOverviewScreen(o, onBack, onPage) }
 }
 
 /** One of the pages 總覽 opens. */
@@ -215,7 +215,7 @@ private fun DnsLogRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     DiagRead(stringResource(R.string.rv_diag_dns_log), onBack, model) { pages, reload, readFailed ->
         val older = pages.last().next?.let { cursor -> { model.more({ api.dnsLog(cursor) }) { held, page -> held + page } } }
         val banner = readFailed ?: read.moreFailure?.let { failureNotice(R.string.rv_diag_read_failed, it, if (it == ErrorCode.NotFound) reload else older ?: reload) }
-        RvDnsLogScreen(pages.map { it.records }, pages.last().retained, banner, older, onRecord = nav.onDnsRecord, onBack)
+        RvDnsLogScreen(pages.map { it.records }, pages.last().retained, banner, older, onRecord = nav.onDnsRecord, onBack, unrecorded = pages.first().unrecorded)
     }
 }
 
@@ -236,15 +236,15 @@ internal fun DnsRecordRoute(api: NativeApi, index: Int, nav: DiagNav, onBack: ()
 
 /** DNS 記錄's pages, which a record shares as its step. */
 @Composable
-private fun dnsLogRead(api: NativeApi) = diagRead { listOf(api.dnsLog()) }
+private fun dnsLogRead(api: NativeApi) = diagRead { listOf(api.dnsLogHead()) }
 
 /** DNS 統計 over the retained log's newest [STATS_PAGES] pages and the cache's usage. */
 @Composable
 private fun DnsStatsRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     // honk-gap:dns-stats: honk keeps no DNS statistics, so the counts cover the pages read.
-    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, diagRead { api.dnsLogPages(STATS_PAGES) to runCatching { api.dnsCacheUsage() }.getOrNull() }) { (log, usage), _, _ ->
+    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, diagRead { api.dnsLogHead(STATS_PAGES) to runCatching { api.dnsCacheUsage() }.getOrNull() }) { (log, usage), _, _ ->
         var byDomain by rememberSaveable { mutableStateOf(true) }
-        RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) })
+        RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) }, unrecorded = log.unrecorded)
     }
 }
 

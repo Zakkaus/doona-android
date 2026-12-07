@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -43,7 +47,7 @@ import dev.doona.android.feature.nodes.rememberRowsComposed
 
 /**
  * 流量記錄 (doona web's 分流 › 記錄): what honk recorded of the flows it routed, newest first. The caption counts the
- * retained flows; the two chips, faded until doona filters, stand for the web toolbar's 網路協定 and 狀態. 流量路徑 opens
+ * retained flows; the two chips filter by the web toolbar's 網路協定 and 狀態, each shown while the list has a choice. 流量路徑 opens
  * the web's map tab as a page of its own. Each flow is its app (honk's uid), its target, the rule that decided and where
  * it went, its state over its transport and start; a tap opens the flow. Under the list, 觀測涵蓋範圍 says what honk can
  * see (the web's coverage badge spelt out), and 記錄設定 shows the recorder's mode (`recording.flows`); doona has no page
@@ -59,11 +63,19 @@ internal fun RvFlowsScreen(
     onMap: () -> Unit,
     onFlow: (RvFlow) -> Unit,
 ) {
+    var udp by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var state by rememberSaveable { mutableStateOf<RvFlowState?>(null) }
+    val protocols = flows.map { it.udp }.distinct().sorted().map { it to stringResource(if (it) R.string.ui_udp else R.string.ui_tcp) }
+    val states = flows.map { it.state }.distinct().sorted().map { it to stringResource(it.label) }
+    val shown = flows.filter { (udp == null || it.udp == udp) && (state == null || it.state == state) }
     RvDiagPage(
         stringResource(R.string.rv_diag_flows),
         onBack,
         caption = pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size),
-        control = { RvDiagChips(stringResource(R.string.rv_diag_all_protocols), stringResource(R.string.rv_diag_all_states)) },
+        control = rvDiagChips(
+            rvDiagPick(stringResource(R.string.rv_diag_all_protocols), protocols, udp, R.drawable.rv_sym_sync_alt) { udp = it },
+            rvDiagPick(stringResource(R.string.rv_diag_all_states), states, state, R.drawable.rv_sym_info) { state = it },
+        ),
     ) {
         RvGutter {
             RvCard {
@@ -76,8 +88,8 @@ internal fun RvFlowsScreen(
                 )
             }
             // The rows that fill the window in the page's first frame, the rest one a frame after, as the node picker's.
-            val composed = rememberRowsComposed(flows.size)
-            RvCard { flows.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
+            val composed = rememberRowsComposed(shown.size)
+            if (shown.isEmpty() && flows.isNotEmpty()) RvNoMatches() else RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
         }
         RvDiagSection(stringResource(R.string.rv_diag_observation_coverage))
         RvGutter {
@@ -96,7 +108,7 @@ private fun FlowLine(flow: RvFlow, onClick: () -> Unit) {
     RvRow(
         { RvAppDisc(flow.packageName) },
         (flow.target ?: flow.id) + flow.port?.let { PORT + it }.orEmpty(),
-        recomputed + (flow.rule ?: RV_NO_VALUE) + (flow.out?.let { ARROW + outText(it) } ?: ""),
+        recomputed + ruleText(flow) + (flow.out?.let { ARROW + outText(it) } ?: ""),
         onClick = onClick,
         titleEnd = { RvEndValue(stringResource(flow.state.label), flow.state.trouble) },
         subtitleEnd = { RvEndSub(stringResource(if (flow.udp) R.string.ui_udp else R.string.ui_tcp) + SEPARATOR + clock) },
@@ -105,6 +117,10 @@ private fun FlowLine(flow: RvFlow, onClick: () -> Unit) {
         subtitleKeepWords = false,
     )
 }
+
+/** The rule that decided, the fallback in the rule pages' words; 「—」 without one. */
+@Composable
+private fun ruleText(flow: RvFlow): String = if (flow.rest) stringResource(R.string.rv_policy_rest) else flow.rule ?: RV_NO_VALUE
 
 /** A group and its node, or 直連 or 拒絕 alone. */
 @Composable
@@ -145,7 +161,7 @@ internal fun RvFlowDetailScreen(flow: RvFlow, onBack: () -> Unit, onConnection: 
                 RvStatRow(stringResource(R.string.rv_service_outbound), flow.out?.group?.text() ?: RV_NO_VALUE)
                 if (flow.out == null || flow.out.node != null) RvStatRow(stringResource(R.string.rv_subs_add_node), flow.out?.node ?: RV_NO_VALUE, valueKeepWords = false)
                 RvStatRow(stringResource(R.string.rv_diag_state), stringResource(flow.state.label))
-                RvStatRow(stringResource(R.string.mode_rule), flow.rule ?: RV_NO_VALUE, valueKeepWords = false)
+                RvStatRow(stringResource(R.string.mode_rule), ruleText(flow), valueKeepWords = false)
                 if (flow.recomputed) RvStatRow(stringResource(R.string.rv_diag_rule_source), stringResource(R.string.rv_diag_re_evaluated))
                 if (flow.missing.isNotEmpty()) RvStatRow(stringResource(R.string.rv_diag_why_incomplete), flow.missing.map { it.text() }.joinToString(SEPARATOR))
                 RvStatRow(stringResource(R.string.rv_diag_started), flow.startedAtEpochMs?.let(format::clock) ?: RV_NO_VALUE)

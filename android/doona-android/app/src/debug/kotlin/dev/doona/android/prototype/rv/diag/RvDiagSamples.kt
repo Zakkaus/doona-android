@@ -44,19 +44,24 @@ internal fun RvDnsCacheSample() = RvDnsCacheScreen(RvDiagData.cache, RvDiagData.
 internal fun RvDnsLogSample(records: List<RvDnsLogRecord> = RvDiagData.dnsLog, banner: RvNotice? = null) =
     RvDnsLogScreen(listOf(records), RvDiagData.LOG_RETAINED, banner = banner, onOlder = {}, onRecord = {}, onBack = {})
 
+/** DNS 記錄 while honk records no query. */
+@Composable
+internal fun RvDnsLogUnrecordedSample() = RvDnsLogScreen(listOf(emptyList()), retained = 0, banner = null, onOlder = null, onRecord = {}, onBack = {}, unrecorded = true)
+
 @Composable
 internal fun RvDnsRecordSample(record: RvDnsLogRecord = RvDiagData.dnsLog.first()) = RvDnsRecordScreen(record, onBack = {}, onAddRule = {})
 
 @Composable
-internal fun RvDnsStatsSample(byDomain: Boolean = true) = RvDnsStatsScreen(
-    RvDiagData.dnsLog,
-    RvDiagData.dnsLog.size,
+internal fun RvDnsStatsSample(byDomain: Boolean = true, records: List<RvDnsLogRecord> = RvDiagData.dnsLog, unrecorded: Boolean = false) = RvDnsStatsScreen(
+    records,
+    records.size,
     RvDnsCacheUsage(RvDiagData.CACHE_ENTRIES.toLong(), RvDiagData.CACHE_CAPACITY.toLong(), positive = true, negative = true, persistent = false),
     byDomain,
     onByDomain = {},
     onBack = {},
     onDnsConfig = {},
     onViewCache = {},
+    unrecorded = unrecorded,
 )
 
 @Composable

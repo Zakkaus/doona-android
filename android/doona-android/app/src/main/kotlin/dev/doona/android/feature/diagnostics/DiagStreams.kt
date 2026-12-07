@@ -201,13 +201,11 @@ internal fun rvEvent(event: NativeEvent?, lookup: EventLookup = NoEventLookup, n
     if (event == null) return RvEvent(RvLabel.Res(R.string.rv_diag_events), RvLabel.Res(R.string.rv_diag_events_lost_from_the_disconnection), now)
     val data = fields(event) ?: return null
     val at = data.time() ?: return null
+    if (event.event == "flow.gap") return rvFlowGap(data, at)
     val (kind, summary) = when (event.event) {
         STREAM_READY -> RvLabel.Res(R.string.rv_diag_event_stream_ready) to RvLabel.Res(R.string.rv_diag_event_engine_connected)
 
         "flow.updated" -> RvLabel.Res(R.string.rv_diag_event_flow_updated) to known(data.text("resource_id")?.let(lookup::flowTarget)?.let(RvLabel::Text))
-
-        "flow.gap" -> RvLabel.Res(R.string.rv_diag_event_flow_gap) to
-            RvLabel.Format(R.string.rv_diag_event_flow_gap_summary, listOf("reason", "dropped_records").map { data.text(it) ?: RV_NO_VALUE })
 
         "operation.updated" -> rvOperation(data, lookup)
 
@@ -217,6 +215,29 @@ internal fun rvEvent(event: NativeEvent?, lookup: EventLookup = NoEventLookup, n
         else -> return null
     }
     return RvEvent(kind, summary, at)
+}
+
+/** `flow.gap` as why honk dropped records and how many it has dropped so far; a reason doona does not know stays honk's. */
+private fun rvFlowGap(data: JsonObject, at: Long): RvEvent {
+    val reason = data.text("reason") ?: RV_NO_VALUE
+    val dropped = data.text("dropped_records") ?: RV_NO_VALUE
+    val summary = when (reason) {
+        "evicted" -> RvLabel.Format(R.string.rv_diag_event_flow_gap_evicted, listOf(dropped))
+        "buffer_overflow" -> RvLabel.Format(R.string.rv_diag_event_flow_gap_overflow, listOf(dropped))
+        "recording_changed" -> RvLabel.Format(R.string.rv_diag_event_flow_gap_recording, listOf(dropped))
+        else -> RvLabel.Format(R.string.rv_diag_event_flow_gap_summary, listOf(reason, dropped))
+    }
+    return RvEvent(RvLabel.Res(R.string.rv_diag_event_flow_gap), summary, at, collapse = reason)
+}
+
+/** Neighbouring losses for the same reason as one row: the newest, whose count is honk's total, and how many it stands for. */
+internal fun rvCollapsed(events: List<RvEvent>): List<RvEvent> = events.fold(emptyList<RvEvent>()) { shown, e ->
+    val last = shown.lastOrNull()
+    if (last != null && e.collapse != null && last.collapse == e.collapse) {
+        shown.dropLast(1) + RvEvent(last.kind, last.summary, last.atEpochMs, last.collapse, last.repeats + e.repeats)
+    } else {
+        shown + e
+    }
 }
 
 /** `operation.updated` as its status (the row's kind) and the operation's kind (its summary). */

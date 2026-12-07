@@ -7,25 +7,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvAlpha
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvChipPick
+import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvGlass
 import dev.doona.android.designsystem.rv.RvIconDisc
+import dev.doona.android.designsystem.rv.RvMenuItem
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
-import dev.doona.android.designsystem.rv.RvSearchPill
+import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -81,14 +81,32 @@ internal fun rvCount(n: Long): String = String.format(java.util.Locale.ROOT, "%,
 @Composable
 internal fun rvMs(n: Int?): String = n?.let { stringResource(R.string.rv_diag_ms, rvCount(it.toLong())) } ?: RV_NO_VALUE
 
-/** The bar's search capsule of a diagnostic page, faded: doona does not search honk's records yet. */
+/** The bar's search capsule of a diagnostic page over [query]; none while the list holds nothing to search. */
+internal fun rvDiagSearch(held: Boolean, query: String, onQuery: (String) -> Unit, hint: String): (@Composable (RvGlass, Modifier) -> Unit)? =
+    if (held || query.isNotEmpty()) ({ glass, modifier -> RvSearchField(glass, query, onQuery, modifier, hint = hint) }) else null
+
+/**
+ * A filter chip of a diagnostic page: [all] (nothing picked), then each of [values] by its name. Null, no chip, unless
+ * [shown]: by default when the list holds two values or more, or one is picked.
+ */
 @Composable
-internal fun RvDiagSearch(hint: String, glass: RvGlass, modifier: Modifier) {
-    RvSearchPill({}, modifier.graphicsLayer { alpha = RvAlpha.DISABLED }, glass, hint = hint, enabled = false)
+internal fun <T : Any> rvDiagPick(
+    all: String,
+    values: List<Pair<T, String>>,
+    picked: T?,
+    @DrawableRes glyph: Int,
+    shown: Boolean = values.size > 1 || picked != null,
+    onPick: (T?) -> Unit,
+): RvChipPick? {
+    if (!shown) return null
+    val items = listOf(RvMenuItem(all, glyph) { onPick(null) }) + values.map { (value, name) -> RvMenuItem(name, glyph) { onPick(value) } }
+    return RvChipPick(values.firstOrNull { it.first == picked }?.second ?: all, items)
 }
 
-/** A diagnostic page's two filter chips, disabled (the chip fades itself): doona does not filter honk's records yet. */
+/** A diagnostic page's filter chips; no control at all when neither filter has a choice. */
+internal fun rvDiagChips(start: RvChipPick?, end: RvChipPick? = null): (@Composable () -> Unit)? =
+    if (start == null && end == null) null else ({ RvFilterChipRow(start, end) })
+
+/** What a list says when its filters leave nothing of what it holds. */
 @Composable
-internal fun RvDiagChips(start: String, end: String) {
-    RvFilterChipRow(RvChipPick(start), RvChipPick(end))
-}
+internal fun RvNoMatches() = RvEmptyCaption(stringResource(R.string.rv_diag_no_matches), stringResource(R.string.rv_diag_no_matches_caption))

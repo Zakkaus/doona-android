@@ -6,8 +6,10 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.InstalledApp
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.feature.model.RvLabel
+import dev.doona.android.feature.policies.isFallbackRule
 import dev.doona.android.honk.HonkRevisions
 import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.capabilities
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.expect
@@ -38,21 +40,27 @@ internal fun NativeApi.flows(): RvFlows {
         dto = read("GET", "$FLOWS&cursor=" + encode(next), FlowsDto.serializer())
         flows += dto.flows
     }
-    return RvFlows(flows.map(FlowDto::toFlow), flowMap(flows), dto.coverage.map { (scope, value) -> RvCoverage(RvLabel.Text(scope), coverageLabel(value)) })
+    val names = nodeNames()
+    return RvFlows(flows.map { it.toFlow(names = names) }, flowMap(flows, names), dto.coverage.map { (scope, value) -> RvCoverage(RvLabel.Text(scope), coverageLabel(value)) })
 }
 
 private const val FLOWS = "/api/v1/flows?limit=1000&detail=full"
 
+private const val SETTINGS = "/api/v1/runtime/settings"
+
 /** `GET /runtime/settings`: the flow recorder's mode (`recording.flows.mode`), null when honk does not list it. */
-internal fun NativeApi.flowRecording(): RvLabel? = read("GET", "/api/v1/runtime/settings", SettingsDto.serializer()).recording?.flows?.mode?.let {
+internal fun NativeApi.flowRecording(): RvLabel? = read("GET", SETTINGS, SettingsDto.serializer()).recording?.flows?.mode?.let {
     token(it, "auto" to R.string.rv_diag_automatic, "on" to R.string.ui_on, "off" to R.string.ui_off)
 }
 
 /** `GET /flows/{id}`: one flow with its trace, and its app when [apps] knows the one that owns it. */
 internal fun NativeApi.flow(id: String, apps: InstalledApps): RvFlow {
     val dto = read("GET", "/api/v1/flows/$id", FlowDto.serializer())
-    return dto.toFlow(dto.input?.uid?.let(apps::owner))
+    return dto.toFlow(dto.input?.uid?.let(apps::owner), nodeNames())
 }
+
+/** honk's node names by id, which a flow's chain holds; empty when honk does not list its nodes. */
+private fun NativeApi.nodeNames(): Map<String, String> = runCatching { NativeCatalog(this).nodes().associate { it.id to it.name } }.getOrDefault(emptyMap())
 
 /** `GET /flows/{id}`: its target and port as 連線 titles the flow; null when honk gives no target. */
 internal fun NativeApi.flowTarget(id: String): String? {
@@ -98,17 +106,32 @@ internal fun NativeApi.dnsLogPages(pages: Int): RvDnsLogPage {
     return RvDnsLogPage(records, page.retained, page.next)
 }
 
-/** `GET /dns/cache`: the unexpired entries, every page of them, and the cache's usage. */
-internal fun NativeApi.dnsCache(): RvDnsCache {
-    var dto = read("GET", "/api/v1/dns/cache?limit=1000", DnsCacheDto.serializer())
+/** [dnsLogPages], and when they hold nothing whether honk records queries at all ([RvDnsLogPage.unrecorded]). */
+internal fun NativeApi.dnsLogHead(pages: Int = 1): RvDnsLogPage {
+    val page = dnsLogPages(pages)
+    if (page.records.isNotEmpty()) return page
+    // honk-gap:dns-log-demand: reading the log does not start the recorder, so in its automatic mode it stays empty.
+    val active = runCatching { read("GET", SETTINGS, SettingsDto.serializer()).recording?.dnsLog?.active }.getOrNull()
+    return RvDnsLogPage(page.records, page.retained, page.next, unrecorded = active == false)
+}
+
+/** `GET /dns/cache`: every entry, expired ones marked against [now], and the cache's usage. */
+internal fun NativeApi.dnsCache(now: Long = System.currentTimeMillis()): RvDnsCache {
+    var dto = read("GET", CACHE, DnsCacheDto.serializer())
     val entries = dto.entries.toMutableList()
     while (true) {
         val next = dto.nextCursor ?: break
-        dto = read("GET", "/api/v1/dns/cache?limit=1000&cursor=" + encode(next), DnsCacheDto.serializer())
+        dto = read("GET", "$CACHE&cursor=" + encode(next), DnsCacheDto.serializer())
         entries += dto.entries
     }
-    return RvDnsCache(entries.map { RvDnsCacheEntry(it.domain, it.type, it.status, epochMs(it.expiresAt), it.staleUntil?.let(::epochMs)) }, dto.usage())
+    val read = entries.map {
+        val expires = epochMs(it.expiresAt)
+        RvDnsCacheEntry(it.domain, it.type, it.status, expires, it.staleUntil?.let(::epochMs), expired = expires <= now)
+    }
+    return RvDnsCache(read, dto.usage())
 }
+
+private const val CACHE = "/api/v1/dns/cache?limit=1000&include_expired=true"
 
 /** The cache's usage alone, from a page of one entry: honk puts the same usage on every page. */
 internal fun NativeApi.dnsCacheUsage(): RvDnsCacheUsage? = read("GET", "/api/v1/dns/cache?limit=1", DnsCacheDto.serializer()).usage()
@@ -176,8 +199,8 @@ internal fun NativeApi.overview(): RvOverview {
 /** What `GET /flows` gives 流量記錄: the flows, their map and honk's coverage. */
 internal class RvFlows(val flows: List<RvFlow>, val map: RvFlowMap, val coverage: List<RvCoverage>)
 
-/** A page of `GET /dns/log`: its records, how many honk keeps, and the cursor of the next page (null at the end). */
-internal class RvDnsLogPage(val records: List<RvDnsLogRecord>, val retained: Int, val next: String?)
+/** A page of `GET /dns/log`: its records, how many honk keeps, the cursor of the next page (null at the end), and [unrecorded]: honk records nothing. */
+internal class RvDnsLogPage(val records: List<RvDnsLogRecord>, val retained: Int, val next: String?, val unrecorded: Boolean = false)
 
 /** What `GET /dns/cache` gives: the entries and the usage (null when honk reports none). */
 internal class RvDnsCache(val entries: List<RvDnsCacheEntry>, val usage: RvDnsCacheUsage?)
@@ -190,18 +213,22 @@ private fun coverageLabel(value: String) = token(value, "partial" to R.string.rv
 private fun encode(s: String): String = URLEncoder.encode(s, "UTF-8")
 
 /** The flow map: each rule, client, outbound and node with the flows through it, busiest first. */
-private fun flowMap(flows: List<FlowDto>): RvFlowMap {
+private fun flowMap(flows: List<FlowDto>, names: Map<String, String>): RvFlowMap {
     fun tiles(key: (FlowDto) -> String?, line: (List<FlowDto>) -> String?, code: Boolean = false) = flows.groupBy(key).mapNotNull { (k, fs) ->
         k?.let { RvMapTile(RvLabel.Text(it), line(fs)?.let(RvLabel::Text), fs.size, code = code) }
     }.sortedByDescending { it.flows }
     fun to(fs: List<FlowDto>) = fs.mapNotNull { it.outbound }.distinct().joinToString(" / ").ifEmpty { null }?.let { "→ $it" }
     return RvFlowMap(
-        rules = tiles({ it.rule }, ::to, code = true),
+        rules = tiles({ it.rule }, ::to, code = true).map { it.fallbackNamed() },
         devices = tiles({ it.input?.src?.let(::host) }, ::to),
-        outbounds = tiles({ it.outbound }, { fs -> fs.mapNotNull { it.node() }.distinct().joinToString(" / ").ifEmpty { null } }),
-        nodes = tiles({ it.node() }, { fs -> fs.mapNotNull { it.outbound }.distinct().joinToString(" / ").let { "← $it" } }),
+        outbounds = tiles({ it.outbound }, { fs -> fs.mapNotNull { it.node(names) }.distinct().joinToString(" / ").ifEmpty { null } }),
+        nodes = tiles({ it.node(names) }, { fs -> fs.mapNotNull { it.outbound }.distinct().joinToString(" / ").let { "← $it" } }),
     )
 }
+
+/** The fallback's tile in the rule pages' words, not honk's `fallback: outbound`. */
+private fun RvMapTile.fallbackNamed(): RvMapTile =
+    if ((title as? RvLabel.Text)?.text?.let(::isFallbackRule) == true) RvMapTile(RvLabel.Res(R.string.rv_policy_rest), line, flows) else this
 
 /** The address of `host:port` or `[v6]:port`. */
 private fun host(address: String) = address.substringBeforeLast(':').removeSurrounding("[", "]")
@@ -226,10 +253,10 @@ private class FlowDto(
     val input: FlowInputDto? = null,
     val trace: FlowTraceDto? = null,
 ) {
-    /** The node the group picked: the chain's end when it is not the outbound itself. */
-    fun node(): String? = chain.lastOrNull()?.takeIf { it != outbound }
+    /** The node the group picked, by name: the chain's end (a node id) when honk lists it and it is not the outbound itself. */
+    fun node(names: Map<String, String>): String? = chain.lastOrNull()?.let(names::get)?.takeIf { it != outbound }
 
-    fun toFlow(owner: InstalledApp? = null): RvFlow {
+    fun toFlow(owner: InstalledApp? = null, names: Map<String, String> = emptyMap()): RvFlow {
         val dst = input?.dst
         return RvFlow(
             id = id,
@@ -239,7 +266,7 @@ private class FlowDto(
             packageName = owner?.packageName ?: pname ?: "",
             udp = network == "udp",
             rule = rule,
-            out = outbound?.let { RvFlowOut(RvLabel.Text(it), node()) },
+            out = outbound?.let { RvFlowOut(RvLabel.Text(it), node(names)) },
             state = RvFlowState.entries.firstOrNull { it.name.equals(state, ignoreCase = true) } ?: RvFlowState.Unknown,
             startedAtEpochMs = startedAt?.let(::epochMs),
             recomputed = ruleSource == "recomputed",
@@ -247,15 +274,19 @@ private class FlowDto(
             revision = revision,
             missing = trace?.missing.orEmpty().map(RvLabel::Text),
             connectionId = connectionId,
-            steps = trace?.steps.orEmpty().map(::step),
+            steps = trace?.steps.orEmpty().map { step(it, names) },
+            rest = rule?.let(::isFallbackRule) == true,
         )
     }
 }
 
 /** A trace step: its stage, time and elapsed microseconds, and the fields of its `data` as honk names them. */
-private fun step(o: JsonObject): RvFlowStep {
+private fun step(o: JsonObject, names: Map<String, String>): RvFlowStep {
     fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
-    val facts = (o["data"] as? JsonObject).orEmpty().map { (k, v) -> RvFact(RvLabel.Text(k), RvLabel.Text((v as? JsonPrimitive)?.content ?: v.toString())) }
+    val facts = (o["data"] as? JsonObject).orEmpty().map { (k, v) ->
+        val value = (v as? JsonPrimitive)?.content ?: v.toString()
+        RvFact(RvLabel.Text(k), if (isFallbackRule(value)) RvLabel.Res(R.string.rv_policy_rest) else RvLabel.Text(names[value] ?: value))
+    }
     return RvFlowStep(RvLabel.Text(text("stage").orEmpty()), text("observed_at")?.let(::epochMs), text("elapsed_us")?.toLongOrNull(), facts)
 }
 
@@ -414,7 +445,7 @@ private class CgroupEventsDto(val high: String? = null, val oom: String? = null,
 private class SettingsDto(val recording: RecordingDto? = null)
 
 @Serializable
-private class RecordingDto(val flows: RecorderDto? = null)
+private class RecordingDto(val flows: RecorderDto? = null, @SerialName("dns_log") val dnsLog: RecorderDto? = null)
 
 @Serializable
-private class RecorderDto(val mode: String)
+private class RecorderDto(val mode: String, val active: Boolean? = null)

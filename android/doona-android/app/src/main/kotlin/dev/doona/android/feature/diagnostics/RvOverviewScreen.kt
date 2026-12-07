@@ -32,7 +32,7 @@ internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiag
     fun bytes(n: Long?) = n?.let { format.bytes(it).toString() } ?: RV_NO_VALUE
     fun count(n: Long?) = n?.let(::rvCount) ?: RV_NO_VALUE
     val caption = listOfNotNull(o.state?.text(), o.engine).joinToString(SEPARATOR).ifEmpty { null }
-    RvDiagPage(stringResource(R.string.rv_diag_overview), onBack, caption = caption) {
+    RvDiagPage(stringResource(R.string.rv_diag_title), onBack, caption = caption) {
         RvGutter {
             RvCard {
                 RvDiagPageKind.entries.forEach { RvDiagNavRow(it.icon, stringResource(it.title), onClick = { onPage(it) }) }

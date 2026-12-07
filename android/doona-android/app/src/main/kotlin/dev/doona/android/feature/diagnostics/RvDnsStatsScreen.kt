@@ -66,6 +66,7 @@ internal fun RvDnsStatsScreen(
     onBack: () -> Unit,
     onDnsConfig: () -> Unit,
     onViewCache: () -> Unit,
+    unrecorded: Boolean = false,
 ) {
     val s = remember(records) { RvDnsStats(records) }
     val samples = s.upstreams.flatMap { it.second }.sortedBy { it.ms }
@@ -75,8 +76,14 @@ internal fun RvDnsStatsScreen(
     RvDiagPage(
         stringResource(R.string.rv_diag_dns_statistics),
         onBack,
-        caption = stringResource(R.string.rv_diag_stats_caption, s.loaded, s.loaded - s.cached, upstream, retained),
+        caption = if (records.isEmpty()) null else stringResource(R.string.rv_diag_stats_caption, s.loaded, s.loaded - s.cached, upstream, retained),
     ) {
+        // Without a record every figure would be zero or 「—」: say why instead, and keep the cache's own state.
+        if (records.isEmpty()) {
+            RvGutter { RvDnsLogEmpty(unrecorded) }
+            Cache(cache, onViewCache)
+            return@RvDiagPage
+        }
         RvGutter {
             RvCard {
                 RvStatRow(stringResource(R.string.rv_diag_median), rvMs(median(all)))
@@ -101,8 +108,8 @@ internal fun RvDnsStatsScreen(
                 }
                 RvSeeAll(stringResource(R.string.rv_diag_open_dns_configuration), onClick = onDnsConfig)
             }
+            Outcomes(s)
         }
-        Outcomes(s)
         Ranking(s, byDomain, onByDomain)
         Cache(cache, onViewCache)
     }
@@ -116,25 +123,23 @@ internal fun RvDnsStatsScreen(
 private fun Outcomes(s: RvDnsStats) {
     val ink = outcomeInk()
     val outcomes = listOf(RvDnsOutcome.Cached to s.cached, RvDnsOutcome.Answered to s.answered, RvDnsOutcome.NoSuchName to s.nxdomain, RvDnsOutcome.Failed to s.failed)
-    RvGutter {
-        RvCard {
-            RvCardHeader(stringResource(R.string.rv_diag_outcomes))
-            Row(cardBody, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    RvStatsFigure(RvFigure(percent(s.cached, s.loaded), ""))
-                    RvText(stringResource(R.string.rv_diag_from_the_cache), Rv.type.rowSub, color = Rv.colors.textSecondary)
-                }
-                val texts = outcomes.map { (o, n) -> rvCount(n.toLong()) to meterLabel(o) }
-                val measurer = rememberTextMeasurer()
-                val style = Rv.type.rowSub
-                val widest = with(LocalDensity.current) { texts.maxOf { (n, label) -> measurer.measure("$n $label", style).size.width }.toDp() }
-                BoxWithConstraints(Modifier.weight(1f)) {
-                    // The labels take at most this share of the column, so the tracks keep the rest; longer ones wrap.
-                    val labelWidth = minOf(maxOf(widest, RvStatsSize.ratingLabel), maxWidth * LABEL_SHARE)
-                    Column {
-                        outcomes.forEachIndexed { i, (o, n) ->
-                            RvMeter(if (s.loaded == 0) 0f else n.toFloat() / s.loaded, texts[i].first, texts[i].second, ink.getValue(o), known = true, labelWidth = labelWidth)
-                        }
+    RvCard {
+        RvCardHeader(stringResource(R.string.rv_diag_outcomes))
+        Row(cardBody, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                RvStatsFigure(RvFigure(percent(s.cached, s.loaded), ""))
+                RvText(stringResource(R.string.rv_diag_from_the_cache), Rv.type.rowSub, color = Rv.colors.textSecondary)
+            }
+            val texts = outcomes.map { (o, n) -> rvCount(n.toLong()) to meterLabel(o) }
+            val measurer = rememberTextMeasurer()
+            val style = Rv.type.rowSub
+            val widest = with(LocalDensity.current) { texts.maxOf { (n, label) -> measurer.measure("$n $label", style).size.width }.toDp() }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                // The labels take at most this share of the column, so the tracks keep the rest; longer ones wrap.
+                val labelWidth = minOf(maxOf(widest, RvStatsSize.ratingLabel), maxWidth * LABEL_SHARE)
+                Column {
+                    outcomes.forEachIndexed { i, (o, n) ->
+                        RvMeter(n.toFloat() / s.loaded, texts[i].first, texts[i].second, ink.getValue(o), known = true, labelWidth = labelWidth)
                     }
                 }
             }

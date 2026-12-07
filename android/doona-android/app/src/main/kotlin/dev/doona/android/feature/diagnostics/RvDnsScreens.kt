@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -21,6 +25,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFieldStack
+import dev.doona.android.designsystem.rv.RvGlass
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
@@ -29,7 +34,6 @@ import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
-import dev.doona.android.designsystem.rv.RvSearchPill
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
@@ -132,38 +136,39 @@ private fun Answers(answers: List<RvDnsAnswer>, asked: String, status: String, a
 
 /**
  * DNS 快取 (doona web's DNS › 快取, `GET /dns/cache`): the bar's capsule matches names (the web's 比對內容, whose
- * matches 刪除符合項目 deletes); the caption counts the runtime cache and says it lives only in memory; the faded chips
- * stand for a type and whether expired entries show. Each entry is its name, its type, when it expires and until when honk may
+ * matches 刪除符合項目 deletes); the caption counts the runtime cache and says it lives only in memory; the chips pick a
+ * type and whether expired entries show, each shown while the entries have a choice. Each entry is its name, its type, when it expires and until when honk may
  * still serve it stale, with its status at the end. 清除全部快取 ends the page; while
  * [clearing] its row stays and a busy bar fades in at its end, and the entries read after it fade through the old.
  */
 @Composable
 internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, banner: RvNotice?, clearing: Boolean, onClear: () -> Unit, onBack: () -> Unit) {
-    val format = rememberRvFormat()
     val count = total?.let(::rvCount) ?: RV_NO_VALUE
+    var query by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf<String?>(null) }
+    var withExpired by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val types = entries.filter { withExpired == true || !it.expired }.map { it.type }.distinct().sorted().map { it to it }
     val composed = rememberRowsComposed(entries.size)
     RvDiagPage(
         stringResource(R.string.rv_diag_dns_cache),
         onBack,
         caption = pluralStringResource(R.plurals.rv_diag_cache_caption, total?.toInt() ?: 0, count),
-        control = { RvDiagChips(stringResource(R.string.rv_diag_all_types), stringResource(R.string.rv_diag_without_expired)) },
-        field = { glass, modifier -> RvDiagSearch(stringResource(R.string.rv_diag_match_names), glass, modifier) },
+        control = rvDiagChips(
+            rvDiagPick(stringResource(R.string.rv_diag_all_types), types, type, R.drawable.rv_sym_dns) { type = it },
+            rvDiagPick(
+                stringResource(R.string.rv_diag_without_expired),
+                listOf(true to stringResource(R.string.rv_diag_with_expired)),
+                withExpired,
+                R.drawable.rv_sym_schedule,
+                shown = withExpired != null || entries.any { it.expired },
+            ) { withExpired = it },
+        ),
+        field = rvDiagSearch(entries.isNotEmpty(), query, { query = it }, stringResource(R.string.rv_diag_match_names)),
     ) {
         RvGutter(banner = banner) {
-            RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { shown ->
-                RvCard {
-                    shown.take(composed()).forEach { e ->
-                        val expires = stringResource(R.string.rv_diag_expires, format.time(e.expiresAtEpochMs))
-                        val stale = e.staleUntilEpochMs?.let { stringResource(R.string.rv_diag_stale_until, format.time(it)) }
-                        RvRow(
-                            null,
-                            e.domain,
-                            listOfNotNull(e.type, expires, stale).joinToString(SEPARATOR),
-                            titleEnd = { RvEndValue(e.status) },
-                            titleKeepWords = false,
-                        )
-                    }
-                }
+            RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { held ->
+                val shown = held.filter { (withExpired == true || !it.expired) && (type == null || it.type == type) && it.domain.contains(query.trim(), ignoreCase = true) }
+                if (shown.isEmpty() && held.isNotEmpty()) RvNoMatches() else CacheEntries(shown.take(composed()))
             }
             RvCard {
                 RvRow(
@@ -178,17 +183,47 @@ internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, bann
     }
 }
 
+@Composable
+private fun CacheEntries(entries: List<RvDnsCacheEntry>) {
+    val format = rememberRvFormat()
+    RvCard {
+        entries.forEach { e ->
+            val expires = stringResource(R.string.rv_diag_expires, format.time(e.expiresAtEpochMs))
+            val stale = e.staleUntilEpochMs?.let { stringResource(R.string.rv_diag_stale_until, format.time(it)) }
+            RvRow(
+                null,
+                e.domain,
+                listOfNotNull(e.type, expires, stale).joinToString(SEPARATOR),
+                titleEnd = { RvEndValue(e.status) },
+                titleKeepWords = false,
+            )
+        }
+    }
+}
+
 /**
  * DNS 記錄 (doona web's DNS › 解析記錄, `GET /dns/log`): the bar's capsule filters names; the caption counts what honk
- * retains and what is loaded; the faded chips stand for a type and a device. Each record is the name asked over its type and its
- * result (the answers, or the failing status in the error hue), its time over where the answer came from (快取命中, or
- * the upstream and its time); a tap opens the record, by its place in all [pages]. 載入較舊記錄 loads the next page,
- * which opens under the ones loaded as one block; 匯出 CSV writes what is loaded.
+ * retains and what is loaded; the chips pick a type and a device, each shown while the records have a choice. Each record
+ * is the name asked over its type and its result (the answers, or the failing status in the error hue), its time over
+ * where the answer came from (快取命中, or the upstream and its time); a tap opens the record, by its place in all
+ * [pages]. 載入較舊記錄 loads the next page, which opens under the ones loaded as one block; 匯出 CSV writes what is
+ * loaded. With no record, a caption says so, and when [unrecorded] that honk records none.
  */
 @Composable
-internal fun RvDnsLogScreen(pages: List<List<RvDnsLogRecord>>, retained: Int, banner: RvNotice?, onOlder: (() -> Unit)?, onRecord: (Int) -> Unit, onBack: () -> Unit) {
-    val format = rememberRvFormat()
+internal fun RvDnsLogScreen(
+    pages: List<List<RvDnsLogRecord>>,
+    retained: Int,
+    banner: RvNotice?,
+    onOlder: (() -> Unit)?,
+    onRecord: (Int) -> Unit,
+    onBack: () -> Unit,
+    unrecorded: Boolean = false,
+) {
     val loaded = pages.sumOf { it.size }
+    val filter = dnsLogFilter(pages.flatten())
+    // A page leaving (the list read again) is drawn from its own records, not from the pages now held.
+    val starts = pages.runningFold(0) { at, page -> at + page.size }
+    val blocks = pages.mapIndexed { p, page -> DnsLogBlock(p, page.mapIndexed { i, r -> IndexedValue(starts[p] + i, r) }.filter { filter.matches(it.value) }) }
     // The first page's rows that fill the window in the page's first frame, the rest one a frame after, as the node
     // picker's; a page 載入較舊記錄 adds opens as one block.
     val composed = rememberRowsComposed(pages.firstOrNull()?.size ?: 0)
@@ -196,42 +231,78 @@ internal fun RvDnsLogScreen(pages: List<List<RvDnsLogRecord>>, retained: Int, ba
         stringResource(R.string.rv_diag_dns_log),
         onBack,
         caption = stringResource(R.string.rv_diag_dns_log_caption, retained, loaded),
-        control = { RvDiagChips(stringResource(R.string.rv_diag_all_types), stringResource(R.string.rv_diag_all_devices)) },
-        field = { glass, modifier -> RvDiagSearch(stringResource(R.string.rv_diag_domain_contains), glass, modifier) },
+        control = filter.control,
+        field = filter.field,
     ) {
         RvGutter(banner = banner) {
-            RvCard {
-                // Each page is one block: a page loaded later opens as a whole, not row by row.
-                // A page leaving (the list read again) is drawn from its own records, not from the pages now held.
-                val starts = pages.runningFold(0) { at, page -> at + page.size }
-                RvItems(pages.mapIndexed { p, page -> DnsLogBlock(p, starts[p], page) }, key = { it.index }) { block ->
-                    Column(Modifier.fillMaxWidth()) {
-                        (if (block.index == 0) block.records.take(composed()) else block.records).forEachIndexed { i, r ->
-                            val failed = r.status != DNS_OK
-                            // The row names what the question asked for; a CNAME on the way is on the record's page.
-                            val result = if (failed) r.status else r.answers.filter { it.type == r.type }.joinToString(SEPARATOR) { it.data }
-                            RvRow(
-                                null,
-                                r.name,
-                                stringResource(R.string.rv_diag_dns_log_line, r.type, result),
-                                onClick = { onRecord(block.start + i) },
-                                titleEnd = { RvEndValue(format.clock(r.atEpochMs)) },
-                                subtitleEnd = { RvEndSub(if (r.cached) cacheText(true) else listOfNotNull(r.upstream, rvMs(r.elapsedMs)).joinToString(SEPARATOR)) },
-                                titleKeepWords = false,
-                                subtitleError = failed,
-                            )
+            val none = blocks.all { it.records.isEmpty() }
+            if (loaded == 0) RvDnsLogEmpty(unrecorded) else if (none) RvNoMatches()
+            if (!none || onOlder != null) {
+                RvCard {
+                    // Each page is one block: a page loaded later opens as a whole, not row by row.
+                    RvItems(blocks, key = { it.index }) { block ->
+                        Column(Modifier.fillMaxWidth()) {
+                            (if (block.index == 0) block.records.take(composed()) else block.records).forEach { (at, r) -> DnsLogRow(r) { onRecord(at) } }
                         }
                     }
+                    RvSeeAll(stringResource(R.string.rv_diag_load_older_records), shown = onOlder != null) { onOlder?.invoke() }
                 }
-                RvSeeAll(stringResource(R.string.rv_diag_load_older_records), shown = onOlder != null) { onOlder?.invoke() }
             }
             RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_csv), onClick = null) }
         }
     }
 }
 
-/** DNS 記錄's page [index] of those loaded: its [records], the first of them at [start] in all of them. */
-private data class DnsLogBlock(val index: Int, val start: Int, val records: List<RvDnsLogRecord>)
+@Composable
+private fun DnsLogRow(r: RvDnsLogRecord, onClick: () -> Unit) {
+    val format = rememberRvFormat()
+    val failed = r.status != DNS_OK
+    // The row names what the question asked for; a CNAME on the way is on the record's page.
+    val result = if (failed) r.status else r.answers.filter { it.type == r.type }.joinToString(SEPARATOR) { it.data }
+    RvRow(
+        null,
+        r.name,
+        stringResource(R.string.rv_diag_dns_log_line, r.type, result),
+        onClick = onClick,
+        titleEnd = { RvEndValue(format.clock(r.atEpochMs)) },
+        subtitleEnd = { RvEndSub(if (r.cached) cacheText(true) else listOfNotNull(r.upstream, rvMs(r.elapsedMs)).joinToString(SEPARATOR)) },
+        titleKeepWords = false,
+        subtitleError = failed,
+    )
+}
+
+/** What a DNS page says without a record: that there is none yet, or, [unrecorded], that honk records none. */
+@Composable
+internal fun RvDnsLogEmpty(unrecorded: Boolean) = RvEmptyCaption(
+    stringResource(if (unrecorded) R.string.rv_diag_dns_unrecorded else R.string.rv_diag_dns_no_records),
+    stringResource(if (unrecorded) R.string.rv_diag_dns_unrecorded_caption else R.string.rv_diag_dns_no_records_caption),
+)
+
+/** DNS 記錄's filters over the [records] loaded: the chips, the bar's search, and whether a record passes them. */
+@Composable
+private fun dnsLogFilter(records: List<RvDnsLogRecord>): DnsLogFilter {
+    var query by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf<String?>(null) }
+    var device by rememberSaveable { mutableStateOf<String?>(null) }
+    val self = stringResource(R.string.rv_diag_the_resolver_itself)
+    val types = records.map { it.type }.distinct().sorted().map { it to it }
+    val devices = records.map { it.device() }.distinct().sorted().map { it to it.ifEmpty { self } }
+    return DnsLogFilter(
+        rvDiagChips(
+            rvDiagPick(stringResource(R.string.rv_diag_all_types), types, type, R.drawable.rv_sym_dns) { type = it },
+            rvDiagPick(stringResource(R.string.rv_diag_all_devices), devices, device, R.drawable.rv_sym_apps) { device = it },
+        ),
+        rvDiagSearch(records.isNotEmpty(), query, { query = it }, stringResource(R.string.rv_diag_domain_contains)),
+    ) { (type == null || it.type == type) && (device == null || it.device() == device) && it.name.contains(query.trim(), ignoreCase = true) }
+}
+
+private class DnsLogFilter(val control: (@Composable () -> Unit)?, val field: (@Composable (RvGlass, Modifier) -> Unit)?, val matches: (RvDnsLogRecord) -> Boolean)
+
+/** The address a query came from, without its port; empty for the resolver's own. */
+private fun RvDnsLogRecord.device(): String = src?.substringBeforeLast(':').orEmpty()
+
+/** DNS 記錄's page [index] of those loaded: its records that pass the filters, each with its place in all of them. */
+private data class DnsLogBlock(val index: Int, val records: List<IndexedValue<RvDnsLogRecord>>)
 
 /**
  * A DNS record (doona web's 解析記錄 drawer): the name, its type and time; the facts (類型, 裝置, 狀態, 快取, 上游,

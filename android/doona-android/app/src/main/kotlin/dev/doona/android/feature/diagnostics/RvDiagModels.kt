@@ -35,7 +35,7 @@ internal class RvFlowStep(val stage: RvLabel, val atEpochMs: Long?, val elapsedU
 /**
  * One record of `GET /flows` with the parts of `GET /flows/{id}` the samples show: the routing input (domain or
  * destination, the client, the app's uid as the package it maps to), the rule that decided in the generation that
- * routed it ([recomputed] when honk had to evaluate it again), the outbound and its chain, the state, the start, and the
+ * routed it ([recomputed] when honk had to evaluate it again; [rest] when it is the fallback), the outbound and its chain, the state, the start, and the
  * trace's status, revision, missing reasons and steps.
  */
 @Immutable
@@ -56,6 +56,7 @@ internal class RvFlow(
     val missing: List<RvLabel> = emptyList(),
     val connectionId: String? = null,
     val steps: List<RvFlowStep> = emptyList(),
+    val rest: Boolean = false,
 )
 
 /** A tile of the flow map (`flow.map`): a rule (or a device), an outbound, or a node, with the flows through it. */
@@ -95,9 +96,9 @@ internal class RvDnsResult(
     val answers: List<RvDnsAnswer>,
 )
 
-/** One entry of `GET /dns/cache`: an exact incarnation of a name and type, its status, expiry and stale end. */
+/** One entry of `GET /dns/cache`: an exact incarnation of a name and type, its status, expiry and stale end; [expired] when read. */
 @Immutable
-internal class RvDnsCacheEntry(val domain: String, val type: String, val status: String, val expiresAtEpochMs: Long, val staleUntilEpochMs: Long?)
+internal class RvDnsCacheEntry(val domain: String, val type: String, val status: String, val expiresAtEpochMs: Long, val staleUntilEpochMs: Long?, val expired: Boolean = false)
 
 /** One record of `GET /dns/log`: a completed client query, with what answered it and how. */
 @Immutable
@@ -128,6 +129,9 @@ internal enum class RvLevel(@StringRes val label: Int, @DrawableRes val glyph: I
 @Immutable
 internal class RvLogRecord(val atEpochMs: Long, val level: RvLevel, val target: String?, val message: String, val fields: JsonObject? = null, val gap: Boolean = false)
 
-/** One native event (`GET /events`): its kind, its summary and when honk observed it. */
+/**
+ * One native event (`GET /events`): its kind, its summary and when honk observed it. Neighbours with the same
+ * [collapse] key show as one row, which stands for [repeats] of them.
+ */
 @Immutable
-internal class RvEvent(val kind: RvLabel, val summary: RvLabel, val atEpochMs: Long)
+internal class RvEvent(val kind: RvLabel, val summary: RvLabel, val atEpochMs: Long, val collapse: String? = null, val repeats: Int = 1)

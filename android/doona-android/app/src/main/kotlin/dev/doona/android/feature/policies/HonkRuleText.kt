@@ -89,6 +89,9 @@ internal fun matchText(kind: RvMatchKind, value: String, domain: String = "domai
     RvMatchKind.Private -> "$address(geoip: $PRIVATE)"
 }
 
+/** Whether honk's rule text is the list's fallback, written `fallback` or `fallback: outbound`. */
+internal fun isFallbackRule(expression: String): Boolean = expression == "fallback" || expression.startsWith("fallback:")
+
 /** The condition of honk's rule text `condition -> outbound`: what comes before its first arrow outside quotes. */
 internal fun ruleCondition(expression: String): String = topLevel(expression, "->").first()
 

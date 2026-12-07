@@ -79,7 +79,7 @@ class RvSampleWiringTest {
     @Test
     fun diagnosticsRowsOpenTheirPages() {
         app(SETTINGS, RvSettingsPreviewRoutes.DIAGNOSTICS)
-        RvDiagPageKind.entries.forEach { opensAndGoesBack(rvText(it.title), it.title, R.string.rv_diag_overview) }
+        RvDiagPageKind.entries.forEach { opensAndGoesBack(rvText(it.title), it.title, R.string.rv_diag_title) }
     }
 
     /** DNS's DNS 伺服器 and DNS 規則 open their pages, and a statement of DNS 規則 its own. */

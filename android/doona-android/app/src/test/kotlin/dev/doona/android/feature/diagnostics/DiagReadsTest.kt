@@ -57,6 +57,40 @@ class DiagReadsTest {
         assertEquals(100L, step.elapsedUs)
     }
 
+    /** A flow's chain holds node ids, shown by name; honk's `fallback: outbound` is the fallback, not text to show. */
+    @Test
+    fun aFlowNamesItsNodeAndItsFallbackRule() {
+        val flow = """{"id":"f","network":"tcp","state":"active","outbound":"proxy","chain":["proxy","n-1"],"rule_expression":"fallback: proxy"}"""
+        val node = """{"id":"n-1","name":"Tokyo 01","protocol":"trojan","subscription_tag":null,"group_ids":[],"health":[]}"""
+        val api = FakeHonk().apply {
+            on("GET", "/api/v1/flows/a", 200, flow)
+            on("GET", "/api/v1/nodes", 200, """{"nodes":[$node],"next_cursor":null}""")
+        }
+        val read = api.flow("a", FakeInstalledApps())
+        assertEquals("Tokyo 01" to true, read.out?.node to read.rest)
+    }
+
+    /** `flow.gap` says why in words; neighbours for one reason are one row, the newest, with how many it stands for. */
+    @Test
+    fun lostFlowRecordsAreWordedAndCollapsed() {
+        fun gap(reason: String, dropped: Int) =
+            rvEvent(NativeEvent("c", "flow.gap", """{"observed_at":"$AT_TEXT","resource_id":null,"reason":"$reason","dropped_records":"$dropped"}"""))!!
+        val shown = rvCollapsed(listOf(gap("evicted", 128), gap("evicted", 126), gap("buffer_overflow", 120), gap("evicted", 100)))
+        assertEquals(listOf(2, 1, 1), shown.map { it.repeats })
+        assertEquals(RvLabel.Format(R.string.rv_diag_event_flow_gap_evicted, listOf("128")), shown.first().summary)
+        assertEquals(RvLabel.Format(R.string.rv_diag_event_flow_gap_summary, listOf("other", "1")), gap("other", 1).summary)
+    }
+
+    /** An empty DNS log says whether honk records queries at all. */
+    @Test
+    fun anEmptyLogSaysWhenHonkRecordsNothing() {
+        val api = FakeHonk().apply {
+            on("GET", "/api/v1/dns/log?limit=200", 200, """{"observed_at":"$AT_TEXT","total":0,"next_cursor":null,"records":[]}""")
+            on("GET", "/api/v1/runtime/settings", 200, """{"recording":{"dns_log":{"mode":"auto","active":false}}}""")
+        }
+        assertEquals(true, api.dnsLogHead().unrecorded)
+    }
+
     /** A flow's page names the app that owns its uid (`input.uid`); an owner no one app has keeps the process honk saw. */
     @Test
     fun aFlowIsItsOwnersApp() {

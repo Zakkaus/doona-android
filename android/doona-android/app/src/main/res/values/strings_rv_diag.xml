@@ -68,7 +68,6 @@
     <string name="rv_diag_by_rule">By rule</string>
     <string name="rv_diag_by_device">By device</string>
     <string name="rv_diag_outbounds">Outbounds</string>
-    <string name="rv_diag_overview">Overview</string>
     <string name="rv_diag_status">Status</string>
     <string name="rv_diag_configuration">Configuration revision</string>
     <string name="rv_diag_uptime">Uptime</string>
@@ -112,7 +111,7 @@
     <string name="rv_diag_engine_records_streaming">Engine records %s and above / Streaming</string>
     <string name="rv_diag_level_and_above">%s and above</string>
     <string name="rv_diag_no_new_records">No new records yet</string>
-    <string name="rv_diag_no_new_records_caption">Records at %s and above appear here as the engine logs them.</string>
+    <string name="rv_diag_no_new_records_caption">honk records logs once this page is open. Nothing at %s or above yet.</string>
     <string name="rv_diag_all_targets">All modules</string>
     <string name="rv_diag_log_activity">Log activity</string>
     <string name="rv_diag_busiest">Busiest</string>
@@ -138,7 +137,7 @@
     <string name="rv_diag_event_engine_connected">Connected to engine events</string>
     <string name="rv_diag_event_flow_updated">Flow updated</string>
     <string name="rv_diag_event_flow_gap">Flow records lost</string>
-    <string name="rv_diag_event_flow_gap_summary">Reason: %1$s, dropped: %2$s</string>
+    <string name="rv_diag_event_flow_gap_summary">Reason: %1$s, %2$s dropped in total</string>
     <string name="rv_diag_event_operation_updated">Operation updated</string>
     <string name="rv_diag_event_operation_queued">Operation queued</string>
     <string name="rv_diag_event_operation_running">Operation running</string>
@@ -213,4 +212,15 @@
     <string name="rv_diag_microseconds">%s μs</string>
     <string name="rv_diag_p95" translatable="false">P95</string>
     <string name="rv_diag_api" translatable="false">API</string>
+    <string name="rv_diag_with_expired">With expired</string>
+    <string name="rv_diag_no_matches">No matching records</string>
+    <string name="rv_diag_no_matches_caption">Change the filters.</string>
+    <string name="rv_diag_dns_unrecorded">honk is not recording DNS queries</string>
+    <string name="rv_diag_dns_unrecorded_caption">honk keeps no lookup records now, so the DNS log and statistics are empty. The DNS cache is not affected.</string>
+    <string name="rv_diag_dns_no_records">No lookup records yet</string>
+    <string name="rv_diag_dns_no_records_caption">Lookups appear here once honk records them.</string>
+    <string name="rv_diag_event_flow_gap_evicted">Old records removed, %1$s dropped in total</string>
+    <string name="rv_diag_event_flow_gap_overflow">Buffer full, %1$s dropped in total</string>
+    <string name="rv_diag_event_flow_gap_recording">Recording settings changed, %1$s dropped in total</string>
+    <string name="rv_diag_event_repeats">%1$s (%2$d times)</string>
 </resources>

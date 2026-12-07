@@ -146,6 +146,13 @@ class RvDiagSampleShotTest {
         compose.rvShot("diag-dns-log-read-failed", dark = false) { RvDnsLogSample(banner = failureNotice(R.string.rv_diag_read_failed, ErrorCode.Busy, {})) }
 
     @Test
+    fun dnsLogUnrecordedLight() = compose.rvShot("diag-dns-log-unrecorded", dark = false, before = { assertWhole() }) { RvDnsLogUnrecordedSample() }
+
+    @Test
+    fun dnsStatsUnrecordedLight() =
+        compose.rvShot("diag-dns-stats-unrecorded", dark = false, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
+
+    @Test
     @Config(qualifiers = "+h2055dp")
     fun dnsLogFs200() = compose.rvShot("diag-dns-log", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsLogSample() }
 

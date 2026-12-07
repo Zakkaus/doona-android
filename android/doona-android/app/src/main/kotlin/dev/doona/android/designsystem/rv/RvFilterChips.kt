@@ -20,10 +20,10 @@ internal class RvChipPick(val label: String, val items: List<RvMenuItem> = empty
  * moves to the next line instead of being cut off.
  */
 @Composable
-internal fun RvFilterChipRow(start: RvChipPick, end: RvChipPick, modifier: Modifier = Modifier) {
+internal fun RvFilterChipRow(start: RvChipPick?, end: RvChipPick?, modifier: Modifier = Modifier) {
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(RvChrome.buttonGap)) {
-        Chip(start)
-        Chip(end)
+        start?.let { Chip(it) }
+        end?.let { Chip(it) }
     }
 }
 

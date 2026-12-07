@@ -68,7 +68,6 @@
     <string name="rv_diag_by_rule">依規則</string>
     <string name="rv_diag_by_device">依裝置</string>
     <string name="rv_diag_outbounds">出站</string>
-    <string name="rv_diag_overview">總覽</string>
     <string name="rv_diag_status">狀態</string>
     <string name="rv_diag_configuration">組態版本</string>
     <string name="rv_diag_uptime">運作時間</string>
@@ -112,7 +111,7 @@
     <string name="rv_diag_engine_records_streaming">引擎日誌：%s及以上 / 串流中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
     <string name="rv_diag_no_new_records">目前沒有新記錄</string>
-    <string name="rv_diag_no_new_records_caption">引擎記錄 %s 及以上的日誌後，會顯示在這裡。</string>
+    <string name="rv_diag_no_new_records_caption">honk 在本頁開啟後才開始記錄日誌，目前還沒有%s及以上的記錄。</string>
     <string name="rv_diag_all_targets">全部模組</string>
     <string name="rv_diag_log_activity">日誌時間分布</string>
     <string name="rv_diag_busiest">記錄最多的時段</string>
@@ -137,7 +136,7 @@
     <string name="rv_diag_event_engine_connected">已連上引擎事件</string>
     <string name="rv_diag_event_flow_updated">流程更新</string>
     <string name="rv_diag_event_flow_gap">流程記錄遺失</string>
-    <string name="rv_diag_event_flow_gap_summary">原因：%1$s，捨棄：%2$s</string>
+    <string name="rv_diag_event_flow_gap_summary">原因：%1$s，累計捨棄 %2$s 筆</string>
     <string name="rv_diag_event_operation_updated">操作更新</string>
     <string name="rv_diag_event_operation_queued">操作排隊中</string>
     <string name="rv_diag_event_operation_running">操作執行中</string>
@@ -199,4 +198,15 @@
     <string name="rv_diag_dns_log_line">%1$s，%2$s</string>
     <string name="rv_diag_ms">%s 毫秒</string>
     <string name="rv_diag_microseconds">%s 微秒</string>
+    <string name="rv_diag_with_expired">包含已到期</string>
+    <string name="rv_diag_no_matches">沒有符合的記錄</string>
+    <string name="rv_diag_no_matches_caption">請調整篩選條件。</string>
+    <string name="rv_diag_dns_unrecorded">honk 尚未記錄 DNS 查詢</string>
+    <string name="rv_diag_dns_unrecorded_caption">honk 目前沒有保存解析記錄，所以 DNS 日誌和統計是空的。DNS 快取不受影響。</string>
+    <string name="rv_diag_dns_no_records">尚無解析記錄</string>
+    <string name="rv_diag_dns_no_records_caption">honk 記錄到 DNS 查詢後，會顯示在這裡。</string>
+    <string name="rv_diag_event_flow_gap_evicted">移除舊記錄，累計捨棄 %1$s 筆</string>
+    <string name="rv_diag_event_flow_gap_overflow">緩衝區已滿，累計捨棄 %1$s 筆</string>
+    <string name="rv_diag_event_flow_gap_recording">記錄設定已變更，累計捨棄 %1$s 筆</string>
+    <string name="rv_diag_event_repeats">%1$s（%2$d 次）</string>
 </resources>

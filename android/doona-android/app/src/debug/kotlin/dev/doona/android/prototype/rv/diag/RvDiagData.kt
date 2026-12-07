@@ -234,16 +234,16 @@ internal object RvDiagData {
 
     /** Events, newest first, runtime updates left out as the page's default kind leaves them out. */
     val events @Composable get() = listOf(
-        RvEvent(w("流程更新", "Flow updated"), w("f-7c21，修訂：6", "f-7c21, revision 6"), RV_NOW - 8 * SECOND),
-        RvEvent(w("流程更新", "Flow updated"), w("f-7c1e，修訂：3", "f-7c1e, revision 3"), RV_NOW - 21 * SECOND),
+        RvEvent(RvLabel.Res(R.string.rv_diag_event_flow_updated), w("f-7c21，修訂：6", "f-7c21, revision 6"), RV_NOW - 8 * SECOND),
+        RvEvent(RvLabel.Res(R.string.rv_diag_event_flow_updated), w("f-7c1e，修訂：3", "f-7c1e, revision 3"), RV_NOW - 21 * SECOND),
         RvEvent(
-            w("流程記錄遺失", "Flow records lost"),
-            w("原因：記錄已達保留上限，本次記錄期間累計捨棄：12", "Reason: retention limit reached, 12 dropped this recording"),
+            RvLabel.Res(R.string.rv_diag_event_flow_gap),
+            RvLabel.Format(R.string.rv_diag_event_flow_gap_evicted, listOf("12")),
             RV_NOW - 2 * MINUTE,
         ),
-        RvEvent(w("操作更新", "Operation updated"), w("op-19，狀態：succeeded", "op-19, status: succeeded"), RV_NOW - 3 * MINUTE),
-        RvEvent(w("組態生效", "Configuration active"), w("41 至 42", "41 to 42"), RV_NOW - 3 * MINUTE),
-        RvEvent(w("串流就緒", "Stream ready"), w("cursor e1:4f2a"), RV_NOW - 4 * MINUTE),
+        RvEvent(RvLabel.Res(R.string.rv_diag_event_operation_updated), w("op-19，狀態：succeeded", "op-19, status: succeeded"), RV_NOW - 3 * MINUTE),
+        RvEvent(RvLabel.Res(R.string.rv_diag_configuration_active), w("41 至 42", "41 to 42"), RV_NOW - 3 * MINUTE),
+        RvEvent(RvLabel.Res(R.string.rv_diag_event_stream_ready), w("cursor e1:4f2a"), RV_NOW - 4 * MINUTE),
     )
 
     /** 總覽: honk 0.9.3 up 2 h 13 min, the counters since it started, no cgroup limit, every feature on. */

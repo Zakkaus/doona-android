@@ -12,6 +12,7 @@ import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.feature.model.RvRuleMatch
 import dev.doona.android.feature.model.protocolName
+import dev.doona.android.feature.policies.isFallbackRule
 import dev.doona.android.feature.policies.ruleCondition
 import dev.doona.android.feature.policies.rvGroupKind
 import dev.doona.android.feature.policies.rvRuleMatch
@@ -101,7 +102,7 @@ internal fun connectionMapper(groups: List<Group>, nodes: List<Node>, places: No
             downBytes = c.downBytes,
             upBytes = c.upBytes,
             startedAtEpochMs = c.startedAtEpochMs,
-            rule = c.ruleExpression?.let { if (it == "fallback") RvRuleMatch.Rest else rvRuleMatch(ruleCondition(it)) },
+            rule = c.ruleExpression?.let { if (isFallbackRule(it)) RvRuleMatch.Rest else rvRuleMatch(ruleCondition(it)) },
             ruleIndex = c.ruleId?.let(ruleIndex::get),
             group = group,
             node = node,
