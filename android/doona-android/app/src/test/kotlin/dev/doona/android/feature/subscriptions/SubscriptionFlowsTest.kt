@@ -86,7 +86,7 @@ class SubscriptionFlowsTest {
 
     /** Opens 新增訂閱 from 訂閱's 新增 menu. */
     private fun addFromSubscriptions() {
-        compose.onNodeWithText(string(R.string.rv_list_create)).performClick()
+        compose.onNodeWithText(string(R.string.rv_list_add)).performClick()
         compose.onNodeWithText(string(R.string.rv_subs_add_subscription)).performClick()
     }
 

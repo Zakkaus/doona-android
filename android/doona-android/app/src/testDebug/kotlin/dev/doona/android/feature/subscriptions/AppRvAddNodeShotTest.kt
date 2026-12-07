@@ -442,7 +442,7 @@ class AppRvAddNodeShotTest {
 
     /** The page's 新增 tapped: its menu of 訂閱 and 節點. */
     private fun ComposeContentTestRule.menu() {
-        onNodeWithText(string(R.string.rv_list_create)).performClick()
+        onNodeWithText(string(R.string.rv_list_add)).performClick()
         waitForIdle()
     }
 

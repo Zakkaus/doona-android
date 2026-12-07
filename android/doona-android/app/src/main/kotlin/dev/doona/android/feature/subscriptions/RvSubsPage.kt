@@ -127,7 +127,7 @@ internal fun RvSubsPage(
         RvMenuItem(stringResource(R.string.rv_subs_add_subscription), R.drawable.rv_sym_rss_feed, onClick = actions.add),
         addNode?.let { RvMenuItem(stringResource(R.string.rv_subs_add_node), R.drawable.rv_sym_link, onClick = it) },
     )
-    val add: @Composable () -> Unit = { RvAddMenuButton(stringResource(R.string.rv_list_create), items) }
+    val add: @Composable () -> Unit = { RvAddMenuButton(stringResource(R.string.rv_list_add), items) }
     // A failed update's banner waits for the cards: while they load it is not known yet.
     val failed = if (loading) {
         null
