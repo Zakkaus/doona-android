@@ -6,6 +6,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.RestoredRevisions
 import dev.doona.android.report.AppEvents
 import dev.doona.android.report.AppInfo
 import dev.doona.android.report.CrashCapture
@@ -29,6 +30,7 @@ open class DoonaApplication : Application() {
         // First, so a crash anywhere later in the process leaves its file for the report.
         CrashCapture.install(container.crashFiles, AppInfo.of(this).crashVersion)
         AppEvents.install { File(noBackupFilesDir, "app-events.tsv") }
+        RestoredRevisions.install { File(noBackupFilesDir, "restored-revisions") }
         container.startEngine()
         // Before any service of this process runs: a process killed with the VPN up cleaned nothing up.
         VpnNotifications(this).afterProcessStart({ AppSettings.get(this) }) { !container.engine.status.value.active }

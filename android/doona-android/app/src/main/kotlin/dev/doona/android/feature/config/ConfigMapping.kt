@@ -83,14 +83,18 @@ internal fun rvRevision(revision: HonkRevision): RvRevision = RvRevision(
 )
 
 /**
- * [revisions] as 版本紀錄 lists them. honk does not record which revision a restore activated, only each revision's
- * content hash: a restore names the one older revision with its content, and none when several have it.
+ * [revisions] as 版本紀錄 lists them. honk does not record which revision a restore activated: a restore names the
+ * source [restores] noted when doona made it, else the one older revision with its content hash, and none when several
+ * have it.
  */
-internal fun rvRevisions(revisions: List<HonkRevision>): List<RvRevision> = revisions.map { revision ->
+internal fun rvRevisions(revisions: List<HonkRevision>, restores: Map<Long, Long>): List<RvRevision> = revisions.map { revision ->
     val row = rvRevision(revision)
     if (row.origin != RvRevisionOrigin.Restore) return@map row
+    val older = revisions.filter { it.revision < revision.revision }
+    // A noted source honk still holds has the restore's content; one honk dropped since is taken as noted.
+    val noted = restores[revision.revision]?.takeIf { source -> source < revision.revision && older.none { it.revision == source && it.sha256 != revision.sha256 } }
     // honk-gap:rev-restored-from
-    row.copy(restored = revisions.singleOrNull { it.revision < revision.revision && it.sha256 == revision.sha256 }?.revision)
+    row.copy(restored = noted ?: older.singleOrNull { it.sha256 == revision.sha256 }?.revision)
 }
 
 /**

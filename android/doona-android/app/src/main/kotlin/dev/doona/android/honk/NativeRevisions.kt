@@ -12,6 +12,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import java.io.File
+import java.io.IOException
 
 /**
  * honk's configuration db (`--store db`): every activated configuration is a revision, and a configuration honk rejects
@@ -32,12 +34,22 @@ internal class NativeRevisions(private val api: NativeApi) {
     }
 
     /**
-     * Activates [revision] and waits for honk's reload; honk records it as a new revision. A revision honk no longer
-     * holds fails with [ErrorCode.NotFound], one it does not accept with [ErrorCode.InvalidArgument].
+     * Activates [revision] and waits for honk's reload; honk records it as a new revision, which [RestoredRevisions] notes
+     * as restoring [revision]. A revision honk no longer holds fails with [ErrorCode.NotFound], one it does not accept
+     * with [ErrorCode.InvalidArgument].
      */
     suspend fun activate(revision: Long) {
         val accepted = api.expect("POST", "/api/v1/x-honk/config/revisions/$revision/activate", "{}")
         api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
+        noteRestore(revision)
+    }
+
+    /** Notes the new head as restoring [source]; a list honk does not hand over leaves it unnoted, as the restore landed. */
+    private fun noteRestore(source: Long) {
+        // honk-gap:rev-restored-from
+        val list = runCatching { revisions() }.getOrNull() ?: return
+        val head = list.revisions.firstOrNull { it.revision == list.active } ?: return
+        if (head.origin == "activate" && head.revision > source) RestoredRevisions.record(head.revision, source)
     }
 
     /** What 還原上一版 offers now: from the active revision to the newest one older than it; null when there is none. */
@@ -74,6 +86,48 @@ internal class NativeRevisions(private val api: NativeApi) {
         val reload = api.read("GET", "/api/v1/runtime", HonkRuntimeReload.serializer()).lastReload ?: return null
         if (reload.status != "failed") return null
         return configFailure(reload.error?.details?.diagnostics.orEmpty(), NativeConfig(api).config().sources)
+    }
+}
+
+/**
+ * The revision each restore doona made activated, by the revision honk recorded for the restore. honk records a restore
+ * as an `activate` revision whose parent is the head before it, not the revision it restored, so doona keeps the source
+ * itself: one `revision source` line per restore, the newest [KEPT].
+ */
+internal object RestoredRevisions {
+    private const val KEPT = 256
+
+    @Volatile
+    private var file: (() -> File)? = null
+
+    /** Keeps the notes in [file]; until then nothing is noted and [sources] is empty. */
+    fun install(file: () -> File) {
+        this.file = file
+    }
+
+    /** Notes that [revision] restored [source]; a note the disk refuses is lost, and 版本紀錄 falls back to the content hash. */
+    @Synchronized
+    fun record(revision: Long, source: Long) {
+        val notes = file ?: return
+        val kept = (sources() + (revision to source)).entries.sortedBy { it.key }.takeLast(KEPT)
+        try {
+            notes().writeText(kept.joinToString("") { "${it.key} ${it.value}\n" })
+        } catch (_: IOException) {
+            // The restore itself landed; only its label loses the source.
+        }
+    }
+
+    /** Each noted restore's revision to the revision it restored; empty when none is noted or the notes cannot be read. */
+    @Synchronized
+    fun sources(): Map<Long, Long> {
+        val notes = file ?: return emptyMap()
+        val lines = runCatching { notes().readLines() }.getOrDefault(emptyList())
+        return lines.mapNotNull { line ->
+            val numbers = line.split(' ').map(String::toLongOrNull)
+            val revision = numbers.getOrNull(0)
+            val source = numbers.getOrNull(1)
+            if (numbers.size != 2 || revision == null || source == null) null else revision to source
+        }.toMap()
     }
 }
 

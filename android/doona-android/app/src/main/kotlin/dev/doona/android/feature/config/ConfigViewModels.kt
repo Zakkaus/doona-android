@@ -16,6 +16,7 @@ import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRevisions
 import dev.doona.android.honk.NativeRouting
+import dev.doona.android.honk.RestoredRevisions
 import dev.doona.android.honk.daeCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -230,7 +231,7 @@ internal class ConfigHistoryViewModel(
             if (error.code != ErrorCode.Unsupported) throw error
             return RvHistory(emptyList(), null, now())
         }
-        return RvHistory(rvRevisions(history.revisions), history.active, now(), NativeConfig(api).capabilities().rename)
+        return RvHistory(rvRevisions(history.revisions, RestoredRevisions.sources()), history.active, now(), NativeConfig(api).capabilities().rename)
     }
 
     fun export(kind: ExportKind = ExportKind.Portable) {
@@ -305,7 +306,7 @@ internal class ConfigRevisionViewModel(
     override suspend fun load(): RvRevisionView {
         val native = NativeRevisions(api)
         val history = native.revisions()
-        val revision = rvRevisions(history.revisions).firstOrNull { it.rev == rev } ?: throw EngineException(ErrorCode.NotFound)
+        val revision = rvRevisions(history.revisions, RestoredRevisions.sources()).firstOrNull { it.rev == rev } ?: throw EngineException(ErrorCode.NotFound)
         val head = history.active
         val files = when (head) {
             rev -> emptyList()

@@ -44,10 +44,13 @@ class ConfigHistoryViewModelTest {
     }
 
     @Test
-    fun aRestoreNamesTheOneOlderRevisionWithItsContentAndNoneWhenSeveralHaveIt() {
+    fun aRestoreNamesItsNotedSourceElseTheOneOlderRevisionWithItsContent() {
         fun row(rev: Long, origin: String, sha256: String) = HonkRevision(rev, rev - 1, "2026-12-07T00:00:00Z", "native-api", origin, sha256, 0, emptyList())
-        val rows = rvRevisions(listOf(row(5, "activate", "b"), row(4, "activate", "a"), row(3, "write", "b"), row(2, "write", "a"), row(1, "import", "a")))
-        assertEquals(listOf(3L, null, null, null, null), rows.map { it.restored })
+        val revisions = listOf(row(6, "activate", "a"), row(5, "activate", "b"), row(4, "activate", "a"), row(3, "write", "b"), row(2, "write", "a"), row(1, "import", "a"))
+        assertEquals(listOf(null, 3L, null, null, null, null), rvRevisions(revisions, emptyMap()).map { it.restored })
+        // A note wins over the content; one naming a revision with other content, or a newer one, is not taken.
+        val noted = rvRevisions(revisions, mapOf(6L to 1L, 4L to 3L, 5L to 7L))
+        assertEquals(listOf(1L, 3L, null, null, null, null), noted.map { it.restored })
     }
 
     @Test
