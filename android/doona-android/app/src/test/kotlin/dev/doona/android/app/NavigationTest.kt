@@ -200,7 +200,7 @@ class NavigationTest {
             R.string.rv_stats_title to R.string.rv_stats_title,
             R.string.rv_settings_per_app to R.string.rv_settings_per_app,
             R.string.rv_trace_title to R.string.rv_trace_title,
-            R.string.rv_diag_title to R.string.rv_diag_overview,
+            R.string.rv_diag_title to R.string.rv_diag_title,
             R.string.rv_report_title to R.string.rv_report_title,
             R.string.rv_add_subscription to R.string.rv_add_import,
         )
