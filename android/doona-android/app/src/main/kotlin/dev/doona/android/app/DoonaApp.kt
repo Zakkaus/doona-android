@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,8 @@ import dev.doona.android.feature.connections.ConnectionRoute
 import dev.doona.android.feature.connections.ConnectionsRoute
 import dev.doona.android.feature.connections.ConnectionsViewModel
 import dev.doona.android.feature.model.RvMatchKind
+import dev.doona.android.feature.nodes.LocalRvHideFailed
+import dev.doona.android.feature.nodes.LocalRvNodeSort
 import dev.doona.android.feature.nodes.MainNodeRoute
 import dev.doona.android.feature.nodes.NodeRoute
 import dev.doona.android.feature.nodes.NodeSearchRoute
@@ -136,7 +139,7 @@ internal fun DoonaApp(
     val onTab: (Int) -> Unit = { backStack.selectTab(it) }
     val onReselect: () -> Boolean = { backStack.reselectTab() }
     // Held beside the root 活動 rather than in an entry: the pull-down and every 節點 page read one catalog, mapped once.
-    val nodes: NodesViewModel = viewModel(factory = NodesViewModel.factory(nativeApi(), localNetwork(), afterSwitch()))
+    val nodes: NodesViewModel = viewModel(factory = NodesViewModel.factory(nativeApi(), localNetwork(), afterSwitch(), nodeListSettings()))
     NodesHaptics(nodes)
     if (destination == ActivityKey || destination == NodesKey || destination is NodeKey || destination == MainNodeChoiceKey || destination == NodeSearchKey) {
         LaunchedEffect(nodes) { nodes.load() }
@@ -145,166 +148,169 @@ internal fun DoonaApp(
     val owner = checkNotNull(LocalViewModelStoreOwner.current) { "DoonaApp runs inside a ViewModelStoreOwner" }
     val connections: @Composable () -> ConnectionsViewModel = { viewModel(owner, factory = ConnectionsViewModel.factory(nativeApi(), installedApps)) }
     val status by engine.status.collectAsStateWithLifecycle()
-    RvOverDoona {
-        RvNavHost(backStack, Modifier.fillMaxSize()) {
-            entry<ActivityKey> {
-                // 活動 draws its own floating nav; the gate's welcome page takes the welcome frame and its nav.
-                val releases = rememberOpenReleases { backStack.selectTab(Tab.Settings) }
-                val routes = remember(backStack, onSystemSettings, releases) { activityRoutes(backStack, onSystemSettings, releases) }
-                FirstRunGate(engine, imports, onAdd = { backStack.push(SubAddKey) }, frame = { scroll, page -> WelcomeFrame(onTab, onReselect, scroll, page) }) {
-                    NodesPull(nodes, rememberRvPullState(), onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode) { look ->
-                        ActivityRoute(engine, crashOffer, network, refusals, onConnect, routes, look)
+    // Every node list, a group's page and 全域's included, shows the one 排序 the app keeps.
+    CompositionLocalProvider(LocalRvNodeSort provides nodes.sort, LocalRvHideFailed provides nodes.hideFailed) {
+        RvOverDoona {
+            RvNavHost(backStack, Modifier.fillMaxSize()) {
+                entry<ActivityKey> {
+                    // 活動 draws its own floating nav; the gate's welcome page takes the welcome frame and its nav.
+                    val releases = rememberOpenReleases { backStack.selectTab(Tab.Settings) }
+                    val routes = remember(backStack, onSystemSettings, releases) { activityRoutes(backStack, onSystemSettings, releases) }
+                    FirstRunGate(engine, imports, onAdd = { backStack.push(SubAddKey) }, frame = { scroll, page -> WelcomeFrame(onTab, onReselect, scroll, page) }) {
+                        NodesPull(nodes, rememberRvPullState(), onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode) { look ->
+                            ActivityRoute(engine, crashOffer, network, refusals, onConnect, routes, look)
+                        }
                     }
                 }
-            }
-            entry<PoliciesKey> {
-                PoliciesRoute(
-                    onOpenGroup = { id, seen ->
-                        seenGroup = seen
-                        backStack.push(GroupKey(id))
-                    },
-                    onOpenSubscriptions = { backStack.push(SubscriptionsKey) },
-                    onNewGroup = { backStack.push(GroupNewKey) },
-                    routes = RvPolicyRoutes(
-                        mainNode = { backStack.push(MainNodeChoiceKey) },
-                        rules = { backStack.push(RulesKey) },
-                        newRule = { backStack.push(RuleEditKey(null)) },
-                        template = { backStack.push(TemplateKey) },
-                        config = { backStack.push(ConfigKey) },
-                        tab = onTab,
-                        search = { backStack.push(NodeSearchKey) },
-                    ),
-                )
-            }
-            entry<GroupKey> { key ->
-                val seen = seenGroup?.takeIf { it.group.id == key.groupId }
-                // The page's ViewModel took it as it was built; another way in brings only the id.
-                if (seen != null) LaunchedEffect(Unit) { seenGroup = null }
-                GroupRoute(
-                    key.groupId,
-                    onBack = { backStack.pop(key) },
-                    onNodeDetail = { backStack.push(NodeKey(it)) },
-                    onEdit = { backStack.push(GroupEditKey(key.groupId)) },
-                    onMissing = { if (backStack.lastOrNull() == key) backStack.selectTab(Tab.Policies) },
-                    seen = seen,
-                )
-            }
-            entry<GroupEditKey> { key ->
-                GroupEditRoute(
-                    key.groupId,
-                    onBack = { backStack.pop(key) },
-                    onDone = { id -> backStack.leaveGroupEditor(key, id) },
-                    onOpenSource = { backStack.push(ConfigSourceKey(it)) },
-                    onPick = { backStack.push(GroupOptionKey(key.groupId, it.name)) },
-                    onAddMember = { backStack.push(GroupMembersKey(key.groupId)) },
-                )
-            }
-            entry<GroupNewKey> { key ->
-                GroupNewRoute(
-                    onBack = { backStack.pop(key) },
-                    onPick = { backStack.push(GroupOptionKey(null, it.name)) },
-                    onAddMember = { backStack.push(GroupMembersKey(null)) },
-                    onConfig = { backStack.push(ConfigKey) },
-                )
-            }
-            entry<GroupMembersKey> { key -> GroupMembersRoute(key.groupId, onBack = { backStack.pop(key) }) }
-            entry<GroupOptionKey> { key -> GroupOptionRoute(key.groupId, RvGroupOption.valueOf(key.option), onBack = { backStack.pop(key) }) }
-            entry<RulesKey> { key ->
-                RulesRoute(
-                    onBack = { backStack.pop(key) },
-                    onTemplate = { backStack.push(TemplateKey) },
-                    onOpen = { backStack.push(RuleEditKey(it)) },
-                    onNew = { backStack.push(RuleEditKey(null)) },
-                    onService = { backStack.push(ServiceRulesKey) },
-                    routes = RvRulesRoutes(effective = { backStack.push(EffectiveConfigKey) }),
-                    held = heldRules,
-                    onHeld = { heldRules = heldRules.drop(1) },
-                )
-            }
-            entry<RuleEditKey> { key ->
-                val onHold: (RvRuleDraft) -> Unit = {
-                    heldRules = heldRules + it
-                    backStack.pop(key)
+                entry<PoliciesKey> {
+                    PoliciesRoute(
+                        onOpenGroup = { id, seen ->
+                            seenGroup = seen
+                            backStack.push(GroupKey(id))
+                        },
+                        onOpenSubscriptions = { backStack.push(SubscriptionsKey) },
+                        onNewGroup = { backStack.push(GroupNewKey) },
+                        routes = RvPolicyRoutes(
+                            mainNode = { backStack.push(MainNodeChoiceKey) },
+                            rules = { backStack.push(RulesKey) },
+                            newRule = { backStack.push(RuleEditKey(null)) },
+                            template = { backStack.push(TemplateKey) },
+                            config = { backStack.push(ConfigKey) },
+                            tab = onTab,
+                            search = { backStack.push(NodeSearchKey) },
+                        ),
+                    )
                 }
-                // 新增 on 全部規則 holds the rule there; a new rule from anywhere else is written at once.
-                val holds = key.ruleId == null && backStack.getOrNull(backStack.indexOf(key) - 1) == RulesKey
-                RuleEditRoute(
-                    key.ruleId,
-                    onBack = { backStack.pop(key) },
-                    onOpenSource = { path, line -> backStack.push(ConfigSourceKey(path, line)) },
-                    destination = key.destination,
-                    onHold = onHold.takeIf { holds },
-                )
-            }
-            entry<TemplateKey> { key -> TemplateRoute(onBack = { backStack.pop(key) }, onReview = { backStack.push(TemplateImpactKey(it)) }) }
-            entry<ServiceRulesKey> { key -> ServiceRulesRoute(onBack = { backStack.pop(key) }) }
-            entry<TemplateImpactKey> { key ->
-                TemplateImpactRoute(key.templateId, onBack = { backStack.pop(key) }, onApplied = { backStack.selectTab(Tab.Policies) })
-            }
-            entry<EffectiveConfigKey> { key ->
-                EffectiveConfigRoute(engine, onBack = { backStack.pop(key) }, onRules = { backStack.push(RulesKey) }, onTrace = { backStack.push(RouteTraceKey) })
-            }
-            entry<RouteTraceKey> { key -> RouteTraceRoute(carries = ::tunCarries, onBack = { backStack.pop(key) }, onOpenSource = { path, line -> backStack.push(ConfigSourceKey(path, line)) }) }
-            configEntries(backStack)
-            entry<SubscriptionsKey> { key ->
-                SubscriptionsRoute(
-                    onBack = { backStack.pop(key) },
-                    onOpen = { backStack.push(SubDetailKey(it)) },
-                    onAdd = { backStack.push(SubAddKey) },
-                    onOpenNode = { backStack.push(NodeKey(it)) },
-                    onViewGroups = { backStack.selectTab(Tab.Policies) },
-                    openNodeSheet = openNodeSheet,
-                    nodeText = prefill.nodeText,
-                    onScanned = takeIncoming,
-                    onSheetOpened = {
-                        openNodeSheet = false
-                        prefill.nodeText = ""
-                    },
-                )
-            }
-            entry<SubAddKey> { key ->
-                SubAddRoute(imports, lanAsking, onBack = { backStack.pop(key) }, prefill = prefill.subscription, onPrefilled = { prefill.subscription = null }, onScanned = takeIncoming)
-            }
-            entry<SubDetailKey> { key ->
-                SubDetailRoute(key.subscriptionId, onBack = { backStack.pop(key) }, onInterval = { backStack.push(SubIntervalKey(it)) })
-            }
-            entry<SubIntervalKey> { key -> SubIntervalRoute(key.subscriptionId, onBack = { backStack.pop(key) }) }
-            // 設定 and its pages draw their own floating nav.
-            settingsEntries(backStack, engine, version, onTab)
-            entry<StatsKey> { key -> StatsRoute(onBack = { backStack.pop(key) }, onOpenReport = { backStack.push(ReportKey) }) }
-            entry<PerAppKey> { key ->
-                PerAppRoute(
-                    engine,
-                    installedApps,
-                    onConnect,
-                    onAddSubscription = { backStack.push(SubscriptionsKey) },
-                    onCheckUpdate = rememberOpenReleases(),
-                    onBack = { backStack.pop(key) },
-                )
-            }
-            entry<TrafficKey> { key -> TrafficRoute(engine.status, key.upload, onBack = { backStack.pop(key) }) }
-            entry<NodesKey> { key ->
-                NodesRoute(
-                    nodes,
-                    onBack = { backStack.pop(key) },
-                    onOpen = { backStack.push(NodeKey(it)) },
-                    onAllNodes = { backStack.push(MainNodeChoiceKey) },
-                    onAdd = { backStack.push(SubAddKey) },
-                    onAddNode = addNode,
-                )
-            }
-            entry<NodeKey> { key -> NodeRoute(nodes, key.nodeId, onBack = { backStack.pop(key) }) }
-            entry<NodeSearchKey> { key ->
-                NodeSearchRoute(nodes, onClose = { backStack.pop(key) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode)
-            }
-            entry<ConnectionsKey> {
-                ConnectionsRoute(connections(), (status as? Status.Running)?.sinceEpochMs, onOpen = { backStack.push(ConnectionKey(it)) }, onTab = onTab)
-            }
-            entry<ConnectionKey> { key ->
-                ConnectionRoute(connections(), key.connectionId, (status as? Status.Running)?.sinceEpochMs, onBack = { backStack.pop(key) }, onNewRule = { backStack.push(RuleEditKey(null, it)) })
-            }
-            entry<MainNodeChoiceKey> { key ->
-                MainNodeRoute(nodes, onBack = { backStack.pop(key) }, onSearch = { backStack.push(NodeSearchKey) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode)
+                entry<GroupKey> { key ->
+                    val seen = seenGroup?.takeIf { it.group.id == key.groupId }
+                    // The page's ViewModel took it as it was built; another way in brings only the id.
+                    if (seen != null) LaunchedEffect(Unit) { seenGroup = null }
+                    GroupRoute(
+                        key.groupId,
+                        onBack = { backStack.pop(key) },
+                        onNodeDetail = { backStack.push(NodeKey(it)) },
+                        onEdit = { backStack.push(GroupEditKey(key.groupId)) },
+                        onMissing = { if (backStack.lastOrNull() == key) backStack.selectTab(Tab.Policies) },
+                        seen = seen,
+                    )
+                }
+                entry<GroupEditKey> { key ->
+                    GroupEditRoute(
+                        key.groupId,
+                        onBack = { backStack.pop(key) },
+                        onDone = { id -> backStack.leaveGroupEditor(key, id) },
+                        onOpenSource = { backStack.push(ConfigSourceKey(it)) },
+                        onPick = { backStack.push(GroupOptionKey(key.groupId, it.name)) },
+                        onAddMember = { backStack.push(GroupMembersKey(key.groupId)) },
+                    )
+                }
+                entry<GroupNewKey> { key ->
+                    GroupNewRoute(
+                        onBack = { backStack.pop(key) },
+                        onPick = { backStack.push(GroupOptionKey(null, it.name)) },
+                        onAddMember = { backStack.push(GroupMembersKey(null)) },
+                        onConfig = { backStack.push(ConfigKey) },
+                    )
+                }
+                entry<GroupMembersKey> { key -> GroupMembersRoute(key.groupId, onBack = { backStack.pop(key) }) }
+                entry<GroupOptionKey> { key -> GroupOptionRoute(key.groupId, RvGroupOption.valueOf(key.option), onBack = { backStack.pop(key) }) }
+                entry<RulesKey> { key ->
+                    RulesRoute(
+                        onBack = { backStack.pop(key) },
+                        onTemplate = { backStack.push(TemplateKey) },
+                        onOpen = { backStack.push(RuleEditKey(it)) },
+                        onNew = { backStack.push(RuleEditKey(null)) },
+                        onService = { backStack.push(ServiceRulesKey) },
+                        routes = RvRulesRoutes(effective = { backStack.push(EffectiveConfigKey) }),
+                        held = heldRules,
+                        onHeld = { heldRules = heldRules.drop(1) },
+                    )
+                }
+                entry<RuleEditKey> { key ->
+                    val onHold: (RvRuleDraft) -> Unit = {
+                        heldRules = heldRules + it
+                        backStack.pop(key)
+                    }
+                    // 新增 on 全部規則 holds the rule there; a new rule from anywhere else is written at once.
+                    val holds = key.ruleId == null && backStack.getOrNull(backStack.indexOf(key) - 1) == RulesKey
+                    RuleEditRoute(
+                        key.ruleId,
+                        onBack = { backStack.pop(key) },
+                        onOpenSource = { path, line -> backStack.push(ConfigSourceKey(path, line)) },
+                        destination = key.destination,
+                        onHold = onHold.takeIf { holds },
+                    )
+                }
+                entry<TemplateKey> { key -> TemplateRoute(onBack = { backStack.pop(key) }, onReview = { backStack.push(TemplateImpactKey(it)) }) }
+                entry<ServiceRulesKey> { key -> ServiceRulesRoute(onBack = { backStack.pop(key) }) }
+                entry<TemplateImpactKey> { key ->
+                    TemplateImpactRoute(key.templateId, onBack = { backStack.pop(key) }, onApplied = { backStack.selectTab(Tab.Policies) })
+                }
+                entry<EffectiveConfigKey> { key ->
+                    EffectiveConfigRoute(engine, onBack = { backStack.pop(key) }, onRules = { backStack.push(RulesKey) }, onTrace = { backStack.push(RouteTraceKey) })
+                }
+                entry<RouteTraceKey> { key -> RouteTraceRoute(carries = ::tunCarries, onBack = { backStack.pop(key) }, onOpenSource = { path, line -> backStack.push(ConfigSourceKey(path, line)) }) }
+                configEntries(backStack)
+                entry<SubscriptionsKey> { key ->
+                    SubscriptionsRoute(
+                        onBack = { backStack.pop(key) },
+                        onOpen = { backStack.push(SubDetailKey(it)) },
+                        onAdd = { backStack.push(SubAddKey) },
+                        onOpenNode = { backStack.push(NodeKey(it)) },
+                        onViewGroups = { backStack.selectTab(Tab.Policies) },
+                        openNodeSheet = openNodeSheet,
+                        nodeText = prefill.nodeText,
+                        onScanned = takeIncoming,
+                        onSheetOpened = {
+                            openNodeSheet = false
+                            prefill.nodeText = ""
+                        },
+                    )
+                }
+                entry<SubAddKey> { key ->
+                    SubAddRoute(imports, lanAsking, onBack = { backStack.pop(key) }, prefill = prefill.subscription, onPrefilled = { prefill.subscription = null }, onScanned = takeIncoming)
+                }
+                entry<SubDetailKey> { key ->
+                    SubDetailRoute(key.subscriptionId, onBack = { backStack.pop(key) }, onInterval = { backStack.push(SubIntervalKey(it)) })
+                }
+                entry<SubIntervalKey> { key -> SubIntervalRoute(key.subscriptionId, onBack = { backStack.pop(key) }) }
+                // 設定 and its pages draw their own floating nav.
+                settingsEntries(backStack, engine, version, onTab)
+                entry<StatsKey> { key -> StatsRoute(onBack = { backStack.pop(key) }, onOpenReport = { backStack.push(ReportKey) }) }
+                entry<PerAppKey> { key ->
+                    PerAppRoute(
+                        engine,
+                        installedApps,
+                        onConnect,
+                        onAddSubscription = { backStack.push(SubscriptionsKey) },
+                        onCheckUpdate = rememberOpenReleases(),
+                        onBack = { backStack.pop(key) },
+                    )
+                }
+                entry<TrafficKey> { key -> TrafficRoute(engine.status, key.upload, onBack = { backStack.pop(key) }) }
+                entry<NodesKey> { key ->
+                    NodesRoute(
+                        nodes,
+                        onBack = { backStack.pop(key) },
+                        onOpen = { backStack.push(NodeKey(it)) },
+                        onAllNodes = { backStack.push(MainNodeChoiceKey) },
+                        onAdd = { backStack.push(SubAddKey) },
+                        onAddNode = addNode,
+                    )
+                }
+                entry<NodeKey> { key -> NodeRoute(nodes, key.nodeId, onBack = { backStack.pop(key) }) }
+                entry<NodeSearchKey> { key ->
+                    NodeSearchRoute(nodes, onClose = { backStack.pop(key) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode)
+                }
+                entry<ConnectionsKey> {
+                    ConnectionsRoute(connections(), (status as? Status.Running)?.sinceEpochMs, onOpen = { backStack.push(ConnectionKey(it)) }, onTab = onTab)
+                }
+                entry<ConnectionKey> { key ->
+                    ConnectionRoute(connections(), key.connectionId, (status as? Status.Running)?.sinceEpochMs, onBack = { backStack.pop(key) }, onNewRule = { backStack.push(RuleEditKey(null, it)) })
+                }
+                entry<MainNodeChoiceKey> { key ->
+                    MainNodeRoute(nodes, onBack = { backStack.pop(key) }, onSearch = { backStack.push(NodeSearchKey) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode)
+                }
             }
         }
     }

@@ -1,7 +1,6 @@
 package dev.doona.android.feature.nodes.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvChipPick
@@ -27,8 +26,7 @@ internal fun rvNodeChips(
     order: RvNodeSort,
     onSubscription: (String?) -> Unit,
     onOrder: (RvNodeSort) -> Unit,
-    // honk-gap:node-history
-    comparable: Boolean = nodes.count { inPicked(it, subscription) && it.answered >= 2 } >= 2,
+    comparable: Boolean = rvComparable(nodes, subscription),
 ): Pair<RvChipPick, RvChipPick> {
     val all = stringResource(R.string.rv_nodes_all_subscriptions)
     val ours = stringResource(R.string.rv_nodes_inline)
@@ -36,15 +34,21 @@ internal fun rvNodeChips(
     val subs = listOf(RvMenuItem(all, R.drawable.rv_sym_rss_feed) { onSubscription(null) }) +
         subscriptions.filter { it.id in given }.map { sub -> RvMenuItem(sub.name, R.drawable.rv_sym_rss_feed) { onSubscription(sub.id) } } +
         listOfNotNull(RvMenuItem(ours, R.drawable.rv_sym_link) { onSubscription(RV_INLINE) }.takeIf { RV_INLINE in given })
-    if (!comparable && order == RvNodeSort.Stability) LaunchedEffect(Unit) { onOrder(RvNodeSort.Latency) }
     val orders = RvNodeSort.entries.map { sort -> RvMenuItem(stringResource(sort.label), sort.glyph(), enabled = comparable || sort != RvNodeSort.Stability) { onOrder(sort) } }
     val picked = when (subscription) {
         null -> all
         RV_INLINE -> ours
         else -> subscriptions.firstOrNull { it.id == subscription }?.name ?: all
     }
-    return RvChipPick(picked, items = subs) to RvChipPick(stringResource(order.chipLabel()), items = orders)
+    return RvChipPick(picked, items = subs) to RvChipPick(stringResource(rvShownOrder(order, comparable).chipLabel()), items = orders)
 }
+
+/** Whether 穩定 has two of [subscription]'s nodes to compare. */
+// honk-gap:node-history
+internal fun rvComparable(nodes: List<RvNode>, subscription: String?): Boolean = nodes.count { inPicked(it, subscription) && it.answered >= 2 } >= 2
+
+/** [chosen], but 延遲 while 穩定 has nothing to compare; the choice itself is kept. */
+internal fun rvShownOrder(chosen: RvNodeSort, comparable: Boolean): RvNodeSort = if (!comparable && chosen == RvNodeSort.Stability) RvNodeSort.Latency else chosen
 
 /**
  * The chips' pick as it stands with [nodes]: [picked] while one of [nodes] is in it, else null (every subscription), so a

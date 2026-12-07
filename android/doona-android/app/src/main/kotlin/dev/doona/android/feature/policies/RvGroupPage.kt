@@ -66,6 +66,7 @@ import dev.doona.android.feature.model.rvScorePick
 import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRowsComposed
+import dev.doona.android.feature.nodes.rememberRvNodeSort
 import dev.doona.android.feature.nodes.ui.RvApplyCard
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvEmptyGroupsRow
@@ -75,8 +76,10 @@ import dev.doona.android.feature.nodes.ui.RvRowsComposed
 import dev.doona.android.feature.nodes.ui.RvScoreCard
 import dev.doona.android.feature.nodes.ui.matches
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeChips
 import dev.doona.android.feature.nodes.ui.rvNodeLine
+import dev.doona.android.feature.nodes.ui.rvShownOrder
 
 /**
  * A group page's taps: back, a node's row ([tap]; null where a tap chooses nothing, and a node's row opens its detail) and
@@ -129,7 +132,7 @@ internal class RvGroupFilter(val query: String = "", val source: String? = null,
  *
  * Under the search field stand the 節點 page's two chips: the subscription (one picked, only its section shows, open; or
  * all of them) and the order (延遲, 穩定, 名稱 or 地區, applied inside each section). They filter the list below them,
- * not the 使用中 or the 套用到 card, and are the page's own; [filter] is what they hold to begin with. A failed action's
+ * not the 使用中 or the 套用到 card. The subscription is the page's own and the order the app's; [filter] is what they hold to begin with. A failed action's
  * [banner] heads the cards. Without [content] (a group known by its id alone) the page is [title] with its caption's
  * bar and 測試群組, off; once read, the caption and the cards fade in under the same header (q-group-cold 2026-11-29).
  */
@@ -146,7 +149,7 @@ internal fun RvGroupPage(
     val name = content?.group?.name?.text() ?: title
     val typed = rememberSaveable { mutableStateOf(filter.query) }
     val picked = rememberSaveable { mutableStateOf(filter.source) }
-    val sorted = rememberSaveable { mutableStateOf(filter.order) }
+    val sorted = rememberRvNodeSort(filter.order)
     val edit = stringResource(R.string.rv_menu_edit)
     RvScrollPage(
         name,
@@ -204,7 +207,7 @@ private fun GroupBody(
         RvFilterChipRow(subChip, orderChip)
         Spacer(Modifier.height(RvSpace.controlGap))
     }
-    GroupNodes(content, actions, sources, pick, typed.value, sorted.value)
+    GroupNodes(content, actions, sources, pick, typed.value, rvShownOrder(sorted.value, rvComparable(group.members, pick)))
 }
 
 /**

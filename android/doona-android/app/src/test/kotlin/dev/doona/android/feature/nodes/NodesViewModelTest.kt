@@ -1,5 +1,7 @@
 package dev.doona.android.feature.nodes
 
+import dev.doona.android.data.settings.NodeListChoice
+import dev.doona.android.data.settings.NodeListSettings
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
@@ -7,6 +9,7 @@ import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlace
 import dev.doona.android.feature.model.NodePlaces
+import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.honk.ActivityHonkFixtures.scoring
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
@@ -56,6 +59,32 @@ class NodesViewModelTest {
             vm.load()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.ui.collect {} }
         }
+
+    @Test
+    fun aSortPickedIsTheOneTheNextViewModelOpensWith() = runTest {
+        val settings = object : NodeListSettings {
+            var kept = NodeListChoice(sort = null, hideFailed = false)
+
+            override suspend fun nodeList() = kept
+
+            override suspend fun setNodeSort(name: String) {
+                kept = kept.copy(sort = name)
+            }
+
+            override suspend fun setHideFailedNodes(hide: Boolean) {
+                kept = kept.copy(hideFailed = hide)
+            }
+        }
+        fun open() = NodesViewModel(HonkFixtures.rvSample(), UnconfinedTestDispatcher(testScheduler), clock = { NOW }, settings = settings)
+        open().apply {
+            sort.value = RvNodeSort.Name
+            hideFailed.value = true
+        }
+
+        val next = open()
+        assertEquals(RvNodeSort.Name, next.sort.value)
+        assertTrue(next.hideFailed.value)
+    }
 
     @Test
     fun mapsEveryNodeOnceWithItsPlaceItsProtocolAndTheMainGroupsNode() = runTest {

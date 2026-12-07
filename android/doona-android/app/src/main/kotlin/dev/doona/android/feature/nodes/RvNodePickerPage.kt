@@ -38,8 +38,10 @@ import dev.doona.android.feature.nodes.ui.RvNodePickerControls
 import dev.doona.android.feature.nodes.ui.RvNodeSectionSkeleton
 import dev.doona.android.feature.nodes.ui.inPicked
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeChips
 import dev.doona.android.feature.nodes.ui.rvPicked
+import dev.doona.android.feature.nodes.ui.rvShownOrder
 
 /**
  * The main node's picker, pushed from 規則's 主節點 card: the back disc and 測試延遲 in the bar, 主節點 as the large title
@@ -84,7 +86,8 @@ internal fun RvNodePickerPage(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, nodes)
     val titles = rememberRvNodeTitles()
-    val groups = remember(nodes, subscriptions, sort, picked, titles) { rvNodeGroups(nodes.filter { inPicked(it, picked) }, subscriptions, sort, titles) }
+    val order = rvShownOrder(sort, rvComparable(nodes, picked))
+    val groups = remember(nodes, subscriptions, order, picked, titles) { rvNodeGroups(nodes.filter { inPicked(it, picked) }, subscriptions, order, titles) }
     RvScrollPage(title, insets, onBack = onBack, actions = { glass -> RvGlassButton(glass, R.drawable.rv_sym_speed, test, onTest) }) { titleBlock ->
         // Before the catalog is read the controls stand (their labels are known) over the list's skeleton.
         val empty = !loading && nodes.isEmpty()
@@ -106,7 +109,7 @@ internal fun RvNodePickerPage(
                     RvGutter { RvNoSubscription(onAdd, onAddNode) }
                 } else if (!loading) {
                     RvMainChoices(apply, onApply, memberGroups)
-                    RvNodeGroups(groups, currentId, sort, nowEpochMs, alsoCurrent, score, onDetail, onPick)
+                    RvNodeGroups(groups, currentId, order, nowEpochMs, alsoCurrent, score, onDetail, onPick)
                 }
             }
         }

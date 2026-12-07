@@ -70,7 +70,6 @@ import dev.doona.android.designsystem.rv.rvSharedSearch
 import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvNode
-import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.model.text
@@ -81,8 +80,10 @@ import dev.doona.android.feature.nodes.ui.RvRowsComposed
 import dev.doona.android.feature.nodes.ui.inPicked
 import dev.doona.android.feature.nodes.ui.matches
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeChips
 import dev.doona.android.feature.nodes.ui.rvPicked
+import dev.doona.android.feature.nodes.ui.rvShownOrder
 import kotlinx.coroutines.flow.first
 
 /** The picker's root, for tests. */
@@ -149,7 +150,8 @@ internal fun RvNodePicker(
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, nodes)
-    var order by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
+    var chosenOrder by rememberRvNodeSort()
+    val order = rvShownOrder(chosenOrder, rvComparable(nodes, picked))
     var hideFailed by rememberRvHideFailed()
     val labels = nodes.associate { it.id to stringResource(it.place.label) }
     val titles = rememberRvNodeTitles()
@@ -170,7 +172,7 @@ internal fun RvNodePicker(
             // A pull down at the top, which closes the picker, moves the list under the bar with the finger.
             Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll).graphicsLayer { translationY = stretch() }) {
                 Column {
-                    val (subChip, orderChip) = rvNodeChips(subscriptions, nodes, picked, order, { chosen = it }, { order = it })
+                    val (subChip, orderChip) = rvNodeChips(subscriptions, nodes, picked, order, { chosen = it }, { chosenOrder = it })
                     // With no node the chips have nothing to pick or order; the empty state takes the list's place. Before the
                     // catalog is read the chips stand (their labels are known) over the list's skeleton.
                     val chips: (@Composable () -> Unit)? = if (rvNoChips(empty, loading, banner)) null else ({ RvFilterChipRow(subChip, rvHidingFailed(orderChip, hideFailed) { hideFailed = !hideFailed }) })

@@ -36,7 +36,6 @@ import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvGroupKind
-import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvRowActions
@@ -136,13 +135,13 @@ internal fun NodeSearchRoute(viewModel: NodesViewModel, onClose: () -> Unit, onD
 }
 
 /**
- * The main node's picker, pushed from 規則's 主節點 card: a tap picks the node and the page stays. The order and 套用到
- * are kept for the page's life on the back stack; a failed pick or test shows its banner.
+ * The main node's picker, pushed from 規則's 主節點 card: a tap picks the node and the page stays. The order is the app's;
+ * 套用到 is kept for the page's life on the back stack; a failed pick or test shows its banner.
  */
 @Composable
 internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSearch: () -> Unit, onDetail: (String) -> Unit, onAdd: () -> Unit, onAddNode: () -> Unit) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    var sort by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
+    var sort by viewModel.sort
     var applyTo by rememberSaveable { mutableStateOf(RvApplyTo.Both) }
     val apply = applyTo.takeIf { ui.state.split }
     NodesLocals(viewModel, ui) {
@@ -264,6 +263,7 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
         LocalRvUpdating provides if (shown) ui.updating else emptySet(),
         LocalRvRowActions provides actions,
         LocalRvHideFailed provides viewModel.hideFailed,
+        LocalRvNodeSort provides viewModel.sort,
     ) {
         content()
         // One sheet for the one view model: a pull-down picker not drawn leaves it to the page in front.

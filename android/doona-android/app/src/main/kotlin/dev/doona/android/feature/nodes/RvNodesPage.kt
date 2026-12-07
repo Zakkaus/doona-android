@@ -76,7 +76,6 @@ import dev.doona.android.designsystem.rv.rvPress
 import dev.doona.android.designsystem.rv.rvSegmentHeight
 import dev.doona.android.designsystem.rv.rvSharedFlag
 import dev.doona.android.feature.model.RvNode
-import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvNodeDisc
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
@@ -85,6 +84,7 @@ import dev.doona.android.feature.nodes.ui.rvNodeLine
 import dev.doona.android.feature.nodes.ui.rvNodeMenu
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
 import dev.doona.android.feature.nodes.ui.rvPicked
+import dev.doona.android.feature.nodes.ui.rvShownOrder
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
@@ -120,7 +120,7 @@ internal fun RvNodesPage(
     var steadiest by rememberSaveable { mutableStateOf(false) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, state.nodes)
-    var order by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
+    var chosenOrder by rememberRvNodeSort()
     var hideFailed by rememberRvHideFailed()
     val title = stringResource(R.string.rv_nodes_title)
     val shown = remember(state, picked) { state.scoped(picked) }
@@ -129,6 +129,7 @@ internal fun RvNodesPage(
     // honk-gap:node-history
     val comparable = listed.nodes.count { it.answered >= 2 } >= 2
     val showSteadiest = comparable && steadiest
+    val order = rvShownOrder(chosenOrder, comparable)
     val titles = rememberRvNodeTitles()
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         // The pull-down from 活動 picks the main node; groups with their own choice open from 活動's rule rows (item 24).
@@ -137,7 +138,7 @@ internal fun RvNodesPage(
             null
         } else {
             {
-                val (subChip, orderChip) = rvNodeChips(state.subscriptions, state.nodes, picked, order, { chosen = it }, { order = it }, comparable)
+                val (subChip, orderChip) = rvNodeChips(state.subscriptions, state.nodes, picked, order, { chosen = it }, { chosenOrder = it }, comparable)
                 RvFilterChipRow(subChip, rvHidingFailed(orderChip, hideFailed) { hideFailed = !hideFailed })
             }
         }

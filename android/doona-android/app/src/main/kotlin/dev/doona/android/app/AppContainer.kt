@@ -12,6 +12,7 @@ import dev.doona.android.data.network.ownAddresses
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.DebugCaptureStore
 import dev.doona.android.data.settings.LogLevelController
+import dev.doona.android.data.settings.NodeListSettings
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
@@ -253,6 +254,10 @@ internal fun nativeApi(): NativeApi = (LocalContext.current.applicationContext a
 /** [AppContainer.afterSwitch] for a page. */
 @Composable
 internal fun afterSwitch(): AfterSwitch = (LocalContext.current.applicationContext as DoonaApplication).container.afterSwitch
+
+/** Where the node lists' 排序 and 隱藏測試失敗的節點 are kept. */
+@Composable
+internal fun nodeListSettings(): NodeListSettings = AppSettings.get(LocalContext.current)
 
 /** [AppContainer.localNetwork] for a page. */
 @Composable

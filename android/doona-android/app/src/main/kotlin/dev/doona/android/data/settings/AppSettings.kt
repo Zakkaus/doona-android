@@ -29,6 +29,17 @@ interface DropNoticeSettings {
     suspend fun setNotifyOnDrop(enabled: Boolean)
 }
 
+/** The node lists' 排序, by the order's name (null until one is picked), and 隱藏測試失敗的節點. */
+data class NodeListChoice(val sort: String?, val hideFailed: Boolean)
+
+interface NodeListSettings {
+    suspend fun nodeList(): NodeListChoice
+
+    suspend fun setNodeSort(name: String)
+
+    suspend fun setHideFailedNodes(hide: Boolean)
+}
+
 enum class ThemeMode { System, Light, Dark, Black }
 
 enum class ThemeAccent { System, Teal, Blue, Purple, Orange, Pink }
@@ -36,7 +47,7 @@ enum class ThemeAccent { System, Teal, Blue, Purple, Orange, Pink }
 data class ThemeAppearance(val mode: ThemeMode, val accent: ThemeAccent)
 
 /** App preferences only; the engine still owns the subscriptions and the platform owns app locales. */
-class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore {
+class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore, NodeListSettings {
     override val notifyOnDrop = preference { it[NOTIFY_ON_DROP] ?: true }
 
     /** Whether a subscription close to its end or its quota posts a notice. */
@@ -90,6 +101,12 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     suspend fun recordNotifyAsked() = set(NOTIFY_ASKED, true)
 
+    override suspend fun nodeList(): NodeListChoice = store.data.first().let { NodeListChoice(it[NODE_SORT], it[HIDE_FAILED_NODES] ?: false) }
+
+    override suspend fun setNodeSort(name: String) = set(NODE_SORT, name)
+
+    override suspend fun setHideFailedNodes(hide: Boolean) = set(HIDE_FAILED_NODES, hide)
+
     override suspend fun debugUntil(): Long? = store.data.first()[DEBUG_UNTIL]
 
     override suspend fun setDebugUntil(wallMs: Long?) {
@@ -109,6 +126,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val DEBUG_UNTIL = longPreferencesKey("debug_log_until")
         private val SUBSCRIPTION_REMINDERS = booleanPreferencesKey("subscription_reminders")
         private val REMINDED = stringSetPreferencesKey("subscription_reminded")
+        private val NODE_SORT = stringPreferencesKey("node_sort")
+        private val HIDE_FAILED_NODES = booleanPreferencesKey("hide_failed_nodes")
 
         private var instance: AppSettings? = null
         private var owner: Context? = null

@@ -1,11 +1,11 @@
 package dev.doona.android.feature.nodes
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.doona.android.data.settings.NodeListSettings
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.connections.AfterSwitch
@@ -15,6 +15,7 @@ import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
+import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.byNode
 import dev.doona.android.feature.policies.memberFor
 import dev.doona.android.feature.qr.RvShownLink
@@ -56,6 +57,7 @@ class NodesViewModel internal constructor(
     private val clock: () -> Long = System::currentTimeMillis,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
     private val after: AfterSwitch = AfterSwitch {},
+    private val settings: NodeListSettings? = null,
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val probes = NativeProbes(api)
@@ -65,8 +67,19 @@ class NodesViewModel internal constructor(
     private val updating = MutableStateFlow(emptySet<String>())
     private var reading: Job? = null
 
+    /** 排序, one choice for every node list. */
+    internal val sort = RvStored(RvNodeSort.Latency) { picked -> keep { setNodeSort(picked.name) } }
+
     /** 隱藏測試失敗的節點, one choice for 節點 and the node picker. */
-    internal val hideFailed = mutableStateOf(false)
+    internal val hideFailed = RvStored(false) { hide -> keep { setHideFailedNodes(hide) } }
+
+    init {
+        keep {
+            val kept = nodeList()
+            sort.restore(RvNodeSort.entries.firstOrNull { it.name == kept.sort } ?: RvNodeSort.Latency)
+            hideFailed.restore(kept.hideFailed)
+        }
+    }
 
     /** The node of the last one-node test (null: every group's). */
     private var lastTest: String? = null
@@ -247,6 +260,11 @@ class NodesViewModel internal constructor(
         }
     }
 
+    private fun keep(use: suspend NodeListSettings.() -> Unit) {
+        val kept = settings ?: return
+        viewModelScope.launch { kept.use() }
+    }
+
     private fun subscriptionName(id: String): String? = read.value?.state?.subscriptions?.firstOrNull { it.id == id }?.name
 
     /** A success clears the failure only if it matches the action and subscription, when there is one. */
@@ -277,8 +295,8 @@ class NodesViewModel internal constructor(
     companion object {
         private const val STOP_MS = 5_000L
 
-        internal fun factory(api: NativeApi, localNetwork: LocalNetworkAccess, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
-            initializer { NodesViewModel(api, localNetwork = localNetwork, after = after) }
+        internal fun factory(api: NativeApi, localNetwork: LocalNetworkAccess, after: AfterSwitch, settings: NodeListSettings): ViewModelProvider.Factory = viewModelFactory {
+            initializer { NodesViewModel(api, localNetwork = localNetwork, after = after, settings = settings) }
         }
     }
 }

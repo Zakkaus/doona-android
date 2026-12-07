@@ -25,6 +25,7 @@ import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.text
+import dev.doona.android.feature.nodes.rememberRvNodeSort
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import kotlinx.coroutines.delay
 
@@ -68,10 +69,15 @@ internal fun PoliciesRoute(
         held = false
     }
     val updating = if (PolicyAction.Update in ui.running) profile?.subscriptions?.mapTo(HashSet()) { it.id }.orEmpty() else emptySet()
+    // 全域's list shows the node lists' one 排序.
+    var order by rememberRvNodeSort()
     CompositionLocalProvider(LocalRvTesting provides (PolicyAction.TestAll in ui.running), LocalRvUpdating provides updating) {
         RvPolicyScreen(
-            ui.state,
-            viewModel::onChange,
+            ui.state.copy(nodeSort = order),
+            {
+                order = it.nodeSort
+                viewModel.onChange(it)
+            },
             RvPolicyRoutes(
                 group = { id -> onOpenGroup(id, profile?.groupContent(id)) },
                 mainNode = routes.mainNode,
