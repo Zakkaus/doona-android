@@ -1,5 +1,6 @@
 package dev.doona.android.prototype.rv
 
+import android.os.Looper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTheme
+import dev.doona.android.testing.colours
 import dev.doona.android.testing.drawFully
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,8 +27,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import kotlin.math.abs
 
 /**
@@ -57,11 +61,10 @@ class RvSwitchGapTest {
                 Column(Modifier.padding(horizontal = RvSpace.gutter)) { RvCard { row() } }
             }
         }
-        compose.drawFully()
+        val image = drawnCapture()
         val density = compose.density.density
         val text = compose.onNodeWithText(TITLE, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val switch = compose.onNodeWithTag(RvRowPart.SWITCH, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val image = compose.onRoot().captureToImage()
         val ink = image.firstInk(from = text.right.toInt() + 1, to = switch.right.toInt(), y = switch.center.y.toInt())
         assertTrue("no ink on the switch's middle line between the text and the switch's end", ink != null)
         assertEquals("R17: text end to the nearest ink of the switch", want, (ink!! - text.right) / density, HALF)
@@ -73,6 +76,20 @@ class RvSwitchGapTest {
             val track = end!! + 1 - RvControlSize.switchTrackWidth.value * density
             assertEquals("R17 (q-l4-thumb): off, text end to the track (its far end less its width)", TO_TRACK, (track - text.right) / density, HALF)
         }
+    }
+
+    /**
+     * The window's capture once it holds anything. Robolectric can capture an empty window after earlier tests, with
+     * normal semantics ([drawFully]), so a capture of a single colour is drawn again a frame later.
+     */
+    private fun drawnCapture(): ImageBitmap {
+        repeat(CAPTURES) {
+            compose.drawFully()
+            val image = compose.onRoot().captureToImage()
+            if (image.colours() > 1) return image
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+        }
+        throw AssertionError("the window was captured blank $CAPTURES times")
     }
 
     /** The first x in [from, to) on line [y] whose pixel differs clearly from the card's colour at [from]. */
@@ -100,6 +117,8 @@ class RvSwitchGapTest {
         const val SUB = "包括行動網路與新加入的 Wi-Fi"
         const val HALF = 0.5f
         const val INK = 0.08f
+        const val CAPTURES = 5
+        const val FRAME_MS = 16L
 
         /** The owner's 12 dp (q-s1125c-switchgap), text to the drawn track. */
         const val TO_TRACK = 12f
