@@ -435,8 +435,8 @@ private fun noNav() = SettingsNav({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, co
 private const val LONG_PAGE = "+h2414dp"
 
 /** 主題 whole: the window the page fills at 1× and 2×. */
-private const val THEME_PAGE = "+h984dp"
-private const val THEME_PAGE_FS200 = "+h1072dp"
+private const val THEME_PAGE = "+h989dp"
+private const val THEME_PAGE_FS200 = "+h1113dp"
 
 /** The core's servers in [FakeEngine], and 自訂 as it opens on them. */
 private val SERVERS = listOf("1.1.1.1:53", "8.8.8.8:53")

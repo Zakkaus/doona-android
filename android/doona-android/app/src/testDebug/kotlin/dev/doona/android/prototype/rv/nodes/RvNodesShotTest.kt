@@ -44,7 +44,7 @@ class RvNodesShotTest {
 
     /** 隱藏測試失敗 on: the sample's one timed-out node leaves the rows and is counted at the list's end. */
     @Test
-    @Config(qualifiers = WHOLE_PAGE)
+    @Config(qualifiers = WHOLE_HIDING)
     fun pageHidesFailed() = compose.rvShot(
         "nodes-page-hidden",
         dark = false,
@@ -75,7 +75,10 @@ class RvNodesShotTest {
 
     private companion object {
         /** A window as tall as the whole 節點 page, so one capture holds every card. */
-        const val WHOLE_PAGE = "+h2953dp"
+        const val WHOLE_PAGE = "+h3001dp"
+
+        /** [WHOLE_PAGE] for the page that hides the failed nodes. */
+        const val WHOLE_HIDING = "+h3075dp"
 
         /** A window as tall as the whole node page, so one capture holds every stat above the floating actions. */
         const val WHOLE_DETAIL = "+h1296dp"
