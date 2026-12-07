@@ -51,7 +51,7 @@
     <string name="rv_config_source">Source</string>
     <string name="rv_config_search">Search the file</string>
     <string name="rv_config_discard_title">Discard your changes?</string>
-    <string name="rv_config_discard_body">Changes to this file that are not applied are not kept.</string>
+    <string name="rv_config_discard_body">Unapplied changes to this file are not kept.</string>
     <string name="rv_config_discard">Discard</string>
     <string name="rv_config_draft_base">Draft / based on revision %1$s</string>
     <string name="rv_config_based_on">Against revision %1$s</string>

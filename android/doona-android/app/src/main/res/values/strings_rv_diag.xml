@@ -21,7 +21,7 @@
     <string name="rv_diag_no_answers">No answers</string>
     <string name="rv_diag_dns_cache">DNS cache</string>
     <string name="rv_diag_all_types">All types</string>
-    <string name="rv_diag_without_expired">Without expired</string>
+    <string name="rv_diag_without_expired">Hide expired</string>
     <string name="rv_diag_match_names">Match names</string>
     <string name="rv_diag_clear_all_cache">Clear all cache</string>
     <string name="rv_diag_dns_log">DNS log</string>
@@ -117,7 +117,7 @@
     <string name="rv_diag_log_activity">Log activity</string>
     <string name="rv_diag_busiest">Busiest</string>
     <string name="rv_diag_records">Records</string>
-    <string name="rv_diag_logs_lost_records_from_the_disconnection">Logs lost: records from the disconnection cannot be recovered</string>
+    <string name="rv_diag_logs_lost_records_from_the_disconnection">Logs lost: records sent while disconnected cannot be recovered</string>
     <string name="rv_diag_pause">Pause</string>
     <string name="rv_diag_clear">Clear</string>
     <string name="rv_diag_events">Events</string>
@@ -151,7 +151,7 @@
     <string name="rv_diag_operation_provider_refresh">Update subscription</string>
     <string name="rv_diag_operation_group_update">Update group</string>
     <string name="rv_diag_operation_geodata_update">Update GeoData</string>
-    <string name="rv_diag_events_lost_from_the_disconnection">Events lost: events from the disconnection cannot be recovered</string>
+    <string name="rv_diag_events_lost_from_the_disconnection">Events lost: events sent while disconnected cannot be recovered</string>
     <plurals name="rv_diag_flows_retained">
         <item quantity="one">%d flow retained</item>
         <item quantity="other">%d flows retained</item>

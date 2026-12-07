@@ -101,7 +101,7 @@
     <string name="rv_template_added">Rules added</string>
     <string name="rv_template_changed">Rules changed</string>
     <string name="rv_template_removed">Rules removed</string>
-    <string name="rv_template_kept">Your rules kept</string>
+    <string name="rv_template_kept">Rules kept</string>
     <string name="rv_template_group_youtube" translatable="false">YouTube</string>
     <string name="rv_template_group_telegram" translatable="false">Telegram</string>
     <string name="rv_template_ai_was">6 domains before</string>
