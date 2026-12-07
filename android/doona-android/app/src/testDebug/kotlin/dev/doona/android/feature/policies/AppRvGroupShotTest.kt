@@ -5,11 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -149,11 +151,13 @@ class AppRvGroupShotTest {
     fun aFailedChoiceShowsItsBannerAndRetries() {
         val honk = HonkFixtures.rvSample().apply { on("PUT", "/api/v1/groups/$STREAMING/selection", 409, ERROR) }
         val node = members("Streaming").last().jsonObject.text("name")
-        compose.rvContent(dark = false) { Page({ honk }) }
+        compose.rvContent(dark = false, fontScale = RV_FS200) { Page({ honk }) }
         assertEquals(0, shown(text(R.string.rv_failed_switch_node)))
         // The row's own click: a tap at its centre can land under the floating 測試群組.
-        compose.onAllNodes(hasText(node))[0].performSemanticsAction(SemanticsActions.OnClick)
+        compose.onAllNodes(hasText(node))[0].performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
+        // The page scrolled down to the member comes back up to the banner.
+        compose.onNode(hasText(text(R.string.rv_failed_switch_node)), useUnmergedTree = true).assertIsDisplayed()
         assertEquals(1, shown(text(R.string.rv_failed_switch_node)))
         assertEquals(1, shown(text(R.string.error_busy)))
         honk.on("PUT", "/api/v1/groups/$STREAMING/selection", 200, HonkFixtures.SELECTED)

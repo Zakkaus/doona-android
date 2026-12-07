@@ -7,19 +7,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performSemanticsAction
 import dev.doona.android.testing.drawFully
 import org.junit.Assert.assertEquals
 import org.robolectric.RuntimeEnvironment
@@ -66,11 +59,3 @@ internal fun ComposeContentTestRule.rvTagged(tag: String) = onAllNodesWithTag(ta
 
 /** How many nodes hold [text]: read out as a node's words, or with [unmerged] drawn anywhere, a fading copy included. */
 internal fun ComposeContentTestRule.rvCount(text: String, unmerged: Boolean = false) = onAllNodesWithText(text, substring = true, useUnmergedTree = unmerged).fetchSemanticsNodes().size
-
-/** Scrolls the page that holds [text] (its innermost vertical scroll) back to its top. */
-internal fun ComposeContentTestRule.rvScrollToTop(text: String) {
-    val page = onAllNodes(SemanticsMatcher.keyIsDefined(VerticalScrollAxisRange) and hasAnyDescendant(hasText(text))).onLast()
-    val scrolled = page.fetchSemanticsNode().config[VerticalScrollAxisRange].value()
-    page.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -scrolled) }
-    waitForIdle()
-}

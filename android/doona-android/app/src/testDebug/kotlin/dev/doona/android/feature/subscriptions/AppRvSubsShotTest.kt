@@ -10,6 +10,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -44,7 +45,6 @@ import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.gallery.RV_SAMPLE_LINK
-import dev.doona.android.prototype.rv.rvScrollToTop
 import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.subs.RV_LAN_LINK
 import kotlinx.coroutines.Dispatchers
@@ -227,15 +227,15 @@ class AppRvSubsShotTest {
 
     @Test
     @Config(qualifiers = WHOLE_DETAIL_BANNER)
-    fun detailDeleteFullLight() = shot("sub-detail-delete-full", before = { confirmDeleteFromPage() }) { Detail { deleteRefused() } }
+    fun detailDeleteFullLight() = shot("sub-detail-delete-full", before = { confirmDeleteFromPage(ErrorCode.Busy) }) { Detail { deleteRefused() } }
 
     @Test
     @Config(qualifiers = WHOLE_DETAIL)
-    fun detailDeleteFullFs200() = shot("sub-detail-delete-full", fontScale = RV_FS200, whole = false, before = { confirmDeleteFromPage() }) { Detail { deleteRefused() } }
+    fun detailDeleteFullFs200() = shot("sub-detail-delete-full", fontScale = RV_FS200, whole = false, before = { confirmDeleteFromPage(ErrorCode.Busy) }) { Detail { deleteRefused() } }
 
     @Test
     @Config(qualifiers = RV_EN)
-    fun detailDeleteFullEn() = shot("sub-detail-delete-full", english = true, whole = false, before = { confirmDeleteFromPage() }) { Detail { deleteRefused() } }
+    fun detailDeleteFullEn() = shot("sub-detail-delete-full", english = true, whole = false, before = { confirmDeleteFromPage(ErrorCode.Busy) }) { Detail { deleteRefused() } }
 
     /** 立即更新 on Harbor Cloud's page while honk cannot take the request (503; honk has no `storage_full`): the banner says why, and its nodes stay. */
     @Test
@@ -388,12 +388,13 @@ class AppRvSubsShotTest {
 
     private fun ComposeContentTestRule.waitForReason(code: ErrorCode) = waitUntil(POLL_WAIT_MS) { onAllNodesWithText(string(code.reasonRes()), substring = true).fetchSemanticsNodes().isNotEmpty() }
 
-    /** 刪除訂閱 and its sheet; with [waitFor], until the banner says why the delete failed with that code; then back up to the banner, above the window once 刪除訂閱 scrolled clear of the action (A1). */
-    private fun ComposeContentTestRule.confirmDeleteFromPage(waitFor: ErrorCode? = null) {
+    /** 刪除訂閱, at the page's bottom, and its sheet, until the banner says why the delete failed with [code]; the page scrolls back up to it. */
+    private fun ComposeContentTestRule.confirmDeleteFromPage(code: ErrorCode) {
         onNodeWithText(string(R.string.rv_sub_delete)).performScrollTo().performClick()
         confirmSheetDelete()
-        if (waitFor != null) waitForReason(waitFor)
-        rvScrollToTop(string(R.string.rv_sub_delete))
+        waitForReason(code)
+        waitForIdle()
+        onNodeWithText(string(code.reasonRes()), substring = true).assertIsDisplayed()
     }
 
     /**

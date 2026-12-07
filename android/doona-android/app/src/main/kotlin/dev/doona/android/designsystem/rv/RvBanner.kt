@@ -9,17 +9,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import dev.doona.android.R
+import kotlinx.coroutines.flow.first
 
 /**
  * What a banner says, by kind; the kind alone picks the glyph, so every banner of a kind looks the same. [Error]: an
@@ -100,11 +115,37 @@ internal fun rvFirstNotice(vararg notices: RvNotice?): RvNotice? = notices.filte
  * card, on the gutter, [gapBelow] over what follows: [RvSpace.cardGap] before a card, [RvSpace.none] before a part that brings its
  * own gap above (a footnote's [RvSpace.noteApart], a section title's [RvSpace.sectionAbove]). Nothing without a
  * [banner]; one that comes or goes grows or shrinks in place, its gap with it, so what follows moves instead of jumping.
+ * A new failure is scrolled into view ([RvShowNewFailure]).
  */
 @Composable
 internal fun RvBannerSlot(banner: RvNotice?, gapBelow: Dp = RvSpace.cardGap) {
+    val requester = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val shown = Modifier.bringIntoViewRequester(requester).onSizeChanged { size = it }
+    RvShowNewFailure(banner, requester) { size }
     // It comes and goes as a row does ([RvItems]), with the gap under it; one notice taking another's place keeps the row.
-    RvItems(listOfNotNull(banner), { BANNER }) { RvBanner(it, Modifier.padding(start = RvSpace.gutter, end = RvSpace.gutter, bottom = gapBelow)) }
+    RvItems(listOfNotNull(banner), { BANNER }) { RvBanner(it, Modifier.padding(start = RvSpace.gutter, end = RvSpace.gutter, bottom = gapBelow).then(shown)) }
+}
+
+/**
+ * Scrolls the page to an [RvNoticeKind.Error] banner that appears, or takes another's place, while its slot is on the
+ * page, [RvSpace.cardGap] clear under the head: the action that failed may be far below it. Once for each: not as the
+ * page opens or returns with the banner up, nor while the same words stay.
+ */
+@Composable
+private fun RvShowNewFailure(banner: RvNotice?, requester: BringIntoViewRequester, size: () -> IntSize) {
+    val failure = banner?.takeIf { it.kind == RvNoticeKind.Error }?.let { it.title to it.reason }
+    var seen by remember { mutableStateOf(failure) }
+    val above = with(LocalDensity.current) { RvSpace.cardGap.toPx() }
+    LaunchedEffect(failure) {
+        val new = failure != null && failure != seen
+        seen = failure
+        if (!new) return@LaunchedEffect
+        // The row is laid out a frame after the notice arrives.
+        withFrameNanos {}
+        val shown = snapshotFlow(size).first { it != IntSize.Zero }.toSize()
+        requester.bringIntoView(Rect(0f, -above, shown.width, shown.height))
+    }
 }
 
 /** [RvBannerSlot]'s one row. */
