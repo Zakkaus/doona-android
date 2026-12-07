@@ -56,7 +56,7 @@ internal fun RvConfigRevisionPage(
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = revision?.let { stringResource(R.string.rv_config_revision, it.rev) } ?: stringResource(R.string.rv_config_history)
     val restore: (@Composable () -> Unit)? = if (onRestore == null || revision == null) null else ({ RvPrimaryButton(stringResource(R.string.rv_config_restore), onRestore) })
-    RvScrollPage(title, insets, onBack = onBack, bottomAction = restore, actionScrim = true) { titleBlock ->
+    RvScrollPage(title, insets, onBack = onBack, bottomAction = restore) { titleBlock ->
         // Two caption lines, as a group's page has: one line cut 還原自第 6 版 short at a large font size.
         val origin = revision?.let { rvRevisionOrigin(it) }.orEmpty()
         val caption: (@Composable ColumnScope.() -> Unit)? = if (revision == null) {

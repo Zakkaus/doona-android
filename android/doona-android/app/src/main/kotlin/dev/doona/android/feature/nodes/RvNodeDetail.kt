@@ -105,7 +105,6 @@ internal fun RvNodeDetail(
                 if (node != null) Actions(current, canUse, onUse, onTest)
             }
         },
-        actionScrim = false,
     ) { titleBlock ->
         RvSkeletonFade(waiting, { DetailSkeleton(insets) }) {
             Column(Modifier.fillMaxWidth()) {
@@ -271,7 +270,7 @@ private fun StatsCard(node: RvNode, lastTest: String) {
     }
 }
 
-/** The floating actions, with no scrim (S7-17, N05): the page's scroll ends above them, so no card stands under them. */
+/** The floating actions: the page's scroll ends above them, so no card stands under them. */
 @Composable
 private fun Actions(current: Boolean, canUse: Boolean, onUse: () -> Unit, onTest: () -> Unit) {
     RvFloatingActions(

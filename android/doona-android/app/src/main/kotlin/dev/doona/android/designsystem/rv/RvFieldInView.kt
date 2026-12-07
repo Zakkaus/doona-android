@@ -28,11 +28,13 @@ internal class RvFieldInView(val field: Modifier, val box: Modifier)
  * Brings a field up whole rather than its cursor's line alone (LAYOUT-RULES A2): in a page with a clear part
  * ([LocalRvClearPart]), what the field or its cursor asks to show becomes label, pill and message; where that is too
  * tall, label and pill; where that is too, the pill, its label going under the bar. A pill taller than the clear part
- * leaves the request as it is, so the cursor stays in view.
+ * leaves the request as it is, so the cursor stays in view. Over the keyboard the part shown also keeps
+ * [LocalRvFieldGap] under it.
  */
 @Composable
 internal fun rememberRvFieldInView(focused: Boolean): RvFieldInView {
     val clear = LocalRvClearPart.current
+    val gap = LocalRvFieldGap.current
     val pill = remember { RvPlacedPill() }
     val ask = remember { BringIntoViewRequester() }
     // The keyboard rises after focus has asked, so a focused field asks again whenever the clear part changes.
@@ -45,18 +47,23 @@ internal fun rememberRvFieldInView(focused: Boolean): RvFieldInView {
             }
         }
     }
-    return remember(clear) { RvFieldInView(RvFieldInViewElement(clear, pill), Modifier.onPlaced { pill.at = it }.bringIntoViewRequester(ask)) }
+    return remember(clear, gap) { RvFieldInView(RvFieldInViewElement(clear, gap, pill), Modifier.onPlaced { pill.at = it }.bringIntoViewRequester(ask)) }
 }
 
 private class RvPlacedPill {
     var at: LayoutCoordinates? = null
 }
 
-private data class RvFieldInViewElement(val clear: (() -> ClosedFloatingPointRange<Float>)?, val pill: RvPlacedPill) : ModifierNodeElement<RvFieldInViewNode>() {
-    override fun create() = RvFieldInViewNode(clear, pill)
+private data class RvFieldInViewElement(
+    val clear: (() -> ClosedFloatingPointRange<Float>)?,
+    val gap: (Float) -> Float,
+    val pill: RvPlacedPill,
+) : ModifierNodeElement<RvFieldInViewNode>() {
+    override fun create() = RvFieldInViewNode(clear, gap, pill)
 
     override fun update(node: RvFieldInViewNode) {
         node.clear = clear
+        node.gap = gap
         node.pill = pill
     }
 
@@ -65,7 +72,7 @@ private data class RvFieldInViewElement(val clear: (() -> ClosedFloatingPointRan
     }
 }
 
-private class RvFieldInViewNode(var clear: (() -> ClosedFloatingPointRange<Float>)?, var pill: RvPlacedPill) :
+private class RvFieldInViewNode(var clear: (() -> ClosedFloatingPointRange<Float>)?, var gap: (Float) -> Float, var pill: RvPlacedPill) :
     Modifier.Node(),
     BringIntoViewModifierNode,
     LayoutAwareModifierNode {
@@ -89,10 +96,11 @@ private class RvFieldInViewNode(var clear: (() -> ClosedFloatingPointRange<Float
         val width = own.size.width.toFloat()
         val top = own.localPositionOf(box, Offset.Zero).y
         val bottom = top + box.size.height
+        fun spaced(from: Float, to: Float) = Rect(0f, from, width, to + gap(to - from))
         return when {
-            own.size.height <= room -> Rect(0f, 0f, width, own.size.height.toFloat())
-            bottom <= room -> Rect(0f, 0f, width, bottom)
-            box.size.height <= room -> Rect(0f, top, width, bottom)
+            own.size.height <= room -> spaced(0f, own.size.height.toFloat())
+            bottom <= room -> spaced(0f, bottom)
+            box.size.height <= room -> spaced(top, bottom)
             else -> asked
         }
     }

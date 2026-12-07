@@ -89,7 +89,6 @@ internal fun RvConfigTemplateApplyPage(apply: RvTemplateApply, onBack: () -> Uni
         insets,
         onBack = onBack,
         bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply) },
-        actionScrim = true,
     ) { titleBlock ->
         RvPageHeader(title, titleBlock, insets, caption = { RvCaption(stringResource(R.string.rv_config_based_on, apply.baseRev)) })
         RvGutter {

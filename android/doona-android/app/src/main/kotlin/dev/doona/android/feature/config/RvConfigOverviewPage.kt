@@ -132,7 +132,7 @@ internal fun RvConfigTemplateForm(
     val title = stringResource(R.string.rv_policy_template)
     RvScrollPage(title, insets, onBack = onBack, bottomAction = {
         RvPrimaryButton(stringResource(next), { onNext?.invoke() }, enabled = onNext != null)
-    }, actionScrim = true) { titleBlock ->
+    }) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvGutter { primary() }
         RvConfigSection(R.string.rv_template_more, more)

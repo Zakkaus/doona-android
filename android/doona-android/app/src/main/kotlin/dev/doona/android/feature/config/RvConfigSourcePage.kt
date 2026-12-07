@@ -61,7 +61,6 @@ internal fun RvConfigSourcePage(
         onBack = onBack,
         actions = draft?.let { { glass -> RvGlassButton(glass, R.drawable.rv_sym_search, stringResource(R.string.rv_config_search), onSearch) } },
         bottomAction = draft?.let { { RvPrimaryButton(stringResource(R.string.rv_template_review), onReview, enabled = diagnostic == null) } },
-        actionScrim = true,
     ) { titleBlock ->
         RvPageHeader(
             title,
@@ -100,7 +99,6 @@ internal fun RvConfigDiffPage(
         insets,
         onBack = onBack,
         bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && !diff.files.isNullOrEmpty()) },
-        actionScrim = true,
     ) { titleBlock ->
         RvPageHeader(title, titleBlock, insets, caption = { RvCaption(stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE)) })
         val stale = if (diff.stale) {
