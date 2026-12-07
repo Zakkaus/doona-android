@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -69,6 +68,7 @@ import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvPress
+import dev.doona.android.designsystem.rv.rvPressSelect
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.model.RV_DEFAULT_APPEARANCE
@@ -237,14 +237,12 @@ private fun ThemeGallery(visible: Boolean, staged: RvAppearance, schemes: RvSche
         ) {
             RV_THEMES.forEachIndexed { accent, name ->
                 val chosen = staged.accent == accent
-                Column(
-                    Modifier.selectable(chosen, role = Role.RadioButton) {
-                        onPick(accent)
-                        onDismiss()
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val shape = RoundedCornerShape(Rv.highlightRadius)
+                val shape = RoundedCornerShape(Rv.highlightRadius)
+                val pick = {
+                    onPick(accent)
+                    onDismiss()
+                }
+                Column(Modifier.rvPressSelect(shape, chosen, pick), horizontalAlignment = Alignment.CenterHorizontally) {
                     val outline = if (chosen) Modifier.border(RvSettingsSize.accentRingStroke, Rv.colors.selected, shape) else Modifier
                     Box(outline.padding(RvSettingsSize.accentRingStroke)) {
                         RvThemePreview(staged.copy(accent = accent), schemes, page, RvSettingsSize.galleryCard)
