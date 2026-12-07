@@ -51,6 +51,8 @@ class AppThemeTest {
         var oldDark: Boolean? = null
         var page: Color? = null
         var card: Color? = null
+        var cardRim: Color? = null
+        var controlRim: Color? = null
         compose.setContent {
             AppTheme(settings) {
                 Box(Modifier.fillMaxSize())
@@ -59,6 +61,8 @@ class AppThemeTest {
                 oldDark = DoonaTheme.colors.page == Rv.colors.page && Rv.colors.dark
                 page = Rv.colors.page
                 card = Rv.colors.card
+                cardRim = Rv.colors.cardRim
+                controlRim = Rv.colors.controlRim
             }
         }
         compose.waitUntil(WAIT_MS) { rvDark == false }
@@ -67,10 +71,12 @@ class AppThemeTest {
         compose.waitForIdle()
         assertEquals("both layers take the new look together", true, oldDark)
         assertSame("the page under the theme is the same one", pages.first(), pages.last())
+        assertEquals("深色's card stands above the page, with no rim", true, card != page && cardRim == null)
         store(ThemeMode.Black)
         compose.waitUntil(WAIT_MS) { page == Color.Black }
         compose.waitForIdle()
-        assertEquals("純黑 is dark, and its card stands above the page", true, rvDark == true && card != Color.Black)
+        assertEquals("純黑 is dark, and its card is the page's black", true, rvDark == true && card == Color.Black)
+        assertEquals("純黑's card is told from the page by the controls' rim", true, cardRim != null && cardRim == controlRim)
     }
 
     @Test

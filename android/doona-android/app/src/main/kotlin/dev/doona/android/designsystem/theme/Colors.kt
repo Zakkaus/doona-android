@@ -61,6 +61,9 @@ class DoonaColors(s: ColorScheme, val dark: Boolean) {
     }
     val controlRim: Color? = navRim
 
+    /** The rim of a card whose fill is pure black, as 純黑's are (the RV role of the same name). */
+    val cardRim: Color? = controlRim.takeIf { card == Color.Black }
+
     /** The strip behind any bar once content scrolls under it: the page at 85 % over the blur (S5-24). */
     val barGlass = DoonaGlassTint(page.copy(alpha = AlphaScale.BAR_GLASS), page.copy(alpha = AlphaScale.GLASS_SOLID))
 
