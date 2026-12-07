@@ -44,6 +44,7 @@ import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.gallery.RV_SAMPLE_LINK
+import dev.doona.android.prototype.rv.rvScrollToTop
 import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.subs.RV_LAN_LINK
 import kotlinx.coroutines.Dispatchers
@@ -368,10 +369,7 @@ class AppRvSubsShotTest {
         onAllNodesWithText(string(R.string.rv_menu_delete)).onLast().performClick()
     }
 
-    /**
-     * The sheet [row] opens on the page, saved as it opens or with [typed] in its field; with [waitFor], until the reopened
-     * sheet says why the save failed with that code.
-     */
+    /** The sheet [row] opens on the page, saved as it opens or with [typed] in its field; with [waitFor], until the reopened sheet says why the save failed with that code. */
     private fun ComposeContentTestRule.saveSheet(row: Int, waitFor: ErrorCode? = null, typed: String? = null) {
         tap(row)
         waitForIdle()
@@ -390,11 +388,12 @@ class AppRvSubsShotTest {
 
     private fun ComposeContentTestRule.waitForReason(code: ErrorCode) = waitUntil(POLL_WAIT_MS) { onAllNodesWithText(string(code.reasonRes()), substring = true).fetchSemanticsNodes().isNotEmpty() }
 
-    /** 刪除訂閱 and its sheet; with [waitFor], until the banner says why the delete failed with that code. */
+    /** 刪除訂閱 and its sheet; with [waitFor], until the banner says why the delete failed with that code; then back up to the banner, above the window once 刪除訂閱 scrolled clear of the action (A1). */
     private fun ComposeContentTestRule.confirmDeleteFromPage(waitFor: ErrorCode? = null) {
         onNodeWithText(string(R.string.rv_sub_delete)).performScrollTo().performClick()
         confirmSheetDelete()
         if (waitFor != null) waitForReason(waitFor)
+        rvScrollToTop(string(R.string.rv_sub_delete))
     }
 
     /**
