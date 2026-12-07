@@ -406,7 +406,7 @@ class NodesViewModelTest {
         fun node(id: String, name: String, provider: String? = "s1", latency: Int? = 30, state: String? = "healthy", server: String? = null): String {
             val health = state?.let {
                 val ms = latency.takeIf { state == "healthy" }
-                """{"transport":"tcp","state":"$it","latency_ms":$ms,"observed_at":"$PROBED","error":null}"""
+                """{"transport":"tcp","warmth":"cold","state":"$it","latency_ms":$ms,"observed_at":"$PROBED","error":null}"""
             }.orEmpty()
             val sub = provider?.let { "\"$it\"" } ?: "null"
             return """{"id":"$id","name":"$name","protocol":"vless","stream_transport":"grpc","subscription_tag":$sub,"provider_id":$sub,""" +

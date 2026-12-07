@@ -235,7 +235,7 @@ class AppRvGroupShotTest {
         val nodes = Json.parseToJsonElement(HonkFixtures.body("nodes/rv-sample")).jsonObject
         val relay = Json.parseToJsonElement(
             """{"id":"$HONK_BY_HAND","name":"Home Relay","protocol":null,"subscription_tag":null,"provider_id":null,"group_ids":["$HONK_EXIT"],""" +
-                """"health":[{"transport":"tcp","state":"healthy","latency_ms":48,"observed_at":"2026-11-22T10:00:00Z","error":null}]}""",
+                """"health":[{"transport":"tcp","warmth":"cold","state":"healthy","latency_ms":48,"observed_at":"2026-11-22T10:00:00Z","error":null}]}""",
         )
         on("GET", "/api/v1/nodes", 200, JsonObject(nodes + ("nodes" to JsonArray(nodes.getValue("nodes").jsonArray + relay))).toString())
     }

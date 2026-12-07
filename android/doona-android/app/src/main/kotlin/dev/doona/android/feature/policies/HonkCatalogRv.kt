@@ -9,7 +9,7 @@ import dev.doona.android.honk.Group
 import dev.doona.android.honk.MemberKind
 import dev.doona.android.honk.PolicyKind
 import dev.doona.android.honk.Transport
-import dev.doona.android.honk.endToEnd
+import dev.doona.android.honk.timed
 import kotlin.math.roundToInt
 
 internal fun rvGroupKind(kind: PolicyKind): RvGroupKind = when (kind) {
@@ -49,12 +49,13 @@ internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<
 }
 
 /**
- * The latency of this group's end-to-end health observation over TCP of the node its TCP selection ends on, the measure
- * a node's row shows; null without one, as a node's own probe or another network's says nothing of this group's path.
+ * The latency of this group's cold end-to-end health observation over TCP of the node its TCP selection ends on
+ * ([timed]), the measure a node's row shows; null without one, as a node's own probe or another network's says nothing
+ * of this group's path.
  */
 internal fun Group.tcpLatencyMs(): Int? {
     val leaf = leafNodeId() ?: return null
-    return runtime.health.firstNotNullOfOrNull { seen -> seen.latencyMs?.takeIf { seen.transport == Transport.Tcp && seen.leafNodeId == leaf && endToEnd(seen.measurement) } }?.roundToInt()
+    return runtime.health.firstNotNullOfOrNull { seen -> seen.latencyMs?.takeIf { seen.transport == Transport.Tcp && seen.leafNodeId == leaf && timed(seen.measurement, seen.warmth) } }?.roundToInt()
 }
 
 /** The node this group's TCP selection ends on, through any nested groups, as honk resolves it; null before it chose one. */

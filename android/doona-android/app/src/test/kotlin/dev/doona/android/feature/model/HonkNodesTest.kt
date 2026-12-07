@@ -36,20 +36,22 @@ class HonkNodesTest {
 
     @Test
     fun latestTcpProbeUsesTheInstantRatherThanTheArrayOrderOrLocalTime() {
-        fun sample(time: String, ms: Int, transport: String) = """{"transport":"$transport","state":"healthy","latency_ms":$ms,"observed_at":"$time","error":null}"""
+        fun sample(time: String, ms: Int, transport: String) = """{"transport":"$transport","warmth":"cold","state":"healthy","latency_ms":$ms,"observed_at":"$time","error":null}"""
         val observations = listOf(sample("2026-11-22T08:00:00+03:00", 10, "tcp"), sample("2026-11-22T06:00:00Z", 20, "tcp"), sample("2026-11-22T07:00:00Z", 30, "udp"))
         assertEquals(20, rvNode(node("inline", observations.joinToString()), emptyMap(), NOWHERE).latencyMs)
     }
 
     @Test
-    fun aNodeShowsItsEndToEndCheckNotHonksLaterTcpConnect() {
-        fun sample(time: String, state: String, ms: Int?, measurement: String) =
-            """{"transport":"tcp","state":"$state","latency_ms":$ms,"observed_at":"$time","error":null,"measurement":"$measurement"}"""
+    fun aNodeShowsItsColdEndToEndCheckNotHonksLaterTcpConnectOrWarmCheck() {
+        fun sample(time: String, state: String, ms: Int?, measurement: String, warmth: String = "cold") =
+            """{"transport":"tcp","warmth":"$warmth","state":"$state","latency_ms":$ms,"observed_at":"$time","error":null,"measurement":"$measurement"}"""
         val http = sample("2026-11-22T06:00:00Z", "healthy", 180, "http_headers")
         val connected = sample("2026-11-22T07:00:00Z", "healthy", 12, "tcp_connect")
         val refused = sample("2026-11-22T07:00:00Z", "unavailable", null, "tcp_connect")
+        val warm = sample("2026-11-22T07:00:00Z", "healthy", 10, "http_headers", "unknown")
 
-        assertEquals(listOf(180), rvNode(node("inline", "$http,$connected"), emptyMap(), NOWHERE).history)
+        assertEquals(listOf(180), rvNode(node("inline", "$http,$connected,$warm"), emptyMap(), NOWHERE).history)
+        assertEquals(emptyList<Int?>(), rvNode(node("inline", warm), emptyMap(), NOWHERE).history)
         assertEquals(emptyList<Int?>(), rvNode(node("inline", connected), emptyMap(), NOWHERE).history)
         assertEquals(listOf(null), rvNode(node("inline", refused), emptyMap(), NOWHERE).history)
     }
@@ -86,7 +88,7 @@ class HonkNodesTest {
 
     private fun probed(state: String, latency: Double?, avg10: Double?) = node(
         null,
-        """{"transport":"tcp","state":"$state","latency_ms":$latency,"moving_avg_ms":null,"avg10_ms":$avg10,""" +
+        """{"transport":"tcp","warmth":"cold","state":"$state","latency_ms":$latency,"moving_avg_ms":null,"avg10_ms":$avg10,""" +
             """"observed_at":"2026-08-15T10:00:00Z","error":null}""",
     )
 

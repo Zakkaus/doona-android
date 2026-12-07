@@ -62,9 +62,9 @@ private const val PROVIDERS = """
 private const val NODES = """
 {"observed_at":"2026-11-22T10:00:00Z","nodes":[
 {"id":"n-1","name":"Hong Kong 01","protocol":"trojan","stream_transport":"tcp","subscription_tag":"s1","provider_id":"s1",
-"group_ids":["g-Proxy"],"health":[{"transport":"tcp","state":"healthy","latency_ms":38,"observed_at":"2026-11-22T10:00:00Z","error":null}]},
+"group_ids":["g-Proxy"],"health":[{"transport":"tcp","warmth":"cold","state":"healthy","latency_ms":38,"observed_at":"2026-11-22T10:00:00Z","error":null}]},
 {"id":"n-2","name":"Tokyo 02","protocol":"vless","stream_transport":"ws","subscription_tag":"s1","provider_id":"s1",
-"group_ids":["g-Proxy"],"health":[{"transport":"tcp","state":"healthy","latency_ms":64,"observed_at":"2026-11-22T10:00:00Z","error":null}]},
+"group_ids":["g-Proxy"],"health":[{"transport":"tcp","warmth":"cold","state":"healthy","latency_ms":64,"observed_at":"2026-11-22T10:00:00Z","error":null}]},
 {"id":"n-3","name":"Singapore 03","protocol":"shadowsocks","stream_transport":null,"subscription_tag":"s1","provider_id":"s1",
 "group_ids":["g-Proxy"],"health":[]}],"next_cursor":null}
 """

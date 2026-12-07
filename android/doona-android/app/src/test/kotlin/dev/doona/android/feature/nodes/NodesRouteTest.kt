@@ -569,7 +569,7 @@ class NodesRouteTest {
         fun ok(body: String) = NativeResponse(200, body)
 
         fun node(n: N): String {
-            val health = n.latency?.let { """{"transport":"tcp","state":"healthy","latency_ms":$it,"observed_at":"2026-11-22T10:00:00Z","error":null}""" }.orEmpty()
+            val health = n.latency?.let { """{"transport":"tcp","warmth":"cold","state":"healthy","latency_ms":$it,"observed_at":"2026-11-22T10:00:00Z","error":null}""" }.orEmpty()
             val sub = n.provider?.let { "\"$it\"" } ?: "null"
             val protocol = n.protocol?.let { "\"$it\"" } ?: "null"
             return """{"id":"${n.id}","name":"${n.name}","protocol":$protocol,"stream_transport":null,"subscription_tag":${if (n.provider == "inline") "null" else sub},"provider_id":$sub,""" +

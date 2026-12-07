@@ -209,7 +209,7 @@
         "transport": "tcp",
         "purpose": "shared",
         "ip_version": "ipv4",
-        "warmth": "warm",
+        "warmth": "cold",
         "measurement": "http_round_trip",
         "sample_source": "probe",
         "state": "healthy",

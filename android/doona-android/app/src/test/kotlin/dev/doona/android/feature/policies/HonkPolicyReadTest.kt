@@ -48,15 +48,17 @@ class HonkPolicyReadTest {
     }
 
     @Test
-    fun aGroupRowShowsOnlyTheLatencyHonkMeasuredForItsTcpLeaf() {
-        fun latency(health: String = HonkFixtures.body("groups/group-proxy")): Int? {
+    fun aGroupRowShowsOnlyTheColdLatencyHonkMeasuredForItsTcpLeaf() {
+        val example = HonkFixtures.body("groups/group-proxy")
+        val body = example.replace("\"warmth\": \"unknown\"", "\"warmth\": \"cold\"")
+        fun latency(health: String = body): Int? {
             honk.on("GET", "/api/v1/groups/group-proxy", 200, health)
             val read = HonkPolicyRead.read(honk)
             return read.policyGroups(read.nodes(CoreNodePlaces)).getValue("group-proxy").latencyMs
         }
-        val body = HonkFixtures.body("groups/group-proxy")
         val (selection, health) = body.split("\"health\":", limit = 2)
         assertEquals(45, latency())
+        assertNull("honk's own check of unknown warmth", latency(example))
         assertNull("another leaf", latency(selection + "\"health\":" + health.replace("\"node-hk-01\"", "\"node-jp-01\"")))
         assertNull("another network", latency(selection + "\"health\":" + health.replace("\"tcp\"", "\"udp\"")))
         assertNull("a TCP connect only", latency(selection + "\"health\":" + health.replace("\"http_round_trip\"", "\"tcp_connect\"")))

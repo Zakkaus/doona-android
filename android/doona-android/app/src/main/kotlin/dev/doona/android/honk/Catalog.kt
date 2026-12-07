@@ -98,17 +98,24 @@ internal class Node(
     val hops: List<String>? = null,
 ) {
     /**
-     * The probe the pages show: the latest end-to-end check over TCP, else over any network, as a group's row measures
-     * its node. honk's own TCP connect and DNS checks time less than that path, so they stand only for a node they
-     * found unavailable and no end-to-end check has measured.
+     * The probe the pages show: the latest cold end-to-end check over TCP, else over any network, as a group's row
+     * measures its node ([timed]). honk's own TCP connect and DNS checks, and its checks over connections already
+     * open, time less than that, so they stand only for a node they found unavailable and no cold end-to-end check
+     * has measured.
      */
-    val latestProbe: HealthObservation? get() = health.filter { endToEnd(it.measurement) }.latest() ?: health.latest()?.takeIf { it.state == HealthState.Unavailable }
+    val latestProbe: HealthObservation? get() = health.filter { timed(it.measurement, it.warmth) }.latest() ?: health.latest()?.takeIf { it.state == HealthState.Unavailable }
 
     private fun List<HealthObservation>.latest() = maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { epochMs(it.observedAt) }))
 }
 
 /** Whether a health row's [measurement] times the whole path to the check URL, not only a TCP connect or a DNS exchange. */
 internal fun endToEnd(measurement: String): Boolean = measurement != "tcp_connect" && measurement != "dns_round_trip"
+
+/**
+ * Whether a health row's latency is on the pages' one scale: an end-to-end check ([endToEnd]) over a new connection, as
+ * doona's own tests run. Any other row counts only for whether the node or member is available.
+ */
+internal fun timed(measurement: String, warmth: String): Boolean = endToEnd(measurement) && warmth == "cold"
 
 @Serializable
 internal class HealthObservation(
@@ -121,6 +128,8 @@ internal class HealthObservation(
     val error: String?,
     /** What honk timed: `http_headers`, `tcp_connect`, `dns_round_trip` and so on. */
     val measurement: String = "unknown",
+    /** `cold` for a check over a new connection, as doona's tests run; else `warm`, `mixed` or `unknown`. */
+    val warmth: String = "unknown",
 )
 
 @Serializable
@@ -250,6 +259,8 @@ internal class GroupHealthObservation(
     @SerialName("latency_ms") val latencyMs: Double?,
     /** What honk timed, as [HealthObservation.measurement]. */
     val measurement: String = "unknown",
+    /** As [HealthObservation.warmth]. */
+    val warmth: String = "unknown",
 )
 
 /** [mutableConfig] names the fields `PATCH /groups/{id}/config` can write, such as `name`, `member_ids` and `exit`. */
@@ -311,8 +322,10 @@ internal class ProbeResultItem(
     @SerialName("latency_ms") val latencyMs: Double?,
     @SerialName("observed_at") val observedAt: String,
     val error: String?,
+    /** As [HealthObservation.warmth]; doona's own tests are `cold`. */
+    val warmth: String = "unknown",
 ) {
-    fun observation() = HealthObservation(transport, state, latencyMs, observedAt = observedAt, error = error)
+    fun observation() = HealthObservation(transport, state, latencyMs, observedAt = observedAt, error = error, warmth = warmth)
 }
 
 @Serializable

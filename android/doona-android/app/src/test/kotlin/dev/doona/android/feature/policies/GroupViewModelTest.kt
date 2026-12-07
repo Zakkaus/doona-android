@@ -397,7 +397,7 @@ class GroupViewModelTest {
             "\"nodes\":[]",
             NODES.joinToString(",", "\"nodes\":[", "]") {
                 """{"id":"$it","name":"Node $it","protocol":"vless","subscription_tag":"s1","provider_id":"s1","group_ids":[],""" +
-                    """"health":[{"transport":"tcp","state":"healthy","latency_ms":40,"observed_at":"2026-11-22T10:00:00Z","error":null}]}"""
+                    """"health":[{"transport":"tcp","warmth":"cold","state":"healthy","latency_ms":40,"observed_at":"2026-11-22T10:00:00Z","error":null}]}"""
             },
         )
 
