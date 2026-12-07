@@ -87,12 +87,14 @@ internal fun RvTextField(
     val focused by source.collectIsFocusedAsState()
     val ring = if (focused && enabled) colors.positive else null
     val text = rememberRvFieldText(value, onValueChange)
+    val inView = rememberRvFieldInView(focused)
     val empty = text.state.text.isEmpty()
     BasicTextField(
         text.state,
         modifier
             .fillMaxWidth()
             .testTag(RvPart.FIELD)
+            .then(inView.field)
             .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED }
             .semantics {
                 if (label == null && name != null) contentDescription = name
@@ -114,7 +116,7 @@ internal fun RvTextField(
                     Spacer(Modifier.height(RvSpace.noteGap))
                 }
                 Row(
-                    Modifier
+                    inView.box
                         .fillMaxWidth()
                         .heightIn(min = size.field)
                         .clip(shape)
