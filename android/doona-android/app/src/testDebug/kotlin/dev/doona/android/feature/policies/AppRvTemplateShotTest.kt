@@ -24,6 +24,7 @@ import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.RuleOptions
 import dev.doona.android.engine.RuleTemplate
 import dev.doona.android.engine.fake.FakeEngine
+import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.engine.fake.rvSampleEngine
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
@@ -45,7 +46,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -155,7 +155,7 @@ class AppRvTemplateShotTest {
     /** 複製 and 匯出 warn before they read honk's export; 取消 reads and copies nothing. */
     @Test
     fun copyAndExportWarnFirst() {
-        val honk = PolicyHonkFixtures.rvSample()
+        val honk = PolicyHonkFixtures.rvSample().apply { on("GET", "/api/v1/x-honk/config/export", 200, RvSampleConfig.exported) }
         lateinit var vm: EffectiveConfigViewModel
         compose.rvContent(dark = false) { Effective(honk) { vm = it } }
         val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
@@ -176,14 +176,14 @@ class AppRvTemplateShotTest {
         inSheet(R.string.rv_effective_copy).performClick()
         compose.waitForIdle()
         assertEquals(1, exports())
-        assertNotNull(clipboard.primaryClip)
+        assertEquals(RvSampleConfig.exported, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
 
         row(R.string.rv_effective_export)
         assertEquals(1, exports())
         inSheet(R.string.rv_config_export_confirm).performClick()
         compose.waitForIdle()
         assertEquals(2, exports())
-        assertNotNull(vm.exported.value)
+        assertEquals(RvSampleConfig.exported, vm.exported.value)
     }
 
     /** With the template in use 檢視變更 stays off; from a hand-written file it opens the review of the first template. */
