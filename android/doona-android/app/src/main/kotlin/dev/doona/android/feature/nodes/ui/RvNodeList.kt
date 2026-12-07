@@ -126,7 +126,7 @@ private fun GroupCard(group: RvNodeGroup, current: Set<String>, sort: RvNodeSort
             is RvNodeGroup.Inline -> RvInlineRow(count)
             is RvNodeGroup.Place -> PlaceRow(group.place, count)
         }
-        RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> NodeRow(node, node.id in current, sort, score?.mark(node.id), order, onDetail, onPick) }
+        RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> RvNodeRow(node, node.id in current, sort, score?.mark(node.id), order, onDetail, onPick) }
         RvSeeAll(pluralStringResource(R.plurals.rv_nodes_see_all, count, count), shown = shown.size < count) { all = true }
     }
 }
@@ -143,7 +143,7 @@ private fun PlaceRow(place: RvPlace, count: Int) {
  * [RvMotion.STAGGER_MS] after the card's first, fading in where the busy bar stood.
  */
 @Composable
-private fun NodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: String?, order: Int, onDetail: ((String) -> Unit)?, onPick: (String) -> Unit) {
+internal fun RvNodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: String?, order: Int, onDetail: ((String) -> Unit)?, onPick: (String) -> Unit) {
     val inUse = stringResource(R.string.rv_nodes_in_use)
     // A node no member of the main group carries cannot be picked: faded, it takes no tap. Its long press, which opens
     // the menu, stays (the menu's 設為主節點 is disabled there).

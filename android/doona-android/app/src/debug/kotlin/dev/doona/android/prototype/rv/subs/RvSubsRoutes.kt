@@ -128,7 +128,7 @@ internal fun RvSubsRoute(route: String, run: RvSampleRun, push: (String) -> Unit
 }
 
 /**
- * 新增節點's sheet answered as the app's AddNodeViewModel answers it, on the sample's node [names]: the clipboard's row
+ * 新增節點's sheet answered as the app's AddNodeViewModel answers it, on the sample's node [names]: 貼上
  * pastes a 東京 03 link, the field says what it holds, and 新增 adds for [RV_TEST_MS], the sheet taking no change, then
  * closes it as an add that went through.
  */

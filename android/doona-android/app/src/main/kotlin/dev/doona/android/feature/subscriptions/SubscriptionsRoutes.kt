@@ -41,7 +41,8 @@ import kotlinx.coroutines.flow.Flow
  * them the 組態內 card, whose nodes open their page ([onOpenNode]) and whose 新增節點 opens its sheet. After an add the
  * banner's 查看策略群組 runs [onViewGroups]. End dates count from [clock]. The subscriptions are honk's, read through the
  * app's [nativeApi] unless a caller (a test) gives its own [viewModel]; so are the 組態內 card's nodes, unless it gives
- * its own [nodes]. [openNodeSheet] opens 新增節點 on arrival, its field holding [nodeText].
+ * its own [nodes]. [openNodeSheet] opens 新增節點 on arrival, its field holding [nodeText]. Share links its 掃描 reads go
+ * into the field; any other code closes the sheet and goes to [onScanned], as a link another app sent does.
  */
 @Composable
 internal fun SubscriptionsRoute(
@@ -59,6 +60,7 @@ internal fun SubscriptionsRoute(
     openNodeSheet: Boolean = false,
     nodeText: String = "",
     onSheetOpened: () -> Unit = {},
+    onScanned: (IncomingImport) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val inline by nodes.uiState.collectAsStateWithLifecycle()
@@ -95,16 +97,15 @@ internal fun SubscriptionsRoute(
             confirmDelete = viewModel::confirmDelete,
         )
     }
-    val inlineActions = remember(nodes, onOpenNode, onViewGroups) {
-        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop)
-    }
+    val context = LocalContext.current
+    val inlineActions = rememberInlineActions(nodes, onOpenNode, onViewGroups)
+    val scan = rememberNodeScan(nodes, onScanned)
     // A delete, a node's deletion and an add confirmed on their sheets' yes; each is felt again only when it fails.
     RvRejectHaptic(state.page.deleteFailed)
     RvRejectHaptic(inline.deleteFailed)
     RvRejectHaptic(inline.copyFailed)
     RvRejectHaptic(inline.added?.failed)
     RvActionHaptic(inline.sheet) { before, now -> HapticFeedbackType.Reject.takeIf { before?.adding == true && now?.adding == false } }
-    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val put: (String) -> Unit = { context.copySensitive(it, haptic) }
     val readError = state.readError ?: inline.readError
@@ -117,9 +118,53 @@ internal fun SubscriptionsRoute(
     }
     CompositionLocalProvider(LocalRvUpdating provides state.updating, LocalRvRowActions provides rowActions) {
         RvSubsPage(state.page, actions, loading = readError == null && (state.loading || inline.loading), extra = { RvInlineCard(inline.nodes, inlineActions) }, extraKeepsPage = readError != null || inline.nodes.isNotEmpty(), extraShown = inline.nodes.isNotEmpty(), banner = banner, addNode = inlineActions.add, removable = true)
-        RvAddNodeSheet(inline.sheet, inlineActions, inline.readError?.let { changeBanner(stringResource(R.string.rv_failed_read_nodes), it, nodes::load) }, inline.hopNodes)
+        RvAddNodeSheet(inline.sheet, inlineActions, inline.readError?.let { changeBanner(stringResource(R.string.rv_failed_read_nodes), it, nodes::load) }, inline.hopNodes, scan)
         RvNodeDeleteSheet(inline.nodes.firstOrNull { it.id == inline.deletingId }, inlineActions)
     }
+}
+
+/** What 新增節點's sheet and the 組態內 card ask of [nodes] and the page. */
+@Composable
+private fun rememberInlineActions(nodes: AddNodeViewModel, onOpenNode: (String) -> Unit, onViewGroups: () -> Unit): RvInlineActions {
+    val context = LocalContext.current
+    return remember(nodes, onOpenNode, onViewGroups, context) {
+        val openSettings = {
+            nodes.dismissScanProblem()
+            context.openAppSettings()
+        }
+        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop, openSettings, nodes::dismissScanProblem)
+    }
+}
+
+/**
+ * 新增節點's 掃描, null without a camera: share links go into the field; any other code closes the sheet and goes to
+ * [onScanned], which opens 新增訂閱.
+ */
+@Composable
+private fun rememberNodeScan(nodes: AddNodeViewModel, onScanned: (IncomingImport) -> Unit): (() -> Unit)? {
+    val context = LocalContext.current
+    val scan = rememberQrScan { result ->
+        when (result) {
+            is QrScanResult.Text -> when (val import = classifyIncoming(result.text)) {
+                is IncomingImport.Nodes -> nodes.scanned(import.text)
+
+                null -> Unit
+
+                else -> {
+                    nodes.close()
+                    onScanned(import)
+                }
+            }
+
+            QrScanResult.Denied -> nodes.scanFailed(RvScanProblem.Denied)
+
+            QrScanResult.CameraFailed -> nodes.scanFailed(RvScanProblem.Camera)
+
+            QrScanResult.Cancelled -> Unit
+        }
+    }
+    val canScan = remember(context) { context.hasCamera() }
+    return scan.takeIf { canScan }
 }
 
 /**

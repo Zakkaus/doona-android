@@ -74,7 +74,8 @@ internal sealed interface RvAddNodeCheck {
 
     data class Refused(val skipped: RvSkipped) : RvAddNodeCheck
 
-    data class Failed(val code: ErrorCode) : RvAddNodeCheck
+    /** honk's error stopped the add; [sent] and [skipped] keep the field's count as it was before sending. */
+    data class Failed(val code: ErrorCode, val sent: Int = 0, val skipped: RvSkipped = RvSkipped()) : RvAddNodeCheck
 
     /** Whether 新增 can run on it. */
     val addable: Boolean get() = this is One || this is Many || this is Failed
@@ -123,6 +124,14 @@ internal fun addNodeCheck(lines: List<AddNodeLine>, names: Set<String>, unread: 
         lines.size == 1 -> RvAddNodeCheck.One(sent.single().second)
         else -> RvAddNodeCheck.Many(sent.size, skipped)
     }
+}
+
+/** The count under the field: how many nodes an add sends and the lines it skips; null when there is nothing to count. */
+internal fun addNodeTally(check: RvAddNodeCheck): Pair<Int, RvSkipped>? = when (check) {
+    is RvAddNodeCheck.One -> 1 to RvSkipped()
+    is RvAddNodeCheck.Many -> check.count to check.skipped
+    is RvAddNodeCheck.Failed -> if (check.sent > 0) check.sent to check.skipped else null
+    RvAddNodeCheck.None, is RvAddNodeCheck.Refused -> null
 }
 
 /** The names of honk's [groups] that hold any of [ids], in honk's order and as honk has them. */
@@ -180,8 +189,8 @@ internal data class RvInlineState(
 )
 
 /**
- * 新增節點's sheet: the field's [text], whether the clipboard may hold a link, what the field says, an add running, and
- * 加入群組. On the 鏈式節點 tab ([chain]) it holds the chain's [name], whether a node has it already ([nameTaken]), and
+ * 新增節點's sheet: the field's [text], whether the clipboard may hold a link, what the field says, an add running, why
+ * the last 掃描 could not run, and 加入群組. On the 鏈式節點 tab ([chain]) it holds the chain's [name], whether a node has it already ([nameTaken]), and
  * its [hops], node ids from entry to exit.
  */
 @Immutable
@@ -196,6 +205,7 @@ internal data class RvAddNodeSheet(
     val name: String = "",
     val nameTaken: Boolean = false,
     val hops: List<String> = emptyList(),
+    val scanProblem: RvScanProblem? = null,
 ) {
     /** Whether the name fits honk's [NODE_NAME_MAX] characters. */
     val nameFits: Boolean get() = name.trim().length <= NODE_NAME_MAX

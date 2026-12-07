@@ -89,9 +89,6 @@ internal data class RvAddState(
     val scanProblem: RvScanProblem? = null,
 )
 
-/** Why 掃描 QR 碼 could not scan: the camera permission refused, or a camera that would not open. */
-internal enum class RvScanProblem { Denied, Camera }
-
 /**
  * 新增訂閱, a pushed page with the large title, which collapses onto the bar as the page scrolls. While nothing is typed and the clipboard holds a link, a row offers it (the content
  * is read only when the row is tapped). Then the link, an optional name and an optional User-Agent (empty for the
@@ -252,13 +249,6 @@ private fun degradedNotice(sub: RvSubscription, onBack: () -> Unit) = RvNotice(
     onBack,
     titleKeepWords = false,
 )
-
-/** Why 掃描 QR 碼 could not scan, a warning over the form: a refused permission leads to the app's settings. */
-@Composable
-private fun scanNotice(problem: RvScanProblem, onOpenSettings: () -> Unit, onDismiss: () -> Unit): RvNotice = when (problem) {
-    RvScanProblem.Denied -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_denied_title), stringResource(R.string.rv_scan_denied_reason), stringResource(R.string.rv_lan_open_settings), onOpenSettings)
-    RvScanProblem.Camera -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_camera_failed), null, stringResource(R.string.rv_done), onDismiss)
-}
 
 /** A failed import, an error, over the form: why, and 重試 importing again. */
 @Composable

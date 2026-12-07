@@ -251,6 +251,7 @@ internal fun DoonaApp(
                     onViewGroups = { backStack.selectTab(Tab.Policies) },
                     openNodeSheet = openNodeSheet,
                     nodeText = prefill.nodeText,
+                    onScanned = takeIncoming,
                     onSheetOpened = {
                         openNodeSheet = false
                         prefill.nodeText = ""

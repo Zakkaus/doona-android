@@ -57,21 +57,20 @@
     <string name="rv_import_add">Add</string>
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">Add node</string>
-    <string name="rv_addnode_help">Paste a node\'s share link. The name comes from its #fragment or host. Links without a visible host get a numbered name.</string>
-    <!-- Sample c of 新增節點 (proto-rv-addnode-sample-c-*) until the owner picks a variant; no screen uses it yet. -->
-    <string name="rv_addnode_help_short" tools:ignore="UnusedResources">Paste node share links, one per line.</string>
+    <string name="rv_addnode_help">Paste node share links, one per line.</string>
     <string name="rv_addnode_preview_name">Core preview: node name</string>
     <string name="rv_addnode_preview_count">Nodes to add</string>
     <string name="rv_addnode_preview_skipped">Skipped lines</string>
     <string name="rv_addnode_preview_error">Validation error</string>
     <string name="rv_addnode_link">Node link</string>
-    <string name="rv_addnode_as">Will be added as “%1$s”</string>
     <string name="rv_addnode_invalid">The node link must be a protocol://… link, such as ss://, vmess://, vless://, trojan:// or hysteria2://</string>
     <string name="rv_inline_source">In configuration</string>
     <!-- new (copy batch 4) -->
-    <plurals name="rv_addnode_count">
-        <item quantity="one">%1$d node will be added.</item>
-        <item quantity="other">%1$d nodes will be added.</item>
+    <string name="rv_addnode_paste">Paste</string>
+    <string name="rv_addnode_scan">Scan</string>
+    <plurals name="rv_addnode_count_unreadable">
+        <item quantity="one">%1$s, %2$d line cannot be read</item>
+        <item quantity="other">%1$s, %2$d lines cannot be read</item>
     </plurals>
     <plurals name="rv_addnode_skip_link">
         <item quantity="one">Line %2$s is not a share link and is skipped.</item>

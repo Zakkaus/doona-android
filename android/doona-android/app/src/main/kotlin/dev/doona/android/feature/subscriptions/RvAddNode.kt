@@ -25,6 +25,7 @@ import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvFieldLabelRow
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvNotice
@@ -33,13 +34,16 @@ import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSegmented
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
+import dev.doona.android.designsystem.rv.RvTextAction
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.rememberRvLast
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvNode
+import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvNodePickRow
+import dev.doona.android.feature.nodes.ui.RvNodeRow
 import dev.doona.android.feature.nodes.ui.RvRowActions
 import dev.doona.android.feature.readMessageRes
 
@@ -59,6 +63,8 @@ internal class RvInlineActions(
     val tab: (Boolean) -> Unit = {},
     val nameChain: (String) -> Unit = {},
     val hop: (String) -> Unit = {},
+    val openSettings: () -> Unit = {},
+    val dismissScan: () -> Unit = {},
 )
 
 /**
@@ -83,14 +89,15 @@ internal fun RvInlineCard(nodes: List<RvNode>, actions: RvInlineActions) {
 }
 
 /**
- * 新增節點's sheet (panel s1125f-addnode-sheet), the library's confirm sheet: what to paste, the clipboard's row while the
- * field is empty and the clipboard may hold a link, the link field (up to [LINK_LINES] lines that wrap, then it scrolls
- * inside; one link per line) with what it will add or why it cannot; once it can add, 加入群組, honk's groups to check
- * for the new nodes; then 新增 and 取消. 新增 waits for an add already sent. The 鏈式節點 tab asks for the chain's name and
- * its hops, picked in order from [hopNodes] ([ChainHops]).
+ * 新增節點's sheet (owner's pick, sample d of 2026-12-07), the library's confirm sheet: one line of help, the 連結 or
+ * 鏈式節點 switch, then a banner when honk could not add or 掃描 could not run. The link tab's field has its label's line
+ * to itself, with 掃描 ([onScan]; none without a camera) and 貼上 at its end (貼上 while the field is empty and the
+ * clipboard may hold a link); it grows with its links, one a line, and says under it how many it will add or why it
+ * cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. 新增 waits for an add
+ * already sent. The 鏈式節點 tab asks for the chain's name and its hops, picked in order from [hopNodes] ([ChainHops]).
  */
 @Composable
-internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, readFailure: RvNotice? = null, hopNodes: List<RvNode> = emptyList()) {
+internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, readFailure: RvNotice? = null, hopNodes: List<RvNode> = emptyList(), onScan: (() -> Unit)? = null) {
     // The sheet keeps drawing its last form while it falls, the chain's or the link's; visible reads [sheet] itself.
     val form = rememberRvLast(sheet)
     val title = stringResource(R.string.rv_addnode)
@@ -106,8 +113,10 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
         onConfirm = actions.confirmAdd,
         onDismiss = actions.close,
         confirmEnabled = (if (chain) form.chainReady else check.addable) && form?.adding != true,
-        control = { RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) }) },
         extra = {
+            RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) })
+            Spacer(Modifier.height(RvSpace.fieldGap))
+            TopBanner(form, actions)
             if (chain) {
                 ChainHops(form, hopNodes, actions)
                 SheetBanner(readFailure)
@@ -115,40 +124,68 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
                 if (form.chainReady && form.groups.isNotEmpty()) GroupPicks(form, actions.pick)
                 return@RvConfirmSheet
             }
-            // As 新增訂閱's form: the clipboard's row, then the field a little below it.
-            if (form?.clipboard == true && form.text.isEmpty()) {
-                RvCard { RvRow({ RvIconDisc(R.drawable.rv_sym_content_paste) }, stringResource(R.string.rv_add_clipboard), null, onClick = actions.paste) }
-            }
-            // An error can come after the user scrolled down to 加入群組 and tapped 新增 (honk refused the add): the
-            // field and its message are brought into view whenever one appears.
-            val message = error(check)
-            val reveal = remember { BringIntoViewRequester() }
-            LaunchedEffect(message) { if (message != null) reveal.bringIntoView() }
-            Column(Modifier.padding(top = RvSpace.tight)) {
-                RvTextField(
-                    form?.text.orEmpty(),
-                    actions.edit,
-                    stringResource(R.string.rv_addnode_link),
-                    Modifier.bringIntoViewRequester(reveal),
-                    placeholder = RV_NODE_LINK_PLACEHOLDER,
-                    supporting = supporting(check),
-                    error = message,
-                    enabled = form?.adding != true,
-                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    lines = LINK_LINES,
-                )
-            }
-            // honk-gap:node-link-preview
-            RvCard {
-                RvStatRow(stringResource(R.string.rv_addnode_preview_name), RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_addnode_preview_count), RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_addnode_preview_error), RV_NO_VALUE)
-            }
+            LinkField(form, actions, onScan)
             SheetBanner(readFailure)
             SheetBanner(groupsError)
             if (check.addable && form != null && form.groups.isNotEmpty()) GroupPicks(form, actions.pick)
+            if (!form?.text.isNullOrBlank()) LinkPreview()
         },
+    )
+}
+
+/** What honk would make of the links, at the sheet's end once something is in the field. */
+@Composable
+private fun LinkPreview() {
+    // honk-gap:node-link-preview
+    RvCard(Modifier.padding(top = RvSpace.cardGap)) {
+        RvStatRow(stringResource(R.string.rv_addnode_preview_name), RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_count), RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_error), RV_NO_VALUE)
+    }
+}
+
+/**
+ * The banner under the switch: honk's error that stopped the add, with 重試, else why 掃描 could not run. An add's error
+ * can come after the user scrolled down to 加入群組 and tapped 新增, so the banner is brought into view when it appears.
+ */
+@Composable
+private fun TopBanner(form: RvAddNodeSheet?, actions: RvInlineActions) {
+    val failed = (form?.check as? RvAddNodeCheck.Failed)?.let { RvNotice(RvNoticeKind.Error, stringResource(it.code.messageRes()), null, stringResource(R.string.rv_retry), actions.confirmAdd) }
+    val notice = failed ?: form?.scanProblem?.let { scanNotice(it, actions.openSettings, actions.dismissScan) }
+    val reveal = remember { BringIntoViewRequester() }
+    LaunchedEffect(notice?.title) { if (notice != null) reveal.bringIntoView() }
+    Column(Modifier.bringIntoViewRequester(reveal)) {
+        RvItems(listOfNotNull(notice), { SHEET_BANNER }) { Box(Modifier.padding(bottom = RvSpace.cardGap)) { RvBanner(it) } }
+    }
+}
+
+/** The link tab's field under its label's line, with 掃描 and 貼上 at that line's end. */
+@Composable
+private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (() -> Unit)?) {
+    val idle = form?.adding != true
+    val label = stringResource(R.string.rv_addnode_link)
+    val message = error(form?.check ?: RvAddNodeCheck.None)
+    // honk can refuse every line after the user scrolled down and tapped 新增: the field and why are brought into view.
+    val reveal = remember { BringIntoViewRequester() }
+    LaunchedEffect(message) { if (message != null) reveal.bringIntoView() }
+    RvFieldLabelRow(label) {
+        onScan?.let { RvTextAction(R.drawable.rv_sym_qr_code_scanner, stringResource(R.string.rv_addnode_scan), it, enabled = idle) }
+        RvTextAction(R.drawable.rv_sym_content_paste, stringResource(R.string.rv_addnode_paste), actions.paste, enabled = idle && form?.clipboard == true && form.text.isEmpty())
+    }
+    Spacer(Modifier.height(RvSpace.noteGap))
+    RvTextField(
+        form?.text.orEmpty(),
+        actions.edit,
+        label = null,
+        modifier = Modifier.bringIntoViewRequester(reveal),
+        name = label,
+        placeholder = RV_NODE_LINK_PLACEHOLDER,
+        supporting = supporting(form?.check ?: RvAddNodeCheck.None),
+        error = message,
+        enabled = idle,
+        keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        lines = LINK_LINES,
     )
 }
 
@@ -196,60 +233,62 @@ private fun GroupPicks(sheet: RvAddNodeSheet, pick: (String) -> Unit) {
 }
 
 /**
- * 鏈式節點's form: the chain's name, then [hopNodes] as the node picker's rows; a tap makes a node the next hop (its line
- * says which, entry first) or no longer one. Past the last hop honk takes, the other rows take no tap.
+ * 鏈式節點's form: the chain's name, then [hopNodes] as 節點's rows; a tap makes a node the next hop (its line says which,
+ * entry first) or no longer one. Past the last hop honk takes, the other rows take no tap.
  */
 @Composable
 private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: RvInlineActions) {
-    Column(Modifier.padding(top = RvSpace.tight)) {
-        RvTextField(
-            sheet.name,
-            actions.nameChain,
-            stringResource(R.string.rv_sub_name),
-            error = when {
-                sheet.nameTaken -> stringResource(R.string.rv_node_name_taken)
-                !sheet.nameFits -> stringResource(R.string.rv_sub_name_invalid)
-                else -> error(sheet.check)
-            },
-            enabled = !sheet.adding,
-        )
-    }
+    RvTextField(
+        sheet.name,
+        actions.nameChain,
+        stringResource(R.string.rv_sub_name),
+        error = when {
+            sheet.nameTaken -> stringResource(R.string.rv_node_name_taken)
+            !sheet.nameFits -> stringResource(R.string.rv_sub_name_invalid)
+            else -> error(sheet.check)
+        },
+        enabled = !sheet.adding,
+    )
     if (hopNodes.isEmpty()) return
-    // The picker's rows with no menu; once every hop is chosen only a chosen one takes a tap.
+    // 節點's rows with no menu; once every hop is chosen only a chosen one takes a tap.
     val full = sheet.hops.size >= CHAIN_HOPS.last
     CompositionLocalProvider(LocalRvRowActions provides RvRowActions(carried = if (full) sheet.hops.toSet() else null)) {
-        RvCard(Modifier.padding(top = RvSpace.gutter)) {
+        RvCard(Modifier.padding(top = RvSpace.cardGap)) {
             hopNodes.forEachIndexed { order, node ->
                 val at = sheet.hops.indexOf(node.id)
-                RvNodePickRow(
+                RvNodeRow(
                     node,
-                    stringResource(node.place.label),
                     current = at >= 0,
-                    order = order,
-                    onPick = actions.hop,
-                    onDetail = actions.hop,
+                    sort = RvNodeSort.Latency,
                     lead = if (at >= 0) stringResource(R.string.rv_node_hop, at + 1) else null,
+                    order = order,
+                    onDetail = null,
+                    onPick = actions.hop,
                 )
             }
         }
     }
 }
 
-/** What the field says under it while the paste can be added: the one node's name, or the count and the lines skipped. */
+/**
+ * What the field says under it while the paste can be added: how many nodes, with how many lines it cannot read; then a
+ * line saying which names are duplicated and how many lines are past the cap.
+ */
 @Composable
-private fun supporting(check: RvAddNodeCheck): String? = when (check) {
-    is RvAddNodeCheck.One -> stringResource(R.string.rv_addnode_as, check.name)
-    is RvAddNodeCheck.Many -> sentences(listOf(pluralStringResource(R.plurals.rv_addnode_count, check.count, check.count)) + skippedLines(check.skipped))
-    else -> null
+private fun supporting(check: RvAddNodeCheck): String? {
+    val (nodes, skipped) = addNodeTally(check) ?: return null
+    val counted = pluralStringResource(R.plurals.rv_nodes_nodes, nodes, nodes)
+    val unreadable = skipped.notLink.size
+    val count = if (unreadable == 0) counted else pluralStringResource(R.plurals.rv_addnode_count_unreadable, unreadable, counted, unreadable)
+    val rest = skippedLines(skipped.copy(notLink = emptyList()))
+    return if (rest.isEmpty()) count else count + "\n" + sentences(rest)
 }
 
-/** Why nothing can be added: no line is a share link (doona web's `nodes.linkInvalid`), the lines honk refused, or its error. */
+/** Why nothing can be added: no line is a share link (doona web's `nodes.linkInvalid`), or the lines honk refused. */
 @Composable
 private fun error(check: RvAddNodeCheck): String? = when (check) {
     is RvAddNodeCheck.Refused ->
         if (check.skipped.duplicate.isEmpty() && check.skipped.other.isEmpty() && check.skipped.unread == 0) stringResource(R.string.rv_addnode_invalid) else sentences(skippedLines(check.skipped))
-
-    is RvAddNodeCheck.Failed -> stringResource(check.code.messageRes())
 
     else -> null
 }
@@ -333,5 +372,5 @@ internal fun RvNodeDeleteSheet(node: RvNode?, actions: RvInlineActions) = RvConf
     titleKeepWords = false,
 )
 
-/** The link field's lines before it scrolls. */
-private const val LINK_LINES = 4
+/** The link field grows to this many lines before it scrolls: a whole batch at once would be too tall to lay out. */
+private const val LINK_LINES = 100

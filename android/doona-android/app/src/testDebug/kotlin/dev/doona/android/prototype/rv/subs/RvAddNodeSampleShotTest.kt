@@ -3,25 +3,17 @@ package dev.doona.android.prototype.rv.subs
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NODE_LINK_PLACEHOLDER
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBanner
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
@@ -29,8 +21,8 @@ import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvDelta
 import dev.doona.android.designsystem.rv.RvEndMark
+import dev.doona.android.designsystem.rv.RvFieldLabelRow
 import dev.doona.android.designsystem.rv.RvIconDisc
-import dev.doona.android.designsystem.rv.RvInline
 import dev.doona.android.designsystem.rv.RvLatencyText
 import dev.doona.android.designsystem.rv.RvNodesSize
 import dev.doona.android.designsystem.rv.RvNotice
@@ -39,12 +31,10 @@ import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSegmented
 import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
-import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
-import dev.doona.android.designsystem.rv.RvText
+import dev.doona.android.designsystem.rv.RvTextAction
 import dev.doona.android.designsystem.rv.RvTextField
-import dev.doona.android.designsystem.rv.rvPress
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvNode
@@ -138,11 +128,7 @@ class RvAddNodeSampleShotTest {
     private fun Sheet(variant: Variant, state: State) {
         val title = stringResource(R.string.rv_addnode)
         val chain = state == State.Chain
-        val help = when {
-            chain -> R.string.rv_addnode_chain_help
-            variant == Variant.A || variant == Variant.B -> R.string.rv_addnode_help
-            else -> R.string.rv_addnode_help_short
-        }
+        val help = if (chain) R.string.rv_addnode_chain_help else R.string.rv_addnode_help
         RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
             RvConfirmContent(
                 stringResource(help),
@@ -187,7 +173,8 @@ class RvAddNodeSampleShotTest {
         val label = stringResource(R.string.rv_addnode_link)
         val own = variant == Variant.D
         if (own) {
-            PasteLabel(label)
+            val paste = stringResource(R.string.rv_addnode_paste)
+            RvFieldLabelRow(label) { RvTextAction(R.drawable.rv_sym_content_paste, paste, {}) }
             Spacer(Modifier.height(RvSpace.noteGap))
         }
         val value = when {
@@ -214,22 +201,6 @@ class RvAddNodeSampleShotTest {
             trailing = mark,
             lines = if (variant == Variant.D || variant == Variant.E) GROWN_LINES else LINK_LINES,
         )
-    }
-
-    /**
-     * The field's label with 貼上 at the line's end, in ink. The line keeps the label's height, so the gap to the field is
-     * a labelled field's; 貼上's 48 dp target reaches past it, as [RvEndMark]'s does.
-     */
-    @Composable
-    private fun PasteLabel(label: String) {
-        val line = with(LocalDensity.current) { Rv.type.rowSub.lineHeight.toDp() }
-        Row(Modifier.fillMaxWidth().height(line), verticalAlignment = Alignment.CenterVertically) {
-            RvText(label, Rv.type.rowSub, Modifier.weight(1f).padding(start = RvSpace.rowPadding), color = Rv.colors.textSecondary)
-            Box(
-                Modifier.requiredHeight(RvSize.touch).rvPress(CircleShape, Role.Button, {}).padding(horizontal = RvSpace.rowPadding),
-                contentAlignment = Alignment.Center,
-            ) { RvInline(R.drawable.rv_sym_content_paste, PASTE, Rv.colors.text, Rv.type.action) }
-        }
     }
 
     @Composable
@@ -296,8 +267,7 @@ class RvAddNodeSampleShotTest {
         const val BAD = "9f2c1a7e5b3d4c8fa1e6@198.51.100.7:443?security=tls&sni=hk.example.com&type=ws#Hong%20Kong%2005"
         const val GROWN_LINES = 12
 
-        // Sample text, zh-TW only, until the owner picks a variant.
-        const val PASTE = "貼上"
+        // The count's words, zh-TW only: the samples have no model to count with.
         const val COUNT = "3 個節點"
         const val COUNT_BAD = "2 個節點，1 行無法讀取"
         val GROUPS = listOf(RvGroupPick("Proxy", every = true, writable = true), RvGroupPick("Auto", every = true, writable = true), RvGroupPick("Streaming", every = false, writable = true))

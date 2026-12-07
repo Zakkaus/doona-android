@@ -55,20 +55,19 @@
     <string name="rv_import_add">添加</string>
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">添加节点</string>
-    <string name="rv_addnode_help">粘贴节点的分享链接。名称取自链接的 #⁠片段或主机名。两者均不可见时，以编号命名。</string>
+    <string name="rv_addnode_help">粘贴节点的分享链接，一行一个。</string>
     <string name="rv_addnode_preview_name">内核预览：节点名称</string>
     <string name="rv_addnode_preview_count">可添加的节点数</string>
-    <!-- Sample c of 新增節點 (proto-rv-addnode-sample-c-*) until the owner picks a variant; no screen uses it yet. -->
-    <string name="rv_addnode_help_short" tools:ignore="UnusedResources">粘贴节点的分享链接，一行一个。</string>
     <string name="rv_addnode_preview_skipped">跳过的行</string>
     <string name="rv_addnode_preview_error">验证错误</string>
     <string name="rv_addnode_link">节点链接</string>
-    <string name="rv_addnode_as">将添加为「%1$s」</string>
     <string name="rv_addnode_invalid">节点链接须为 协议://… 格式，例如 ss://、vmess://、vless://、trojan://、hysteria2://</string>
     <string name="rv_inline_source">配置内</string>
     <!-- new (copy batch 4) -->
-    <plurals name="rv_addnode_count">
-        <item quantity="other">将添加 %1$d 个节点。</item>
+    <string name="rv_addnode_paste">粘贴</string>
+    <string name="rv_addnode_scan">扫描</string>
+    <plurals name="rv_addnode_count_unreadable">
+        <item quantity="other">%1$s，%2$d 行无法读取</item>
     </plurals>
     <plurals name="rv_addnode_skip_link">
         <item quantity="other">第 %2$s 行不是分享链接，不会添加。</item>

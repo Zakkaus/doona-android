@@ -47,7 +47,7 @@ private data class InlineLocal(
  * link, so the sheet says only what it can tell before honk reads one: which lines are no share link and which names
  * are in use. Its 鏈式節點 tab adds one chain of two to four nodes picked in order, entry first. Its 加入群組 lists honk's
  * groups; the ones chosen take the new nodes by name in the configuration file that holds each, one replace a file. The
- * clipboard's content is read only when the user taps its row ([paste]). 刪除節點 is offered only where honk's
+ * clipboard's content is read only when the user taps 貼上 ([paste]). 刪除節點 is offered only where honk's
  * `nodes.can_manage` allows it.
  */
 internal class AddNodeViewModel(
@@ -136,14 +136,24 @@ internal class AddNodeViewModel(
     /** The field as typed, and what it says of it; left as it is while an add runs. */
     fun edit(text: String) {
         if (local.value.sheet?.adding != false) return
-        local.update { it.copy(sheet = it.sheet?.copy(text = text, check = check(text))) }
+        local.update { it.copy(sheet = it.sheet?.copy(text = text, check = check(text), scanProblem = null)) }
     }
 
-    /** The clipboard's text into the field, read now that the user asked for it; a clip with no link hides the row. */
+    /** Share links 掃描 read: the field's next lines, so one code after another adds up. */
+    fun scanned(links: String) {
+        val held = local.value.sheet?.text.orEmpty().trimEnd()
+        edit(if (held.isEmpty()) links else "$held\n$links")
+    }
+
+    fun scanFailed(problem: RvScanProblem) = changeSheet { it.copy(scanProblem = problem) }
+
+    fun dismissScanProblem() = changeSheet { it.copy(scanProblem = null) }
+
+    /** The clipboard's text into the field, read now that the user asked for it; a clip with no link disables 貼上. */
     fun paste() {
         val text = clipboard.text()?.takeIf { addNodeLines(it).any(AddNodeLine::linkLike) }
         if (text == null) return local.update { it.copy(sheet = it.sheet?.copy(clipboard = false)) }
-        local.update { it.copy(sheet = it.sheet?.copy(text = text, clipboard = false, check = check(text))) }
+        local.update { it.copy(sheet = it.sheet?.copy(text = text, clipboard = false, check = check(text), scanProblem = null)) }
     }
 
     /**
@@ -175,7 +185,7 @@ internal class AddNodeViewModel(
                 }
             }
             if (added.isEmpty()) {
-                val check = stopped?.let(RvAddNodeCheck::Failed) ?: RvAddNodeCheck.Refused(skipped.copy(other = refused, unread = unread))
+                val check = stopped?.let { RvAddNodeCheck.Failed(it, sent.size, skipped.copy(unread = unread)) } ?: RvAddNodeCheck.Refused(skipped.copy(other = refused, unread = unread))
                 return@launch sheetUpdate { it.copy(adding = false, check = check) }
             }
             // The sheet said which lines it would skip; only the lines honk refused are news, and the lines past the cap,
