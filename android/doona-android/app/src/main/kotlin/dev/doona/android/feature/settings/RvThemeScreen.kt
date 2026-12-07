@@ -124,6 +124,7 @@ internal fun RvThemeScreen(
             // Back to the two actions; the open row's choice goes with it.
             when (open) {
                 null -> ActionRow(onModes = { open = ThemeChoices.Mode }, onThemes = { open = ThemeChoices.Color })
+
                 ThemeChoices.Mode -> {
                     val close = {
                         onStage { it.copy(mode = stored.mode) }
@@ -131,6 +132,7 @@ internal fun RvThemeScreen(
                     }
                     ModeRow(staged.mode, schemes, close) { mode -> onStage { it.copy(mode = mode) } }
                 }
+
                 ThemeChoices.Color -> {
                     val close = {
                         onStage { it.copy(accent = stored.accent) }
