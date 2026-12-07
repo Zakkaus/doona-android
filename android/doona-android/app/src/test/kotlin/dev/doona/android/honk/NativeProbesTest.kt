@@ -2,6 +2,7 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.policies.tcpLatencyMs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -11,7 +12,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +23,9 @@ class NativeProbesTest {
         on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued"))
         on("GET", "/api/v1/operations/op-01HZX4K8W9", 200, HonkFixtures.body("operations/probe-complete"))
     }
+
+    @After
+    fun forgetColdResults() = ColdSamples.clear()
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
@@ -57,6 +63,24 @@ class NativeProbesTest {
         val error = runCatching { NativeProbes(api).groups(emptyList(), nodes) }.exceptionOrNull()
         assertEquals(ErrorCode.NotFound, (error as? EngineException)?.code)
         assertEquals(nodes.map { it.id }, api.calls.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("target").jsonObject.getValue("node_id").jsonPrimitive.content })
+    }
+
+    @Test
+    fun aColdResultStaysForTheNodeAndGroupItMeasuredWhateverHonkReportsNext() = runTest {
+        val result = """{"member_id":"node-hk-01","resolved_leaf_node_id":"node-hk-01","kind":"http","purpose":"data","transport":"tcp","ip_version":"ipv4","warmth":"cold","state":"healthy","latency_ms":45,"health_updated":true,"error":null,"observed_at":"2026-08-15T10:00:00Z"}"""
+        val selections = """{"tcp":null,"udp":null}"""
+        val done = """{"target":{"type":"node","node_id":"node-hk-01"},"selection_changed":{"tcp":false,"udp":false},"selection_before":$selections,"selection_after":$selections,"results":[$result]}"""
+        api.on("GET", "/api/v1/operations/op-01HZX4K8W9", 200, """{"operation_id":"op-01HZX4K8W9","kind":"probe","status":"succeeded","created_at":"2026-08-15T09:59:59Z","started_at":"2026-08-15T10:00:00Z","finished_at":"2026-08-15T10:00:01Z","result":$done,"error":null}""")
+        val group = groups("g1").single()
+        val warm = HealthObservation(Transport.Tcp, HealthState.Healthy, 12.0, observedAt = "2026-08-16T10:00:00Z", error = null, measurement = "http_round_trip", warmth = "warm")
+        val node = Node("node-hk-01", "hk", "trojan", subscriptionTag = null, providerId = "inline", groupIds = emptyList(), health = listOf(warm))
+        assertNull(node.latestProbe)
+        assertNull(group.tcpLatencyMs())
+
+        NativeProbes(api).groups(listOf(group), listOf(node))
+
+        assertEquals(45.0, node.latestProbe?.latencyMs)
+        assertEquals(45, group.tcpLatencyMs())
     }
 
     @Test

@@ -42,7 +42,12 @@ internal class NativeProbes(private val api: NativeApi) {
     private suspend fun probeGroup(group: Group, keep: (List<ProbeResultItem>) -> Unit): EngineException? {
         var failed: EngineException? = null
         for (members in if (group.members.size <= 64) listOf(null) else group.members.chunked(64)) {
-            val error = attempt { keep(probe(body(group.id, members))) }
+            val error = attempt {
+                val items = probe(body(group.id, members))
+                ColdSamples.recordGroup(group.id, items)
+                ColdSamples.recordNodes(items)
+                keep(items)
+            }
             if (error?.code == ErrorCode.Busy) return error
             failed = failed ?: error
         }
@@ -68,7 +73,7 @@ internal class NativeProbes(private val api: NativeApi) {
             put("ip_version", "any")
             put("warmth", "cold")
         }.toString()
-        return probe(body)
+        return probe(body).also(ColdSamples::recordNodes)
     }
 
     private suspend fun probe(body: String): List<ProbeResultItem> {

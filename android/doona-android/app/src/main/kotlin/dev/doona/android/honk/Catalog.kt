@@ -99,11 +99,13 @@ internal class Node(
 ) {
     /**
      * The probe the pages show: the latest cold end-to-end check over TCP, else over any network, as a group's row
-     * measures its node ([timed]). honk's own TCP connect and DNS checks, and its checks over connections already
-     * open, time less than that, so they stand only for a node they found unavailable and no cold end-to-end check
-     * has measured.
+     * measures its node ([timed]), among honk's health rows and doona's own tests ([ColdSamples]). honk's own TCP
+     * connect and DNS checks, and its checks over connections already open, time less than that, so they stand only
+     * for a node they found unavailable and no cold end-to-end check has measured.
      */
-    val latestProbe: HealthObservation? get() = health.filter { timed(it.measurement, it.warmth) }.latest() ?: health.latest()?.takeIf { it.state == HealthState.Unavailable }
+    val latestProbe: HealthObservation?
+        get() = (health.filter { timed(it.measurement, it.warmth) } + listOfNotNull(ColdSamples.node(id))).latest()
+            ?: health.latest()?.takeIf { it.state == HealthState.Unavailable }
 
     private fun List<HealthObservation>.latest() = maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { epochMs(it.observedAt) }))
 }
