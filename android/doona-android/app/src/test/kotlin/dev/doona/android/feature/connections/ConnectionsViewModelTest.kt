@@ -7,6 +7,7 @@ import dev.doona.android.honk.HonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -77,6 +79,23 @@ class ConnectionsViewModelTest {
         model.closeAll(NOW, listOf("tcp-sample-01", "gone", "kernel"))
 
         assertEquals(CloseAllCount(closed = 2, skipped = 1), model.closedAll)
+        assertNull(model.closingAll)
+        assertFalse(model.ui.value.connections.any { it.id == "tcp-sample-01" })
+    }
+
+    @Test
+    fun aCloseHonkDoesNotAnswerIsSkippedAfterTheWait() {
+        // A dispatcher nothing runs: the close is sent and never answered.
+        val vm = ConnectionsViewModel(honk, FakeInstalledApps(), CoreNodePlaces, { NOW }, StandardTestDispatcher(TestCoroutineScheduler()))
+        val reading = vm.watch(NOW)
+
+        vm.closeAll(NOW, listOf("tcp-sample-01", "tcp-sample-02"))
+        assertEquals(NOW, vm.closingAll)
+        main.scheduler.advanceTimeBy(ConnectionsViewModel.CLOSE_WAIT_MS + 1)
+
+        assertEquals(CloseAllCount(closed = 0, skipped = 2), vm.closedAll)
+        assertNull(vm.closingAll)
+        reading.cancel()
     }
 
     @Test

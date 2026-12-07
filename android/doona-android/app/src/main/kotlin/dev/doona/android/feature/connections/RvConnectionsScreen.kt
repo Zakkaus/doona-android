@@ -98,6 +98,7 @@ internal fun RvConnectionsPage(
     loaded: Boolean = true,
     truncatedTotal: Long? = null,
     banner: RvNotice? = null,
+    closing: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val scroll = rememberLazyListState()
@@ -138,7 +139,7 @@ internal fun RvConnectionsPage(
                 SearchField(glass, query, tapped, routes, modifier, hint)
             }
         },
-        actions = closeAllButton(head != Head.Bare && shown.isNotEmpty()) { asked = shown.map { it.id } },
+        actions = closeAllButton(head != Head.Bare && (closing || shown.isNotEmpty()), closing) { asked = shown.map { it.id } },
         overlay = { glass ->
             RvFloatingNav(RV_NAV_CONNECTIONS, routes.tab, glass, scroll, insets, Modifier.align(Alignment.BottomCenter))
         },
@@ -194,12 +195,12 @@ private fun Header(modifier: Modifier, head: Head, insets: WindowInsets, matches
     }
 }
 
-/** The bar's 全部關閉 while connections are [listed]; no button otherwise. */
+/** The bar's 全部關閉 while connections are [listed], busy and not to be asked again while it is [closing]; no button otherwise. */
 @Composable
-private fun closeAllButton(listed: Boolean, ask: () -> Unit): (@Composable (RvGlass) -> Unit)? {
+private fun closeAllButton(listed: Boolean, closing: Boolean, ask: () -> Unit): (@Composable (RvGlass) -> Unit)? {
     if (!listed) return null
     val label = stringResource(R.string.rv_conn_close_all)
-    return { glass -> RvGlassButton(glass, R.drawable.rv_sym_link_off, label, ask) }
+    return { glass -> RvGlassButton(glass, R.drawable.rv_sym_link_off, label, { if (!closing) ask() }, busy = closing) }
 }
 
 /** 全部關閉's question about the connections [ids] listed when it was tapped; null while none is asked. */

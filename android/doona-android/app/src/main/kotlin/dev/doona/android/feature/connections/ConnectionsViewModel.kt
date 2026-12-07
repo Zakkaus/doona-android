@@ -21,11 +21,15 @@ import dev.doona.android.honk.NativeConnections
 import dev.doona.android.honk.NativeRouting
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -41,8 +45,8 @@ internal data class CloseAllCount(val closed: Int, val skipped: Int)
 
 /**
  * 連線's state holder, shared by the list and a connection's page: [watch] reads the connections honk has open with the
- * groups and nodes they went through; [close] closes one and reads again, [closeAll] the ones the page lists. A failed
- * read keeps what was shown.
+ * groups and nodes they went through; [close] closes one and reads again, [closeAll] the ones the page lists, and a
+ * closed connection leaves the list at once. A failed read keeps what was shown.
  */
 class ConnectionsViewModel internal constructor(
     api: NativeApi,
@@ -60,6 +64,10 @@ class ConnectionsViewModel internal constructor(
 
     /** The last 全部關閉's counts, until the page's banner is dismissed. */
     internal var closedAll by mutableStateOf<CloseAllCount?>(null)
+
+    /** The session whose 全部關閉 is running, null when none is. */
+    internal var closingAll by mutableStateOf<Long?>(null)
+        private set
 
     internal val ui: StateFlow<RvConnectionsUi> = state.asStateFlow()
 
@@ -84,7 +92,8 @@ class ConnectionsViewModel internal constructor(
             }.onSuccess { next ->
                 if (state.value.session != session) return@launch
                 if (next.truncatedTotal == null) closeNotices.keys.removeAll { closed -> next.connections.none { it.id == closed } }
-                state.value = next
+                // A read sent before a close ended still lists the connection.
+                state.value = next.copy(connections = next.connections.filterNot { closeNotices[it.id] == CloseResult.Closed })
             }.onFailure { if (state.value.session == session) state.value = state.value.copy(error = it.errorCode()) }
             withTimeoutOrNull(MS_PER_SECOND) { refresh.receive() }
         }
@@ -94,37 +103,54 @@ class ConnectionsViewModel internal constructor(
 
     internal fun close(session: Long, id: String) {
         if (ui.value.session != session || !canClose(id)) return
-        closeNotices[id] = CloseResult.Closing
+        viewModelScope.launch { end(session, id) }
+    }
+
+    /**
+     * Closes [ids], [CLOSES_AT_ONCE] at a time, as honk's bulk close cannot name them; one already gone counts as closed,
+     * one honk refuses or does not answer in [CLOSE_WAIT_MS] as skipped.
+     */
+    internal fun closeAll(session: Long, ids: List<String>) {
+        if (ui.value.session != session || closingAll == session) return
+        closedAll = null
+        closingAll = session
         viewModelScope.launch {
-            val error = withContext(io) { runCatching { connections.close(id) }.exceptionOrNull()?.errorCode() }
-            if (ui.value.session == session && id in closeNotices) {
-                closeNotices[id] = when (error) {
-                    null, ErrorCode.NotFound -> CloseResult.Closed.also { refresh.trySend(Unit) }
-                    ErrorCode.InvalidArgument, ErrorCode.Unsupported -> CloseResult.NotClosable
-                    else -> CloseResult.Failed(error)
-                }
-            }
+            val permits = Semaphore(CLOSES_AT_ONCE)
+            val closed = ids.map { id -> async { permits.withPermit { end(session, id) } } }.awaitAll().count { it }
+            if (closingAll == session) closingAll = null
+            if (ui.value.session != session) return@launch
+            closedAll = CloseAllCount(closed, ids.size - closed)
         }
     }
 
-    /** Closes [ids] one by one, as honk's bulk close cannot name them; one already gone counts as closed. */
-    internal fun closeAll(session: Long, ids: List<String>) {
-        if (ui.value.session != session) return
-        closedAll = null
-        viewModelScope.launch {
-            val closed = withContext(io) {
-                ids.count { id ->
-                    val error = runCatching { connections.close(id) }.exceptionOrNull()?.errorCode()
-                    error == null || error == ErrorCode.NotFound
-                }
+    /** Asks honk to close [id] and takes it off the list once it has; true when it is closed. */
+    private suspend fun end(session: Long, id: String): Boolean {
+        if (ui.value.session != session) return false
+        closeNotices[id] = CloseResult.Closing
+        // The core's call cannot be cancelled, so it runs apart from the wait for it.
+        val call = viewModelScope.async(io) {
+            when (val error = runCatching { connections.close(id) }.exceptionOrNull()?.errorCode()) {
+                null, ErrorCode.NotFound -> CloseResult.Closed
+                ErrorCode.InvalidArgument, ErrorCode.Unsupported -> CloseResult.NotClosable
+                else -> CloseResult.Failed(error)
             }
-            if (ui.value.session != session) return@launch
-            closedAll = CloseAllCount(closed, ids.size - closed)
-            refresh.trySend(Unit)
         }
+        val result = withTimeoutOrNull(CLOSE_WAIT_MS) { call.await() } ?: CloseResult.Failed(ErrorCode.Busy)
+        if (ui.value.session == session) {
+            if (id in closeNotices) closeNotices[id] = result
+            if (result == CloseResult.Closed) {
+                state.value = state.value.copy(connections = state.value.connections.filterNot { it.id == id })
+                refresh.trySend(Unit)
+            }
+        }
+        return result == CloseResult.Closed
     }
 
     companion object {
+        /** How long a close is waited for: honk answers one it can make at once. */
+        internal const val CLOSE_WAIT_MS = 3_000L
+        private const val CLOSES_AT_ONCE = 16
+
         internal fun factory(api: NativeApi, apps: InstalledApps, places: NodePlaces = CoreNodePlaces): ViewModelProvider.Factory = viewModelFactory {
             initializer { ConnectionsViewModel(api, apps, places, System::currentTimeMillis) }
         }

@@ -28,6 +28,7 @@ import dev.doona.android.prototype.rv.Top
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.data.RV_NOW
+import dev.doona.android.prototype.rv.rvAnimatorScale
 import dev.doona.android.prototype.rv.rvBarBottom
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvParts
@@ -214,14 +215,21 @@ class AppRvConnectionsShotTest {
         ConnectionsRoute(model, session = 1L, onOpen = {}, onTab = {})
     }
 
-    private fun list(screen: String, dark: Boolean = false, fontScale: Float = 1f, query: String? = null, connected: Boolean = true, whole: Boolean = false) {
+    /** While 全部關閉 runs, its button in the bar shows the busy bar, resting half full at animator scale 0. */
+    @Test
+    fun closingAllLight() {
+        rvAnimatorScale(0f)
+        list("connections-closing-all", closing = true)
+    }
+
+    private fun list(screen: String, dark: Boolean = false, fontScale: Float = 1f, query: String? = null, connected: Boolean = true, whole: Boolean = false, closing: Boolean = false) {
         compose.rvShot(screen, dark, before = { if (whole) assertWhole() }, fontScale = fontScale, prefix = APP) {
             androidx.compose.runtime.DisposableEffect(connected) {
                 val reading = model.watch(if (connected) 1L else null)
                 onDispose { reading.cancel() }
             }
             val ui by model.ui.collectAsState()
-            RvConnectionsPage(ui.connections, query = query, connected = connected, nowEpochMs = ui.nowEpochMs, loaded = ui.loaded)
+            RvConnectionsPage(ui.connections, query = query, connected = connected, nowEpochMs = ui.nowEpochMs, loaded = ui.loaded, closing = closing)
         }
     }
 

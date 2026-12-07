@@ -41,6 +41,7 @@ internal fun ConnectionsRoute(model: ConnectionsViewModel, session: Long?, onOpe
         loaded = ui.session == session && ui.loaded,
         truncatedTotal = ui.truncatedTotal,
         banner = failed ?: closed,
+        closing = live && model.closingAll == session,
     )
 }
 
