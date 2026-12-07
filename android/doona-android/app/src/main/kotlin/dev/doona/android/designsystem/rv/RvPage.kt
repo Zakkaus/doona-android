@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -74,9 +76,10 @@ import kotlin.math.roundToInt
  * ([RvGlassButton]) at the bar's end, on its row and in 48 dp targets, and [field] puts a list page's search field
  * ([RvSearchField]) beside the back disc, in the title's place, as the node picker's bar holds it; either draws in the
  * bar's glass, [field] with the modifier that sizes it to the row. [bottomAction] floats a page's one action (an
- * [RvPrimaryButton]) on the gutter, 16 dp above the inset, or above the keyboard while it is up, over [RvActionStrip] ([actionScrim],
- * on for every page, device audit 2026-11-25 finding 13): what scrolls under the action is blurred there, not showing through around
- * the pill; the page keeps its room under the content, so the last card scrolls clear of it. [overlay] draws over the page with its [RvGlass] (the floating nav, a page's
+ * [RvPrimaryButton]) on the gutter, 16 dp above the inset, or above the keyboard while it is up and leaves the page room
+ * ([RvActionRoom]), over [RvActionStrip] ([actionScrim], on for every page, device audit 2026-11-25 finding 13). The page
+ * scrolls only above the action and its strip, so nothing stands under the action, at rest or scrolled, and a focused
+ * field is brought into view between the bar and the action or the keyboard (LAYOUT-RULES A1-A3). [overlay] draws over the page with its [RvGlass] (the floating nav, a page's
  * floating actions). Without a [bottomAction] the content ends with [end]'s room ([RvPageEndRoom]): the navigation bar's
  * inset (or the keyboard's, while it is up) under a gap, or the floating nav's clearance on a tab home.
  */
@@ -105,26 +108,24 @@ internal fun RvScrollPage(
     // 0 while the large title is clear of the bar, 1 once its bottom edge is under it.
     val collapse = { ((barBottom + fade - titleBottom) / fade).coerceIn(0f, 1f) }
     val glass = rememberRvGlass()
-    // What stands at the window's foot: the navigation bar, or the keyboard once it rises, which a bottom action and a pushed page's end follow.
+    // What stands at the window's foot: the navigation bar, or the keyboard once it rises, which a pushed page's end follows.
     val foot = insets.union(WindowInsets.ime)
-    var actionHeight by remember { mutableIntStateOf(0) }
-    // The page's foot in root px, and from it where the content stops being in the clear above the bottom action.
-    var bottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    val gap = with(density) { RvSpace.gutter.toPx() }
-    val floor = remember(gap) { { bottom - gap - actionHeight } }
     val ime = WindowInsets.ime
     val acted = bottomAction != null
-    val clear = remember(gap, density, acted) { RvClearOfFoot { if (acted) gap + actionHeight else ime.getBottom(density).toFloat() } }
+    val room = remember(density, insets, ime, barBottom, acted) { RvActionRoom(density, insets, ime, barBottom, acted) }
+    val floor = remember(room) { { room.floor() } }
+    val clear = remember(room) { RvClearOfFoot(barBottom.toFloat(), room::clearFoot) }
     val inner = LocalBringIntoViewSpec.current
-    Box(modifier.fillMaxSize().onGloballyPositioned { bottom = it.positionInRoot().y + it.size.height }) {
+    Box(modifier.fillMaxSize().onGloballyPositioned { room.place(it.positionInRoot().y, it.size.height) }) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
-            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
+            // With a bottom action the page scrolls only above it (LAYOUT-RULES A1); the page's colour and glass still fill the window.
+            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).bottomRoom(room::reserve).verticalScroll(scroll)) {
                 // The content's own scrolling (a row of chips) brings into view as ever.
                 CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { acted }, LocalBringIntoViewSpec provides inner) {
                     content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
                 }
-                // The bottom action's room: the gap above it, then the action with its 16 dp over the inset.
-                if (acted) Spacer(Modifier.height(RvSpace.gutter + with(density) { actionHeight.toDp() })) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
+                // The gap between the last content and the action, whose own room the page keeps outside its scroll.
+                if (acted) Spacer(Modifier.height(RvSpace.gutter)) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
             }
         }
         RvBar(glass, insets, rvShade(scroll), Modifier.align(Alignment.TopStart), barTop) {
@@ -150,12 +151,15 @@ internal fun RvScrollPage(
         bottomAction?.let {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 if (actionScrim) RvActionStrip(glass, Modifier.matchParentSize())
-                // The strip's fade lies in the gap above the action, which the content's room already leaves.
+                // The strip's fade is the action's top, part of the room the page's scroll ends above.
                 val fade = if (actionScrim) Modifier.padding(top = RvChrome.stripFade) else Modifier
-                Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter).then(fade).onSizeChanged { size -> actionHeight = size.height }) {
-                    it()
-                    Spacer(Modifier.height(RvSpace.gutter))
-                    Spacer(Modifier.windowInsetsBottomHeight(foot))
+                Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
+                    Column(Modifier.fillMaxWidth().then(fade).onSizeChanged { size -> room.body = size.height }) {
+                        it()
+                        Spacer(Modifier.height(RvSpace.gutter))
+                    }
+                    // Over the keyboard while it rides it, else over the navigation bar's inset, behind the keyboard (A3).
+                    Spacer(Modifier.heightPx { room.foot() })
                 }
             }
         }
@@ -164,22 +168,91 @@ internal fun RvScrollPage(
 }
 
 /**
- * Brings what the page is asked to show (a field's cursor as it types, a line revealed) into the part of it in the
- * clear: above the [foot] px at its bottom, the bottom action's room or the keyboard. The window resizes for the
+ * Where [RvScrollPage]'s bottom action stands and what it leaves the content, in px (LAYOUT-RULES A1-A3). The page's
+ * scroll ends at the action's top, its strip's fade included ([reserve]), so no content stands under the action at rest
+ * or anywhere else; scrolled to its end, the last content stands the gutter above it, as before. The action rides above
+ * the keyboard only while that leaves [RvChrome.actionRideRoom] between the bar's bottom ([barBottom]) and the action;
+ * otherwise it stays over the navigation bar's inset, behind the keyboard, and the scroll ends at the keyboard.
+ */
+@Stable
+private class RvActionRoom(private val density: Density, private val insets: WindowInsets, private val ime: WindowInsets, private val barBottom: Int, private val acted: Boolean) {
+    /** The action without what stands under it: its strip's fade, the button and the gutter under the button. */
+    var body by mutableIntStateOf(0)
+    private var top by mutableFloatStateOf(0f)
+    private var height by mutableIntStateOf(0)
+    private val gap = with(density) { RvSpace.gutter.toPx() }
+    private val ride = with(density) { RvChrome.actionRideRoom.roundToPx() }
+
+    /** The page's top in root px and its height. */
+    fun place(top: Float, height: Int) {
+        this.top = top
+        this.height = height
+    }
+
+    private fun nav() = insets.getBottom(density)
+
+    private fun keyboard() = ime.getBottom(density)
+
+    private fun rides() = keyboard() <= nav() || height - keyboard() - body - barBottom >= ride
+
+    /** What stands under the action: the keyboard while the action rides it, else the navigation bar's inset. */
+    fun foot() = if (rides()) maxOf(nav(), keyboard()) else nav()
+
+    /** The room under the page's scroll: the action, or the keyboard while the action stays behind it; none without an action. */
+    fun reserve() = when {
+        !acted -> 0
+        rides() -> body + foot()
+        else -> maxOf(keyboard(), body + nav())
+    }
+
+    /**
+     * What a field brought into view keeps under it at the scroll's bottom: the gutter above the action, none over the
+     * keyboard; without an action, the keyboard's height, which the page's scroll reaches under.
+     */
+    fun clearFoot() = when {
+        !acted -> keyboard().toFloat()
+        rides() -> gap
+        else -> 0f
+    }
+
+    /** Where the content stops being in the clear, in root px ([LocalRvContentFloor]). */
+    fun floor() = top + height - reserve() - gap
+}
+
+/** Lays the content out [room] px short of the bottom while taking the whole height, so what draws under it fills the page. */
+private fun Modifier.bottomRoom(room: () -> Int) = layout { measurable, constraints ->
+    val cut = if (constraints.hasBoundedHeight) room().coerceIn(0, constraints.maxHeight) else 0
+    val placeable = measurable.measure(constraints.copy(minHeight = (constraints.minHeight - cut).coerceAtLeast(0), maxHeight = constraints.maxHeight - cut))
+    layout(placeable.width, placeable.height + cut) { placeable.place(0, 0) }
+}
+
+/** A spacer [height] px tall, read at layout, so the keyboard's motion lays it out again without composing. */
+private fun Modifier.heightPx(height: () -> Int) = layout { measurable, constraints ->
+    val px = height().coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.copy(minHeight = px, maxHeight = px))
+    layout(placeable.width, px) { placeable.place(0, 0) }
+}
+
+/**
+ * Brings what the page is asked to show (a focused field, a field's cursor as it types, a line revealed) into the part
+ * of it in the clear: [top] px down, under the bar, and above the [foot] px at the scroll's bottom, the gutter over the
+ * bottom action or the keyboard's. The window resizes for the
  * keyboard rather than panning (`adjustResize`), so the page keeps a cursor clear of it itself; the platform's pan moved
  * the whole page, its bar off the top and the action with it, over a black gap down to the keyboard.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class RvClearOfFoot(private val foot: () -> Float) : BringIntoViewSpec {
-    // As the default spec, measured against the clear part's end in place of the page's.
+private class RvClearOfFoot(private val top: Float, private val foot: () -> Float) : BringIntoViewSpec {
+    // As the default spec, measured against the clear part's start and end in place of the page's.
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val end = (containerSize - foot()).coerceAtLeast(0f)
-        val trailing = offset + size
+        val start = top.coerceAtMost(containerSize)
+        val end = (containerSize - foot()).coerceAtLeast(start)
+        val leading = offset - start
+        val trailing = offset + size - end
         return when {
-            offset >= 0 && trailing <= end -> 0f
-            offset < 0 && trailing > end -> 0f
-            abs(offset) < abs(trailing - end) -> offset
-            else -> trailing - end
+            leading >= 0 && trailing <= 0 -> 0f
+            leading < 0 && trailing > 0 -> 0f
+            abs(leading) < abs(trailing) -> leading
+            else -> trailing
         }
     }
 }

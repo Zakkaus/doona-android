@@ -172,6 +172,16 @@ Every popup is a bottom sheet (`RvSheet`, its confirm, info and input forms) or 
 - **P3** Sheet actions: primary 52, then a secondary pill 52 with the button label, the one place the 40 dp secondary is raised (as `RvButtonPair`); a choice list (radio card) that closes the sheet on a pick has no actions.
 - **P4** Menu (`RvMenuPanel`, every menu, anchor and long-press alike): card radius 20, raised fill, 8 above and below the rows (`panelPad`), item 58 high, 16 side padding, glyph 24, label `rowTitle` (19 SemiBold) 16 after the glyph, a group divider 1 dp `grid` inset 16 on both sides; 16 from the window's edges, 8 under its anchor.
 
+## A page's bottom action (2026-12-07, phone recheck: 新增訂閱 in landscape, 節點詳情)
+
+A page's one floating action (`RvScrollPage(bottomAction = …)`, 新增, 使用中 with 測試延遲) is laid out by `RvActionRoom` in `RvPage.kt`; no page floats an action of its own in `overlay`.
+
+- **A1** The page scrolls only above the action: its scroll ends at the action's top, the strip's 12 dp fade included, and the page's colour and glass still fill the window under it. No row or field ever stands under the action, at rest or scrolled. When the content fits, the page looks as before; scrolled to its end, the last content stands the gutter (16) above the action, as before. No gap, height or padding is reduced.
+- **A2** A focused field (and a cursor, a revealed line) is brought into the clear part: under the bar's bottom and the gutter above the action, or right above the keyboard while the action stays behind it (A3); this holds in portrait, in landscape and at a font scale of 200%.
+- **A3** While the keyboard is up, the action rides above it only when that leaves `RvChrome.actionRideRoom` (160) between the bar's bottom and the action's strip. Otherwise (a phone in landscape, a split window) the action stays at the window's foot behind the keyboard and the page scrolls down to the keyboard's top, so a focused field still shows.
+
+Checked by `RvBottomActionTest` (a 412 dp tall window: no row under the action at rest; a focusable at the page's end comes into view between the bar and the action). The keyboard's part of A2 and A3 is checked on the phone.
+
 ## What the gate reads (2026-11-25)
 
 The gate measures the unmerged semantics tree, so it measures what a part draws unless the library tags what it lays out. These readings are part of the rules; each came from a break that was the reading's, not the layout's.

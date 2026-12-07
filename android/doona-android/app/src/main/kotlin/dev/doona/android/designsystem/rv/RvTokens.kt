@@ -486,6 +486,13 @@ internal object RvChrome {
     val stripBelow = 8.dp
     val stripFade = 12.dp
 
+    /**
+     * A page's bottom action rides above the keyboard only while that leaves at least this much between the bar and the
+     * action's strip, room for a focused field's label and box at a large font; below it (landscape, a split window) the
+     * action stays at the window's foot behind the keyboard, and the page scrolls down to the keyboard (LAYOUT-RULES A3).
+     */
+    val actionRideRoom = 160.dp
+
     /** The strip is fully in once the content has scrolled this far; a large title hands over to the bar's over this. */
     val shadeAfter = 48.dp
     val collapse = 32.dp
