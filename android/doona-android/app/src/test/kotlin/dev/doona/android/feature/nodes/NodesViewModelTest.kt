@@ -1,12 +1,12 @@
 package dev.doona.android.feature.nodes
 
-import dev.doona.android.data.settings.NodeListChoice
-import dev.doona.android.data.settings.NodeListSettings
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.CoreNodePlaces
+import dev.doona.android.feature.model.NodeListChoice
+import dev.doona.android.feature.model.NodeListSettings
 import dev.doona.android.feature.model.NodePlace
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvNodeSort

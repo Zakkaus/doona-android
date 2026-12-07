@@ -14,6 +14,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import dev.doona.android.feature.model.NodeListChoice
+import dev.doona.android.feature.model.NodeListSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,17 +29,6 @@ interface DropNoticeSettings {
     val notifyOnDrop: Flow<Boolean>
 
     suspend fun setNotifyOnDrop(enabled: Boolean)
-}
-
-/** The node lists' 排序, by the order's name (null until one is picked), and 隱藏測試失敗的節點. */
-data class NodeListChoice(val sort: String?, val hideFailed: Boolean)
-
-interface NodeListSettings {
-    suspend fun nodeList(): NodeListChoice
-
-    suspend fun setNodeSort(name: String)
-
-    suspend fun setHideFailedNodes(hide: Boolean)
 }
 
 enum class ThemeMode { System, Light, Dark, Black }

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.doona.android.data.settings.NodeListSettings
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.connections.AfterSwitch
@@ -14,6 +13,7 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.model.CoreNodePlaces
+import dev.doona.android.feature.model.NodeListSettings
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.byNode

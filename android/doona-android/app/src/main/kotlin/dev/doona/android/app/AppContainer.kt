@@ -12,7 +12,6 @@ import dev.doona.android.data.network.ownAddresses
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.DebugCaptureStore
 import dev.doona.android.data.settings.LogLevelController
-import dev.doona.android.data.settings.NodeListSettings
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
@@ -21,6 +20,7 @@ import dev.doona.android.feature.connections.AfterSwitch
 import dev.doona.android.feature.connections.CloseSwitched
 import dev.doona.android.feature.diagnostics.DiagStreams
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.model.NodeListSettings
 import dev.doona.android.feature.settings.SettingsStore
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.NativeApi
