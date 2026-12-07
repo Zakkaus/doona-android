@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
@@ -84,21 +83,21 @@ class RvPerAppShotTest {
 
     @Test fun exceptFs200() = shot("except", fontScale = RV_FS200)
 
-    /** 全選 over a search asks about the apps it matches. */
+    /** 全選 over a search checks the apps it matches at once, unsaved: 儲存 turns on. */
     @Test
-    fun checkAllAsks() = compose.rvShot("perapp-check-all", dark = false, before = { onNodeWithText("全選").performClick() }, windows = true) {
-        RvPerAppScreen(rvPerAppSample("search"), rvPerAppActions(), onBack = {})
-    }
-
-    @Test
-    fun checkAllTakesTheListedAppsOnceAnswered() {
-        val state = rvPerAppSample("search")
-        var checked: Set<String>? = null
-        compose.rvContent(dark = false) { RvPerAppScreen(state, rvPerAppActions(checkAll = { checked = it }), onBack = {}) }
-        compose.onNodeWithText("全選").performClick()
-        assertEquals(null, checked)
-        compose.onAllNodesWithText("全選").onLast().performClick()
-        assertEquals(state.shown.map { it.packageName }.toSet(), checked)
+    fun checkAllTakesTheListedAppsAtOnce() {
+        var state by mutableStateOf(rvPerAppSample("search", RvPerAppData.three))
+        val checkAll = { listed: Set<String> -> state = state.copy(draft = state.edited.copy(packages = state.edited.packages + listed)) }
+        compose.rvShot(
+            "perapp-check-all",
+            dark = false,
+            before = {
+                onNodeWithText("全選").performClick()
+                waitForIdle()
+                assertEquals(RvPerAppData.three.packages + state.shown.map { it.packageName }, state.edited.packages)
+                onNodeWithText("儲存").assertIsEnabled()
+            },
+        ) { RvPerAppScreen(state, rvPerAppActions(checkAll = checkAll), onBack = {}) }
     }
 
     @Test fun searchLight() = shot("search", dark = false)

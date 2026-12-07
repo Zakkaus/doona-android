@@ -13,14 +13,7 @@
     <string name="perapp_no_match">找不到符合的 App</string>
     <string name="rv_perapp_check_all">全選</string>
     <string name="rv_perapp_invert">反選</string>
-    <string name="rv_perapp_bulk_body">按「儲存」後生效。</string>
     <plurals name="rv_perapp_checked">
         <item quantity="other">已勾選 %1$d 個</item>
-    </plurals>
-    <plurals name="rv_perapp_check_all_question">
-        <item quantity="other">勾選列出的 %1$d 個 App？</item>
-    </plurals>
-    <plurals name="rv_perapp_invert_question">
-        <item quantity="other">反選列出的 %1$d 個 App？</item>
     </plurals>
 </resources>
