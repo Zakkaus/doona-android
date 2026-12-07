@@ -130,7 +130,7 @@ class RvShotTest {
 
         /** The same at 1.15× and 2.0×, where the page is taller. */
         const val FULL_PAGE_FS115 = "+h2070dp"
-        const val FULL_PAGE_FS200 = "+h3133dp"
+        const val FULL_PAGE_FS200 = "+h3217dp"
 
         /** The second the scrubbed golden holds a finger on: inside the sustained download. */
         const val SCRUB = 30

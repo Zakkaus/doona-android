@@ -116,6 +116,6 @@ class RvNetworkShotTest {
         /** 活動 whole; measured by assertWhole. */
         const val ACTIVITY = "+h2050dp"
         const val ACTIVITY_FS115 = "+h2097dp"
-        const val ACTIVITY_FS200 = "+h3212dp"
+        const val ACTIVITY_FS200 = "+h3297dp"
     }
 }

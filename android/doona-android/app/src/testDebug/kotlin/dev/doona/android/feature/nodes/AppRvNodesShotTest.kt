@@ -275,11 +275,11 @@ class AppRvNodesShotTest {
         const val WHOLE_PAGE = "+h2953dp"
         const val WHOLE_PAGE_FS200 = "+h4980dp"
         const val WHOLE_PAGE_EN = "en-w412dp-h2972dp-notnight-xhdpi"
-        const val WHOLE_DETAIL = "+h1284dp"
-        const val WHOLE_DETAIL_BANNER = "+h1433dp"
+        const val WHOLE_DETAIL = "+h1296dp"
+        const val WHOLE_DETAIL_BANNER = "+h1445dp"
 
         /** The node's page with the footnote that says why 使用 is disabled: no main group. */
-        const val WHOLE_DETAIL_NOMAIN = "+h1316dp"
+        const val WHOLE_DETAIL_NOMAIN = "+h1328dp"
         const val INLINE_ID = "inline-home-01"
         const val HK1 = "n-0001938e00000000"
         const val HK2 = "n-0001938f00000000"
@@ -290,6 +290,6 @@ class AppRvNodesShotTest {
         }
         const val WHOLE_PICKER = "+h4850dp"
         const val WHOLE_DETAIL_FS200 = "+h1900dp"
-        const val WHOLE_DETAIL_EN = "en-w412dp-h1281dp-notnight-xhdpi"
+        const val WHOLE_DETAIL_EN = "en-w412dp-h1293dp-notnight-xhdpi"
     }
 }

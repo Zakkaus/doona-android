@@ -74,7 +74,7 @@ class RvNodeLocalNetworkShotTest {
 
     private companion object {
         /** The whole page, measured by assertWhole: the page with no header chip, as `-node-detail-probes0-*` has it, the banner and its card gap. */
-        const val WHOLE = "+h1373dp"
+        const val WHOLE = "+h1385dp"
 
         /** A private address (RFC 1918), which the engine classes as the local network. */
         const val LAN_HOST = "192.168.1.20"
