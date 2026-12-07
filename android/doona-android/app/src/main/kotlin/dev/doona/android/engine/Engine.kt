@@ -27,8 +27,9 @@ interface Engine {
     val perAppLoaded: StateFlow<Boolean>
 
     /**
-     * The default network with internet capability as Android reports it to doona, which stays outside its own tunnel;
-     * offline when there is none. It does not depend on the tunnel's status, and its value is current without a collector.
+     * The best network with internet that is not a VPN, as Android ranks them; offline when there is none, even while a
+     * VPN, doona's own included, stays connected with nothing under it. It does not depend on the tunnel's status, and
+     * its value is current without a collector.
      */
     val network: StateFlow<NetworkState>
 

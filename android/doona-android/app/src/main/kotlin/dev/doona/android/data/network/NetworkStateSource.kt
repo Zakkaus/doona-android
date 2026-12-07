@@ -68,18 +68,22 @@ internal suspend fun ConnectivityManager.followBootstrapDns(refresh: (network: L
             refresh(null, emptyList())
         }
     }
-    // Use Android's network ranking without asking it to bring up a different connection. NOT_VPN
-    // comes from the Builder's defaults, which is why it is not added here.
-    val request = NetworkRequest.Builder()
-        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        .build()
-    registerBestMatchingNetworkCallback(request, callback, Handler(Looper.getMainLooper()))
+    registerBestMatchingNetworkCallback(underlyingRequest(), callback, Handler(Looper.getMainLooper()))
     try {
         awaitCancellation()
     } finally {
         unregisterNetworkCallback(callback)
     }
 }
+
+/**
+ * The best network with internet that is not a VPN, by Android's ranking, without asking it to bring up a different
+ * connection. NOT_VPN comes from the Builder's defaults, which is why it is not added here. Unlike the default network of
+ * doona's uid, it never matches a VPN: in airplane mode Android keeps a VPN connected with no network under it.
+ */
+private fun underlyingRequest(): NetworkRequest = NetworkRequest.Builder()
+    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    .build()
 
 private fun NetworkCapabilities.isBootstrapNetwork() =
     hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && !hasTransport(NetworkCapabilities.TRANSPORT_VPN)
@@ -104,8 +108,9 @@ internal fun honkDnsServers(servers: List<InetAddress>, interfaceIndex: () -> In
 private const val DNS_PORT = 53
 
 /**
- * [NetworkStateSource.state] runs for the life of [scope] and starts from the current default network, so its value is
- * right without a collector. The captive-portal flag registers its callback only while observed.
+ * [NetworkStateSource.state] follows the network [underlyingRequest] matches, so a VPN, doona's own included, never
+ * counts as online. It runs for the life of [scope] and starts from the current default network unless that is a VPN,
+ * so its value is right without a collector. The captive-portal flag registers its callback only while observed.
  */
 internal fun networkState(context: Context, scope: CoroutineScope): NetworkStateSource {
     val connectivity = context.getSystemService(ConnectivityManager::class.java)
@@ -115,18 +120,24 @@ internal fun networkState(context: Context, scope: CoroutineScope): NetworkState
     )
 }
 
-private fun ConnectivityManager.defaultState(): NetworkState =
-    activeNetwork?.let(::getNetworkCapabilities)?.toState() ?: offline
+private fun ConnectivityManager.defaultState(): NetworkState = underlyingDefault()?.second?.toState() ?: offline
+
+/** The default network and its capabilities, unless it is gone or a VPN; the callback then reports the network under it. */
+private fun ConnectivityManager.underlyingDefault(): Pair<Network, NetworkCapabilities>? {
+    val network = activeNetwork ?: return null
+    val capabilities = getNetworkCapabilities(network) ?: return null
+    return (network to capabilities).takeUnless { capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
+}
 
 private fun defaultNetwork(connectivity: ConnectivityManager) = callbackFlow {
     // The default network can change between the seed in [networkState] and this registration. Read it again here and
     // start from it, so a loss reported before any other callback still matches, and a network already gone reads offline.
-    val seed = connectivity.activeNetwork
-    trySend(seed?.let(connectivity::getNetworkCapabilities)?.toState() ?: offline)
+    val seed = connectivity.underlyingDefault()
+    trySend(seed?.second?.toState() ?: offline)
     val callback = object : ConnectivityManager.NetworkCallback() {
-        // Callbacks arrive on one handler thread. Android can report the loss of the old default network after the new
-        // one is up, so only the loss of the current default network means offline.
-        private var current: Network? = seed
+        // Callbacks arrive on one handler thread. Android can report the loss of the old best network after the new
+        // one is up, so only the loss of the current one means offline.
+        private var current: Network? = seed?.first
 
         override fun onAvailable(network: Network) {
             current = network
@@ -143,7 +154,7 @@ private fun defaultNetwork(connectivity: ConnectivityManager) = callbackFlow {
             trySend(offline)
         }
     }
-    connectivity.registerDefaultNetworkCallback(callback)
+    connectivity.registerBestMatchingNetworkCallback(underlyingRequest(), callback, Handler(Looper.getMainLooper()))
     awaitClose { connectivity.unregisterNetworkCallback(callback) }
 }.conflate()
 

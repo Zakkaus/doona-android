@@ -84,6 +84,24 @@ class NetworkStateSourceTest {
     }
 
     @Test
+    @Config(shadows = [BestMatchingConnectivity::class])
+    fun aVpnWithNoNetworkUnderItReadsOffline() = runTest {
+        val vpn = capabilities(NetworkCapabilities.TRANSPORT_VPN)
+        manager.setNetworkCapabilities(checkNotNull(connectivity.activeNetwork), vpn)
+        val state = networkState(app, backgroundScope).state
+        testScheduler.runCurrent()
+        // Airplane mode with doona connected: the VPN is the default network and nothing is under it.
+        assertEquals(NetworkState(), state.value)
+
+        val request = Shadow.extract<BestMatchingConnectivity>(connectivity).request
+        val defaults = NetworkRequest.Builder().build().capabilities
+        assertFalse(request.canBeSatisfiedBy(capabilities(NetworkCapabilities.TRANSPORT_VPN, *defaults).also {
+            shadowOf(it).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        }))
+        assertTrue(request.canBeSatisfiedBy(capabilities(NetworkCapabilities.TRANSPORT_WIFI, *defaults)))
+    }
+
+    @Test
     fun resolversReachHonkAsSocketAddressesOnPort53() {
         val linkLocal = InetAddress.getByName("fe80::1")
         val servers = listOf(
