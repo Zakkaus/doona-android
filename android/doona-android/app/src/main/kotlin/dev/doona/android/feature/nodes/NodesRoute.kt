@@ -140,7 +140,7 @@ internal fun NodeSearchRoute(viewModel: NodesViewModel, onClose: () -> Unit, onD
  * are kept for the page's life on the back stack; a failed pick or test shows its banner.
  */
 @Composable
-internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSearch: () -> Unit, onAdd: () -> Unit, onAddNode: () -> Unit) {
+internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSearch: () -> Unit, onDetail: (String) -> Unit, onAdd: () -> Unit, onAddNode: () -> Unit) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     var sort by rememberSaveable { mutableStateOf(RvNodeSort.Latency) }
     var applyTo by rememberSaveable { mutableStateOf(RvApplyTo.Both) }
@@ -156,6 +156,7 @@ internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSear
             onBack = onBack,
             onTest = viewModel::test,
             onSearch = onSearch,
+            onDetail = onDetail,
             nowEpochMs = ui.nowEpochMs,
             onAdd = onAdd,
             onAddNode = onAddNode,

@@ -1,5 +1,6 @@
 package dev.doona.android.feature.nodes.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLatencyChange
 import dev.doona.android.designsystem.rv.RvLatencyText
+import dev.doona.android.designsystem.rv.RvMenuAnchor
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvNodesSize
 import dev.doona.android.designsystem.rv.RvPlace
@@ -87,7 +90,9 @@ internal fun RvNodePickerControls(subscription: RvChipPick, order: RvChipPick, o
  * headed by its 訂閱 row (use against quota, end date, what is left); under 地區 it is a country, headed by the same row
  * with the country's flag, its name and how many nodes it has; the nodes of no subscription close the list in one 組態內
  * card. Each card shows its first [ROWS] and the current nodes ([currentId], and [alsoCurrent] for UDP's while apart)
- * wherever they fall, then 查看全部 opens the rest in place. A tap on a node picks it ([onPick]), and the check moves.
+ * wherever they fall, then 查看全部 opens the rest in place. A tap on a node picks it ([onPick]), and the check moves; a
+ * long press opens the node's menu, as on 節點 ([rvNodeMenu], its 詳情 through [onDetail]), and picks nothing. Without
+ * [onDetail] a row has no menu.
  * Under 穩定 a row's second trailing line is how many of its kept tests answered, where its change is otherwise. While a
  * latency test of every node, or of one node, runs ([LocalRvTesting], [LocalRvTestingNodes]) a busy bar stands at the
  * row's end in the room of the latency and what is under it, as in the pull-down picker ([RvLatencyChange]): the name
@@ -101,16 +106,17 @@ internal fun RvNodeGroups(
     nowEpochMs: Long,
     alsoCurrent: Set<String> = emptySet(),
     score: RvScoreMarks? = null,
+    onDetail: ((String) -> Unit)? = null,
     onPick: (String) -> Unit,
 ) {
     val current = setOf(currentId) + alsoCurrent
     RvGutter {
-        RvItems(groups, { it.key }, RvSpace.cardGap) { GroupCard(it, current, sort, nowEpochMs, score, onPick) }
+        RvItems(groups, { it.key }, RvSpace.cardGap) { GroupCard(it, current, sort, nowEpochMs, score, onDetail, onPick) }
     }
 }
 
 @Composable
-private fun GroupCard(group: RvNodeGroup, current: Set<String>, sort: RvNodeSort, nowEpochMs: Long, score: RvScoreMarks?, onPick: (String) -> Unit) {
+private fun GroupCard(group: RvNodeGroup, current: Set<String>, sort: RvNodeSort, nowEpochMs: Long, score: RvScoreMarks?, onDetail: ((String) -> Unit)?, onPick: (String) -> Unit) {
     var all by rememberSaveable(group.key) { mutableStateOf(false) }
     val shown = if (all) group.nodes else group.nodes.take(ROWS) + group.nodes.drop(ROWS).filter { it.id in current }
     val count = group.nodes.size
@@ -120,7 +126,7 @@ private fun GroupCard(group: RvNodeGroup, current: Set<String>, sort: RvNodeSort
             is RvNodeGroup.Inline -> RvInlineRow(count)
             is RvNodeGroup.Place -> PlaceRow(group.place, count)
         }
-        RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> NodeRow(node, node.id in current, sort, score?.mark(node.id), order, onPick) }
+        RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> NodeRow(node, node.id in current, sort, score?.mark(node.id), order, onDetail, onPick) }
         RvSeeAll(pluralStringResource(R.plurals.rv_nodes_see_all, count, count), shown = shown.size < count) { all = true }
     }
 }
@@ -137,11 +143,12 @@ private fun PlaceRow(place: RvPlace, count: Int) {
  * [RvMotion.STAGGER_MS] after the card's first, fading in where the busy bar stood.
  */
 @Composable
-private fun NodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: String?, order: Int, onPick: (String) -> Unit) {
+private fun NodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: String?, order: Int, onDetail: ((String) -> Unit)?, onPick: (String) -> Unit) {
     val inUse = stringResource(R.string.rv_nodes_in_use)
-    // A node no member of the main group carries cannot be picked: faded, it takes no press.
+    // A node no member of the main group carries cannot be picked: faded, it takes no tap. Its long press, which opens
+    // the menu, stays (the menu's 設為主節點 is disabled there).
     val canPick = LocalRvRowActions.current.canPick(node.id)
-    val pick = Modifier.rvRowSelect(current, { onPick(node.id) }, enabled = canPick)
+    val menuItems = if (onDetail != null) rvNodeMenu(node, current, onPick, onDetail) else emptyList()
     val steady = stringResource(R.string.rv_nodes_stability, node.answered, node.history.size)
     val waiting = rvLatencyWaiting(order, node.id)
     val second: @Composable () -> Unit = if (sort == RvNodeSort.Stability) {
@@ -149,17 +156,21 @@ private fun NodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: Stri
     } else {
         { RvDelta(node.changeMs) }
     }
-    RvRow(
-        { RvNodeDisc(node, RvNodesSize.rowFlag, current = current) },
-        rvNodeTitle(node),
-        rvNodeLine(lead, node.protocol, stringResource(node.place.label)),
-        if (current) pick.semantics { stateDescription = inUse } else pick,
-        enabled = canPick,
-        titleEnd = { RvLatencyText(node.latencyMs, node.timedOut) },
-        subtitleEnd = second,
-        endBusy = waiting,
-        titleKeepWords = false,
-    )
+    RvMenuAnchor(menuItems) { menu, actions ->
+        val pick = Modifier.rvRowSelect(current, { onPick(node.id) }, enabled = canPick, onLongClick = menu)
+        val hold = if (canPick || menu == null) Modifier else Modifier.pointerInput(node.id) { detectTapGestures(onLongPress = { menu() }) }
+        RvRow(
+            { RvNodeDisc(node, RvNodesSize.rowFlag, current = current) },
+            rvNodeTitle(node),
+            rvNodeLine(lead, node.protocol, stringResource(node.place.label)),
+            hold.then(if (current) pick.semantics { stateDescription = inUse } else pick).then(actions),
+            enabled = canPick,
+            titleEnd = { RvLatencyText(node.latencyMs, node.timedOut) },
+            subtitleEnd = second,
+            endBusy = waiting,
+            titleKeepWords = false,
+        )
+    }
 }
 
 /** As many rows as a policy group's page shows before its 查看全部: the list is one to pick from. */

@@ -243,7 +243,7 @@ class NodesRouteTest {
         testsFail = true
         busyPicks.set(1)
         val vm = viewModel(Honk())
-        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {}) } }
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) } }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Test latency").performClick()
         compose.waitUntil(5_000) { vm.ui.value.failure != null }
@@ -251,6 +251,18 @@ class NodesRouteTest {
         compose.onNodeWithText("🦄 Osaka 02").performClick()
         compose.waitUntil(5_000) { vm.ui.value.failure?.action == NodesAction.Select }
         compose.onNodeWithText("Could not switch the node").assertExists()
+    }
+
+    @Test
+    fun `a long press on the main node's page opens the node's menu and picks nothing`() {
+        val vm = viewModel(Honk())
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Tokyo 01").onFirst().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Copy share link").assertExists()
+        compose.onNodeWithText("Show QR code").assertExists()
+        assertTrue(selected.isEmpty())
     }
 
     @Test
@@ -327,7 +339,7 @@ class NodesRouteTest {
     @Test
     fun `with the networks apart the picker checks both nodes and 套用到 sends a pick to one network`() {
         val vm = viewModel(Honk(udp = "n-odd"))
-        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {}) } }
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) } }
         compose.waitForIdle()
         assertEquals(setOf("n-jp", "n-odd"), vm.ui.value.state.current)
         compose.onNodeWithText("Apply to").assertExists()
@@ -522,7 +534,7 @@ class NodesRouteTest {
             RvTheme(rvSystemScheme(false), false) {
                 when (page) {
                     0 -> NodeSearchRoute(vm, onClose = {}, onDetail = {}, onAdd = {}, onAddNode = {})
-                    1 -> MainNodeRoute(vm, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {})
+                    1 -> MainNodeRoute(vm, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {})
                     else -> NodesPull(vm, rememberRvPullState(open = true), onDetail = {}, onAdd = {}, onAddNode = {}) {}
                 }
             }
@@ -542,7 +554,7 @@ class NodesRouteTest {
     fun `the main node's page filters by subscription with the pickers' chips`() {
         val nodes = listOf(N("n-jp", "Tokyo 01", "s-1", 20), N("n-sg", "Singapore 01", "s-2", 10))
         val vm = viewModel(Honk(nodes, listOf(P("s-1", "Harbor", 1), P("s-2", "Bay", 1))))
-        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {}) } }
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { MainNodeRoute(vm, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) } }
         compose.waitForIdle()
         compose.onNodeWithText("Stability").assertDoesNotExist()
         compose.onNodeWithText("Tokyo 01").assertExists()

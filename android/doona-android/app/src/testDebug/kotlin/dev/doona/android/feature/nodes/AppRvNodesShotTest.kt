@@ -141,11 +141,11 @@ class AppRvNodesShotTest {
     /** 規則's 主節點 page, whole: the search pill over every node picker's 訂閱 and 排序 chips (ruling q-p3c-mainchips). */
     @Test
     @Config(qualifiers = WHOLE_PAGE)
-    fun mainNodeLight() = shot("main-node", dark = false, whole = true) { MainNodeRoute(it, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {}) }
+    fun mainNodeLight() = shot("main-node", dark = false, whole = true) { MainNodeRoute(it, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) }
 
     /** The main group with two member groups (HK and JP, url-test) over its nodes: their rows, the group page's card. */
     @Test
-    fun mainNodeGroupsLight() = shot("main-node-groups", dark = false, honk = ::subgroupsHonk) { MainNodeRoute(it, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {}) }
+    fun mainNodeGroupsLight() = shot("main-node-groups", dark = false, honk = ::subgroupsHonk) { MainNodeRoute(it, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) }
 
     /** Before the catalog is first read (`-loading`, a cold start or a restore): each page's skeleton, never the empty state. */
     @Test
@@ -168,7 +168,7 @@ class AppRvNodesShotTest {
 
     /** The node lists' skeleton runs to the window's foot, so these two are their first screen. */
     @Test
-    fun mainNodeLoadingLight() = shot("main-node-loading", dark = false, io = Unread) { MainNodeRoute(it, onBack = {}, onSearch = {}, onAdd = {}, onAddNode = {}) }
+    fun mainNodeLoadingLight() = shot("main-node-loading", dark = false, io = Unread) { MainNodeRoute(it, onBack = {}, onSearch = {}, onDetail = {}, onAdd = {}, onAddNode = {}) }
 
     @Test fun pickerLight() = shot("node-picker", dark = false) { Picker(it) }
 

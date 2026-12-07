@@ -96,16 +96,6 @@ internal fun Modifier.rvPress(shape: Shape, role: Role, onClick: () -> Unit, onL
 internal fun Modifier.rvRowPress(role: Role, onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier =
     rvClick(null, rvRowIndication(), role, onClick, onLongClick)
 
-/** A radio row's choice: the whole row selects it, with [rvRowPress]'s highlight and a tick on a new choice; while not [enabled] it takes no press. */
-@Composable
-internal fun Modifier.rvRowSelect(selected: Boolean, onClick: () -> Unit, enabled: Boolean = true): Modifier {
-    val haptic = LocalHapticFeedback.current
-    return selectable(selected, enabled = enabled, interactionSource = null, indication = rvRowIndication(), role = Role.RadioButton) {
-        if (!selected) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        onClick()
-    }
-}
-
 /**
  * A row that cannot be used now, while [off]: faded to [RvAlpha.DISABLED] and read as one item a screen reader hears
  * disabled. The design system's one disabled row ([RvRow]'s `enabled`).
