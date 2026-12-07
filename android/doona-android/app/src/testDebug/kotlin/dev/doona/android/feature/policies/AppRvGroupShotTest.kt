@@ -55,7 +55,8 @@ import kotlin.coroutines.CoroutineContext
  * off as honk's networks agree, and on once UDP uses another node; before honk has answered it is the skeleton under the
  * group's name. The sample instant is the page's now. A Score group over the sample's Hong Kong nodes ([scored]) has the
  * approved Score cards' layout and honk's example `runtime.score`: the combined card shows the group's coverage, split
- * cards none, as honk gives no evidence per network. A group with no member says so.
+ * cards none, as honk gives no evidence per network. Its members carry each coverage state, which their rows and the
+ * combined card say. A group with no member says so.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -244,16 +245,37 @@ class AppRvGroupShotTest {
         on("GET", "/api/v1/nodes", 200, JsonObject(nodes + ("nodes" to JsonArray(nodes.getValue("nodes").jsonArray + relay))).toString())
     }
 
-    /** The sample with a Score group over its Hong Kong nodes: TCP on the fastest; UDP, [apart], on the second, else on TCP's. */
+    /**
+     * The sample with a Score group over its Hong Kong nodes: TCP on the fastest; UDP, [apart], on the second, else on
+     * TCP's. By latency the members are [SCORE_STATES], and the group's coverage counts them.
+     */
     private fun scored(apart: Boolean): FakeHonk = HonkFixtures.rvSample().apply {
         val latency = Json.parseToJsonElement(HonkFixtures.body("nodes/rv-sample")).jsonObject.getValue("nodes").jsonArray.associate { node ->
             node.jsonObject.text("id") to node.jsonObject.getValue("health").jsonArray.firstOrNull()?.jsonObject?.getValue("latency_ms")?.jsonPrimitive?.doubleOrNull
         }
         val fastest = members("HK").map { it.jsonObject.text("id") }.sortedBy { latency[it] ?: Double.MAX_VALUE }
         val udp = if (apart) fastest[1] else fastest[0]
-        val group = Json.parseToJsonElement(group(SCORE, "Hong Kong", "score", members("HK"), selection(fastest[0], fastest[0], "runtime"), selection(udp, udp, "runtime"))).jsonObject
-        val runtime = JsonObject(group.getValue("runtime").jsonObject + ("score" to ActivityHonkFixtures.SCORE_RUNTIME))
+        val covered = members("HK").map { member -> covered(member.jsonObject, SCORE_STATES[fastest.indexOf(member.jsonObject.text("id"))]) }
+        val group = Json.parseToJsonElement(group(SCORE, "Hong Kong", "score", covered, selection(fastest[0], fastest[0], "runtime"), selection(udp, udp, "runtime"))).jsonObject
+        val score = JsonObject(ActivityHonkFixtures.SCORE_RUNTIME.jsonObject + ("coverage" to scoreCoverage()))
+        val runtime = JsonObject(group.getValue("runtime").jsonObject + ("score" to score))
         on("GET", "/api/v1/groups/$SCORE", 200, JsonObject(group + ("runtime" to runtime)).toString())
+    }
+
+    private fun covered(member: JsonObject, state: String): JsonElement = JsonObject(
+        member + (
+            "coverage" to buildJsonObject {
+                put("state", state)
+                put("usable", state == "evaluated")
+                put("question", if (state == "pending" || state == "unevaluated") "availability" else "none")
+            }
+            ),
+    )
+
+    /** [SCORE_STATES] as honk counts them: an excluded member is no candidate. */
+    private fun scoreCoverage(): JsonObject = buildJsonObject {
+        put("candidates", SCORE_STATES.count { it != "excluded" })
+        listOf("evaluated", "unevaluated", "pending").forEach { state -> put(state, SCORE_STATES.count { it == state }) }
     }
 
     private fun fixture(name: String): JsonObject = Json.parseToJsonElement(HonkFixtures.body("groups/rv-sample-g-$name")).jsonObject
@@ -302,6 +324,7 @@ class AppRvGroupShotTest {
         const val SAMPLE_NOW = 1_795_343_040_000L
         const val STREAMING = "g-Streaming"
         const val SCORE = "g-Hong Kong"
+        val SCORE_STATES = listOf("evaluated", "evaluated", "pending", "unevaluated", "excluded", "evaluated")
         const val ERROR = """{"error":{"code":"conflict","message":"The request conflicts with the current state."},"request_id":"request-1"}"""
 
         /** Windows as tall as each page whole; measured by assertWhole. */
