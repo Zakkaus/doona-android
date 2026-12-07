@@ -53,8 +53,8 @@ class RvWorldNodesShotTest {
 
     private companion object {
         /** Windows as tall as the whole page at each font scale, so one capture holds every card. */
-        const val WHOLE = "+h2043dp"
-        const val WHOLE_FS115 = "+h2100dp"
-        const val WHOLE_FS200 = "+h3120dp"
+        const val WHOLE = "+h2119dp"
+        const val WHOLE_FS115 = "+h2137dp"
+        const val WHOLE_FS200 = "+h3193dp"
     }
 }

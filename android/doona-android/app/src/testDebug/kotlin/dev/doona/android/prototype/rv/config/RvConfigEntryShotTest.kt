@@ -104,7 +104,7 @@ class RvConfigEntryShotTest {
     private fun Settings() = RvSettingsScreenSample(rvSampleSettings(), onChange = {}, onOpenTheme = {}, configRev = RvConfigData.REV)
 
     private companion object {
-        const val WHOLE_POLICY = "+h2014dp"
+        const val WHOLE_POLICY = "+h2054dp"
         const val WHOLE_SETTINGS = "+h2250dp"
         const val WHOLE_SETTINGS_FS115 = "+h2272dp"
         const val WHOLE_SETTINGS_FS200 = "+h2796dp"

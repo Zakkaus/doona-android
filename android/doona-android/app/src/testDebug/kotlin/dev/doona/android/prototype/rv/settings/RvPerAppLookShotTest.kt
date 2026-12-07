@@ -48,19 +48,19 @@ class RvPerAppLookShotTest {
     fun v1Dark() = shot(RvPerAppLook.Checks, "v1", dark = true)
 
     @Test
-    @Config(qualifiers = "+h2240dp")
+    @Config(qualifiers = "+h2248dp")
     fun v1Fs200() = shot(RvPerAppLook.Checks, "v1", fontScale = RV_FS200)
 
     @Test
-    @Config(qualifiers = "+h1384dp")
+    @Config(qualifiers = "+h1392dp")
     fun v2Light() = shot(RvPerAppLook.Segmented, "v2", dark = false)
 
     @Test
-    @Config(qualifiers = "+h1384dp")
+    @Config(qualifiers = "+h1392dp")
     fun v2Dark() = shot(RvPerAppLook.Segmented, "v2", dark = true)
 
     @Test
-    @Config(qualifiers = "+h2069dp")
+    @Config(qualifiers = "+h2077dp")
     fun v2Fs200() = shot(RvPerAppLook.Segmented, "v2", fontScale = RV_FS200)
 
     @Test

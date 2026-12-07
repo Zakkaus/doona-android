@@ -165,7 +165,8 @@ class AppRvConfigShotTest {
         val searchField = hasContentDescription("搜尋檔案") and hasSetTextAction()
         compose.onNode(editor).performTextInput("unique draft text")
         compose.onNodeWithText(path).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText(RvConfigSourceData.CN).performClick()
+        // As the file above: the sheet is still rising, so a synthetic touch can miss its row; its click action cannot.
+        compose.onNodeWithText(RvConfigSourceData.CN).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(hasContentDescription(RvConfigSourceData.CN) and hasSetTextAction()).performTextInput("# change\n")
         compose.onNodeWithText("檢視變更").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("套用")).fetchSemanticsNodes().isNotEmpty() }
@@ -173,7 +174,8 @@ class AppRvConfigShotTest {
         compose.waitUntil(5_000) { stack.last() == ConfigSourceKey(path) }
         compose.onNodeWithContentDescription("搜尋檔案").performClick()
         compose.onNode(searchField).performTextInput("unique draft text")
-        compose.onNodeWithText("搜尋檔案").performClick()
+        // The sheet now pins its title, 搜尋檔案, above the field; the button is the clickable one.
+        compose.onNode(hasText("搜尋檔案") and hasClickAction()).performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(searchField).fetchSemanticsNodes().isEmpty() }
         val semantics = compose.onNode(editor).fetchSemanticsNode().config
         val range = semantics[SemanticsProperties.TextSelectionRange]
@@ -183,7 +185,8 @@ class AppRvConfigShotTest {
         val bottom = page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         compose.onNodeWithContentDescription("搜尋檔案").performClick()
         compose.onNode(searchField).assertTextEquals("unique draft text")
-        compose.onNodeWithText("搜尋檔案").performClick()
+        // The sheet now pins its title, 搜尋檔案, above the field; the button is the clickable one.
+        compose.onNode(hasText("搜尋檔案") and hasClickAction()).performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(searchField).fetchSemanticsNodes().isEmpty() }
         compose.waitUntil(5_000) { page.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() < bottom }
     }
@@ -297,9 +300,9 @@ class AppRvConfigShotTest {
         val BROKEN = RvSampleConfig.cn("stream", wiki = true)
 
         /** The windows of the approved goldens, as tall as each page whole. */
-        const val WHOLE_OVERVIEW = "+h1902dp"
-        const val WHOLE_OVERVIEW_EN = "en-w412dp-h1903dp-notnight-xhdpi"
-        const val WHOLE_SOURCE = "+h1122dp"
+        const val WHOLE_OVERVIEW = "+h1912dp"
+        const val WHOLE_OVERVIEW_EN = "en-w412dp-h1913dp-notnight-xhdpi"
+        const val WHOLE_SOURCE = "+h1127dp"
         const val WHOLE_STALE = "+h1030dp"
         const val WHOLE_HISTORY = "+h1043dp"
     }

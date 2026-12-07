@@ -81,10 +81,10 @@ class RvStatsScoreShotTest {
     private companion object {
         const val NAME = "stats-score"
 
-        /** Windows as tall as the page whole, rounded up to a whole dp (measured: 2332.5, 2353.5, 2884). */
-        const val WINDOW = "+h2351dp"
-        const val WINDOW_FS115 = "+h2369dp"
-        const val WINDOW_FS200 = "+h2884dp"
+        /** Windows as tall as the page whole, rounded up to a whole dp; measured by assertWhole. */
+        const val WINDOW = "+h2411dp"
+        const val WINDOW_FS115 = "+h2429dp"
+        const val WINDOW_FS200 = "+h2944dp"
 
         const val WORD_JOINER = "⁠"
     }

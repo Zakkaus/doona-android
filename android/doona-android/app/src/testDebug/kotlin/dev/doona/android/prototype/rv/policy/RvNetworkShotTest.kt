@@ -113,9 +113,9 @@ class RvNetworkShotTest {
     private companion object {
         const val ACTIVITY_NAME = "netsel-activity"
 
-        /** 活動 whole (measured: 1970.5, 2015, 3212). */
-        const val ACTIVITY = "+h2020dp"
-        const val ACTIVITY_FS115 = "+h2067dp"
+        /** 活動 whole; measured by assertWhole. */
+        const val ACTIVITY = "+h2050dp"
+        const val ACTIVITY_FS115 = "+h2097dp"
         const val ACTIVITY_FS200 = "+h3212dp"
     }
 }

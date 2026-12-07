@@ -153,13 +153,13 @@ class RvDnsRuleShotTest {
         fun dnsLine(line: Int, text: String) = RvDiffFile("dns.dae", listOf(listOf(RvDiffLine(RvDiffKind.Same, line, text))))
 
         /** Windows as tall as each page whole. */
-        const val WHOLE_QUERY = "+h1224dp"
-        const val WHOLE_QUERY_EN = "en-w412dp-h1222dp-notnight-xhdpi"
-        const val WHOLE_PAUSED = "+h917dp"
-        const val WHOLE_PAUSED_EN = "en-w412dp-h908dp-notnight-xhdpi"
-        const val WHOLE_AS_IS = "+h871dp"
-        const val WHOLE_AS_IS_EN = "en-w412dp-h890dp-notnight-xhdpi"
-        const val WHOLE_RESPONSE = "+h1065dp"
-        const val WHOLE_RESPONSE_EN = "en-w412dp-h1055dp-notnight-xhdpi"
+        const val WHOLE_QUERY = "+h1236dp"
+        const val WHOLE_QUERY_EN = "en-w412dp-h1234dp-notnight-xhdpi"
+        const val WHOLE_PAUSED = "+h931dp"
+        const val WHOLE_PAUSED_EN = "en-w412dp-h922dp-notnight-xhdpi"
+        const val WHOLE_AS_IS = "+h883dp"
+        const val WHOLE_AS_IS_EN = "en-w412dp-h902dp-notnight-xhdpi"
+        const val WHOLE_RESPONSE = "+h1079dp"
+        const val WHOLE_RESPONSE_EN = "en-w412dp-h1069dp-notnight-xhdpi"
     }
 }

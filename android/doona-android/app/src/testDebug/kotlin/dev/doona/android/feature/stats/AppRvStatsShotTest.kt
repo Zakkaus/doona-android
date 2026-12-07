@@ -292,11 +292,11 @@ class AppRvStatsShotTest {
         const val SWIPE_TO = 0.1f
         const val SWIPE_MS = 300L
 
-        /** Windows as tall as each page whole, rounded up to a whole dp (measured: 2350.5, 2843, 2386.5, 1948.5, 2151). */
-        const val WINDOW = "+h2351dp"
-        const val WINDOW_FS200 = "+h2843dp"
-        const val WINDOW_EN = "en-w412dp-h2387dp-notnight-xhdpi"
-        const val WINDOW_EMPTY = "+h1949dp"
-        const val WINDOW_EMPTY_FS200 = "+h2151dp"
+        /** Windows as tall as each page whole, rounded up to a whole dp; measured by assertWhole. */
+        const val WINDOW = "+h2411dp"
+        const val WINDOW_FS200 = "+h2903dp"
+        const val WINDOW_EN = "en-w412dp-h2427dp-notnight-xhdpi"
+        const val WINDOW_EMPTY = "+h1999dp"
+        const val WINDOW_EMPTY_FS200 = "+h2201dp"
     }
 }

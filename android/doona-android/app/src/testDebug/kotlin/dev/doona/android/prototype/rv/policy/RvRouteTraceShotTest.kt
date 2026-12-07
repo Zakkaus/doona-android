@@ -58,7 +58,7 @@ class RvRouteTraceShotTest {
     @Test fun ruleFs200() = compose.rvShot("trace-rule", false, fontScale = RV_FS200) { Page(RvNativeSample.traceRuleQuery, RvNativeSample.traceRule) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h931dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h944dp-notnight-xhdpi")
     fun ruleEnLight() = compose.rvShot("trace-rule", false, before = { assertWhole() }, english = true) { Page(RvNativeSample.traceRuleQuery, RvNativeSample.traceRule) }
 
     @Test
