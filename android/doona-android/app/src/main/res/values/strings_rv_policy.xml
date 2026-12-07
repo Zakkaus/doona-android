@@ -104,7 +104,13 @@
     <string name="rv_template_kept">Rules kept</string>
     <string name="rv_template_group_youtube" translatable="false">YouTube</string>
     <string name="rv_template_group_telegram" translatable="false">Telegram</string>
-    <string name="rv_template_ai_was">6 domains before</string>
+    <string name="rv_template_ai_was">6 domains</string>
+    <string name="rv_template_was">was %1$s</string>
+    <string name="rv_template_groups_added">Groups added</string>
+    <plurals name="rv_template_groups_count">
+        <item quantity="one">%1$d group</item>
+        <item quantity="other">%1$d groups</item>
+    </plurals>
     <string name="rv_template_new_flows">Only new connections follow the new rules</string>
     <string name="rv_policy_change_add">New</string>
     <string name="rv_policy_change_keep">Kept</string>

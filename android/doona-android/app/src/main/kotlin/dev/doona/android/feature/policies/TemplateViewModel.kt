@@ -14,7 +14,6 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvImpact
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.RvTemplate
-import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
@@ -92,8 +91,9 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
 internal data class TemplateImpactUiState(val impact: RvImpact? = null, val failure: ErrorCode? = null, val edit: Pair<HonkSource, String>? = null, val diff: RvDiffFile? = null)
 
 /**
- * The review before the template [templateId] replaces the rules, and its 套用. honk supplies no impact, so the review
- * shows unknown counts and details. Applying uses the reviewed source hash; a conflict requires a fresh review.
+ * The review before the template [templateId] replaces the rules, and its 套用. honk has no preview call, so the review
+ * is read from the text 套用 would write: the rules and groups it changes ([rvTemplateImpact]) and the file's line diff.
+ * Applying uses the reviewed source hash; a conflict requires a fresh review.
  */
 internal class TemplateImpactViewModel(
     private val api: NativeApi,
@@ -115,11 +115,10 @@ internal class TemplateImpactViewModel(
                 state.value = withContext(io) {
                     val config = NativeConfig(api).config()
                     val routing = HonkRouting.of(config)
-                    val edit = routing?.let {
-                        it.source to it.withTemplate(templateId, NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name })
-                    }
+                    val existing = routing?.let { NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name } }.orEmpty()
+                    val edit = routing?.let { it.source to it.withTemplate(templateId, existing) }
                     TemplateImpactUiState(
-                        rvTemplateImpact(honkRuleSource(routing), templateId),
+                        rvTemplateImpact(honkRuleSource(routing), templateId, edit?.first?.content, edit?.second, existing),
                         edit = edit,
                         diff = edit?.let { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
                     )
@@ -169,15 +168,3 @@ internal class TemplateImpactViewModel(
 }
 
 private const val GEOSITE = "geosite"
-
-/** The review of moving [from] to the template [templateId]: the core tells no counts, rules or groups, so none are listed. */
-internal fun rvTemplateImpact(from: RvRuleSource, templateId: String): RvImpact = RvImpact(
-    from = from,
-    to = rvTemplate(templateId),
-    added = null,
-    changed = null,
-    removed = null,
-    kept = null,
-    groups = emptyList(),
-    rules = emptyList(),
-)

@@ -18,6 +18,7 @@ import dev.doona.android.engine.RuleTemplate
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.model.NodePlace
 import dev.doona.android.feature.model.NodePlaces
+import dev.doona.android.feature.model.RvChange
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.feature.model.RvRuleSource
@@ -51,6 +52,16 @@ class TemplateAndEffectiveConfigTest {
         assertNull(unknown.line)
         assertNull(unknown.unsupported)
         assertEquals(R.string.rv_template_needs_geosite, rvTemplate("gfw", needsGeosite = true).unsupported)
+    }
+
+    @Test
+    fun `the review counts what the written file changes, rules by what they match and groups by name`() {
+        val current = "group {\n    proxy {\n        policy: select\n    }\n}\nrouting {\n    domain(geosite:cn) -> proxy\n    dip(geoip:private) -> direct\n    domain(old.example) -> block\n    fallback: direct\n}\n"
+        val candidate = "routing {\n    dip(geoip:private) -> direct\n    domain(geosite:cn) -> direct\n    domain(new.example) -> proxy\n    fallback: direct\n}\n"
+        val impact = rvTemplateImpact(RvRuleSource.File, "services", current, candidate, setOf("proxy"))
+        assertEquals(listOf(1, 1, 1, 2), listOf(impact.added, impact.changed, impact.removed, impact.kept))
+        assertEquals(listOf(RvChange.Add, RvChange.Change, RvChange.Remove), impact.rules.map { it.change })
+        assertEquals(listOf("proxy" to RvChange.Keep, "auto" to RvChange.Add), impact.groups.take(2).map { (it.name as RvLabel.Text).text to it.change })
     }
 
     @Test

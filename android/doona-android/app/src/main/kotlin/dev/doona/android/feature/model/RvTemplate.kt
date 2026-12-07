@@ -63,18 +63,18 @@ internal enum class RvChange(@StringRes val label: Int) {
     Remove(R.string.rv_policy_change_remove),
 }
 
-/** A group in the impact review: its name, how it picks, its node count, and what the new template does to it. */
+/** A group in the impact review: its name, how it picks, its node count when known, and what the new template does to it. */
 @Immutable
-internal class RvImpactGroup(val name: RvLabel, val kind: RvGroupKind, val nodes: Int, val change: RvChange)
+internal class RvImpactGroup(val name: RvLabel, val kind: RvGroupKind, val nodes: Int?, val change: RvChange)
 
 /** A rule in the impact review: the rule as the new template writes it, what happens to it, and its old target. */
 @Immutable
-internal class RvImpactRule(val rule: RvPolicyRule, val change: RvChange, @StringRes val was: Int? = null)
+internal class RvImpactRule(val rule: RvPolicyRule, val change: RvChange, val was: RvLabel? = null)
 
 /**
  * The review doona web shows before a template replaces the rules (RuleTemplates.tsx's impact dialog): the rule source
- * before and the template after, the rules it adds, changes and removes, the user's own rules it keeps in place, and its
- * groups. A count is null, and a list empty, when the core does not tell it.
+ * before and the template after, the rules it adds, changes, removes and keeps as they are, and its groups. A count is
+ * null, and a list empty, when it cannot be told.
  */
 @Immutable
 internal class RvImpact(

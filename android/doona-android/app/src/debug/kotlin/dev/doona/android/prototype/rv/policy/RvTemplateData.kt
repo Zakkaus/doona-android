@@ -47,7 +47,7 @@ internal object RvTemplateData {
                 RvImpactRule(RvPolicyRule(RvRuleMatch.Domains("telegram.org", TELEGRAM_DOMAINS), main, 0), RvChange.Add),
                 RvImpactRule(RvPolicyRule(RvRuleMatch.Value(RvMatchKind.Cidr, "91.108.4.0/22"), main, 0), RvChange.Add),
                 RvImpactRule(RvPolicyRule(RvRuleMatch.Value(RvMatchKind.Cidr, "149.154.160.0/20"), main, 0), RvChange.Add),
-                RvImpactRule(RvPolicyRule(RvRuleMatch.Domains("openai.com", AI_DOMAINS), RvPolicyData.ai, 0), RvChange.Change, R.string.rv_template_ai_was),
+                RvImpactRule(RvPolicyRule(RvRuleMatch.Domains("openai.com", AI_DOMAINS), RvPolicyData.ai, 0), RvChange.Change, RvLabel.Res(R.string.rv_template_ai_was)),
             ),
         )
     }

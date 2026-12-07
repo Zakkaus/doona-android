@@ -22,7 +22,7 @@ internal fun rvPolicyRule(rule: HonkRule, groups: Map<String, RvPolicyGroup>): R
 internal fun rvPolicyRule(rule: HonkPausedRule, groups: Map<String, RvPolicyGroup>): RvPolicyRule =
     rvPolicyRule(rvRuleMatch(ruleCondition(rule.expression)), rule.outbound, groups, null, RvRuleState.Off)
 
-private fun rvPolicyRule(match: RvRuleMatch, outbound: String, groups: Map<String, RvPolicyGroup>, bytes: Long?, state: RvRuleState = RvRuleState.On): RvPolicyRule =
+internal fun rvPolicyRule(match: RvRuleMatch, outbound: String, groups: Map<String, RvPolicyGroup>, bytes: Long?, state: RvRuleState = RvRuleState.On): RvPolicyRule =
     when (outbound) {
         RV_DIRECT -> RvPolicyRule(match, null, bytes, state)
         RV_BLOCK -> RvPolicyRule(match, null, bytes, state, RvRuleEnd.Reject)

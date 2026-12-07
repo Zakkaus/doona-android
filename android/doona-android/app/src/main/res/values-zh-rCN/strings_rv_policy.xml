@@ -88,8 +88,13 @@
     <string name="rv_template_added">新增规则</string>
     <string name="rv_template_changed">更改规则</string>
     <string name="rv_template_removed">移除规则</string>
-    <string name="rv_template_kept">保留自定义规则</string>
-    <string name="rv_template_ai_was">原为 6 个域名</string>
+    <string name="rv_template_kept">沿用规则</string>
+    <string name="rv_template_ai_was">6 个域名</string>
+    <string name="rv_template_was">原为 %1$s</string>
+    <string name="rv_template_groups_added">新增策略组</string>
+    <plurals name="rv_template_groups_count">
+        <item quantity="other">%1$d 个</item>
+    </plurals>
     <string name="rv_template_new_flows">应用后只影响新连接</string>
     <string name="rv_policy_change_add">新增</string>
     <string name="rv_policy_change_keep">沿用</string>

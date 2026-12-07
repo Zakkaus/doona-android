@@ -37,6 +37,7 @@ import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rvConfigPhrase
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
+import dev.doona.android.feature.model.RvChange
 import dev.doona.android.feature.model.RvImpact
 import dev.doona.android.feature.model.RvImpactGroup
 import dev.doona.android.feature.model.RvImpactRule
@@ -96,7 +97,7 @@ internal fun RvTemplateRow(template: RvTemplate, selected: Boolean, inUse: Boole
 
 /**
  * The review before a template replaces the rules (doona web's impact dialog), in node detail's grammar: what changes
- * as key stats (the source and the template, rules added, changed and removed, the user's own rules kept in place);
+ * as key stats (the source and the template, rules added, changed, removed and kept, groups added);
  * the groups and rules it changes, with a dash where the preview has no data; and 套用
  * floating at the bottom. A failed 套用 shows as [banner] above the stats. Before the rules are read ([impact] null: a
  * back stack restored after the process died) the page's skeleton stands in ([ImpactSkeleton]), 套用 is off and the line
@@ -126,11 +127,10 @@ internal fun RvTemplateImpactPage(impact: RvImpact?, onBack: () -> Unit, onApply
     }
 }
 
-/** The review's stats, the groups and rules the core tells, and the line saying only new connections follow it. */
+/** The review's stats, the groups and rules it changes, and the line saying only new connections follow it. */
 @Composable
 private fun ImpactBody(impact: RvImpact) {
     RvGutter { SummaryCard(impact) }
-    // honk-gap:template-impact
     RvSectionTitle(stringResource(R.string.rv_policy_groups), Modifier.padding(horizontal = RvSpace.gutter))
     RvGutter {
         RvCard { if (impact.groups.isEmpty()) RvCardHeader(RV_NO_VALUE) else impact.groups.forEach { ImpactGroupRow(it) } }
@@ -150,7 +150,7 @@ private fun ImpactBody(impact: RvImpact) {
 @Composable
 private fun ImpactSkeleton() {
     val template = stringResource(R.string.rv_policy_template)
-    val stats = listOf(R.string.rv_template_added, R.string.rv_template_changed, R.string.rv_template_removed, R.string.rv_template_kept)
+    val stats = listOf(R.string.rv_template_added, R.string.rv_template_changed, R.string.rv_template_removed, R.string.rv_template_kept, R.string.rv_template_groups_added)
     RvGutter {
         RvSkeletonCard(description = template) {
             RvSkeletonStatRow(template, RvSkeletonText.Change)
@@ -177,6 +177,8 @@ private fun SummaryCard(impact: RvImpact) {
         RvStatRow(stringResource(R.string.rv_template_changed), rules(impact.changed))
         RvStatRow(stringResource(R.string.rv_template_removed), rules(impact.removed))
         RvStatRow(stringResource(R.string.rv_template_kept), rules(impact.kept))
+        val groups = impact.added?.let { impact.groups.count { group -> group.change == RvChange.Add } }
+        RvStatRow(stringResource(R.string.rv_template_groups_added), groups?.let { pluralStringResource(R.plurals.rv_template_groups_count, it, it) } ?: RV_NO_VALUE)
     }
 }
 
@@ -186,14 +188,14 @@ private fun rules(n: Int?) = if (n == null) RV_NO_VALUE else pluralStringResourc
 /** A group the template brings or keeps: its kind's glyph, its name over what happens, how it picks and its size. */
 @Composable
 private fun ImpactGroupRow(group: RvImpactGroup) {
-    val count = pluralStringResource(R.plurals.rv_policy_node_count, group.nodes, group.nodes)
-    val line = listOf(stringResource(group.change.label), stringResource(group.kind.label), count).joinToString(SEPARATOR)
+    val count = group.nodes?.let { pluralStringResource(R.plurals.rv_policy_node_count, it, it) }
+    val line = listOfNotNull(stringResource(group.change.label), stringResource(group.kind.label), count).joinToString(SEPARATOR)
     RvRow({ RvIconDisc(group.kind.glyph) }, group.name.text(), line)
 }
 
 /** A rule the template adds or changes: as the rules card draws it, with what happens in place of its bytes. */
 @Composable
 private fun ImpactRuleRow(rule: RvImpactRule) {
-    val end = rule.was?.let { stringResource(rule.change.label) + SEPARATOR + stringResource(it) } ?: stringResource(rule.change.label)
+    val end = rule.was?.let { stringResource(rule.change.label) + SEPARATOR + stringResource(R.string.rv_template_was, it.text()) } ?: stringResource(rule.change.label)
     RvRuleRow(rule.rule, end = end)
 }

@@ -88,8 +88,13 @@
     <string name="rv_template_added">新增規則</string>
     <string name="rv_template_changed">變更規則</string>
     <string name="rv_template_removed">移除規則</string>
-    <string name="rv_template_kept">保留自訂規則</string>
-    <string name="rv_template_ai_was">原為 6 個網域</string>
+    <string name="rv_template_kept">沿用規則</string>
+    <string name="rv_template_ai_was">6 個網域</string>
+    <string name="rv_template_was">原為 %1$s</string>
+    <string name="rv_template_groups_added">新增策略群組</string>
+    <plurals name="rv_template_groups_count">
+        <item quantity="other">%1$d 個</item>
+    </plurals>
     <string name="rv_template_new_flows">套用後只影響新連線</string>
     <string name="rv_policy_change_add">新增</string>
     <string name="rv_policy_change_keep">沿用</string>
