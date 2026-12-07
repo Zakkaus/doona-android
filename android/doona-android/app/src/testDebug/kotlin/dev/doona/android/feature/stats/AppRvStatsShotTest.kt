@@ -1,12 +1,16 @@
 package dev.doona.android.feature.stats
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -78,7 +82,10 @@ class AppRvStatsShotTest {
 
     /** With no quota reported, the card's line wraps beside the ring at 200 %, never cut. */
     @Test
-    fun noQuotaFs200() = shot("stats-quota-none", dark = false, fontScale = RV_FS200) { RvQuotaCard(emptyList(), RvData.nowEpochMs) }
+    fun noQuotaFs200() = shot("stats-quota-none", dark = false, fontScale = RV_FS200) {
+        // [shot] holds a page to its window, so the card alone stands in one that scrolls.
+        Column(Modifier.verticalScroll(rememberScrollState())) { RvQuotaCard(emptyList(), RvData.nowEpochMs) }
+    }
 
     @Test
     @Config(qualifiers = WINDOW)

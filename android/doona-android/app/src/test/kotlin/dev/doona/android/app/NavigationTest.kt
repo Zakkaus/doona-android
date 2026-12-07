@@ -147,15 +147,19 @@ class NavigationTest {
     }
 
     @Test
-    fun `a subscription shows its unavailable schedule without offering to edit it`() {
+    fun `自動更新 on a subscription's page opens its 更新間隔`() {
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}, start = listOf(ActivityKey, SubscriptionsKey, SubDetailKey("s1"))) } }
-        appears(string(R.string.rv_sub_auto_update))
-        compose.onNode(hasClickAction() and hasText(string(R.string.rv_sub_auto_update))).assertDoesNotExist()
+        val row = hasClickAction() and hasText(string(R.string.rv_sub_auto_update))
+        compose.waitUntil(READ_MS) { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(row).performSemanticsAction(SemanticsActions.OnClick)
+        appears(string(R.string.rv_settings_update_interval))
     }
 
     @Test
     fun `匯出診斷 on 統計 opens 回報問題`() {
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}, start = listOf(ActivityKey, StatsKey)) } }
+        // 統計 draws its cards once its first read has ended.
+        appears(string(R.string.rv_stats_export))
         compose.onNode(hasClickAction() and hasText(string(R.string.rv_stats_export))).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         appears(string(R.string.rv_report_title))
     }

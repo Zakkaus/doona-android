@@ -44,9 +44,9 @@ class SettingsVersionTest {
     fun `a shell that knows no version shows a dash`() {
         settings("")
         // 檢查更新 and 關於, 設定檔, whose revision this honk does not report, GeoIP's 自動更新, whose schedule it does
-        // not, and the subscriptions' 自動更新 and 更新間隔, which honk offers no call to read.
-        waitForCount("—", 6)
-        compose.onAllNodesWithText("—").assertCountEquals(6)
+        // not, and the subscriptions' 自動更新, which honk keeps only with its state database.
+        waitForCount("—", 5)
+        compose.onAllNodesWithText("—").assertCountEquals(5)
     }
 
     private companion object {
