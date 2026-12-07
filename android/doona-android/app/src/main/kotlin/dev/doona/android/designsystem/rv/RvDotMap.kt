@@ -1,5 +1,6 @@
 package dev.doona.android.designsystem.rv
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -57,6 +58,10 @@ private fun withoutSpecks(cells: List<BooleanArray>): List<BooleanArray> {
     return kept
 }
 
+/** Whether the theme is 純黑: its page is pure black, so the dot map draws stronger. */
+internal val rvOnBlack: Boolean
+    @Composable get() = Rv.colors.page == RvHue.pureBlack
+
 /** One band of latitude on screen: its height and the dots on it. */
 internal class RvDotRow(val y: Float, val dots: List<Offset>)
 
@@ -74,15 +79,26 @@ internal fun rvWarmDotMap(): Job = CoroutineScope(Dispatchers.Default).launch { 
  * sits where [focus] falls inside that cell ([rvMarkerAt]), so two cities of one cell are marked apart. With no focus
  * it centres on East Asia and marks nothing. With [fadeTop] (the status bar), no dot is drawn above it, so none sits on the clock (S5-03),
  * and they fade in over [RvDots.topFade] under it. Inside [clear] (the hero's text, in this element's coordinates) grown by
- * [RvDots.clearPad] they are kept faint, so no dot runs through the figures (S5-02).
+ * [RvDots.clearPad] they are kept faint, so no dot runs through the figures (S5-02). [onBlack] ([rvOnBlack]) draws
+ * every dot stronger.
  */
-internal fun Modifier.rvDotMap(focus: RvSpot?, color: Color, focusTop: Dp, clear: Rect? = null, fadeTop: Dp? = null, live: RvDotMotion = RV_STILL): Modifier = drawWithCache {
+internal fun Modifier.rvDotMap(
+    focus: RvSpot?,
+    color: Color,
+    focusTop: Dp,
+    clear: Rect? = null,
+    fadeTop: Dp? = null,
+    live: RvDotMotion = RV_STILL,
+    onBlack: Boolean = false,
+): Modifier = drawWithCache {
     val pitch = RvDots.pitch.toPx()
     val centre = Offset(size.width / 2f, focusTop.toPx())
     val rows = rvDotRows(live.lat?.invoke() ?: focus?.lat ?: RV_MAP_REST_LAT, live.lon?.invoke() ?: focus?.lon ?: RV_MAP_REST_LON, centre, pitch, size.height)
     val zone = clear?.inflate(RvDots.clearPad.toPx())
     val topFade = RvDots.topFade.toPx()
     val fadeFrom = fadeTop?.toPx()
+    val strength = if (onBlack) RvDots.BLACK_ALPHA else RvDots.ALPHA
+    val clearStrength = if (onBlack) RvDots.BLACK_CLEAR_ALPHA else RvDots.CLEAR_ALPHA
     // Split once here, not on each frame: the dots kept faint under the hero's text, and the rest.
     val bands = rows.map { row ->
         val inZone = zone != null && row.y in zone.top..zone.bottom
@@ -95,10 +111,10 @@ internal fun Modifier.rvDotMap(focus: RvSpot?, color: Color, focusTop: Dp, clear
         bands.fastForEach { band ->
             val bottom = ((RvDots.FADE_END - band.y / size.height) / (RvDots.FADE_END - RvDots.FADE_START)).coerceIn(0f, 1f)
             val top = fadeFrom?.let { ((band.y - it) / topFade).coerceIn(0f, 1f) } ?: 1f
-            val alpha = RvDots.ALPHA * bottom * top
+            val alpha = strength * bottom * top
             if (alpha <= 0f) return@fastForEach
             drawPoints(band.full, PointMode.Points, ink.copy(alpha = alpha), RvDots.dot.toPx(), StrokeCap.Round)
-            drawPoints(band.faint, PointMode.Points, ink.copy(alpha = minOf(alpha, RvDots.CLEAR_ALPHA)), RvDots.dot.toPx(), StrokeCap.Round)
+            drawPoints(band.faint, PointMode.Points, ink.copy(alpha = minOf(alpha, clearStrength)), RvDots.dot.toPx(), StrokeCap.Round)
         }
         if (focus != null) {
             clipRect(top = fadeFrom ?: 0f) {

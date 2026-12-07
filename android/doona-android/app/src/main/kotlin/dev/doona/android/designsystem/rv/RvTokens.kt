@@ -251,6 +251,10 @@ internal object RvDots {
     const val CLEAR_ALPHA = 0.12f
 
     const val ALPHA = 0.62f
+
+    /** [ALPHA] and [CLEAR_ALPHA] on 純黑's page, where they are too faint (owner, 2026-12-07: 「加深一點點」). */
+    const val BLACK_ALPHA = 0.84f
+    const val BLACK_CLEAR_ALPHA = 0.18f
     const val RING_ALPHA = 0.55f
     const val GLOW_ALPHA = 0.28f
 

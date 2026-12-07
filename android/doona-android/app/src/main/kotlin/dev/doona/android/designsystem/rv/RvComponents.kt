@@ -188,7 +188,7 @@ internal fun RvHeader(
 ) {
     val ink = animateColorAsState(dots, Rv.motion.tween(RvMotion.HERO_FADE_MS, LinearEasing), label = "dots")
     val moving = live.tinted { ink.value }
-    Box(modifier.fillMaxWidth().background(Rv.colors.page).rvDotMap(focus, dots, focusTop, clear, statusBar, moving)) {
+    Box(modifier.fillMaxWidth().background(Rv.colors.page).rvDotMap(focus, dots, focusTop, clear, statusBar, moving, rvOnBlack)) {
         // The marker's pulse, an ambient loop: its own layer, voting the normal rate, so a frame of it redraws the ring
         // alone and not the page it lies on.
         if (focus != null) {
