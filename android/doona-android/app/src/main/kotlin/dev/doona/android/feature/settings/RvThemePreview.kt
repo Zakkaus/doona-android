@@ -36,7 +36,7 @@ internal val RvAppearance.shownAccent: Int get() = if (followWallpaper) 0 else a
 internal fun RvAppearance.isDark(systemDark: Boolean): Boolean = when (mode) {
     RvThemeMode.System -> systemDark
     RvThemeMode.Light -> false
-    RvThemeMode.Dark -> true
+    RvThemeMode.Dark, RvThemeMode.Black -> true
 }
 
 /**

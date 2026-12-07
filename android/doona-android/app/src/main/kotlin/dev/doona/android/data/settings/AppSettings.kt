@@ -27,7 +27,7 @@ interface DropNoticeSettings {
     suspend fun setNotifyOnDrop(enabled: Boolean)
 }
 
-enum class ThemeMode { System, Light, Dark }
+enum class ThemeMode { System, Light, Dark, Black }
 
 enum class ThemeAccent { Default, Blue, Purple, Orange, Pink }
 

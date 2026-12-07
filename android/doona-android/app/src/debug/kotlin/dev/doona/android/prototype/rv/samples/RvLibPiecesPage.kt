@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -148,19 +150,21 @@ private fun RoundButton() {
     }
 }
 
-/** 主題's 模式 card: the three modes as pictures, 跟隨系統 picked. */
+/** 主題's 模式 card: the four modes as pictures, 跟隨系統 picked. */
 @Composable
 private fun Picture(schemes: RvSchemes) {
     val light = remember(schemes) { schemes.colors(dark = false) }
     val dark = remember(schemes) { schemes.colors(dark = true) }
+    val black = remember(schemes) { schemes.pureBlack().colors(dark = true) }
     RvSettingsSection(stringResource(R.string.rv_settings_mode), first = true)
     RvSettingsCard {
-        Row(Modifier.fillMaxWidth().padding(horizontal = RvSpace.tight)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(horizontal = RvSpace.tight)) {
             RvThemeMode.entries.forEach { mode ->
-                RvPictureChoice(stringResource(mode.label), mode == RvThemeMode.System, {}, Modifier.weight(1f)) {
+                RvPictureChoice(stringResource(mode.label), mode == RvThemeMode.System, {}, Modifier.weight(1f).fillMaxHeight()) {
                     when (mode) {
                         RvThemeMode.Light -> RvSwatch(light)
                         RvThemeMode.Dark -> RvSwatch(dark)
+                        RvThemeMode.Black -> RvSwatch(black)
                         RvThemeMode.System -> RvSwatch(light, split = dark)
                     }
                 }

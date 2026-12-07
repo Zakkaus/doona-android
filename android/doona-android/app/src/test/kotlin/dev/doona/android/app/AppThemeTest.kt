@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.data.settings.AppSettings
@@ -48,12 +49,16 @@ class AppThemeTest {
         val pages = mutableListOf<Any>()
         var rvDark: Boolean? = null
         var oldDark: Boolean? = null
+        var page: Color? = null
+        var card: Color? = null
         compose.setContent {
             AppTheme(settings) {
                 Box(Modifier.fillMaxSize())
                 pages += remember { Any() }
                 rvDark = Rv.colors.dark
                 oldDark = DoonaTheme.colors.page == Rv.colors.page && Rv.colors.dark
+                page = Rv.colors.page
+                card = Rv.colors.card
             }
         }
         compose.waitUntil(WAIT_MS) { rvDark == false }
@@ -62,6 +67,10 @@ class AppThemeTest {
         compose.waitForIdle()
         assertEquals("both layers take the new look together", true, oldDark)
         assertSame("the page under the theme is the same one", pages.first(), pages.last())
+        store(ThemeMode.Black)
+        compose.waitUntil(WAIT_MS) { page == Color.Black }
+        compose.waitForIdle()
+        assertEquals("純黑 is dark, and its card stands above the page", true, rvDark == true && card != Color.Black)
     }
 
     @Test

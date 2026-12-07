@@ -131,6 +131,7 @@ internal fun rvAppearance(theme: ThemeAppearance) = RvAppearance(
         ThemeMode.System -> RvThemeMode.System
         ThemeMode.Light -> RvThemeMode.Light
         ThemeMode.Dark -> RvThemeMode.Dark
+        ThemeMode.Black -> RvThemeMode.Black
     },
     theme.followWallpaper,
     theme.accent.ordinal,
@@ -142,6 +143,7 @@ internal fun themeAppearance(appearance: RvAppearance) = ThemeAppearance(
         RvThemeMode.System -> ThemeMode.System
         RvThemeMode.Light -> ThemeMode.Light
         RvThemeMode.Dark -> ThemeMode.Dark
+        RvThemeMode.Black -> ThemeMode.Black
     },
     appearance.followWallpaper,
     ThemeAccent.entries[appearance.accent],

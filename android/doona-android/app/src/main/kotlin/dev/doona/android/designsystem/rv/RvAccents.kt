@@ -39,6 +39,13 @@ internal fun ColorScheme.accented(accent: Int, dark: Boolean): ColorScheme {
     )
 }
 
+/**
+ * This dark scheme as 純黑 wears it: the page and the surfaces under the cards pure black. The containers above them stay,
+ * so a card is still one step up from the page.
+ */
+internal fun ColorScheme.pureBlack(): ColorScheme =
+    copy(background = RvHue.pureBlack, surface = RvHue.pureBlack, surfaceDim = RvHue.pureBlack, surfaceContainerLowest = RvHue.pureBlack)
+
 /** A light and a dark scheme, the wallpaper's in the app and fixed seeds in tests, which pages pass on without opening. */
 @Immutable
 internal class RvSchemes(private val light: ColorScheme, private val dark: ColorScheme) {
@@ -47,6 +54,9 @@ internal class RvSchemes(private val light: ColorScheme, private val dark: Color
 
     /** The RV roles of the light or [dark] scheme, without an accent: the theme page's mode pictures. */
     fun colors(dark: Boolean): RvColors = RvColors(scheme(dark), dark)
+
+    /** These schemes with the dark one in 純黑 ([ColorScheme.pureBlack]). */
+    fun pureBlack(): RvSchemes = RvSchemes(light, dark.pureBlack())
 
     /** The scheme's own primary, the first swatch. */
     fun primary(dark: Boolean): Color = scheme(dark).primary

@@ -32,11 +32,12 @@ internal enum class RvLanguage(@StringRes val label: Int, val tag: String) {
     }
 }
 
-/** Which theme the app wears: the system's, or one of the two. */
+/** Which theme the app wears: the system's, light, dark, or dark on pure black. */
 internal enum class RvThemeMode(@StringRes val label: Int) {
     System(R.string.rv_settings_theme_system),
     Light(R.string.rv_settings_theme_light),
     Dark(R.string.rv_settings_theme_dark),
+    Black(R.string.rv_settings_theme_black),
 }
 
 /**

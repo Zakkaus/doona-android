@@ -23,6 +23,7 @@
     <string name="rv_settings_theme_system">跟隨系統</string>
     <string name="rv_settings_theme_light">淺色</string>
     <string name="rv_settings_theme_dark">深色</string>
+    <string name="rv_settings_theme_black">純黑</string>
     <string name="rv_settings_language">語言</string>
 
     <string name="rv_settings_group_advanced">進階</string>

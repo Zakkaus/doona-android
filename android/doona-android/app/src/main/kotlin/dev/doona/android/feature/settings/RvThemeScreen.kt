@@ -1,9 +1,12 @@
 package dev.doona.android.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
@@ -53,7 +56,7 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * The page 主題 opens, after Revolut's Appearance page (Addendum A): a large title that collapses into the bar, then three
- * titled cards: 預覽, the preview of the choice; 模式, the three modes side by side, each a small picture of the page over
+ * titled cards: 預覽, the preview of the choice; 模式, the four modes side by side, each a small picture of the page over
  * its label and radio; and 強調色, the wallpaper switch and five colour discs. The first disc is the scheme's own primary;
  * the page itself wears the chosen accent, so its radio, switch and preview agree with the ringed disc (S8-10, S07).
  * [schemes] are the light and dark schemes the page and the preview wear; the discs are dimmed and inert while the
@@ -72,14 +75,16 @@ internal fun RvThemeScreen(
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_settings_theme)
     val pageDark = Rv.colors.dark
-    RvTheme(schemes, pageDark, appearance.shownAccent) {
+    // The page and its preview wear the choice, 純黑's black included.
+    val worn = remember(schemes, appearance.mode) { if (appearance.mode == RvThemeMode.Black) schemes.pureBlack() else schemes }
+    RvTheme(worn, pageDark, appearance.shownAccent) {
         RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
             RvLargeTitle(title, titleBlock, insets)
             RvBannerSlot(banner)
             // Each card has its outside title, as 強調色 has (N-07); the first one sits on the header's gap.
             RvSettingsColumn {
                 RvSettingsSection(stringResource(R.string.rv_settings_preview), first = true)
-                RvThemePreview(appearance, schemes, previewPage)
+                RvThemePreview(appearance, worn, previewPage)
                 RvSettingsSection(stringResource(R.string.rv_settings_mode))
                 ModeCard(appearance, schemes, onChange)
                 RvSettingsSection(stringResource(R.string.rv_settings_accent))
@@ -89,17 +94,19 @@ internal fun RvThemeScreen(
     }
 }
 
-/** The three modes side by side: each a picture of the page in that mode, its name and its radio; the whole column picks it. */
+/** The four modes side by side: each a picture of the page in that mode, its name and its radio; the whole column picks it. */
 @Composable
 private fun ModeCard(appearance: RvAppearance, schemes: RvSchemes, onChange: ((RvAppearance) -> RvAppearance) -> Unit) {
     val lightColors = remember(schemes) { schemes.colors(dark = false) }
     val darkColors = remember(schemes) { schemes.colors(dark = true) }
+    val blackColors = remember(schemes) { schemes.pureBlack().colors(dark = true) }
     RvSettingsCard {
-        Row(Modifier.fillMaxWidth().padding(horizontal = RvSpace.tight)) {
+        // Each column as tall as the tallest, so the radios stay level where one name takes a second line.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(horizontal = RvSpace.tight)) {
             RvThemeMode.entries.forEach { mode ->
                 val selected = appearance.mode == mode
-                RvPictureChoice(stringResource(mode.label), selected, { onChange { it.copy(mode = mode) } }, Modifier.weight(1f)) {
-                    ModeThumb(mode, lightColors, darkColors)
+                RvPictureChoice(stringResource(mode.label), selected, { onChange { it.copy(mode = mode) } }, Modifier.weight(1f).fillMaxHeight()) {
+                    ModeThumb(mode, lightColors, darkColors, blackColors)
                 }
             }
         }
@@ -108,10 +115,11 @@ private fun ModeCard(appearance: RvAppearance, schemes: RvSchemes, onChange: ((R
 
 /** A small picture of the page in [mode]: the page's colour, a dot for the hero, two cards; 跟隨系統 is half of each. */
 @Composable
-private fun ModeThumb(mode: RvThemeMode, light: RvColors, dark: RvColors) {
+private fun ModeThumb(mode: RvThemeMode, light: RvColors, dark: RvColors, black: RvColors) {
     when (mode) {
         RvThemeMode.Light -> RvSwatch(light)
         RvThemeMode.Dark -> RvSwatch(dark)
+        RvThemeMode.Black -> RvSwatch(black)
         RvThemeMode.System -> RvSwatch(light, split = dark)
     }
 }

@@ -25,6 +25,7 @@
     <string name="rv_settings_theme_system">Follow system</string>
     <string name="rv_settings_theme_light">Light</string>
     <string name="rv_settings_theme_dark">Dark</string>
+    <string name="rv_settings_theme_black">Pure black</string>
     <string name="rv_settings_language">Language</string>
 
     <string name="rv_settings_group_advanced">Advanced</string>
