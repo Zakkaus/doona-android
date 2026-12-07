@@ -68,6 +68,18 @@ class ConnectionsViewModelTest {
     }
 
     @Test
+    fun closeAllCountsTheGoneAsClosedAndTheRefusedAsSkipped() {
+        honk.on("DELETE", "/api/v1/connections/tcp-sample-01", 204, "")
+        honk.on("DELETE", "/api/v1/connections/gone", 404, """{"error":{"code":"resource_not_found","message":"Connection not found"},"request_id":"r1"}""")
+        honk.on("DELETE", "/api/v1/connections/kernel", 409, """{"error":{"code":"state_conflict","message":"Connection is not owned by a closable userspace transport"},"request_id":"r2"}""")
+        model.watch(NOW).cancel()
+
+        model.closeAll(NOW, listOf("tcp-sample-01", "gone", "kernel"))
+
+        assertEquals(CloseAllCount(closed = 2, skipped = 1), model.closedAll)
+    }
+
+    @Test
     fun rotatingWhileClosingDoesNotResendAndKeepsTheRefusal() = runTest {
         val vm = ConnectionsViewModel(honk, FakeInstalledApps(), CoreNodePlaces, { NOW }, StandardTestDispatcher(testScheduler))
         val id = "tcp-sample-01"

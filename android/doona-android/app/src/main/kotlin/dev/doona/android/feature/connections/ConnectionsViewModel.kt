@@ -1,6 +1,9 @@
 package dev.doona.android.feature.connections
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -33,9 +36,13 @@ internal sealed interface CloseResult {
     data class Failed(val code: ErrorCode) : CloseResult
 }
 
+/** What 全部關閉 did: how many are closed, and how many are skipped and may still be open. */
+internal data class CloseAllCount(val closed: Int, val skipped: Int)
+
 /**
  * 連線's state holder, shared by the list and a connection's page: [watch] reads the connections honk has open with the
- * groups and nodes they went through; [close] closes one and reads again. A failed read keeps what was shown.
+ * groups and nodes they went through; [close] closes one and reads again, [closeAll] the ones the page lists. A failed
+ * read keeps what was shown.
  */
 class ConnectionsViewModel internal constructor(
     api: NativeApi,
@@ -51,11 +58,15 @@ class ConnectionsViewModel internal constructor(
     internal val refresh = Channel<Unit>(Channel.CONFLATED)
     internal val closeNotices = mutableStateMapOf<String, CloseResult>()
 
+    /** The last 全部關閉's counts, until the page's banner is dismissed. */
+    internal var closedAll by mutableStateOf<CloseAllCount?>(null)
+
     internal val ui: StateFlow<RvConnectionsUi> = state.asStateFlow()
 
     internal fun watch(session: Long?) = viewModelScope.launch {
         if (state.value.session != session) {
             closeNotices.clear()
+            closedAll = null
             state.value = RvConnectionsUi(session = session)
         }
         if (session == null) return@launch
@@ -93,6 +104,23 @@ class ConnectionsViewModel internal constructor(
                     else -> CloseResult.Failed(error)
                 }
             }
+        }
+    }
+
+    /** Closes [ids] one by one, as honk's bulk close cannot name them; one already gone counts as closed. */
+    internal fun closeAll(session: Long, ids: List<String>) {
+        if (ui.value.session != session) return
+        closedAll = null
+        viewModelScope.launch {
+            val closed = withContext(io) {
+                ids.count { id ->
+                    val error = runCatching { connections.close(id) }.exceptionOrNull()?.errorCode()
+                    error == null || error == ErrorCode.NotFound
+                }
+            }
+            if (ui.value.session != session) return@launch
+            closedAll = CloseAllCount(closed, ids.size - closed)
+            refresh.trySend(Unit)
         }
     }
 

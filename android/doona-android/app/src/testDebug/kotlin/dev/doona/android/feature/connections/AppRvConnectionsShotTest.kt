@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -191,6 +192,27 @@ class AppRvConnectionsShotTest {
     @Test
     @Config(qualifiers = WHOLE_DETAIL)
     fun ipLight() = detail("connection-ip", TELEGRAM)
+
+    /** 全部關閉 asks about the connections listed: the sheet over the list. */
+    @Test
+    fun closeAllSheetLight() = compose.rvShot("connections-close-all", dark = false, prefix = APP, windows = true, before = {
+        onNodeWithContentDescription(rvText(R.string.rv_conn_close_all)).performClick()
+    }) {
+        ConnectionsRoute(model, session = 1L, onOpen = {}, onTab = {})
+    }
+
+    /** What 全部關閉 did, with one connection honk does not carry itself. */
+    @Test
+    fun closedAllLight() = compose.rvShot("connections-closed-all", dark = false, prefix = APP, before = {
+        runOnIdle {
+            honk.on("DELETE", "/api/v1/connections/$YOUTUBE", 204, "")
+            honk.on("DELETE", "/api/v1/connections/$TELEGRAM", 409, """{"error":{"code":"state_conflict","message":"not closable"},"request_id":"r1"}""")
+            model.closeAll(1L, listOf(YOUTUBE, TELEGRAM))
+        }
+        onNodeWithText(rvText(R.string.rv_conn_closed_all).format(1, 1)).assertIsDisplayed()
+    }) {
+        ConnectionsRoute(model, session = 1L, onOpen = {}, onTab = {})
+    }
 
     private fun list(screen: String, dark: Boolean = false, fontScale: Float = 1f, query: String? = null, connected: Boolean = true, whole: Boolean = false) {
         compose.rvShot(screen, dark, before = { if (whole) assertWhole() }, fontScale = fontScale, prefix = APP) {

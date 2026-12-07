@@ -338,6 +338,7 @@ internal fun RvLazyTabPage(
     scroll: LazyListState,
     field: @Composable (RvGlass, Modifier) -> Unit,
     overlay: @Composable BoxScope.(RvGlass) -> Unit,
+    actions: (@Composable (RvGlass) -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val glass = rememberRvGlass()
@@ -348,7 +349,7 @@ internal fun RvLazyTabPage(
             item { RvPageEndRoom(RvPageEnd.Nav, insets) }
         }
         RvBar(glass, insets, { if (scroll.firstVisibleItemIndex > 0) 1f else (scroll.firstVisibleItemScrollOffset / after).coerceAtMost(1f) }, Modifier.align(Alignment.TopStart), RvChrome.tabBarTop) {
-            RvTabBarRow(glass, { field(glass, it) })
+            RvTabBarRow(glass, { field(glass, it) }, actions?.let { buttons -> { buttons(glass) } })
         }
         overlay(glass)
     }

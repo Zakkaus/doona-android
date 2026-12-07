@@ -29,4 +29,11 @@
     <string name="rv_conn_none_line">改用其他關鍵字，或清除搜尋。</string>
     <string name="rv_conn_off_title">尚未連線</string>
     <string name="rv_conn_off_line">連線後，各 App 的連線會顯示於此。</string>
+    <string name="rv_conn_close_all">全部關閉</string>
+    <plurals name="rv_conn_close_all_title">
+        <item quantity="other">關閉 %1$d 條連線？</item>
+    </plurals>
+    <string name="rv_conn_close_all_body">kernel 直連的連線無法關閉，會略過。</string>
+    <string name="rv_conn_closed_all">已關閉 %1$d 條，略過 %2$d 條</string>
+    <string name="rv_conn_closed_all_skipped">略過的是 kernel 直連或關閉失敗的連線。</string>
 </resources>

@@ -31,4 +31,12 @@
     <string name="rv_conn_none_line">Try another keyword, or clear the search.</string>
     <string name="rv_conn_off_title">Not connected</string>
     <string name="rv_conn_off_line">Once connected, each app\'s connections appear here.</string>
+    <string name="rv_conn_close_all">Close all</string>
+    <plurals name="rv_conn_close_all_title">
+        <item quantity="one">Close %1$d connection?</item>
+        <item quantity="other">Close %1$d connections?</item>
+    </plurals>
+    <string name="rv_conn_close_all_body">Connections the kernel handles directly cannot be closed and are skipped.</string>
+    <string name="rv_conn_closed_all">Closed %1$d, skipped %2$d</string>
+    <string name="rv_conn_closed_all_skipped">Skipped ones go directly through the kernel or could not be closed.</string>
 </resources>

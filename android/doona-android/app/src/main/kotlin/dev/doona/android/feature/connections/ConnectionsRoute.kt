@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.readMessageRes
@@ -27,17 +29,30 @@ internal fun ConnectionsRoute(model: ConnectionsViewModel, session: Long?, onOpe
     }
     val ui by model.ui.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf<String?>(null) }
+    val live = session != null && session == ui.session
+    val failed = ui.error?.takeIf { live }?.let { readBanner(it) { model.refresh.trySend(Unit) } }
+    val closed = model.closedAll?.takeIf { live }?.let { closedBanner(it) { model.closedAll = null } }
     RvConnectionsPage(
         if (ui.session == session) ui.connections else emptyList(),
-        RvConnectionsRoutes(open = onOpen, query = { query = it }, tab = onTab),
+        RvConnectionsRoutes(open = onOpen, query = { query = it }, tab = onTab, closeAll = { ids -> session?.let { model.closeAll(it, ids) } }),
         query,
         session != null,
         ui.nowEpochMs,
         loaded = ui.session == session && ui.loaded,
         truncatedTotal = ui.truncatedTotal,
-        banner = ui.error?.takeIf { session != null && session == ui.session }?.let { readBanner(it) { model.refresh.trySend(Unit) } },
+        banner = failed ?: closed,
     )
 }
+
+/** 全部關閉's outcome, until [dismiss]; it says why when some are skipped. */
+@Composable
+private fun closedBanner(count: CloseAllCount, dismiss: () -> Unit) = RvNotice(
+    RvNoticeKind.Info,
+    stringResource(R.string.rv_conn_closed_all, count.closed, count.skipped),
+    if (count.skipped > 0) stringResource(R.string.rv_conn_closed_all_skipped) else null,
+    stringResource(R.string.rv_done),
+    dismiss,
+)
 
 /**
  * A connection's page (`ConnectionKey`), from the list [model] last read: 關閉連線 closes it and goes back, and a

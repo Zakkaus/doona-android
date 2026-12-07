@@ -37,10 +37,12 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAppDisc
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvChipPick
+import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvGlass
+import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvLazyTabPage
 import dev.doona.android.designsystem.rv.RvLongPressTiming
@@ -66,11 +68,12 @@ import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.honk.wide
 import java.math.BigInteger
 
-/** Where the 連線 tab leads: a connection's page, the search ([query] null ends it), and the other tabs. */
+/** Where the 連線 tab leads: a connection's page, the search ([query] null ends it), the other tabs, and 全部關閉. */
 internal class RvConnectionsRoutes(
     val open: (String) -> Unit = {},
     val query: (String?) -> Unit = {},
     val tab: (Int) -> Unit = {},
+    val closeAll: (List<String>) -> Unit = {},
 )
 
 /**
@@ -81,7 +84,8 @@ internal class RvConnectionsRoutes(
  * bytes over how long it has been open. A connection opens its page. The capsule starts a search ([query] set): it
  * becomes the field, the count of matches replaces the caption and the chips, and the card keeps the connections whose
  * host, app, group or node holds the query; back ends it. With the tunnel off ([connected] false), or nothing matching, the card says
- * so in the library's empty caption, with no action: 連線 is 活動's. Host names are shown from memory and never logged
+ * so in the library's empty caption, with no action: 連線 is 活動's. While connections are listed, the bar's round button
+ * 全部關閉 asks before it closes the ones listed. Host names are shown from memory and never logged
  * (D21).
  */
 @Composable
@@ -115,6 +119,7 @@ internal fun RvConnectionsPage(
     BackHandler(enabled = query != null) { routes.query(null) }
     // Only the capsule's tap brings the keyboard up: a search kept while a connection's page was open is not started anew.
     var tapped by remember { mutableStateOf(false) }
+    var asked by remember { mutableStateOf<List<String>?>(null) }
     val head = when {
         !connected || !loaded -> Head.Bare
         query == null -> Head.Summary
@@ -133,6 +138,7 @@ internal fun RvConnectionsPage(
                 SearchField(glass, query, tapped, routes, modifier, hint)
             }
         },
+        actions = closeAllButton(head != Head.Bare && shown.isNotEmpty()) { asked = shown.map { it.id } },
         overlay = { glass ->
             RvFloatingNav(RV_NAV_CONNECTIONS, routes.tab, glass, scroll, insets, Modifier.align(Alignment.BottomCenter))
         },
@@ -141,13 +147,7 @@ internal fun RvConnectionsPage(
         // move once to the new height (the item's placement, not a height tween they would chase). The count and the
         // summary follow the list as it changes.
         item(key = head.name) {
-            Column(rvItem().fillMaxWidth()) {
-                when (head) {
-                    Head.Bare -> RvTabHeader(insets)
-                    Head.Summary -> RvTabHeader(insets, caption = { Summary(connections, truncatedTotal) }, control = { Filters(connections, picked, { app = it }, order) { order = it } })
-                    Head.Matches -> RvTabHeader(insets, caption = { RvCaption(pluralStringResource(R.plurals.rv_conn_matches, shown.size, shown.size)) })
-                }
-            }
+            Header(rvItem(), head, insets, shown.size, { Summary(connections, truncatedTotal) }) { Filters(connections, picked, { app = it }, order) { order = it } }
         }
         // One item always, so the banner's slot grows and shrinks it as it comes and goes.
         item(key = BANNER) { RvGutter(banner = banner) {} }
@@ -179,6 +179,45 @@ internal fun RvConnectionsPage(
             }
         }
     }
+    CloseAllSheet(asked, { asked = null }, routes.closeAll)
+}
+
+/** The list's header for [head]: nothing, the chips over the [summary], or how many of a search match. */
+@Composable
+private fun Header(modifier: Modifier, head: Head, insets: WindowInsets, matches: Int, summary: @Composable () -> Unit, filters: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        when (head) {
+            Head.Bare -> RvTabHeader(insets)
+            Head.Summary -> RvTabHeader(insets, caption = { summary() }, control = filters)
+            Head.Matches -> RvTabHeader(insets, caption = { RvCaption(pluralStringResource(R.plurals.rv_conn_matches, matches, matches)) })
+        }
+    }
+}
+
+/** The bar's 全部關閉 while connections are [listed]; no button otherwise. */
+@Composable
+private fun closeAllButton(listed: Boolean, ask: () -> Unit): (@Composable (RvGlass) -> Unit)? {
+    if (!listed) return null
+    val label = stringResource(R.string.rv_conn_close_all)
+    return { glass -> RvGlassButton(glass, R.drawable.rv_sym_link_off, label, ask) }
+}
+
+/** 全部關閉's question about the connections [ids] listed when it was tapped; null while none is asked. */
+@Composable
+private fun CloseAllSheet(ids: List<String>?, onDone: () -> Unit, onClose: (List<String>) -> Unit) {
+    val count = ids?.size ?: 0
+    RvConfirmSheet(
+        ids != null,
+        pluralStringResource(R.plurals.rv_conn_close_all_title, count, count),
+        stringResource(R.string.rv_conn_close_all_body),
+        stringResource(R.string.rv_conn_close_all),
+        stringResource(R.string.rv_cancel),
+        onConfirm = {
+            ids?.let(onClose)
+            onDone()
+        },
+        onDismiss = onDone,
+    )
 }
 
 /** What the header shows: nothing under the bar before the list is read or with the tunnel off, the summary and the chips, or a search's count. */
