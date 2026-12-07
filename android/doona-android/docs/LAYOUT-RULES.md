@@ -31,7 +31,7 @@ Icon alignment: **C** = centred on the row; **T** = top on the title's top (the 
 | Primary button | – | – | – | – | – | 52 | – | 12 to a secondary below |
 | Secondary button, chip, segmented control | – | – | – | – | – | 40; a segmented control's parts take their labels' widths where a label does not fit an equal part (s1125c) | 12 each side in a chip | 8 between buttons |
 | Field | – | – | 16 | – | – | 52 | – | 16 |
-| Bottom sheet | – | – | 16 | – | – | – | edge 8, bottom 10, handle 8 below the top, title 20 below the top | 8 to the body, 24 to the actions |
+| Bottom sheet | – | – | 16 | – | – | – | edge 8, bottom 10, handle 8 below the top, title 20 below the handle; a pinned head (P1) | 8 to the body, 16 to a block, 24 to the actions (P2) |
 | Top bar | – | control 44 | 76 (title after the back control) | – | actions 44, 16 from the edge, 8 apart | 44 | 6 under the status bar | – |
 
 ## The spacing scale
@@ -136,6 +136,15 @@ Decided here (2026-11-25), to be confirmed with the package:
 - **D2** Our list rows follow Revolut's money rows for display parts (R11l); a switch or in-card control always follows its settings rule (R11), whatever the component.
 - **D3** The menu item keeps Revolut's bare 24 dp glyph (UX3 §1): it is a popup, not a row of a card.
 - **D4** A card that mixes rows with and without an icon keeps R6 per row (text at 88 and 32), as Revolut's plain list rows do.
+
+## Popups (2026-12-07, owner: 「彈出的選項更是一坨」)
+
+Every popup is a bottom sheet (`RvSheet`, its confirm, info and input forms) or a menu (`RvMenu`); the app has no other dialog, dropdown or picker window.
+
+- **P1** Sheet head: handle 8 below the top, title (`section`, 20 Bold, x 32) 20 below the handle, the head's control (a segmented switch) 16 below the title (`titleToControl`); the head never scrolls; every sheet has one (`RvSheetHead`).
+- **P2** Sheet body (`RvSheetBody`): it scrolls under the head, clipped 8 below the title or control (`titleToBody`); words (`rowSub`, secondary, x 32) first, a block 16 below the words or below the head (`blockGap`), actions 24 below the body (`bodyToActions`), 12 between the two actions (`actionGap`), 8 under the last (`lastPad`).
+- **P3** Sheet actions: primary 52, then a secondary pill 52 with the button label, the one place the 40 dp secondary is raised (as `RvButtonPair`); a choice list (radio card) that closes the sheet on a pick has no actions.
+- **P4** Menu (`RvMenuPanel`, every menu, anchor and long-press alike): card radius 20, raised fill, 4 above and below the rows, item 50 high, 16 side padding, glyph 24, label `rowTitle` (19 SemiBold) 16 after the glyph, a group divider 1 dp `grid` inset 16 on both sides; 16 from the window's edges, 8 under its anchor.
 
 ## What the gate reads (2026-11-25)
 
