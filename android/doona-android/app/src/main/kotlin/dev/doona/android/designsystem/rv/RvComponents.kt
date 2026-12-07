@@ -303,9 +303,9 @@ internal fun RvControlCard(caption: String?, modifier: Modifier = Modifier, cont
     }
 }
 
-/** The line under a control in a card saying what the choice does ([RvChoiceLine]), [RvSpace.controlToCaption] under it. */
+/** The line under a control in a card saying what the choice does ([RvChoiceLine]), [RvSpace.noteApart] under it. */
 @Composable
-internal fun RvControlLine(text: String, modifier: Modifier = Modifier) = RvChoiceLine(text, modifier.padding(top = RvSpace.controlToCaption))
+internal fun RvControlLine(text: String, modifier: Modifier = Modifier) = RvChoiceLine(text, modifier.padding(top = RvSpace.noteApart))
 
 /**
  * A line saying what a choice does (a mode, what a rule's match covers), in secondary text. It wraps as long as it needs
@@ -459,7 +459,7 @@ private fun Check(checked: Boolean) {
 private const val CHECK_DISC = 816f / 960f
 
 /**
- * Revolut's 'See all' row at a list card's foot (measured §7): [text] centred, 19 sp bold in ink, in 56 dp. Ink, as
+ * Revolut's 'See all' row at a list card's foot (measured §7): [text] centred, 19 sp bold in ink, in 58 dp. Ink, as
  * Revolut sets its 'see all' (revolut-ux3 §1): no action in a card is a coloured text link (the owner, 2026-11-23).
  * Not [shown], it shrinks and fades out over [RvMotion.ITEM_MS].
  */
@@ -569,7 +569,7 @@ internal fun RvInline(@DrawableRes icon: Int, text: String, color: Color, style:
 
 /**
  * The one footnote: what a group of cards means, under its last card in secondary text at the row subtitle's step,
- * [RvSpace.footnoteAbove] under it, its box [RvSpace.footnoteStart] in from the card's start edge and
+ * [RvSpace.noteApart] under it, its box [RvSpace.footnoteStart] in from the card's start edge and
  * [RvSpace.footnoteEnd] in from its end (LAYOUT-RULES.md R20, owner q-s1125c-footgap), three lines at most unless
  * [whole]: [inset] is where the cards' edge is, in from its parent, less whatever a column it sits in already insets
  * ([LocalRvColumnInset], which [RvSettingsColumn] sets), so a page passes none. A footnote that must never be cut (a
@@ -578,7 +578,7 @@ internal fun RvInline(@DrawableRes icon: Int, text: String, color: Color, style:
  */
 @Composable
 internal fun RvFootnote(text: String, modifier: Modifier = Modifier, inset: Dp = RvSpace.gutter - LocalRvColumnInset.current, whole: Boolean = false) {
-    val pad = Modifier.padding(start = inset + RvSpace.footnoteStart, top = RvSpace.footnoteAbove, end = inset + RvSpace.footnoteEnd).fillMaxWidth().testTag(RvPart.FOOTER)
+    val pad = Modifier.padding(start = inset + RvSpace.footnoteStart, top = RvSpace.noteApart, end = inset + RvSpace.footnoteEnd).fillMaxWidth().testTag(RvPart.FOOTER)
     RvText(text, Rv.type.rowSub, modifier.then(pad), color = Rv.colors.textSecondary, maxLines = if (whole) Int.MAX_VALUE else FOOTNOTE_LINES)
 }
 

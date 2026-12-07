@@ -242,7 +242,7 @@ internal class RvMeasure(private val parts: Map<String, List<Rect>>, private val
         /** The gap the tokens set between two kinds of block, upper to lower; pairs not listed have other content between. */
         val GAPS: Map<Pair<String, String>, Dp> = mapOf(
             (RvPart.MARK to RvPart.TITLE) to RvSpace.markToTitle,
-            (RvPart.TITLE to RvPart.CAPTION) to RvSpace.captionGap,
+            (RvPart.TITLE to RvPart.CAPTION) to RvSpace.noteGap,
             (RvPart.TITLE to RvPart.CONTROL) to RvSpace.controlGap,
             (RvPart.CAPTION to RvPart.CONTROL) to RvSpace.controlGap,
             (RvPart.TITLE to RvPart.CARD) to RvSpace.headerGap,
@@ -254,7 +254,7 @@ internal class RvMeasure(private val parts: Map<String, List<Rect>>, private val
             (RvPart.CARD to RvPart.CARD) to RvSpace.cardGap,
             (RvPart.CARD to RvPart.SECTION) to RvSpace.sectionAbove,
             (RvPart.CARD to RvPart.CONTROL) to RvSpace.controlGap,
-            (RvPart.CARD to RvPart.FOOTER) to RvSpace.footnoteAbove,
+            (RvPart.CARD to RvPart.FOOTER) to RvSpace.noteApart,
             (RvPart.FOOTER to RvPart.SECTION) to RvSpace.sectionAbove,
             // A footer ends its group; a card with no section title over it starts the next as a section title would.
             (RvPart.FOOTER to RvPart.CARD) to RvSpace.sectionAbove,

@@ -276,7 +276,7 @@ internal fun RvSkeletonControlCard(caption: String? = null) {
     RvSkeletonCard {
         Column(Modifier.padding(RvSpace.rowPadding)) {
             RvSkeletonBlock(rvSegmentHeight(Rv.type.segment), shape = CircleShape)
-            Spacer(Modifier.height(RvSpace.controlToCaption))
+            Spacer(Modifier.height(RvSpace.noteApart))
             if (caption != null) RvSkeletonLabel(caption, Rv.type.rowSub) else RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION)
         }
     }

@@ -97,7 +97,7 @@ internal val LocalRvTabSlide = staticCompositionLocalOf<RvTabSlide?> { null }
  * flat opaque pill, which moves with a tab switch's pages ([LocalRvTabSlide]) while the bar holds still; a tab switch
  * ticks ([HapticFeedbackType.SegmentTick]). A larger font makes the label's line, and so the capsule, taller
  * ([rvNavLabelLine]), never cutting a glyph. [onSelect] gets a tab's id. While [scroll], the page's, moves its content up, it shrinks to icons
- * only, 336 x 52 dp, centred and almost opaque, as Revolut's bar does. Tapping the [selected] tab again first goes to
+ * only, 336 x 60 dp, centred and almost opaque, as Revolut's bar does. Tapping the [selected] tab again first goes to
  * [onReselect], which returns true when it has handled the tap (the app pops back to the tab's root); otherwise the
  * bar glides [scroll] back to its top in [RvMotion.TOP_MS] (G6), at once with animations off, and does nothing for a
  * page without one (null).

@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
  * a 47 x 5 dp handle, over a scrim of black at 80 %. Inside, the head that never scrolls: the title 20 dp under the
  * handle and, where the sheet has one, its switch [titleToControl] under the title. The body scrolls under the head,
  * clipped [titleToBody] under it: its words first, a block (card, field, list) [blockGap] under the words or
- * [headToBlock] more under the head, the actions 24 dp under the body; at least 8 dp under the last action, more over a
+ * [headToBlock] more under the head, the actions 24 dp under the body; at least 10 dp under the last action, more over a
  * taller system bar. Its parts sit on the lines every page uses: buttons and fields on the page's edge line, 16 dp from
  * the screen ([edge] in from the sheet's side), so the primary button is a page's 380 dp; the title and body on the
  * card-content line, 32 dp in.
@@ -81,7 +81,7 @@ internal object RvSheetSize {
     val handleHeight = 5.dp
     val handleTop = 8.dp
     val titleTop = 20.dp
-    val titleToBody = 8.dp
+    val titleToBody = RvSpace.noteGap
     val titleToControl = RvSpace.gutter
     val bodyToActions = RvSpace.chartGap
 
@@ -93,7 +93,7 @@ internal object RvSheetSize {
 
     /** Between the primary button and the secondary pill under it: two controls stacked, as a list's search and order. */
     val actionGap = RvSpace.controlStack
-    val lastPad = 8.dp
+    val lastPad = bottom
 
     /** From the sheet's side to the page's edge line: the gutter less the sheet's own inset. */
     val edge = RvSpace.gutter - inset
@@ -301,7 +301,8 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
     val shape = RoundedCornerShape(RvSheetSize.radius)
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val density = LocalDensity.current
-    // The last action keeps 8 dp to the card's edge, and as much over a system bar taller than the sheet's own 10 dp;
+    // The last action keeps 10 dp to the card's edge, as the card keeps to the screen's, and as much over a system bar
+    // taller than the sheet's own 10 dp;
     // the keyboard, which the card then sits over, covers the bar as it rises.
     val bar = with(density) { (insets.getBottom(this) - WindowInsets.ime.getBottom(this)).coerceAtLeast(0).toDp() }
     val last = maxOf(RvSheetSize.lastPad, bar - RvSheetSize.bottom + RvSheetSize.lastPad)

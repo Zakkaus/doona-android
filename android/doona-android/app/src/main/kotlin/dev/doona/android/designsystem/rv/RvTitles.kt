@@ -51,9 +51,9 @@ internal fun RvChevron(modifier: Modifier = Modifier, color: Color = Rv.colors.c
 
 /**
  * A card's in-card header (measured §7 `listSubheader`), for a card that is a widget on a home or overview page: 19 sp
- * medium secondary text in a 48 dp row, then an optional [tag] chip, and, only when it opens something, a
+ * medium secondary text in a 58 dp row, then an optional [tag] chip, and, only when it opens something, a
  * chevron in the header's colour; then the whole row is the button. The title keeps one line, [titleLines] lets one that
- * is a name to find (a file's path) wrap, and the row then grows past 48 dp; [keepWords] false keeps such a name's
+ * is a name to find (a file's path) wrap, and the row then grows past 58 dp; [keepWords] false keeps such a name's
  * breaks the platform's ([RvText]'s). A one-line title never gives up width to the tag: the tag sits after it when there
  * is room, placed as before, and moves under it when there is not (統計's narrow 已用流量 with 全部訂閱, owner s1125g).
  */
@@ -121,4 +121,14 @@ internal fun RvSectionTitle(title: String, modifier: Modifier = Modifier, onClic
         RvText(title, Rv.type.section, Modifier.semantics { heading() })
         if (onClick != null) RvChevron(color = Rv.colors.text)
     }
+}
+
+/**
+ * The help line at the top of a card's body, under its [RvCardHeader]: what the rows under it mean (規則's 依序比對), in
+ * the note role (secondary row subtitle) on the card's content inset, wrapping to every line it needs. Pages draw no
+ * help line of their own.
+ */
+@Composable
+internal fun RvCardNote(text: String, modifier: Modifier = Modifier) {
+    RvText(text, Rv.type.rowSub, modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
 }

@@ -23,15 +23,18 @@ Icon alignment: **C** = centred on the row; **T** = top on the title's top (the 
 | List row, `RvRow` | C one line and wrapped; T with a subtitle | 40 disc, flag or app icon, x 32 | 88 (32 without icon) | 2 (q-s1125c-titlegap) | right edge 380; value, chip, chevron: C; switch, radio, check: F | 58 / 82 / 32 + text (≥ 58); 82 in a card that holds an 82 row (R1) | 16 min, equal above and below | 0 / 16 |
 | Settings row, `RvSettingsRow` family | C one line; T with a subtitle; a wrapped title without a subtitle: centred on its first line (DECISIONS 2026-11-26 21:46, q-d-wrapped) | 40 disc, x 32 | 88 (32 without icon) | 2 (q-s1125c-titlegap) | right edge 380; value, chip, chevron, switch, radio, check: F with a subtitle or a wrapped title, C on one line; in-card button 40: T with a subtitle, C without | 82 / 82 / 32 + text (≥ 82): one height with or without a subtitle, a one-line row centred in it (owner, 2026-12-01, on mo8) | 16 min, equal above and below | 0 / 16 |
 | Notice, `RvBanner` | T | 40 disc (24 glyph), x 32 | 88 | 2 (q-s1125c-titlegap) | none; the button stands under the text, 16 below, at x 88 | text + 32 | 16 / 16 | 16 below the card |
-| Menu item, `RvLongPressMenu` | C | 24 bare glyph, x 16 in the item | 56 | – | none | 50 | centred | 0 / – |
-| Menu panel, `RvMenu` | – | – | width fits the longest label within `RvMenuSize` | – | – | scrolls when the rows exceed the visible window minus outer margins and shadow room | unchanged | – |
+| Menu item, `RvLongPressMenu` | C | 24 bare glyph, x 16 in the item | 56 | – | none | 58 (owner 2026-12-07; was Revolut's 50) | centred | 0 / – |
+| Menu panel, `RvMenu` | – | – | width fits the longest label within `RvMenuSize` | – | – | scrolls when the rows exceed the visible window minus outer margins and shadow room | 8 above the first row and below the last (`panelPad`; was 4) | – |
 | Section header | – | – | 16 (page gutter) | – | – | 24 box | 24 above, 12 below to the card | – |
 | Footnote | – | – | the card's text column on both sides: `footnoteStart` in from the card's start, `footnoteEnd` in from its end, 32 to 380 (DECISIONS 2026-11-25 19:05, q-s1125c-footgap 「右邊也內縮到 32 dp」; was 32 to 396; R20) | – | – | text | 12 above (to the card, DECISIONS 2026-11-25 18:55, q-s1125c-footgap; was 8), 24 below | – |
+| Card header, `RvCardHeader` | – | – | 32 | – | chevron at 380, C | 58 (owner 2026-12-07; was 48, Revolut's `listSubheader`) | 4 above (`headerInset`) | 0 |
+| See all, `RvSeeAll` | – | – | centred | – | – | 58 (was 56) | – | – |
 | Card | – | – | – | – | – | – | 16 gutter, 20 radius | 16 |
 | Primary button | – | – | – | – | – | 52 | – | 12 to a secondary below |
 | Secondary button, chip, segmented control | – | – | – | – | – | 40; a segmented control's parts take their labels' widths where a label does not fit an equal part (s1125c) | 12 each side in a chip | 8 between buttons |
-| Field | – | – | 16 | – | – | 52 | – | 16 |
-| Bottom sheet | – | – | 16 | – | – | – | edge 8, bottom 10, handle 8 below the top, title 20 below the handle; a pinned head (P1) | 8 to the body, 16 to a block, 24 to the actions (P2) |
+| Field | – | – | 16 | – | – | 52 | label 10 above (`noteGap`; was 8), message 10 below (`noteGap`; was 6) | 16 |
+| Bottom sheet | – | – | 16 | – | – | – | edge 8, bottom 10, handle 8 below the top, title 20 below the handle, 10 under the last action; a pinned head (P1) | 10 to the body, 16 to a block, 24 to the actions (P2) |
+| Bottom bar, `RvNavBar` | – | glyph 24 (collapsed 20) | – | – | – | 60 open and collapsed (owner 2026-12-07; collapsed was 52); collapsed 336 wide | 4 pill inset | – |
 | Top bar | – | control 44 | 76 (title after the back control) | – | actions 44, 16 from the edge, 8 apart | 44 | 6 under the status bar | – |
 
 ## The spacing scale
@@ -57,7 +60,8 @@ Component code uses only these through tokens (`RvSpace`, `RvSettingsSpace`, a c
 | Card padding, row start and end | `RvSpace.rowPadding` | S4 |
 | Gap between cards | `RvSpace.cardGap` | S4 |
 | Section header above / below | `sectionAbove` / `sectionBelow` | S5 / S3 |
-| Footnote above | `footnoteAbove` | S3, 12 (DECISIONS 2026-11-25 18:55, q-s1125c-footgap; was S2, 8) |
+| A note apart: footnote under its card, control caption under its control | `noteApart` | S3, 12 (DECISIONS 2026-11-25 18:55, q-s1125c-footgap; was S2, 8) |
+| A note under its title or field: page caption, hero line, sheet body, empty-state line, field label and message | `noteGap` | 10, an exception (below) |
 | Footnote start and end, in from the card's edges | `footnoteStart`, `footnoteEnd` | S4 and S4, the card's text column (R20, DECISIONS 2026-11-25 19:05; the end was S0) |
 | Row text above and below | `rowTextInset` | S4 |
 | Icon to text | `rowGap` | S4 |
@@ -75,13 +79,14 @@ Component code uses only these through tokens (`RvSpace`, `RvSettingsSpace`, a c
 | First block under the head (card, section title, empty state, hero's card), counted once: a first section title or empty state adds nothing above itself | `headerGap`, or `controlGap` under a control | S5 (owner 2026-12-07: never under 24) |
 | A tab home's head: chips under the bar's search, then the caption as the list's header over its card (owner, 2026-12-01, variant B) | search to chips `controlToControl`; search or chips to caption `sectionAbove`, caption to card `sectionBelow`; search or chips to the first card `controlGap` | S4; S5, S3; S5 |
 | An in-page search (`RvSearchSlot`) | `controlGap` above and below | S5 |
-| Tight gaps | `tight`, `captionGap`, `headerInset` | S1 |
+| Tight gaps | `tight`, `headerInset` | S1 |
 
 Exceptions (token, value, source), also listed in `tools/check-scale.sh`:
 
 - `subGap` 6: a tile's value to its caption, no Revolut step; kept as it is on approved pages.
 - `titleToSubtitle` 2: a row's title to its subtitle. Owner, q-s1125c-titlegap (2026-11-25 18:55, chosen from samples at 0, 2 and 4 dp): 「帶小字的列，標題和小字之間 2 dp（原本 0 dp），全 App 一起改」. Revolut's line boxes touch (§7); ours are smaller (latinrow), so the owner asked for the 2 dp.
-- `emptyLine` 10, `barGap` 14, `controlGap` of `RvChrome` 10: Revolut's 10 dp between top-bar controls (§4) and the measured chart gaps (§10); not row spacing.
+- `noteGap` 10: Revolut's empty state sets its subtitle 10 below its title (revolut-ux3 §4); owner 2026-12-07 「組件庫下的第一行小字」: one gap for every note under its title or field, raising the caption's 4, the hero line's and field message's 6 and the field label's and sheet body's 8.
+- `barGap` 14, `controlGap` of `RvChrome` 10: Revolut's 10 dp between top-bar controls (§4) and the measured chart gaps (§10); not row spacing.
 - `headerTop` 152, `titleToActions` 40 (settings hero, measured against Revolut §5), `actionColumn` 96: page positions and sizes of the hero, not gaps.
 - `accentInset` 10: the theme page's 48 dp touch targets 10 in, so a 36 dp disc's edge sits 16 in.
 
@@ -96,13 +101,30 @@ Font sizes are sp and scale with the font size; the line box of a row's text is 
 | Value (trailing) | 19 sp, semibold, text | 23 | 1 | ellipsis, never cuts the title |
 | Caption, action label | 17 sp, medium or semibold | 24 | 1 | no wrap |
 | Section header | 20 sp, bold, text | 24 | 1 | ellipsis |
-| Footnote | 15 sp, regular, secondary | 22 | 3 | – |
+| Footnote | 17 sp, regular, secondary (the row subtitle's; the code never set 15) | 20.5 | 3 (`whole`: all) | – |
 | Hero line (`RvCaption` with `lines`, 歡迎 under its title) | 17 sp, regular, secondary, centred | 24 | all | none: it wraps, as a page header's caption (q-a11y-caption; s1125c: 歡迎 at 200% was cut at 3 lines) |
 | Segment label (`RvSegmented`) | the segment's step | its own | 1 | first the parts take the labels' widths (s1125c: 套用到's `TCP/UDP｜TCP｜UDP` shrank at 200%); only labels that do not fit side by side shrink together |
 | Button | 22 sp, semibold | 28 | 1 | – |
 | Page title | 32 sp, bold | 38 | 2 | – |
 
 Page-header caption (2026-11-25 16:24 Melbourne, owner decision q-a11y-caption, `plans/v1/DECISIONS.md:10`): the caption under a page title or tab bar (`RvCaption`) is set in the row subtitle role and wraps onto as many lines as it needs, with no line limit and no ellipsis. The row "Caption, action label" above is the action label's role and keeps its one line; it is not the page-header caption. Checked by `RvCaptionTest` (a caption longer than its width wraps and shows all its text, at font scales 1.0 and 2.0; a planted one-line caption must fail the same reading).
+
+### Notes: the first small line under a library part (owner 2026-12-07)
+
+Every small line that explains a part is one role, one colour and one of two gaps, set by the part, never by a page: **Row subtitle** (17 sp regular, `rowSub`), **secondary** ink (`textSecondary`; an error message `error`), wrapping to every line it needs unless the table says otherwise. A disabled note fades with its part (`RvAlpha.DISABLED`), never by its own colour.
+
+| Job | Part | Gap |
+|---|---|---|
+| Page caption under the large title | `RvCaption` in `RvPageHeader` | 10 under the title (`noteGap`) |
+| Hero line under a centred title (歡迎) | `RvCaption(lines)` | 10 (`noteGap`) |
+| Sheet body under its head | `RvSheetBody` | 10 (`titleToBody` = `noteGap`) |
+| Empty state's line | `RvEmptyState` | 10 (`noteGap`) |
+| Field label over its field | `RvTextField` | 10 (`noteGap`) |
+| Field or form message under it | `RvFieldMessage` | 10 (`noteGap`) |
+| Control caption under a control | `RvControlLine` | 12 (`noteApart`) |
+| Footnote under a card | `RvFootnote` | 12 (`noteApart`), 3 lines unless `whole` |
+| Help line at the top of a card body, under its header | `RvCardNote` | 0: the header's 58 row holds it |
+| A row's subtitle, a notice's reason, an in-card empty caption | `RvRow`, `RvBanner`, `RvEmptyCaption` | 2 (`titleToSubtitle`): a row's pair |
 
 Line breaks: CJK text breaks only between words, never inside one (`rvKeepWords`, owner cjkbreak); names and identifiers (node names, app labels, packages) opt out. Revolut's own boxes are larger (title 26, subtitle 24, §7): we keep ours (latinrow) and the row height is governed by the 58 / 82 minimum.
 
@@ -146,9 +168,9 @@ Decided here (2026-11-25), to be confirmed with the package:
 Every popup is a bottom sheet (`RvSheet`, its confirm, info and input forms) or a menu (`RvMenu`); the app has no other dialog, dropdown or picker window.
 
 - **P1** Sheet head: handle 8 below the top, title (`section`, 20 Bold, x 32) 20 below the handle, the head's control (a segmented switch) 16 below the title (`titleToControl`); the head never scrolls; every sheet has one (`RvSheetHead`).
-- **P2** Sheet body (`RvSheetBody`): it scrolls under the head, clipped 8 below the title or control (`titleToBody`); words (`rowSub`, secondary, x 32) first, a block 16 below the words or below the head (`blockGap`), actions 24 below the body (`bodyToActions`), 12 between the two actions (`actionGap`), 8 under the last (`lastPad`).
+- **P2** Sheet body (`RvSheetBody`): it scrolls under the head, clipped 10 below the title or control (`titleToBody` = `noteGap`); words (`rowSub`, secondary, x 32) first, a block 16 below the words or below the head (`blockGap`), actions 24 below the body (`bodyToActions`), 12 between the two actions (`actionGap`), 10 under the last (`lastPad`, the sheet's own `bottom`).
 - **P3** Sheet actions: primary 52, then a secondary pill 52 with the button label, the one place the 40 dp secondary is raised (as `RvButtonPair`); a choice list (radio card) that closes the sheet on a pick has no actions.
-- **P4** Menu (`RvMenuPanel`, every menu, anchor and long-press alike): card radius 20, raised fill, 4 above and below the rows, item 50 high, 16 side padding, glyph 24, label `rowTitle` (19 SemiBold) 16 after the glyph, a group divider 1 dp `grid` inset 16 on both sides; 16 from the window's edges, 8 under its anchor.
+- **P4** Menu (`RvMenuPanel`, every menu, anchor and long-press alike): card radius 20, raised fill, 8 above and below the rows (`panelPad`), item 58 high, 16 side padding, glyph 24, label `rowTitle` (19 SemiBold) 16 after the glyph, a group divider 1 dp `grid` inset 16 on both sides; 16 from the window's edges, 8 under its anchor.
 
 ## What the gate reads (2026-11-25)
 

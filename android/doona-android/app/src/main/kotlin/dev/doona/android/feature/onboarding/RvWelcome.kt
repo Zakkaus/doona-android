@@ -56,7 +56,7 @@ internal fun RvWelcome(onAdd: () -> Unit, scroll: ScrollState = rememberScrollSt
                 Spacer(Modifier.height(RvSpace.rowGap))
                 RvText(stringResource(R.string.rv_welcome_title), Rv.type.largeTitle, Modifier.semantics { heading() })
             }
-            Spacer(Modifier.height(RvSpace.subGap))
+            Spacer(Modifier.height(RvSpace.noteGap))
             RvCaption(stringResource(R.string.rv_welcome_line), lines = Int.MAX_VALUE)
             Spacer(Modifier.height(RvSpace.headerGap))
         }

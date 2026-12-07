@@ -12,7 +12,7 @@ internal object RvSpace {
     /** Between stacked cards (measured §2: 16 dp). */
     val cardGap = 16.dp
 
-    /** No gap of a part's own: what follows brings it (a footnote's [footnoteAbove], a section title's [sectionAbove]). */
+    /** No gap of a part's own: what follows brings it (a footnote's [noteApart], a section title's [sectionAbove]). */
     val none = 0.dp
 
     /** Start and end padding of a row inside a card, and of the chart card (measured §7: 16 dp). */
@@ -60,6 +60,20 @@ internal object RvSpace {
     val tight = 4.dp
 
     /**
+     * The one gap between a title or a field and the first small line that belongs to it (LAYOUT-RULES, Notes): a page
+     * title's caption, a hero title's line, a sheet's body under its title, an empty state's line, a field's label over
+     * it and its message under it. Revolut's empty state sets its subtitle 10 dp below the title (revolut-ux3 §4); the
+     * others were 4, 6 and 8 (owner 2026-12-07: one gap for one job, never less than before).
+     */
+    val noteGap = 10.dp
+
+    /**
+     * The one gap between a block (a card, a control) and a note under it that stands apart from it: a footnote under
+     * its card, a control's caption under the control (LAYOUT-RULES, Notes).
+     */
+    val noteApart = 12.dp
+
+    /**
      * Above a row's title and below its subtitle (Revolut's rows: 16.1 dp, `07-set-*.xml`, `01-home-b.xml`): with the
      * 26 dp title line and the 24 dp subtitle line directly under it, a row is 58 or 82 dp, and one whose text wraps grows
      * by its lines, as Revolut's rows grow to 105.5 and 129 dp.
@@ -76,9 +90,6 @@ internal object RvSpace {
     val sectionAbove = 24.dp
     val sectionBelow = 12.dp
 
-    /** A footnote ([RvFootnote]) sits this far under its card, on the gutter as the section titles (spacing audit row 5). */
-    val footnoteAbove = 12.dp
-
     /**
      * Where a footnote's box starts and ends, in from the card's start and end edges above it ([RvFootnote]; LAYOUT-RULES.md
      * R20): the card's text column on both sides (owner, q-s1125c-footgap, 2026-11-25 19:05: 「右邊也內縮到 32 dp」; the
@@ -89,12 +100,6 @@ internal object RvSpace {
 
     /** A card's in-card header row sits this far under the card's top, so the card's padding is the same at both ends. */
     val headerInset = 4.dp
-
-    /**
-     * The page header's rhythm ([RvPageHeader]; spacing audit 2026-11-23, after Revolut's Analytics page): a caption sits
-     * this far under the large title's line box, as Revolut's New features page sets its description under the title.
-     */
-    val captionGap = 4.dp
 
     /**
      * From the head (the title, its caption, a hero's line or round actions) to the first block under it, a card, a section
@@ -119,14 +124,8 @@ internal object RvSpace {
     /** From a page's mark (a node's flag) to the large title under it. */
     val markToTitle = 12.dp
 
-    /** In a control card ([RvControlCard]), from the control to the caption under it. */
-    val controlToCaption = 12.dp
-
     /** Between a card's lines of text and its progress bar. */
     val barGap = 14.dp
-
-    /** In an empty state ([RvEmptyState]), from its title to its line (revolut-ux3 §4: the subtitle 10 dp below). */
-    val emptyLine = 10.dp
 
     /** In a notice card ([RvBanner]), from its text to its action's pill (revolut-ux3 §3: 16 dp). */
     val noticeToAction = 16.dp
@@ -174,8 +173,8 @@ internal object RvSize {
      */
     val cardRadius = 20.dp
 
-    /** A list card's 'See all' row (S7-12, Revolut's 56 dp). */
-    val seeAll = 56.dp
+    /** A list card's 'See all' row: a one-line row's 58 dp (owner 2026-12-07: nothing shorter than Revolut's row pitch). */
+    val seeAll = rowOneLine
     val touch = 48.dp
 
     /** A list's remove mark (owner question 2026-11-26, A and B): a filled disc at a row's start, or a disc at its end. */
@@ -195,15 +194,18 @@ internal object RvSize {
 }
 
 /**
- * The menu's geometry: Revolut's long-press popup (revolut-ux3 §1: 200 dp wide, 20 dp round, rows of 50 dp with a 24 dp
- * glyph at 16 dp and a 19 sp semibold label), held clear of the screen's edges.
+ * The menu's geometry: Revolut's long-press popup (revolut-ux3 §1: 200 dp wide, 20 dp round, a 24 dp glyph at 16 dp
+ * and a 19 sp semibold label) with its 50 dp rows raised to a list row's 58 dp, held clear of the screen's edges.
  */
 internal object RvMenuSize {
     val minWidth = 200.dp
     val maxWidth = 280.dp
 
-    /** One item: Revolut's popup row, 50 dp, shorter than a list's 58 dp row. */
-    val row = 50.dp
+    /** One item: a list row's 58 dp (owner 2026-12-07: no row shorter than Revolut's 58; the popup's 50 was raised). */
+    val row = RvSize.rowOneLine
+
+    /** Above the first item and below the last, inside the panel. */
+    val panelPad = 8.dp
 
     /** An anchored menu opens this far under its anchor, its end on the anchor's end. */
     val anchorGap = 8.dp
@@ -221,9 +223,9 @@ internal object RvChevronSize {
     val stroke = 2.dp
 }
 
-/** A card's in-card header (measured §7 `listSubheader`): a 48 dp row. */
+/** A card's in-card header: a one-line row's 58 dp (owner 2026-12-07; Revolut's `listSubheader` is 48, measured §7). */
 internal object RvHeaderSize {
-    val row = 48.dp
+    val row = RvSize.rowOneLine
 }
 
 /** The activity header's dot map, after #07 and #08, whose dots sit 7 px (5.3 dp) apart and 2 px (1.5 dp) across. */
@@ -459,7 +461,7 @@ internal object RvAlpha {
  * The chrome of every page, after Revolut's measured top bar (§4) and floating bottom bar (§9): a row of 44 dp controls
  * 6 dp under the status bar (活動's duck, search pill and discs; a pushed page's back disc and title), a strip of blurred
  * page behind the row once content scrolls under it, and a glass capsule 16 dp in from the sides whose bottom sits 40 dp
- * above the screen's edge, 60 dp tall, that shrinks to icons only, 336 x 52 dp, while the content scrolls up.
+ * above the screen's edge, 60 dp tall, that shrinks to icons only, 336 x 60 dp, while the content scrolls up.
  */
 internal object RvChrome {
     /**
@@ -520,7 +522,7 @@ internal object RvChrome {
     /** The capsule's bottom stays this far above a taller system bar, so it never sits on the gesture handle. */
     val navAboveInset = 16.dp
     val navHeight = 60.dp
-    val navCollapsedHeight = 52.dp
+    val navCollapsedHeight = navHeight
     val navCollapsedWidth = 336.dp
 
     /** The selected item's inner pill, inset this far from the capsule's edges: 52 dp tall in the 60 dp capsule. */

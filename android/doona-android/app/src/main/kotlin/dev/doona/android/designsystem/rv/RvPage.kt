@@ -297,7 +297,7 @@ internal fun RvBarSpacer(insets: WindowInsets, top: Dp = RvChrome.barTop) {
 /**
  * The head of every large-title page, one layout for all of them (spacing audit 2026-11-23, measured §2, §4): the bar's
  * room, then [RvChrome.largeTitleTop] under the bar's controls an optional [mark] (a node's flag) [RvSpace.markToTitle]
- * over the 32 sp title on the gutter, then [caption] (the page's description, [RvCaption] lines) [RvSpace.captionGap] under
+ * over the 32 sp title on the gutter, then [caption] (the page's description, [RvCaption] lines) [RvSpace.noteGap] under
  * the title's line box. An optional [control] row on the page (filter chips, a status chip) sits [RvSpace.controlGap] under
  * that block and [RvSpace.controlGap] over what follows, as Revolut's Analytics sets its chips; without one, the first card
  * or section title follows [RvSpace.headerGap] under the block and adds nothing above itself ([RvSectionTitle]'s `first`).
@@ -320,7 +320,7 @@ internal fun RvPageHeader(
     RvText(text = title, style = Rv.type.largeTitle, modifier = titleBlock.padding(horizontal = RvSpace.gutter).testTag(RvPart.TITLE).semantics { heading() })
     caption?.let {
         Column(
-            Modifier.padding(start = RvSpace.gutter, top = RvSpace.captionGap, end = RvSpace.gutter).testTag(RvPart.CAPTION),
+            Modifier.padding(start = RvSpace.gutter, top = RvSpace.noteGap, end = RvSpace.gutter).testTag(RvPart.CAPTION),
             verticalArrangement = Arrangement.spacedBy(RvSpace.tight),
             content = it,
         )
@@ -341,7 +341,7 @@ internal fun RvSkeletonPageHeader(insets: WindowInsets, mark: Dp? = null, title:
     Column(Modifier.rvShimmer()) {
         mark?.let { Box(Modifier.padding(start = RvSpace.gutter, bottom = RvSpace.markToTitle)) { RvSkeletonDisc(it) } }
         RvSkeletonLine(Rv.type.largeTitle, RvSkeletonSize.TITLE, Modifier.padding(horizontal = RvSpace.gutter), title)
-        caption?.let { RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.padding(start = RvSpace.gutter, top = RvSpace.captionGap, end = RvSpace.gutter), it) }
+        caption?.let { RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.padding(start = RvSpace.gutter, top = RvSpace.noteGap, end = RvSpace.gutter), it) }
     }
     Spacer(Modifier.height(RvSpace.headerGap))
 }

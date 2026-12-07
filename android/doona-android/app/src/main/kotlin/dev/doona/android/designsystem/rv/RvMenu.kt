@@ -162,7 +162,7 @@ internal fun RvMenuPanel(items: List<RvMenuItem>, onPick: (RvMenuItem) -> Unit, 
             .clip(shape)
             .background(colors.raised)
             .then(rim)
-            .padding(vertical = RvSpace.tight)
+            .padding(vertical = RvMenuSize.panelPad)
             .verticalScroll(rememberScrollState()),
     ) {
         items.forEach { item ->

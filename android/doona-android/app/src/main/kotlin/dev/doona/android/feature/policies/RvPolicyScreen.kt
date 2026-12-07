@@ -29,11 +29,11 @@ import dev.doona.android.designsystem.rv.LocalRvUpdating
 import dev.doona.android.designsystem.rv.RV_NAV_POLICY
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvCardNote
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvControlCard
@@ -69,7 +69,6 @@ import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTabHeader
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvReorderState
 import dev.doona.android.designsystem.rv.rvRaisedReach
@@ -477,8 +476,8 @@ internal fun groupLine(group: RvPolicyGroup, kind: RvGroupKind = group.kind): St
 private fun RulesCard(profile: RvPolicyProfile, onAll: () -> Unit) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_policy_rules))
-        RvText(stringResource(R.string.rv_policy_rules_order), Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary)
-        RvText(stringResource(R.string.rv_rule_bytes_since), Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary)
+        RvCardNote(stringResource(R.string.rv_policy_rules_order))
+        RvCardNote(stringResource(R.string.rv_rule_bytes_since))
         profile.rules.forEach { RvRuleRow(it) }
         RvSeeAll(pluralStringResource(R.plurals.rv_policy_see_all_rules, profile.ruleCount, profile.ruleCount), onClick = onAll)
     }

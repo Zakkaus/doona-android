@@ -98,7 +98,7 @@ internal fun rvFirstNotice(vararg notices: RvNotice?): RvNotice? = notices.filte
  * Where a page's banner sits, the same on every page: first in the page's body, right under its header (活動's hero
  * and actions, a large title, the tab's header, the picker's title and caption), so it takes the place of the first
  * card, on the gutter, [gapBelow] over what follows: [RvSpace.cardGap] before a card, [RvSpace.none] before a part that brings its
- * own gap above (a footnote's [RvSpace.footnoteAbove], a section title's [RvSpace.sectionAbove]). Nothing without a
+ * own gap above (a footnote's [RvSpace.noteApart], a section title's [RvSpace.sectionAbove]). Nothing without a
  * [banner]; one that comes or goes grows or shrinks in place, its gap with it, so what follows moves instead of jumping.
  */
 @Composable
@@ -130,7 +130,7 @@ internal fun RvEmptyState(
 ) {
     Column(Modifier.fillMaxWidth().padding(bottom = RvSpace.chartGap), horizontalAlignment = Alignment.CenterHorizontally) {
         RvText(title, Rv.type.rowTitle, align = TextAlign.Center, maxLines = BANNER_TITLE_LINES)
-        Spacer(Modifier.height(RvSpace.emptyLine))
+        Spacer(Modifier.height(RvSpace.noteGap))
         RvText(line, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.Center, maxLines = BANNER_REASON_LINES)
         if (add == null) return@Column
         Spacer(Modifier.height(RvSpace.chartGap))
@@ -152,7 +152,7 @@ internal class RvAddEntry(val label: String, val onClick: (() -> Unit)?)
 @Composable
 internal fun RvEmptyCaption(title: String, caption: String, modifier: Modifier = Modifier) {
     RvCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(RvSpace.rowPadding), verticalArrangement = Arrangement.spacedBy(RvSpace.tight / 2)) {
+        Column(Modifier.fillMaxWidth().padding(RvSpace.rowPadding), verticalArrangement = Arrangement.spacedBy(RvSpace.titleToSubtitle)) {
             RvText(title, Rv.type.rowTitle, maxLines = BANNER_TITLE_LINES)
             RvText(caption, Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = BANNER_REASON_LINES)
         }

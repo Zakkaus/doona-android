@@ -111,7 +111,7 @@ internal fun RvTextField(
             Column {
                 if (label != null) {
                     RvText(label, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = colors.textSecondary)
-                    Spacer(Modifier.height(RvSpace.discToLabel))
+                    Spacer(Modifier.height(RvSpace.noteGap))
                 }
                 Row(
                     Modifier
@@ -139,7 +139,7 @@ internal fun RvTextField(
 }
 
 /**
- * The message under a field or a form's card: [text] in the row's 17 sp, on the card's content inset, [RvSpace.subGap]
+ * The message under a field or a form's card: [text] in the row's 17 sp, on the card's content inset, [RvSpace.noteGap]
  * under what it describes, in the error hue when it is an [error] (else in secondary ink), wrapping to as many lines as
  * it needs: a message is never cut, since an ellipsis drops the why or the example (DNS 自訂's at fs200, 2026-11-26).
  * [RvTextField] sets its supporting and error text with it; a form whose choice cannot be saved says why with it under
@@ -147,7 +147,7 @@ internal fun RvTextField(
  */
 @Composable
 internal fun RvFieldMessage(text: String, modifier: Modifier = Modifier, error: Boolean = true, keepWords: Boolean = true) {
-    val pad = Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, top = RvSpace.subGap)
+    val pad = Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, top = RvSpace.noteGap)
     RvText(text, Rv.type.rowSub, modifier.then(pad), color = if (error) Rv.colors.error else Rv.colors.textSecondary, maxLines = Int.MAX_VALUE, keepWords = keepWords)
 }
 

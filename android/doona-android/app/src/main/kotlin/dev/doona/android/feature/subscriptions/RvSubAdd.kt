@@ -199,7 +199,7 @@ private val PROGRESS = Any()
 private val BAR = Any()
 
 /**
- * The download so far over the bar: a 52 dp row, then the bar on the card's padding. With no length there is no bar to
+ * The download so far over the bar: a two-line row, then the bar on the card's padding. With no length there is no bar to
  * fill: the row carries the busy bar in its trailing slot, as 訂閱's row does while it updates, so a frame of it cannot
  * be read as a share. With no byte count the second line stays and shows a dash in its place.
  */
