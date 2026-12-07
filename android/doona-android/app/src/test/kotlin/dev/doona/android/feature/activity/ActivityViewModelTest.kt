@@ -202,8 +202,13 @@ class ActivityViewModelTest {
     fun `no network shows the offline notice, and a refused consent comes first while not connected`() = runTest {
         val online = MutableStateFlow(false)
         val refusals = ConnectRefusals()
-        val vm = shown(engine = Recording(FakeEngine()), online = online, refusals = refusals)
+        val honk = ActivityHonkFixtures.sample()
+        val vm = shown(honk, engine = Recording(FakeEngine()), online = online, refusals = refusals)
         assertEquals(RvActivityNotice.Offline, vm.ui.value.notice)
+        // Offline, a latency test fails at once and probes nothing, rather than leave the last latency standing.
+        vm.onAction(ActivityAction.TestLatency)
+        assertEquals(RvActivityFailure(RvActivityAttempt.TestLatency, ErrorCode.Offline, ActivityAction.TestLatency), vm.ui.value.failure)
+        assertEquals(0, honk.calls.count { it.method == "POST" })
         refusals.vpn.value = true
         assertEquals(RvActivityNotice.ConsentDenied, vm.ui.value.notice)
         refusals.vpn.value = false

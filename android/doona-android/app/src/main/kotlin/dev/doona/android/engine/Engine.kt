@@ -57,7 +57,8 @@ interface Engine {
  * taken although it failed, so it is read again before it is sent again. [PublicationDegraded]: honk published a
  * provider's new nodes but runs degraded. honk's own refusals: [InUse], a node a group or proxy chain still uses;
  * [SecretInContent], submitted text that holds honk's listener secret; [ListTooLarge], a node or provider list too large
- * for honk to send at all; [ReadFailed], a read honk could not take now, with no change in progress.
+ * for honk to send at all; [ReadFailed], a read honk could not take now, with no change in progress. [Offline]: doona's
+ * own, for an action that needs the network while Android reports none.
  */
 enum class ErrorCode {
     Unsupported,
@@ -87,6 +88,7 @@ enum class ErrorCode {
     SecretInContent,
     ListTooLarge,
     ReadFailed,
+    Offline,
 }
 
 /** [users]: for [ErrorCode.InUse], the IDs of the groups and proxy chains honk named as still using the node. */

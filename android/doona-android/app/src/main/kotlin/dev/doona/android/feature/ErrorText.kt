@@ -14,7 +14,7 @@ fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.NotFound -> R.string.error_not_found
     ErrorCode.Unsupported, ErrorCode.DuplicateProviderName, ErrorCode.RequestTooLarge, ErrorCode.ProbeIncomplete -> reasonRes()
     ErrorCode.Unconfirmed, ErrorCode.PublicationDegraded, ErrorCode.PublicationRejected -> reasonRes()
-    ErrorCode.InUse, ErrorCode.SecretInContent, ErrorCode.ListTooLarge, ErrorCode.ReadFailed -> reasonRes()
+    ErrorCode.InUse, ErrorCode.SecretInContent, ErrorCode.ListTooLarge, ErrorCode.ReadFailed, ErrorCode.Offline -> reasonRes()
     ErrorCode.FetchFailed -> R.string.error_fetch_failed
     ErrorCode.TooLarge -> R.string.error_too_large
     ErrorCode.ParseFailed -> R.string.error_parse_failed
@@ -65,6 +65,7 @@ fun ErrorCode.reasonRes(): Int = when (this) {
     ErrorCode.SecretInContent -> R.string.rv_reason_secret_in_content
     ErrorCode.ListTooLarge -> R.string.rv_reason_list_too_large
     ErrorCode.ReadFailed -> R.string.rv_reason_read_failed
+    ErrorCode.Offline -> R.string.rv_reason_offline
 }
 
 /** Whether a write that failed with this code may have met a change, its own or another's: read before writing again. */

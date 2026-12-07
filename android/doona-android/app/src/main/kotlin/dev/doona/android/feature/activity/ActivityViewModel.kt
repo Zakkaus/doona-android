@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.connections.AfterSwitch
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -129,7 +132,11 @@ class ActivityViewModel internal constructor(
             activityCatalog(ActivityData(result?.getOrNull(), mode, rules, now, hourOf(now, zone()), pin, today), nodes) to result?.exceptionOrNull()?.errorCode()
         }.flowOn(work)
 
-    private val signals = combine(online, refusals.vpn, refusals.notifications, ::ActivitySignals)
+    /** The steadied network as the notices last saw it: a latency test without one fails at once instead of waiting out honk's probes. */
+    @Volatile
+    private var networkUp = true
+
+    private val signals = combine(online.onEach { networkUp = it }, refusals.vpn, refusals.notifications, ::ActivitySignals)
 
     private val flags = combine(engine.ready, crashOffered, failure, signals, running) { ready, crash, failed, signals, running ->
         Flags(ready, crash, failed, signals, RvActivityAttempt.TestLatency in running)
@@ -180,8 +187,9 @@ class ActivityViewModel internal constructor(
             .onFailure { readMode() }
             .map {}
 
-    /** Probes every group's direct members and every node, then reads the profile again for their results. */
+    /** Probes every group's direct members and every node, then reads the profile again for their results; offline, fails at once. */
     private suspend fun testAll(): Result<Unit> = withContext(io) {
+        if (!networkUp) return@withContext Result.failure(EngineException(ErrorCode.Offline))
         val snapshot = profile.value?.getOrNull()
         runCatching<Unit> { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }
     }.also { load() }
