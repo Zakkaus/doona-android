@@ -116,8 +116,9 @@ class RvSourceShotTest {
         assertEquals(0, rvBlankColumns("routing {"))
         assertEquals(2, rvBlankColumns("  domain(geosite:cn) -> direct"))
         assertEquals(7, rvBlankColumns(" \t  x"))
-        assertEquals(3, rvBlankColumns("   \n"))
-        assertEquals(0, rvBlankColumns(""))
+        assertEquals(-1, rvBlankColumns("   \n"))
+        assertEquals(-1, rvBlankColumns(""))
+        assertEquals(4, rvBlankColumns("a\n    b", 2))
     }
 
     /** As an editor shows an error's message where the pointer rests: only while the cursor stands on the span. */

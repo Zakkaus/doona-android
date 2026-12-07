@@ -95,10 +95,7 @@ internal fun RvSourceField(
     val measurer = rememberTextMeasurer()
     val space = rvSpaceWidth(style, measurer)
     val gutter = rvLineNumberWidth(measurer, lines.size, numbers)
-    // Each number is measured once per count of lines and marks, not on every frame; an edit within a line keeps them.
-    val labels = remember(lines.size, numbers, colors, measurer) {
-        List(lines.size) { measurer.measure((it + 1).toString(), numbers.copy(color = colors.textSecondary)) }
-    }
+    val labels = remember(numbers, colors, measurer) { LineLabels(measurer, numbers.copy(color = colors.textSecondary)) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val reveal = remember { BringIntoViewRequester() }
     RevealMoves(field, layout, shown.offsets, revealRequest, reveal)
@@ -209,12 +206,27 @@ private fun zigzag(x0: Float, x1: Float, top: Float, size: SquiggleSize): Path =
 private class LineAnchors(val starts: IntArray, val offsets: RvCodeOffsets)
 
 /**
+ * Each line's number measured in [style], once: a line added or removed measures the one number the gutter gains and
+ * keeps the rest, where measuring them all for each new count took a 2,000-line file 2,000 measures per feed typed.
+ */
+private class LineLabels(private val measurer: TextMeasurer, private val style: TextStyle) {
+    private val measured = ArrayList<TextLayoutResult>()
+
+    /** The zero-based [line]'s number. */
+    operator fun get(line: Int): TextLayoutResult {
+        while (measured.size <= line) measured += measurer.measure((measured.size + 1).toString(), style)
+        return measured[line]
+    }
+}
+
+/**
  * Where each line's measured number ([labels], a line holding a mark in the marked ink) is drawn: ending at [right] and
  * on the baseline of the line's first row in [layout] (a row with CJK in Noto sits lower in its line box), so a
  * wrapped line keeps one number.
  */
-private fun placeLineNumbers(layout: TextLayoutResult, lines: LineAnchors, labels: List<TextLayoutResult>, right: Float): List<Pair<TextLayoutResult, Offset>> =
-    lines.starts.zip(labels) { start, number ->
+private fun placeLineNumbers(layout: TextLayoutResult, lines: LineAnchors, labels: LineLabels, right: Float): List<Pair<TextLayoutResult, Offset>> =
+    lines.starts.mapIndexed { line, start ->
+        val number = labels[line]
         val row = layout.getLineForOffset(lines.offsets.originalToTransformed(start).coerceAtMost(layout.layoutInput.text.length))
         number to Offset(right - number.size.width, layout.getLineBaseline(row) - number.firstBaseline)
     }
@@ -247,10 +259,15 @@ internal fun rvLineNumberWidth(measurer: TextMeasurer, count: Int, style: TextSt
 
 /**
  * The source as the field draws it ([shown]): CJK runs in Noto, as [RvText] sets them, a break opportunity inside each
- * long token, each token in its role's ink ([addCode]), and each line a paragraph of its own that
- * hangs by its indent ([rvHang]; [space] is one blank's width). A paragraph that ends in a line feed shows an empty line
- * after it, so the feed is drawn as a word joiner, which has no width and keeps its offset; a text that ends in a feed
- * gets one more joiner for its last, empty line. [RvCodeOffsets] maps the cursor past the inserted breaks.
+ * long token, each token in its role's ink ([addCode]), and each line hanging by its indent ([rvHang]; [space] is one
+ * blank's width). A paragraph's indent holds for every line in it (the platform starts each line feed's line as a
+ * paragraph of its own within it), so a run of lines with one indent is one paragraph, and a blank line joins the run it
+ * stands in. A paragraph that ends in a line feed shows an empty line after it, so the feed that ends a run is drawn as
+ * a word joiner, which has no width and keeps its offset; a text that ends in a feed gets one more joiner for its last,
+ * empty line. [RvCodeOffsets] maps the cursor past the inserted breaks.
+ *
+ * A paragraph per line made a 2,000-line file 2,000 paragraphs, each laid out apart and each sorting every token's
+ * colour out of the whole file's, again on every key; a run per indent makes them as many as the indent changes.
  *
  * A visual transformation, not an output transformation: this builds the shown text once, in time linear in the file,
  * and the field copies and cuts its own value. An output transformation puts each break and feed into a buffer, one
@@ -264,18 +281,45 @@ private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val 
         val at = view.offsets::originalToTransformed
         val closed = source.endsWith('\n')
         val total = source.length + if (closed) 1 else 0
+        val runs = hangRuns(source, total)
+        val chars = CharArray(view.text.length + if (closed) 1 else 0)
+        view.text.toCharArray(chars)
+        if (closed) chars[chars.lastIndex] = LINE_END
+        // Each run but the last ends in the feed of its last line.
+        for (k in 0 until runs.size - 1) chars[at(runs[k].end - 1)] = LINE_END
         val drawn = buildAnnotatedString {
-            append(scripted(view.text.replace('\n', LINE_END) + if (closed) LINE_END.toString() else ""))
+            append(scripted(String(chars)))
             addCode(view, inks)
-            var from = 0
-            while (from < total) {
-                val end = source.indexOf('\n', from).let { if (it < 0 || it + 1 >= total) total else it + 1 }
-                addStyle(ParagraphStyle(textIndent = rvHang(rvBlankColumns(source.substring(from, end.coerceAtMost(source.length))), space)), at(from), at(end))
-                from = end
-            }
+            runs.forEach { addStyle(ParagraphStyle(textIndent = rvHang(it.columns, space)), at(it.start), at(it.end)) }
         }
         return TransformedText(drawn, view.offsets)
     }
+}
+
+/** A run of lines of the source from [start] until [end] (after its last line's feed) that hang by the same [columns]. */
+private class HangRun(val start: Int, val end: Int, val columns: Int)
+
+/**
+ * The runs of [source]'s lines with one indent, up to [total] (the source's length, and one more for a text that ends in
+ * a feed: its last, empty line). A line of blanks alone wraps nowhere and joins the run it stands in.
+ */
+private fun hangRuns(source: String, total: Int): List<HangRun> {
+    val runs = ArrayList<HangRun>()
+    var start = 0
+    var columns = 0
+    var from = 0
+    while (from < total) {
+        val end = source.indexOf('\n', from).let { if (it < 0 || it + 1 >= total) total else it + 1 }
+        val hang = rvBlankColumns(source, from, end.coerceAtMost(source.length))
+        if (hang >= 0 && hang != columns) {
+            if (from > start) runs += HangRun(start, from, columns)
+            start = from
+            columns = hang
+        }
+        from = end
+    }
+    if (total > start) runs += HangRun(start, total, columns)
+    return runs
 }
 
 /**
@@ -352,17 +396,21 @@ internal fun rvSpaceWidth(style: TextStyle, measurer: TextMeasurer): TextUnit {
     }
 }
 
-/** How many columns of blanks [line] begins with: a space is one, a tab four. */
-internal fun rvBlankColumns(line: CharSequence): Int {
+/**
+ * How many columns of blanks the line of [text] from [from] until [end] begins with: a space is one, a tab four; -1 for
+ * a line of blanks alone, which has no indent of its own.
+ */
+internal fun rvBlankColumns(text: CharSequence, from: Int = 0, end: Int = text.length): Int {
     var columns = 0
-    for (c in line) {
-        columns += when (c) {
+    for (i in from until end) {
+        columns += when (text[i]) {
             ' ' -> 1
             '\t' -> TAB_COLUMNS
+            '\n' -> return -1
             else -> return columns
         }
     }
-    return columns
+    return -1
 }
 
 /**
