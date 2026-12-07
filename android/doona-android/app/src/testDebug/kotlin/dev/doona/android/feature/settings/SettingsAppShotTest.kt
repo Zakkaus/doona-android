@@ -7,14 +7,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.text.input.KeyboardType
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
@@ -44,6 +49,7 @@ import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.rvAnimatorScale
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
+import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.seedSchemes
 import dev.doona.android.prototype.rv.settings.RV_SAMPLE_GEO_SHIPPED
 import dev.doona.android.prototype.rv.settings.RV_SAMPLE_THEME_PREVIEW
@@ -59,6 +65,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZoneId
@@ -178,6 +185,56 @@ class SettingsAppShotTest {
     @Config(qualifiers = THEME_PAGE)
     fun themeAppPreview() = compose.app("settings-theme-app", dark = false, whole = true) {
         ThemeRoute(FakeSettingsStore(), seedSchemes(), APP_THEME_PREVIEW, onBack = {})
+    }
+
+    /** The carousel on its second card, 策略, as the app draws it. */
+    @Test
+    @Config(qualifiers = THEME_PAGE)
+    fun themeAppSecondCard() = compose.app("settings-theme-app-second", before = { onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToIndex(1) }) {
+        ThemeRoute(FakeSettingsStore(), seedSchemes(), APP_THEME_PREVIEW, onBack = {})
+    }
+
+    /** 模式 open: the modes in the actions' place, 套用 off until one differs. */
+    @Test
+    @Config(qualifiers = THEME_PAGE)
+    fun themeModesLight() = compose.app("settings-theme-modes", before = { openModes() }) { Theme() }
+
+    @Test
+    @Config(qualifiers = THEME_PAGE)
+    fun themeModesDark() = compose.app("settings-theme-modes", dark = true, before = { openModes() }) { Theme() }
+
+    @Test
+    @Config(qualifiers = THEME_PAGE_FS200)
+    fun themeModesFs200() = compose.app("settings-theme-modes", fontScale = RV_FS200, before = { openModes() }) { Theme() }
+
+    /** 深色 staged: the cards wear it and 套用 is on. */
+    @Test
+    @Config(qualifiers = THEME_PAGE)
+    fun themeModesStagedLight() = compose.app("settings-theme-modes-staged", before = {
+        openModes()
+        onNodeWithContentDescription("深色").performClick()
+    }) { Theme() }
+
+    @Test fun themeGalleryLight() = gallery()
+
+    @Test fun themeGalleryDark() = gallery(dark = true)
+
+    @Test fun themeGalleryFs200() = gallery(fontScale = RV_FS200)
+
+    /** The sheet scrolled to its last themes, with 橘色 staged. */
+    @Test
+    fun themeGalleryEndLight() = compose.rvShot("settings-theme-gallery-end", dark = false, prefix = "app-rv", windows = true, before = {
+        stageTheme("橘色")
+        onNodeWithText("粉紅色").performScrollTo()
+    }) { Theme() }
+
+    /**
+     * 主題's sheet with 藍色 staged and outlined, in every window (`app-rv-settings-theme-gallery-<variant>`). The sheet is
+     * a window of its own, so the system's font size is what scales it.
+     */
+    private fun gallery(dark: Boolean = false, fontScale: Float = 1f) {
+        if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
+        compose.rvShot("settings-theme-gallery", dark, before = { stageTheme("藍色") }, fontScale = fontScale, prefix = "app-rv", windows = true) { Theme() }
     }
 
     @Test fun dnsLight() = compose.app("settings-dns", dark = false) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
@@ -447,6 +504,17 @@ private const val WEEK_HOURS = 168
 private const val TYPED = "1.1.1.1"
 private const val LONG_PAGE_FS115 = "+h2439dp"
 private const val LONG_PAGE_FS200 = "+h3073dp"
+
+private fun ComposeContentTestRule.openModes() {
+    onNodeWithContentDescription("模式").performClick()
+}
+
+/** Picks [theme] in 主題's sheet, which closes it, then opens the sheet again. */
+private fun ComposeContentTestRule.stageTheme(theme: String) {
+    onNodeWithContentDescription("主題").performClick()
+    onNodeWithText(theme).performScrollTo().performClick()
+    onNodeWithContentDescription("主題").performClick()
+}
 
 /** Turns 實驗室's 效能模式, the page's one switch. */
 private fun ComposeContentTestRule.turnPerformance() {

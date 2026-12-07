@@ -5,7 +5,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -137,6 +139,26 @@ class RvSettingsShotTest {
     fun themeDark() = compose.rvShot("settings-theme", dark = true) { Theme() }
 
     @Test
+    fun themeModesLight() = compose.rvShot("settings-theme-modes", dark = false, before = { openModes() }) { Theme() }
+
+    @Test
+    fun themeModesDark() = compose.rvShot("settings-theme-modes", dark = true, before = { openModes() }) { Theme() }
+
+    @Test
+    fun themeGalleryLight() = compose.rvShot("settings-theme-gallery", dark = false, before = { openGallery() }, windows = true) { Theme(accent = BLUE) }
+
+    @Test
+    fun themeGalleryDark() = compose.rvShot("settings-theme-gallery", dark = true, before = { openGallery() }, windows = true) { Theme(accent = BLUE) }
+
+    private fun ComposeContentTestRule.openModes() {
+        onNodeWithContentDescription(rvText(R.string.rv_settings_mode)).performClick()
+    }
+
+    private fun ComposeContentTestRule.openGallery() {
+        onNodeWithContentDescription(rvText(R.string.rv_settings_theme)).performClick()
+    }
+
+    @Test
     fun dnsLight() = compose.rvShot("settings-dns", dark = false) { Dns() }
 
     @Test
@@ -148,9 +170,10 @@ class RvSettingsShotTest {
     @Composable
     private fun Settings() = RvSettingsScreenSample(rvSampleSettings(), onChange = {}, onOpenTheme = {})
 
+    /** 主題 with the sample's choice stored, and [accent] staged. */
     @Composable
-    private fun Theme() =
-        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance(), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
+    private fun Theme(accent: Int = rvSampleAppearance().accent) =
+        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance().copy(accent = accent), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
 
     private companion object {
         /**
@@ -163,6 +186,9 @@ class RvSettingsShotTest {
         const val LONG_PAGE_EN = "en-w412dp-h2417dp-notnight-xhdpi"
 
         const val NEAR = 0.5f
+
+        /** 藍色's place in the themes. */
+        const val BLUE = 2
 
         /** revolut-08 (Security): the title's baseline (row 674) to the discs' top (row 743), 69 px at 1.46 px/dp. */
         const val REVOLUT_BASELINE_TO_DISC = 47f

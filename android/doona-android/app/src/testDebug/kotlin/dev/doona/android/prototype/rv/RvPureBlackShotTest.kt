@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvTheme
@@ -53,9 +54,24 @@ class RvPureBlackShotTest {
     val utc = Utc()
 
     @Test
-    fun theme() = compose.rvShot("black-theme", dark = true) {
-        val appearance = RvAppearance(RvThemeMode.Black, accent = 0)
-        RvThemeScreen(appearance, appearance, onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
+    fun theme() = compose.rvShot("black-theme", dark = true) { BlackTheme() }
+
+    @Test
+    fun themeModes() = compose.rvShot("black-theme-modes", dark = true, before = {
+        onNodeWithContentDescription(rvText(R.string.rv_settings_mode)).performClick()
+    }) { BlackTheme() }
+
+    /** 藍色 staged and outlined. */
+    @Test
+    fun themeGallery() = compose.rvShot("black-theme-gallery", dark = true, windows = true, before = {
+        onNodeWithContentDescription(rvText(R.string.rv_settings_theme)).performClick()
+    }) { BlackTheme(accent = 2) }
+
+    /** 主題 with 純黑 stored, and [accent] staged. */
+    @Composable
+    private fun BlackTheme(accent: Int = 0) {
+        val stored = RvAppearance(RvThemeMode.Black, accent = 0)
+        RvThemeScreen(stored, stored.copy(accent = accent), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
     }
 
     @Test
