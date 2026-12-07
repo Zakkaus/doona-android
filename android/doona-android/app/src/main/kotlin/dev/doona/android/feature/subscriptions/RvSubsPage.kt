@@ -18,7 +18,6 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.LocalRvUpdating
-import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAddMenuButton
 import dev.doona.android.designsystem.rv.RvBusy
@@ -277,7 +276,7 @@ private const val SKELETON_CARDS = 2
 
 /**
  * Used of total at the start and the end date as of [nowEpochMs] at the end, over the quota's bar (Revolut's goal card,
- * #13). With no quota the start reads — and there is no bar, as on the subscription's page.
+ * #13). A subscription that reports no use leaves the end date (or that it gives none) alone at the start, with no bar.
  */
 @Composable
 private fun Usage(sub: RvSubscription, nowEpochMs: Long) {
@@ -286,9 +285,11 @@ private fun Usage(sub: RvSubscription, nowEpochMs: Long) {
     val ends = sub.expiresAtEpochMs?.let { stringResource(R.string.rv_expires, format.expiry(it, nowEpochMs)) } ?: stringResource(R.string.rv_subs_no_expiry)
     Column(Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, bottom = RvSpace.rowPadding)) {
         Row {
-            val used = if (sub.usedBytes == null && sub.totalBytes == null) RV_NO_VALUE else stringResource(R.string.rv_subs_used, format.usedOf(sub.usedBytes, total), total.toString())
-            RvText(used, Rv.type.rowSub, Modifier.weight(1f), color = Rv.colors.textSecondary)
-            Spacer(Modifier.width(RvSpace.trailingGap))
+            if (sub.usedBytes != null || sub.totalBytes != null) {
+                val used = stringResource(R.string.rv_subs_used, format.usedOf(sub.usedBytes, total), total.toString())
+                RvText(used, Rv.type.rowSub, Modifier.weight(1f), color = Rv.colors.textSecondary)
+                Spacer(Modifier.width(RvSpace.trailingGap))
+            }
             RvText(ends, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)
         }
         if (sub.usedBytes != null && sub.totalBytes != null && sub.totalBytes.signum() > 0) {

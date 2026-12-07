@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvUpdating
-import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
@@ -131,7 +130,8 @@ internal fun RvInlineFold(count: Int, open: Boolean, enabled: Boolean, onToggle:
 }
 
 /**
- * 活動's 訂閱 row for [sub] (use, quota, end date, what is left), with a chevron that turns down while [open]; a long
+ * 活動's 訂閱 row for [sub] (use, quota, end date, what is left; its node count and no figure where it reports none of
+ * these), with a chevron that turns down while [open]; a long
  * press opens its menu (更新, 刪除, which asks first in [RvConfirmSheet]), and an update in progress shows a busy bar
  * where what is left would be.
  */
@@ -144,8 +144,8 @@ internal fun RvSubscriptionFold(sub: RvSubscription, open: Boolean, enabled: Boo
         RvFoldRow(
             R.drawable.rv_sym_rss_feed,
             sub.name,
-            rvSubscriptionUsage(sub, nowEpochMs) ?: RV_NO_VALUE,
-            format.bytes(sub.leftBytes).toString(),
+            rvSubscriptionUsage(sub, nowEpochMs) ?: pluralStringResource(R.plurals.rv_nodes_nodes, sub.nodes, sub.nodes),
+            sub.leftBytes?.let { format.bytes(it).toString() }.orEmpty(),
             open,
             enabled,
             onToggle,
