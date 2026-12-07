@@ -100,9 +100,11 @@ class RvSubsShotTest {
     fun detailDark() = shot("sub-detail", true) { Detail() }
 
     @Test
+    @Config(qualifiers = WHOLE_DETAIL)
     fun detailInterval() = shot("sub-detail-interval", false) { IntervalDetail(6 * 3600) }
 
     @Test
+    @Config(qualifiers = WHOLE_DETAIL)
     fun detailIntervalOff() = shot("sub-detail-interval-off", false) { IntervalDetail(0) }
 
     @Test fun renameLight() = shot("sub-detail-rename", false, whole = false) { Rename() }
