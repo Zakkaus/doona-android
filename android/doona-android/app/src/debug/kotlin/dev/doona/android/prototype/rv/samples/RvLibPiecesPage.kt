@@ -20,14 +20,15 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.RV_ACCENTS
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAlpha
 import dev.doona.android.designsystem.rv.RvBarChart
 import dev.doona.android.designsystem.rv.RvChartGrid
-import dev.doona.android.designsystem.rv.RvColorChoice
 import dev.doona.android.designsystem.rv.RvEmptyChartLine
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvMeter
+import dev.doona.android.designsystem.rv.RvNamedColorChoice
 import dev.doona.android.designsystem.rv.RvNodesSize
 import dev.doona.android.designsystem.rv.RvPageEnd
 import dev.doona.android.designsystem.rv.RvPrimaryButton
@@ -45,6 +46,7 @@ import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatsAlpha
 import dev.doona.android.designsystem.rv.RvStatsSize
 import dev.doona.android.designsystem.rv.RvUsageSize
+import dev.doona.android.designsystem.rv.primary
 import dev.doona.android.designsystem.rv.rvPictureFrame
 import dev.doona.android.feature.model.RvThemeMode
 
@@ -142,26 +144,36 @@ private fun RoundButton() {
     }
 }
 
-/** 主題's mode discs, 淺色 picked and 跟隨系統 split; then the same row dimmed and inert. */
+/**
+ * 主題's discs over their names: the modes, 淺色 picked and 跟隨系統 split; then the theme colours, the system's own first,
+ * its dark and light primaries in halves; then both rows again dimmed and inert.
+ */
 @Composable
 private fun ColorChoice(schemes: RvSchemes) {
     val light = remember(schemes) { schemes.colors(dark = false).page }
     val dark = remember(schemes) { schemes.colors(dark = true).page }
     val black = remember(schemes) { schemes.pureBlack().colors(dark = true).page }
+    val modes = listOf(RvThemeMode.Light to light, RvThemeMode.Dark to dark, RvThemeMode.Black to black, RvThemeMode.System to dark)
     for (enabled in listOf(true, false)) {
         RvSettingsSection(sampleText(if (enabled) "可選" else "停用", if (enabled) "可选" else "停用", if (enabled) "Enabled" else "Disabled"), first = enabled)
         RvSettingsCard {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(RvSpace.rowPadding)
-                    .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED },
-                horizontalArrangement = Arrangement.SpaceEvenly,
+            Column(
+                Modifier.padding(RvSpace.rowPadding).graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED },
+                verticalArrangement = Arrangement.spacedBy(RvSpace.gutter),
             ) {
-                RvColorChoice(light, stringResource(RvThemeMode.Light.label), true, enabled, {})
-                RvColorChoice(dark, stringResource(RvThemeMode.Dark.label), false, enabled, {})
-                RvColorChoice(black, stringResource(RvThemeMode.Black.label), false, enabled, {})
-                RvColorChoice(dark, stringResource(RvThemeMode.System.label), false, enabled, {}, split = light)
+                Row(Modifier.fillMaxWidth()) {
+                    modes.forEach { (mode, color) ->
+                        val split = light.takeIf { mode == RvThemeMode.System }
+                        RvNamedColorChoice(color, stringResource(mode.label), mode == RvThemeMode.Light, enabled, {}, Modifier.weight(1f), split)
+                    }
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    val own = stringResource(R.string.rv_settings_theme_system)
+                    RvNamedColorChoice(schemes.primary(dark = true), own, true, enabled, {}, Modifier.weight(1f), schemes.primary(dark = false))
+                    RV_ACCENTS.forEach { accent ->
+                        RvNamedColorChoice(accent.primary(Rv.colors.dark), stringResource(accent.name), false, enabled, {}, Modifier.weight(1f))
+                    }
+                }
             }
         }
     }

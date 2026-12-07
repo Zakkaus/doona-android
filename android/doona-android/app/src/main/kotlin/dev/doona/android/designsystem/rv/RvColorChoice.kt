@@ -4,6 +4,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -13,8 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * A colour to pick, as 主題's mode discs (Revolut's Theme preview): a 36 dp disc of [color] in a 48 dp target, with the
@@ -39,5 +44,16 @@ internal fun RvColorChoice(color: Color, name: String, selected: Boolean, enable
             val fill = split?.let { Modifier.background(Brush.horizontalGradient(0.5f to color, 0.5f to it)) } ?: Modifier.background(color)
             Box(Modifier.size(RvSettingsSize.accentDisc).clip(CircleShape).then(fill).border(RvChrome.ring, Rv.colors.flagRing, CircleShape))
         }
+    }
+}
+
+/** [RvColorChoice] over its [name], centred in a column as wide as [modifier] gives it. 主題's modes are four in a row. */
+@Composable
+internal fun RvNamedColorChoice(color: Color, name: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, split: Color? = null) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        RvColorChoice(color, name, selected, enabled, onClick, split = split)
+        Spacer(Modifier.height(RvSettingsSpace.themeLabelGap))
+        // The disc already says its name to a screen reader.
+        RvSettingsText(name, Rv.type.pill, Modifier.clearAndSetSemantics {}, Rv.colors.textSecondary, TextAlign.Center, maxLines = 2)
     }
 }

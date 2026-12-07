@@ -50,9 +50,9 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvBarSpacer
 import dev.doona.android.designsystem.rv.RvChrome
-import dev.doona.android.designsystem.rv.RvColorChoice
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGlyph
+import dev.doona.android.designsystem.rv.RvNamedColorChoice
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRoundButton
@@ -201,19 +201,13 @@ private fun ModeRow(mode: RvThemeMode, schemes: RvSchemes, onClose: () -> Unit, 
         ) { RvGlyph(R.drawable.rv_sym_undo, RvChrome.controlGlyph, Rv.colors.text) }
         Row(Modifier.align(Alignment.Center)) {
             MODES.forEach { each ->
-                val name = stringResource(each.label)
-                Column(Modifier.width(RvSettingsSize.modeColumn), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val pick = { onMode(each) }
-                    when (each) {
-                        RvThemeMode.Light -> RvColorChoice(light, name, mode == each, true, pick)
-                        RvThemeMode.Dark -> RvColorChoice(dark, name, mode == each, true, pick)
-                        RvThemeMode.Black -> RvColorChoice(black, name, mode == each, true, pick)
-                        RvThemeMode.System -> RvColorChoice(dark, name, mode == each, true, pick, split = light)
-                    }
-                    Spacer(Modifier.height(RvSettingsSpace.themeLabelGap))
-                    // The disc already says its name to a screen reader.
-                    RvSettingsText(name, Rv.type.pill, Modifier.clearAndSetSemantics {}, Rv.colors.textSecondary, TextAlign.Center, maxLines = 2)
+                val color = when (each) {
+                    RvThemeMode.Light -> light
+                    RvThemeMode.Dark, RvThemeMode.System -> dark
+                    RvThemeMode.Black -> black
                 }
+                val split = light.takeIf { each == RvThemeMode.System }
+                RvNamedColorChoice(color, stringResource(each.label), mode == each, true, { onMode(each) }, Modifier.width(RvSettingsSize.modeColumn), split)
             }
         }
     }

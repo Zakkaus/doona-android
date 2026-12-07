@@ -68,7 +68,9 @@ class RvLibPiecesShotTest {
     @Test
     fun colorDark() = shot(RvLibPiece.Color, dark = true)
 
+    /** Two rows of names in each card at 2× outgrow the phone's height. */
     @Test
+    @Config(qualifiers = "+h1200dp")
     fun colorFs200() = shot(RvLibPiece.Color, dark = false, fontScale = RV_FS200)
 
     @Test
