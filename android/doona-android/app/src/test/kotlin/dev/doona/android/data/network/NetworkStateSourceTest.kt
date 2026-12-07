@@ -95,9 +95,13 @@ class NetworkStateSourceTest {
 
         val request = Shadow.extract<BestMatchingConnectivity>(connectivity).request
         val defaults = NetworkRequest.Builder().build().capabilities
-        assertFalse(request.canBeSatisfiedBy(capabilities(NetworkCapabilities.TRANSPORT_VPN, *defaults).also {
-            shadowOf(it).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-        }))
+        assertFalse(
+            request.canBeSatisfiedBy(
+                capabilities(NetworkCapabilities.TRANSPORT_VPN, *defaults).also {
+                    shadowOf(it).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                },
+            ),
+        )
         assertTrue(request.canBeSatisfiedBy(capabilities(NetworkCapabilities.TRANSPORT_WIFI, *defaults)))
     }
 

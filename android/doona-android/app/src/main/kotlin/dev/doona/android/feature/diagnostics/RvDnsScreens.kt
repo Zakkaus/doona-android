@@ -258,7 +258,11 @@ internal fun RvDnsLogScreen(
     ) {
         RvGutter(banner = banner) {
             val none = blocks.all { it.records.isEmpty() }
-            if (loaded == 0) RvDnsLogEmpty(unrecorded) else if (none) RvNoMatches()
+            if (loaded == 0) {
+                RvDnsLogEmpty(unrecorded)
+            } else if (none) {
+                RvNoMatches()
+            }
             if (!none || onOlder != null) {
                 RvCard {
                     // Each page is one block: a page loaded later opens as a whole, not row by row.
