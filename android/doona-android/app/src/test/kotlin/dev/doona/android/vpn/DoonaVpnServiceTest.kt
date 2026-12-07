@@ -156,7 +156,8 @@ class DoonaVpnServiceTest {
             val intent = shadowOf(app).nextStartedService
             assertEquals(Service.START_STICKY, service.onStartCommand(intent, 0, 1))
             assertEquals(Status.Starting, engine.status.value)
-            assertEquals(Service.START_NOT_STICKY, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 2))
+            // The latest answer is the one Android keeps: the app start's restart must survive this start.
+            assertEquals(Service.START_STICKY, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 2))
         } finally {
             allowStart.countDown()
         }

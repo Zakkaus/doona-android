@@ -100,7 +100,10 @@ internal class DoonaVpnService :
         }
         // Nothing of ours to follow: a stop with no session, or a start that a disconnect replaced on its way here.
         if (!session.open) stopSelfResult(startId)
-        return restart
+        // Android keeps the latest start's answer. Any other start while a session is open, such as a repeated system start
+        // or a restore, must not answer START_NOT_STICKY, or a killed session stays down; a redelivery the opening start
+        // asked for stays queued.
+        return if (session.open && restart == START_NOT_STICKY) START_STICKY else restart
     }
 
     /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
