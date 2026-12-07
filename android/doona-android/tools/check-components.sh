@@ -12,7 +12,8 @@
 #           from the library's `rvPress`, `rvRowPress`, `rvRowSelect`, `rvRowToggle` and `rvPressSelect`;
 #   add     names the add glyph (`R.drawable.rv_sym_add`) at all: every 新增 X entry is the library's `RvAddRow` or
 #           `RvSettingsAddRow` (owner 2026-11-26: one add component for list cards and empty states), and an action
-#           that is not one (導入設定) takes its own glyph;
+#           that is not one (導入設定) takes its own glyph. A `RvMenuItem(` line is not counted: a popup menu's add item
+#           is the menu component with the add glyph;
 #   rowctl  calls `RvSwitch(` or `RvRadio(`: a switch row is `RvSwitchRow` and a radio row `RvRadioRow` (unify-1126),
 #           not a page's RvRow with the control as its end;
 #   navend  ends a hand-built row end with `RvChevron()` on the line after a `trailingGap` spacer (a value or busy bar,
@@ -49,6 +50,8 @@ click='(^|[^A-Za-z_])(clickable|selectable|toggleable|combinedClickable)[[:space
 add='\bR\.drawable\.rv_sym_add\b'
 rowctl='(^|[^A-Za-z_.])(RvSwitch|RvRadio)\('
 tint='RvIconDisc\([^)]*,[[:space:]]*(color[[:space:]]*=[[:space:]]*)?Rv\.colors\.'
+# A popup menu's add item, read past by the add rule.
+menu_item='^[0-9]+:[[:space:]]*RvMenuItem\('
 # navend is read over two lines: `RvChevron()` on the line after one that spaces a `trailingGap` (blank lines between).
 # shellcheck disable=SC2016 # an awk program: its $0 is awk's
 navend='$0 ~ /(^|[^A-Za-z_.])RvChevron\(\)/ && prev ~ /trailingGap/ { print NR ":" $0 } $0 !~ /^[[:space:]]*$/ { prev = $0 }'
@@ -112,7 +115,8 @@ for f in $pages; do
     for rule in dp colour style widget click add rowctl tint; do
         eval "pattern=\$$rule"
         # A declaration is no call: `data class Icon(` names a type, it draws nothing.
-        grep -nE "$pattern" "$stripped" | { [ "$rule" = widget ] && grep -vE "$declared" || cat; } | sed -E "s#^([0-9]+):#$rel:\1:$rule:#" || true
+        case $rule in widget) skip=$declared ;; add) skip=$menu_item ;; *) skip='^$' ;; esac
+        grep -nE "$pattern" "$stripped" | grep -vE "$skip" | sed -E "s#^([0-9]+):#$rel:\1:$rule:#" || true
     done
     awk "$navend" "$stripped" | sed -E "s#^([0-9]+):#$rel:\1:navend:#"
 done > "$hits"

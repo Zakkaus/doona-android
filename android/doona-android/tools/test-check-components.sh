@@ -50,6 +50,10 @@ plant add 'RvRow({ RvIconDisc(R.drawable.rv_sym_add) }, stringResource(R.string.
 plant add 'RvGlyph(R.drawable.rv_sym_add, RvSize.removeGlyph, Rv.colors.card)'
 # An action row that borrows the add glyph (導入設定 before its own glyph).
 plant add 'RvSettingsNavRow("import", R.drawable.rv_sym_add, {})'
+# A popup menu's add item is the menu component: it passes.
+printf '@Composable\ninternal fun RvPlanted() {\n    RvMenuItem("add", R.drawable.rv_sym_add, onClick = {})\n}\n' > "$page/RvPlanted.kt"
+out=$(gate "$none") || { echo "FAIL: a menu item with the add glyph was refused: $out" >&2; exit 1; }
+echo "ok: a menu item with the add glyph passes"
 # A page-built switch or radio row (設定's and 依 App's rows before RvSwitchRow and RvRadioRow).
 plant rowctl 'RvRow({ RvIconDisc(R.drawable.x) }, "t", null, Modifier.rvRowToggle(on, {}), endFirstLine = true) { RvSwitch(on) }'
 plant rowctl 'RvRow({ RvIconDisc(R.drawable.x) }, "t", null, Modifier.rvRowSelect(on, {})) { RvRadio(on) }'
