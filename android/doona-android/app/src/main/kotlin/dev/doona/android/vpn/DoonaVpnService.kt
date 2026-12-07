@@ -230,17 +230,20 @@ internal class DoonaVpnService :
 
         /**
          * Stops what a process killed in a session left of this service. Android can keep it in the foreground with no
-         * process and no start to run (seen on Android 17 after a SIGKILL, until a force stop), and an app may not cancel a
-         * foreground service's notification, so its 已連線 stays. A start waiting to run, such as a system start Android
-         * redelivers, is left alone. Call it before this process starts the service.
+         * process and no start to run (seen on Android 17 after a SIGKILL, until a force stop or the next session), and an
+         * app may not cancel a foreground service's notification, so its 已連線 stays. A start waiting to run, such as a
+         * system start Android redelivers, is left alone. Call it once this process has attached, as a post from
+         * Application.onCreate runs: a start that waited for this process is then listed as this process's.
          */
         fun stopLeftover(context: Context) {
             val name = DoonaVpnService::class.java.name
 
-            // Deprecated because it no longer lists other apps' services; this app's own are all it needs here.
+            // Deprecated because it no longer lists other apps' services; this app's own are all it needs here. It leaves
+            // out a service with no process that waits for no restart, which is what the leftover is, so only a start
+            // waiting to run shows up here.
             @Suppress("DEPRECATION")
             val services = context.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
-            if (services.any { it.service.className == name && it.foreground && !it.started }) {
+            if (services.none { it.service.className == name && it.started }) {
                 context.stopService(Intent(context, DoonaVpnService::class.java))
             }
         }

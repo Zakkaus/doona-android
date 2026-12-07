@@ -123,9 +123,11 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
      * [settings] are opened only for it.
      */
     fun afterProcessStart(settings: () -> DropNoticeSettings, down: () -> Boolean) {
-        // A leftover foreground service keeps the notification, which cancel cannot take; stopping it takes it with it.
-        DoonaVpnService.stopLeftover(base)
+        // No service of this process has run yet, so a foreground service's notification here is a killed process's. cancel
+        // cannot take it; stopping the service it belongs to does.
+        val leftover = manager.activeNotifications.any { it.id == ID && it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0 }
         cancel()
+        if (leftover) marks.launch(Dispatchers.Main) { DoonaVpnService.stopLeftover(base) }
         // Main.immediate queues the mark's read now, ahead of the mark a service started with this process writes.
         marks.launch(Dispatchers.Main.immediate) { showDeath(settings, down) }
     }

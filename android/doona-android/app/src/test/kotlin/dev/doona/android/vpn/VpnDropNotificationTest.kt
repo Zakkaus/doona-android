@@ -109,12 +109,14 @@ class VpnDropNotificationTest {
 
     @Test
     fun aProcessStartStopsTheForegroundServiceAKilledProcessLeftButNotAPendingStart() {
-        leaveService(started = true)
+        leaveService(pendingStart = true)
         notifications.afterProcessStart({ settings }) { true }
+        shadowOf(android.os.Looper.getMainLooper()).idle()
         assertNull(shadowOf(context).nextStoppedService)
 
-        leaveService(started = false)
+        leaveService(pendingStart = false)
         notifications.afterProcessStart({ settings }) { true }
+        shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(DoonaVpnService::class.java.name, shadowOf(context).nextStoppedService?.component?.className)
     }
 
@@ -265,13 +267,19 @@ class VpnDropNotificationTest {
         assertEquals(context.getString(R.string.vpn_failure_foreground_refused), shown.extras.getString(Notification.EXTRA_TEXT))
     }
 
-    /** What Android lists of the service the last process ran: still in the foreground, [started] if a start waits. */
-    private fun leaveService(started: Boolean) {
+    /**
+     * The service the last process ran, left in the foreground with its notification. Android lists it only as a start
+     * waiting to run ([pendingStart]); with no process and nothing to run it is left out.
+     */
+    private fun leaveService(pendingStart: Boolean) {
+        val ongoing = notifications.ongoing(Status.Running(sinceEpochMs = 0))
+        ongoing.flags = ongoing.flags or Notification.FLAG_FOREGROUND_SERVICE
+        manager.notify(VpnNotifications.ID, ongoing)
         val service = ActivityManager.RunningServiceInfo().apply {
             this.service = ComponentName(context, DoonaVpnService::class.java)
-            this.started = started
+            started = true
             foreground = true
         }
-        shadowOf(context.getSystemService(ActivityManager::class.java)).setServices(listOf(service))
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setServices(if (pendingStart) listOf(service) else emptyList())
     }
 }
