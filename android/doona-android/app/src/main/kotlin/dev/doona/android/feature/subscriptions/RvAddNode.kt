@@ -1,5 +1,6 @@
 package dev.doona.android.feature.subscriptions
 
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,10 +11,13 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +69,7 @@ internal class RvInlineActions(
     val hop: (String) -> Unit = {},
     val openSettings: () -> Unit = {},
     val dismissScan: () -> Unit = {},
+    val clipboardChanged: () -> Unit = {},
 )
 
 /**
@@ -118,6 +123,7 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
         pinBody = true,
         actionFirst = !chain,
         extra = {
+            WatchClipboard(actions.clipboardChanged)
             TopBanner(form, actions)
             if (chain) {
                 ChainHops(form, hopNodes, actions)
@@ -133,6 +139,23 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
             if (!form?.text.isNullOrBlank()) LinkPreview()
         },
     )
+}
+
+/**
+ * Calls [onChange] when the clipboard changes while the sheet is up, which resumes nothing, and when the sheet's window
+ * gets the focus back: Android tells only a focused app of a change.
+ */
+@Composable
+private fun WatchClipboard(onChange: () -> Unit) {
+    val context = LocalContext.current
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(focused) { if (focused) onChange() }
+    DisposableEffect(context, onChange) {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        val listener = ClipboardManager.OnPrimaryClipChangedListener { onChange() }
+        clipboard.addPrimaryClipChangedListener(listener)
+        onDispose { clipboard.removePrimaryClipChangedListener(listener) }
+    }
 }
 
 /** What honk would make of the links, at the sheet's end once something is in the field. */

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -92,6 +93,15 @@ class AppRvAddNodeShotTest {
     @Test
     @Config(qualifiers = EN)
     fun clipboardEn() = sheet("addnode-clipboard", { open(TOKYO) }, english = true)
+
+    @Test
+    @Config(qualifiers = ZH)
+    fun aCopyMadeWhileTheSheetIsUpEnablesPaste() {
+        compose.rvContent(dark = false) { Subs() }
+        compose.open(null)
+        compose.runOnIdle { clipboard().setPrimaryClip(ClipData.newPlainText("link", TOKYO)) }
+        compose.onNodeWithText(string(R.string.rv_addnode_paste)).assertIsEnabled()
+    }
 
     // The clipboard's link taken: the name it is filed under.
     @Test

@@ -139,7 +139,7 @@ private fun rememberInlineActions(nodes: AddNodeViewModel, onOpenNode: (String) 
             nodes.dismissScanProblem()
             context.openAppSettings()
         }
-        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop, openSettings, nodes::dismissScanProblem)
+        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop, openSettings, nodes::dismissScanProblem, nodes::refreshClipboard)
     }
 }
 
