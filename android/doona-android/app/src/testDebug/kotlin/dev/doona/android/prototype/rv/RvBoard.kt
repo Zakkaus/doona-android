@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.doona.android.designsystem.rv.RvChrome
 import dev.doona.android.designsystem.rv.RvPart
-import dev.doona.android.designsystem.rv.RvSpace
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -100,7 +99,7 @@ internal fun boardTop(parts: Map<String, List<Rect>>): Top {
         // Both sit 108 dp down; a centred header is one block (a detail page's), a tab home starts with a card or control.
         tag == RvPart.BLOCK && abs(rect.top - (rvBarBottom(Top.Header) + HEADER_TOP)) <= RV_TOLERANCE -> Top.Header
 
-        abs(rect.top - (rvBarBottom(Top.Tab) + TAB_FIRST)) <= RV_TOLERANCE -> Top.Tab
+        abs(rect.top - (rvBarBottom(Top.Tab) + rvTabFirst(tag).value)) <= RV_TOLERANCE -> Top.Tab
 
         else -> Top.Hero
     }
@@ -225,6 +224,3 @@ private const val BOARD_WINDOWS = 20
 
 /** A centred header sits where a large title would ([RvChrome.largeTitleTop]). */
 private val HEADER_TOP = RvChrome.largeTitleTop.value
-
-/** A tab home's first content sits a search gap under its bar. */
-private val TAB_FIRST = RvSpace.searchGap.value

@@ -254,7 +254,7 @@ internal fun RvMatchFamily(draft: RvRuleDraft, onChange: (RvRuleDraft) -> Unit) 
 
 /**
  * The kind slider over the three kinds of the rule's set, the value field when the kind takes one, and the line under
- * them; the slider sits [RvSpace.controlStack] over the field, two controls stacked in one.
+ * them; the slider sits [RvSpace.controlToControl] over the field, two controls stacked in one.
  */
 @Composable
 private fun MatchFields(form: RvRuleForm) {
@@ -264,10 +264,10 @@ private fun MatchFields(form: RvRuleForm) {
     Column(Modifier.padding(horizontal = RvSpace.gutter)) {
         if (form.must && form.native == null) {
             RvMatchFamily(draft, onChange)
-            Spacer(Modifier.height(RvSpace.controlStack))
+            Spacer(Modifier.height(RvSpace.controlToControl))
         }
         RvSegmented(kinds.map { stringResource(it.label) }, kinds.indexOf(draft.kind), { onChange(draft.copy(kind = kinds[it])) })
-        Spacer(Modifier.height(RvSpace.controlStack))
+        Spacer(Modifier.height(RvSpace.controlToControl))
         val problem = draft.problem?.let { stringResource(it) }
         // A kind that takes a value has the field, one that does not the line: a switch between the two folds one out as
         // the other grows in, and the field stays the same field (its focus and text) across the kinds that take a value.

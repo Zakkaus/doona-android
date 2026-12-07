@@ -41,24 +41,21 @@ internal object RvSpace {
     val headerTop = 152.dp
 
     /**
-     * From a search control's bottom to the first content under it, on every page with a search: a tab home's bar
-     * (策略, 連線) and an in-page field over the list it searches (依 App). Revolut's field sits 37 px over its card
-     * (p1-search: ring's bottom row 299, card's top row 336; p1-payments: pill to banner card about the same), 14.5 dp at
-     * 2.55 px/dp (its 44 dp controls are 112 px, its 16 dp gutter 41 px), and its blocks then sit 16 dp apart. Ours is the
-     * block gap: nothing sits closer to a card than cards sit to each other (android-ui rule 12), and it is 1.5 dp from
-     * the measure, so the search is the column's first block and every block under it is one gap from the next.
-     * 活動's hero keeps its own top ([headerTop]) and puts its first card [tabBlockGap] under its round actions.
+     * Between two controls stacked in a page's head (a list's search pill over its 訂閱 and 排序 chips, a tab's bar search
+     * over its chips) and between a form's segmented control or slider and the field under it: Revolut stacks its blocks
+     * 16 dp apart (measured §2). Was 12 in the forms; raised to one value (owner, 2026-12-07: 「手機不能塞那麼滿的」).
      */
-    val searchGap = 16.dp
+    val controlToControl = 16.dp
 
     /** Between two stacked fields of one form (LAYOUT-RULES, Field: 16 to the next). */
     val fieldGap = 16.dp
 
-    /** Between the blocks of a tab home (a caption, a control row, the first card), as Revolut's flat tabs set them. */
-    val tabBlockGap = 16.dp
+    /**
+     * Between the blocks of a page-long form (新增訂閱: a row card, each field, the download card), the head's
+     * [headerGap] above the first: one value in every state of the form.
+     */
+    val formGap = 24.dp
 
-    /** From the round actions' labels to the first card (measured §5: the action row ends 1360 px, the card starts 1400). */
-    val actionsToCard = 16.dp
     val subGap = 6.dp
     val tight = 4.dp
 
@@ -100,7 +97,8 @@ internal object RvSpace {
     val captionGap = 4.dp
 
     /**
-     * From the title or its caption to the first card or section title, which then adds nothing above itself: Revolut's
+     * From the head (the title, its caption, a hero's line or round actions) to the first block under it, a card, a section
+     * title or an empty state, which then adds nothing above itself (one first-block rule, owner 2026-12-07): Revolut's
      * pushed pages put their first card 76.1 dp under the back disc (revolut-ux3 `st0.xml`: the disc ends at 117.6 dp, the
      * first row starts at 193.7), so the card starts 126.5 dp under the status bar here, where Revolut's starts 126.2. With
      * the title's 14 dp ([RvChrome.largeTitleTop]) and its 38 dp line box, that leaves 24.
@@ -108,13 +106,14 @@ internal object RvSpace {
     val headerGap = 24.dp
 
     /**
-     * Round a control row on the page (a page's filter chips, a status chip, a list's order): from the title block or the
-     * card above to it, and from it to the next card (measured Analytics, 03-analytics-a: the chips at 202-242 dp, the first tile at 266, 87 dp under the
-     * bar's controls).
+     * Round a control row on the page (a page's filter chips, a status chip, a list's order, a search, a tab's bar search):
+     * from the title block or the card above to it, and from the last control to the first block, card, section title or
+     * empty state, counted once (owner 2026-12-07: never under 24; measured Analytics, 03-analytics-a: the chips at 202-242
+     * dp, the first tile at 266, 87 dp under the bar's controls).
      */
     val controlGap = 24.dp
 
-    /** Between two control rows stacked in one (a node list's search, then its order), as a section title to its card. */
+    /** Between the two pills of a button pair ([RvButtonPair]) and between a license text's paragraphs. */
     val controlStack = 12.dp
 
     /** From a page's mark (a node's flag) to the large title under it. */

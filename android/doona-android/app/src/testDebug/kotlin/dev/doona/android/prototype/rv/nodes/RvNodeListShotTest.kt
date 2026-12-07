@@ -95,14 +95,14 @@ class RvNodeListShotTest {
     @Test
     fun edgesNameDark() = compose.rvShot("policy-picker-edges-name", dark = true) { Edges(RvNodeSort.Name) }
 
-    /** The 訂閱 and 排序 chips (ruling q-p3c-mainchips) sit one search gap under the page's search, as every list sits under its search (item 4). */
+    /** The 訂閱 and 排序 chips (ruling q-p3c-mainchips) sit one stack gap under the page's search: two controls stacked in the head. */
     @Test
-    fun theOrderSitsASearchGapUnderTheSearch() {
+    fun theOrderSitsAStackGapUnderTheSearch() {
         compose.rvContent(dark = false) { Picker(RvNodeSort.Latency) }
         val search = compose.onNodeWithText(rvText(R.string.rv_search_nodes)).fetchSemanticsNode()
         val chip = compose.onNodeWithText(rvText(R.string.rv_nodes_all_subscriptions)).fetchSemanticsNode()
         val gap = (chip.boundsInRoot.top - search.boundsInRoot.bottom) / search.layoutInfo.density.density
-        assertEquals("search → 訂閱 and 排序 chips, dp", RvSpace.searchGap.value, gap, DP)
+        assertEquals("search → 訂閱 and 排序 chips, dp", RvSpace.controlToControl.value, gap, DP)
     }
 
     /** The pill opens the search page over the picker; a node picked there becomes the main node and the page closes. */

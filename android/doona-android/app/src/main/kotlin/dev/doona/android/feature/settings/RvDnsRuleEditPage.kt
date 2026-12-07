@@ -99,7 +99,7 @@ private fun ActionField(draft: RvDnsRuleDraft, onAction: (RvDnsAction) -> Unit) 
     val actions = draft.list.actions
     Column(Modifier.padding(horizontal = RvSpace.gutter)) {
         RvSegmented(actions.map { stringResource(rvDnsActionLabel(draft.list, it)) }, actions.indexOf(draft.action), { onAction(actions[it]) })
-        Spacer(Modifier.height(RvSpace.controlStack))
+        Spacer(Modifier.height(RvSpace.controlToControl))
         val line = stringResource(line(draft.list, draft.action))
         RvChoiceLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
     }

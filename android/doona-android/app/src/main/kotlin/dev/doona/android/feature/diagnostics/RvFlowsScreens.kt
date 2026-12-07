@@ -189,7 +189,7 @@ internal fun RvFlowMapScreen(map: RvFlowMap, total: Int, byDevice: Boolean, onBy
         // The control stays; the other grouping fades through this one under it.
         RvFadeThrough(byDevice, "flow map", alignment = Alignment.TopCenter) { devices ->
             Column(Modifier.fillMaxWidth()) {
-                RvDiagSection(if (devices) stringResource(R.string.rv_diag_devices) else stringResource(R.string.rv_mode_rule))
+                RvDiagSection(if (devices) stringResource(R.string.rv_diag_devices) else stringResource(R.string.rv_mode_rule), first = true)
                 RvGutter { RvCard { (if (devices) map.devices else map.rules).forEach { Tile(it) { RvIconDisc(if (devices) R.drawable.rv_sym_apps else R.drawable.rv_sym_rule) } } } }
             }
         }

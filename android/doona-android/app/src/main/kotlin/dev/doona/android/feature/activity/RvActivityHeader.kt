@@ -94,7 +94,7 @@ internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mod
         Spacer(Modifier.height(RvSpace.headerTop))
         HeroBlock(state, ticking, mode, hero, Modifier.onPlaced { heroBounds = it.boundsInParent() })
         actions()
-        Spacer(Modifier.height(RvSpace.tabBlockGap))
+        Spacer(Modifier.height(RvSpace.controlGap))
     }
 }
 

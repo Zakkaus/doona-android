@@ -46,8 +46,8 @@ import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.nodes.RvScoreMarks
 
 /**
- * The node list's control row: the search pill, which opens the search page ([onSearch]), unless that is null, [RvSpace.searchGap]
- * over the order as a row of Revolut's range chips, every key in view and the active one raised. Chips rather than a filter chip and its menu: a
+ * The node list's control row: the search pill, which opens the search page ([onSearch]), unless that is null,
+ * [RvSpace.controlToControl] over the order as a row of Revolut's range chips, every key in view and the active one raised. Chips rather than a filter chip and its menu: a
  * filter chip's chevron promises a menu, which this library does not have, and four short keys fit on one row, so the
  * choice and the active key are one tap and one glance. A page whose bar already searches the nodes (策略's 全域) leaves
  * the pill out: one search per page (rule 9); the main node's pushed page has none in its bar, so its list keeps it.
@@ -57,8 +57,8 @@ internal fun RvNodeListControls(sort: RvNodeSort, onSort: (RvNodeSort) -> Unit, 
     Column {
         if (onSearch != null) {
             RvSearchPill(onSearch, Modifier.fillMaxWidth())
-            // What it searches starts one search gap under it, as under every search (RvSearchSlot); here, the order.
-            Spacer(Modifier.height(RvSpace.searchGap))
+            // Two controls stacked in the head: the order one stack gap under the search.
+            Spacer(Modifier.height(RvSpace.controlToControl))
         }
         // The control row's gap below measures from the selected chip's shadow, the edge the eye sees.
         val sorts = RvNodeSort.entries
@@ -68,7 +68,7 @@ internal fun RvNodeListControls(sort: RvNodeSort, onSort: (RvNodeSort) -> Unit, 
 
 /**
  * The main node's page's control row (ruling q-p3c-mainchips, decision 2026-11-25 19:25: one node picker, one look): the
- * search pill, which opens the search page ([onSearch]), then [RvSpace.searchGap] over the 訂閱 and 排序 chips of every
+ * search pill, which opens the search page ([onSearch]), then [RvSpace.controlToControl] over the 訂閱 and 排序 chips of every
  * node picker ([rvNodeChips]: [subscription], [order]).
  */
 @Composable
@@ -76,7 +76,7 @@ internal fun RvNodePickerControls(subscription: RvChipPick, order: RvChipPick, o
     Column {
         // It opens the search page, whose field it becomes.
         RvSearchPill(onSearch, Modifier.fillMaxWidth().rvSharedSearch())
-        Spacer(Modifier.height(RvSpace.searchGap))
+        Spacer(Modifier.height(RvSpace.controlToControl))
         RvFilterChipRow(subscription, order)
     }
 }

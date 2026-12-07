@@ -21,10 +21,20 @@ import kotlin.math.min
 
 /**
  * How a page starts under the bar: a large title, a centred header (a detail page's, as a block) where a large title
- * would start, its own hero (not measured), or a tab home's first content, [RvSpace.searchGap] under its bar's search
- * ([RvChrome.tabBarTop]).
+ * would start, its own hero (not measured), or a tab home's first content under its bar's search ([RvChrome.tabBarTop],
+ * [rvTabFirst]).
  */
 internal enum class Top { Title, Header, Hero, Tab }
+
+/**
+ * How far a tab home's first block of [kind] sits under its bar's search: its chips one stack gap (two controls stacked),
+ * its caption a section title's gap, and anything else the control gap, as under every page's last control.
+ */
+internal fun rvTabFirst(kind: String): Dp = when (kind) {
+    RvPart.CONTROL -> RvSpace.controlToControl
+    RvPart.CAPTION -> RvSpace.sectionAbove
+    else -> RvSpace.controlGap
+}
 
 /** What a ruler measures: an edge against a keyline, the gap between two blocks, a part's height, or the header's top. */
 internal enum class RvRuleKind { Edge, Gap, Height, Top }
@@ -111,12 +121,13 @@ internal class RvMeasure(private val parts: Map<String, List<Rect>>, private val
     private fun top(top: Top) {
         // The title, or the mark above it, is the header's first part.
         val head = (parts.getValue(RvPart.MARK) + parts.getValue(RvPart.TITLE)).minByOrNull { it.top }
-        val first = blocks().firstOrNull()?.second
+        val firstBlock = blocks().firstOrNull()
+        val first = firstBlock?.second
         when (top) {
             Top.Title -> head?.let { expect(RvRuleKind.Top, "header's top", it.top, barBottom + RvChrome.largeTitleTop.value, it) } ?: drift.add("no large title")
             Top.Header -> first?.let { expect(RvRuleKind.Top, "header's top", it.top, barBottom + RvChrome.largeTitleTop.value, it) } ?: drift.add("no header")
             Top.Hero -> Unit
-            Top.Tab -> first?.let { expect(RvRuleKind.Top, "tab's first content under the search", it.top, barBottom + RvSpace.searchGap.value, it) } ?: drift.add("no content")
+            Top.Tab -> firstBlock?.let { (kind, it) -> expect(RvRuleKind.Top, "tab's first content under the search", it.top, barBottom + rvTabFirst(kind).value, it) } ?: drift.add("no content")
         }
     }
 
@@ -250,18 +261,16 @@ internal class RvMeasure(private val parts: Map<String, List<Rect>>, private val
             (RvPart.SECTION to RvPart.CARD) to RvSpace.sectionBelow,
             // An in-page search is a control of the page over the list it searches, which sits as a tab's under its bar.
             (RvPart.CARD to RvPart.SEARCH) to RvSpace.controlGap,
-            (RvPart.SEARCH to RvPart.CARD) to RvSpace.searchGap,
+            (RvPart.SEARCH to RvPart.CARD) to RvSpace.controlGap,
         )
 
         /**
-         * On a tab home the chips sit one block gap over the card (rv-fix-4e), and a caption under them is the list's
-         * header, a section title's gaps above and below (owner, 2026-12-01, variant B); a control row between two cards
-         * keeps [GAPS]' control gap.
+         * On a tab home a caption under the chips is the list's header, a section title's gaps above and below (owner,
+         * 2026-12-01, variant B); chips with no caption keep [GAPS]' control gap over the card, as on every page.
          */
         val TAB_GAPS: Map<Pair<String, String>, Dp> = mapOf(
             (RvPart.CONTROL to RvPart.CAPTION) to RvSpace.sectionAbove,
             (RvPart.CAPTION to RvPart.CARD) to RvSpace.sectionBelow,
-            (RvPart.CONTROL to RvPart.CARD) to RvSpace.tabBlockGap,
         )
     }
 }

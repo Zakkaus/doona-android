@@ -116,7 +116,9 @@ private val BANNER = Any()
  * whose rows are the [add] row and, with a [second] way in (訂閱's 新增節點 under 新增訂閱, owner q-p5d-empty
  * 2026-11-26), a second add row ([RvAddRow], owner 2026-11-26: every 新增 X entry is that row); with no [add] the page's
  * own 新增 adds (訂閱's bottom 新增, owner 2026-11-26 21:58) and there is no card. The title keeps the row
- * title's step: Revolut's 44 sp is the hero's, not a notice's. For data that is empty inside a card, [RvEmptyCaption].
+ * title's step: Revolut's 44 sp is the hero's, not a notice's. It is a page's first block: the head's gap is above it and
+ * it adds nothing there, as a first section title adds nothing ([RvSpace.headerGap]). For data that is empty inside a
+ * card, [RvEmptyCaption].
  */
 @Composable
 internal fun RvEmptyState(
@@ -126,7 +128,7 @@ internal fun RvEmptyState(
     onAdd: () -> Unit,
     second: RvAddEntry? = null,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = RvSpace.chartGap), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(bottom = RvSpace.chartGap), horizontalAlignment = Alignment.CenterHorizontally) {
         RvText(title, Rv.type.rowTitle, align = TextAlign.Center, maxLines = BANNER_TITLE_LINES)
         Spacer(Modifier.height(RvSpace.emptyLine))
         RvText(line, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.Center, maxLines = BANNER_REASON_LINES)

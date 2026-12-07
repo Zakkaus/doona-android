@@ -147,21 +147,25 @@ internal fun RvSubAdd(
 }
 
 /**
- * The form: the clipboard's row, 掃描 QR 碼's row, the fields, and while it imports the download card. The two rows and
- * the card come and go as rows do ([RvItems]), each with the gap beside it, so the fields move instead of jumping.
+ * The form: the clipboard's row, 掃描 QR 碼's row, the fields, and while it imports the download card, each block
+ * [RvSpace.formGap] from the next in every state, the two row cards [RvSpace.cardGap] apart as stacked cards. The two
+ * rows and the card come and go as rows do ([RvItems]), each with the gap beside it, so the fields move instead of
+ * jumping.
  */
 @Composable
 private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () -> Unit, onScan: (() -> Unit)?) {
     val phase = state.phase
     val editable = phase !is RvAddPhase.Importing
     Column(Modifier.fillMaxWidth()) {
+        val scan = onScan?.takeIf { state.link.isEmpty() && editable }
         RvItems(listOfNotNull(CLIPBOARD.takeIf { state.clipboardHasLink && state.link.isEmpty() }), { CLIPBOARD }) {
-            RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_content_paste) }, stringResource(R.string.rv_add_clipboard), null, onClick = onPaste) }
+            // Stacked cards keep the card gap; the last block over the fields keeps the form's.
+            RvCard(Modifier.padding(bottom = if (scan != null) RvSpace.cardGap else RvSpace.formGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_content_paste) }, stringResource(R.string.rv_add_clipboard), null, onClick = onPaste) }
         }
-        RvItems(listOfNotNull(onScan?.takeIf { state.link.isEmpty() && editable }), { SCAN }) { scan ->
-            RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_qr_code_scanner) }, stringResource(R.string.rv_add_scan), null, onClick = scan) }
+        RvItems(listOfNotNull(scan), { SCAN }) { onTap ->
+            RvCard(Modifier.padding(bottom = RvSpace.formGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_qr_code_scanner) }, stringResource(R.string.rv_add_scan), null, onClick = onTap) }
         }
-        Column(Modifier.padding(top = RvSpace.tight), verticalArrangement = Arrangement.spacedBy(RvSpace.chartGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(RvSpace.formGap)) {
             RvTextField(
                 state.link,
                 { onChange(state.copy(link = it.trim())) },
@@ -182,7 +186,7 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
             RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, stringResource(R.string.rv_add_user_agent), editable)
         }
         // One row whatever the download has reached: a new byte count updates the card, it does not bring another.
-        RvItems(listOfNotNull(phase as? RvAddPhase.Importing), { PROGRESS }) { Progress(it, Modifier.padding(top = RvSpace.cardGap)) }
+        RvItems(listOfNotNull(phase as? RvAddPhase.Importing), { PROGRESS }) { Progress(it, Modifier.padding(top = RvSpace.formGap)) }
     }
 }
 

@@ -45,7 +45,7 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
         val peak = logged?.groupingBy { it.atEpochMs / MINUTE_MS }?.eachCount()?.entries
             ?.maxWithOrNull(compareBy<Map.Entry<Long, Int>> { it.value }.thenByDescending { it.key })?.key
         // The card stays without the stream, its figures 「—」.
-        RvDiagSection(stringResource(R.string.rv_diag_log_activity))
+        RvDiagSection(stringResource(R.string.rv_diag_log_activity), first = true)
         RvGutter(banner = banner) {
             RvCard {
                 RvLevel.entries.filter { it <= level }.forEach { shown ->

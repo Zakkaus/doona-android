@@ -54,7 +54,7 @@ internal fun RvDiagPage(
 
 /** A section's title on the page, on the gutter. */
 @Composable
-internal fun RvDiagSection(title: String) = RvSectionTitle(title, Modifier.padding(horizontal = RvSpace.gutter))
+internal fun RvDiagSection(title: String, first: Boolean = false) = RvSectionTitle(title, Modifier.padding(horizontal = RvSpace.gutter), first = first)
 
 /** A row that opens another page: its glyph, its label, an optional value under it, and the chevron; without [onClick] (doona has no such page yet) a disabled row. */
 @Composable
