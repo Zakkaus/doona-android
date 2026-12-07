@@ -15,46 +15,18 @@ import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.feature.FailureFix
 import dev.doona.android.feature.model.RvAppPolicy
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 /** The page's ViewModel on the fake engine: what it shows (the RV page's state) and what reaches the engine. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PerAppViewModelTest {
-    private val chrome = "com.android.chrome"
-    private val telegram = "org.telegram.messenger"
+class PerAppViewModelTest : PerAppViewModelFixtures() {
     private val sample = FakeInstalledApps.SAMPLE_APPS.map { RvApp(it.label, it.packageName) }
-
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    /** `WhileSubscribed` only follows the engine while someone collects, as the screen does. */
-    private fun TestScope.collected(engine: Engine, apps: InstalledApps = FakeInstalledApps()) = PerAppViewModel(engine, apps).also { vm ->
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
-        // The route sends this when the page is first resumed, which is what reads the device's apps.
-        vm.onAction(PerAppAction.Resume)
-    }
-
-    private val PerAppViewModel.state get() = uiState.value
-    private val RvPerAppState.policy get() = edited.policy
-    private val RvPerAppState.checked get() = edited.packages
-    private val RvPerAppState.loaded get() = installed != null
 
     /** Apps that change between reads, as when one is installed or removed while the page waits in the background. */
     private class ChangingApps(var apps: List<InstalledApp>) : InstalledApps {
@@ -96,19 +68,6 @@ class PerAppViewModelTest {
         assertEquals(sample, state.shown)
         assertEquals(RvSave.Idle, state.save)
         assertFalse("nothing is edited yet", state.canSave)
-    }
-
-    @Test
-    fun `check all and invert change only the apps they are given`() = runTest {
-        val engine = FakeEngine().apply { setPerApp(PerApp(AppPolicy.ExceptListed, setOf(chrome))) }
-        val vm = collected(engine)
-        vm.onAction(PerAppAction.CheckAll(setOf(telegram)))
-        assertEquals(setOf(chrome, telegram), vm.state.checked)
-        vm.onAction(PerAppAction.Invert(setOf(chrome)))
-        assertEquals(setOf(telegram), vm.state.checked)
-        vm.onAction(PerAppAction.Invert(setOf(chrome, telegram)))
-        assertEquals(setOf(chrome), vm.state.checked)
-        assertFalse("back to what is saved", vm.state.canSave)
     }
 
     @Test
