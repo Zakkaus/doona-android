@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rv_policy_test_all">測試所有策略群組</string>
+    <string name="rv_policy_test_all">測試全部策略群組</string>
     <string name="rv_policy_update_subscriptions">更新訂閱</string>
     <string name="rv_policy_mode_direct">所有流量直接連線，不經代理</string>
     <string name="rv_policy_mode_global">所有流量經由主節點</string>
@@ -16,7 +16,7 @@
         <item quantity="other">%1$d 個群組</item>
     </plurals>
     <string name="rv_template_cn_direct_line">中國大陸網站直接連線</string>
-    <string name="rv_policy_rules">分流規則</string>
+    <string name="rv_policy_rules">路由規則</string>
     <string name="rv_policy_rules_order">由上而下比對，第一條符合的規則生效</string>
     <string name="rv_rule_bytes_since">流量自生效組態套用時起算</string>
     <plurals name="rv_policy_see_all_rules">

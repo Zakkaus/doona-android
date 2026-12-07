@@ -39,7 +39,7 @@
     <string name="rv_comma">",\u0020"</string>
     <string name="rv_fastest_nodes">Fastest nodes</string>
     <string name="rv_preview_label" translatable="false">doona RV sample</string>
-    <string name="rv_mode_rule">Rules</string>
+    <string name="rv_mode_rule">Rule</string>
     <string name="rv_main_node">Main node</string>
     <string name="rv_main_node_hint">Long-press a node to make it the main node</string>
     <!-- 節點's caption with no main group: why every node is faded. -->

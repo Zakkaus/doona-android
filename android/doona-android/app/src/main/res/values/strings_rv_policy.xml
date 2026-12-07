@@ -121,7 +121,7 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
-    <string name="rv_effective_per_app">Per app</string>
+    <string name="rv_effective_per_app">Per-app</string>
     <string name="rv_effective_source">Source</string>
     <string name="rv_effective_copy">Copy</string>
     <string name="rv_effective_export">Export</string>
@@ -192,7 +192,7 @@
     <string name="rv_policy_target_missing">Group not found</string>
     <string name="rv_policy_read_failed">Could not read the policies</string>
     <string name="rv_group_read_failed">Could not read the group</string>
-    <string name="rv_dns_query_title">Edit DNS query rule</string>
+    <string name="rv_dns_query_title">Edit DNS request rule</string>
     <string name="rv_dns_response_title">Edit DNS response rule</string>
     <string name="rv_dns_action">Action</string>
     <string name="rv_dns_action_original">Original</string>

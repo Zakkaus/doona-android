@@ -59,7 +59,7 @@
     <string name="rv_addnode">Add node</string>
     <string name="rv_addnode_help">Paste a node\'s share link. The name comes from its #fragment or host. Links without a visible host get a numbered name.</string>
     <string name="rv_addnode_preview_name">Core preview: node name</string>
-    <string name="rv_addnode_preview_count">Importable nodes</string>
+    <string name="rv_addnode_preview_count">Nodes to add</string>
     <string name="rv_addnode_preview_skipped">Skipped lines</string>
     <string name="rv_addnode_preview_error">Validation error</string>
     <string name="rv_addnode_link">Node link</string>
@@ -100,7 +100,7 @@
     <string name="rv_addnode_joined">Added to: %1$s</string>
     <string name="rv_addnode_view_groups">View groups</string>
     <string name="rv_addnode_groups">Add to groups</string>
-    <string name="rv_addnode_group_every">Takes every node</string>
+    <string name="rv_addnode_group_every">Includes every node</string>
     <string name="rv_addnode_group_readonly">Read-only file</string>
     <string name="rv_node_delete">Delete node</string>
     <string name="rv_node_delete_body">The node leaves the configuration and every group it is in.</string>

@@ -39,7 +39,7 @@
     <string name="rv_diag_failure_rate">失败率</string>
     <string name="rv_diag_open_dns_configuration">打开 DNS 配置</string>
     <string name="rv_diag_outcomes">响应结果</string>
-    <string name="rv_diag_from_the_cache">命中缓存</string>
+    <string name="rv_diag_from_the_cache">缓存命中</string>
     <string name="rv_diag_cached">缓存</string>
     <string name="rv_diag_nxdomain">NXDOMAIN</string>
     <string name="rv_diag_from_the_cache_2">缓存命中</string>
@@ -52,7 +52,7 @@
     <string name="rv_diag_entries">条目</string>
     <string name="rv_diag_capacity">容量</string>
     <string name="rv_diag_caches_positive_answers_negative_answers">缓存范围：正向应答、负向应答；仅存于内存，重新启动后清空</string>
-    <string name="rv_diag_flows">流量记录</string>
+    <string name="rv_diag_flows">流程记录</string>
     <string name="rv_diag_all_protocols">全部协议</string>
     <string name="rv_diag_all_states">全部状态</string>
     <string name="rv_diag_traffic_path">流量路径</string>
@@ -108,7 +108,7 @@
     <string name="rv_diag_available">可用</string>
     <string name="rv_diag_export_status_json">导出状态 JSON</string>
     <string name="rv_diag_reload">重载</string>
-    <string name="rv_diag_logs">日志查看</string>
+    <string name="rv_diag_logs">日志</string>
     <string name="rv_diag_engine_records_streaming">引擎日志：%s及以上 / 实时传输中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
     <string name="rv_diag_no_new_records">目前没有新记录</string>
@@ -117,7 +117,7 @@
     <string name="rv_diag_log_activity">日志时间分布</string>
     <string name="rv_diag_busiest">记录最多的时段</string>
     <string name="rv_diag_records">记录</string>
-    <string name="rv_diag_logs_lost_records_from_the_disconnection">日志丢失：中断连接期间的记录无法找回</string>
+    <string name="rv_diag_logs_lost_records_from_the_disconnection">日志丢失：断开连接期间的记录无法取回</string>
     <string name="rv_diag_pause">暂停</string>
     <string name="rv_diag_clear">清空</string>
     <string name="rv_diag_events">事件</string>
@@ -126,7 +126,7 @@
     <string name="rv_diag_revision">修订 %d</string>
     <string name="rv_diag_ttl">TTL %d 秒</string>
     <plurals name="rv_diag_cache_caption">
-        <item quantity="other">%s 条缓存项目 / 仅存于内存，重新启动后清空</item>
+        <item quantity="other">%s 条缓存项 / 仅存于内存，重新启动后清空</item>
     </plurals>
     <string name="rv_diag_expires">到期 %s</string>
     <string name="rv_diag_stale_until">过期后可用至 %s</string>
@@ -149,8 +149,8 @@
     <string name="rv_diag_operation_probe">测试延迟</string>
     <string name="rv_diag_operation_provider_refresh">更新订阅</string>
     <string name="rv_diag_operation_group_update">更新组</string>
-    <string name="rv_diag_operation_geodata_update">更新 GeoData</string>
-    <string name="rv_diag_events_lost_from_the_disconnection">事件丢失：中断连接期间的事件无法找回</string>
+    <string name="rv_diag_operation_geodata_update">更新 地理数据</string>
+    <string name="rv_diag_events_lost_from_the_disconnection">事件丢失：断开连接期间的事件无法取回</string>
     <plurals name="rv_diag_flows_retained">
         <item quantity="other">已保留 %d 条流程</item>
     </plurals>
@@ -194,7 +194,7 @@
     <string name="rv_diag_query_failed">无法查询</string>
     <string name="rv_diag_flush_failed">无法清除缓存</string>
     <string name="rv_diag_routing">路由中</string>
-    <string name="rv_diag_dialing">连接中</string>
+    <string name="rv_diag_dialing">拨号中</string>
     <string name="rv_diag_unknown">未知</string>
     <string name="rv_diag_dns_log_line">%1$s，%2$s</string>
     <string name="rv_diag_ms">%s 毫秒</string>

@@ -26,7 +26,7 @@
     <string name="rv_reason_non_native_source">这不是 honk 配置文件。</string>
     <string name="rv_reason_activation_failed">配置文件无法启用。</string>
     <string name="rv_reason_unconfirmed">honk 未确认这项更改，更改可能已经生效。</string>
-    <string name="rv_reason_publication_degraded">新节点已应用，但 honk 的运行状态异常。</string>
+    <string name="rv_reason_publication_degraded">新节点已应用，但 honk 处于降级状态。</string>
     <string name="rv_reason_publication_rejected">honk 拒绝应用新节点。</string>
     <string name="rv_reason_in_use">仍有策略组或链式节点使用这个节点，请先从中移除。</string>
     <string name="rv_reason_in_use_by">%1$s 仍在使用这个节点，请先从中移除。</string>

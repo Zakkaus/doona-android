@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rv_policy_test_all">测试所有策略组</string>
+    <string name="rv_policy_test_all">测试全部策略组</string>
     <string name="rv_policy_update_subscriptions">更新订阅</string>
     <string name="rv_policy_mode_direct">所有流量直接连接，不经代理</string>
     <string name="rv_policy_mode_global">所有流量经由主节点</string>
@@ -16,7 +16,7 @@
         <item quantity="other">%1$d 个策略组</item>
     </plurals>
     <string name="rv_template_cn_direct_line">中国大陆网站直接连接</string>
-    <string name="rv_policy_rules">分流规则</string>
+    <string name="rv_policy_rules">路由规则</string>
     <string name="rv_policy_rules_order">由上而下匹配，第一条匹配的规则生效</string>
     <string name="rv_rule_bytes_since">流量自生效配置应用时起算</string>
     <plurals name="rv_policy_see_all_rules">
@@ -85,13 +85,13 @@
     <string name="rv_template_in_use">使用中</string>
     <string name="rv_template_review">查看更改</string>
     <string name="rv_template_from_to">%1$s → %2$s</string>
-    <string name="rv_template_added">添加规则</string>
+    <string name="rv_template_added">新增规则</string>
     <string name="rv_template_changed">更改规则</string>
     <string name="rv_template_removed">移除规则</string>
     <string name="rv_template_kept">保留自定义规则</string>
     <string name="rv_template_ai_was">原为 6 个域名</string>
     <string name="rv_template_new_flows">应用后只影响新连接</string>
-    <string name="rv_policy_change_add">添加</string>
+    <string name="rv_policy_change_add">新增</string>
     <string name="rv_policy_change_keep">沿用</string>
     <string name="rv_policy_change_change">更改</string>
     <string name="rv_policy_change_remove">移除</string>

@@ -56,8 +56,8 @@
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">添加节点</string>
     <string name="rv_addnode_help">粘贴节点的分享链接。名称取自链接的 #⁠片段或主机名。两者均不可见时，以编号命名。</string>
-    <string name="rv_addnode_preview_name">核心预览：节点名称</string>
-    <string name="rv_addnode_preview_count">可导入的节点数</string>
+    <string name="rv_addnode_preview_name">内核预览：节点名称</string>
+    <string name="rv_addnode_preview_count">可添加的节点数</string>
     <string name="rv_addnode_preview_skipped">跳过的行</string>
     <string name="rv_addnode_preview_error">验证错误</string>
     <string name="rv_addnode_link">节点链接</string>

@@ -39,7 +39,7 @@
     <string name="rv_diag_failure_rate">失敗率</string>
     <string name="rv_diag_open_dns_configuration">開啟 DNS 組態</string>
     <string name="rv_diag_outcomes">回應結果</string>
-    <string name="rv_diag_from_the_cache">命中快取</string>
+    <string name="rv_diag_from_the_cache">快取命中</string>
     <string name="rv_diag_cached">快取</string>
     <string name="rv_diag_nxdomain">NXDOMAIN</string>
     <string name="rv_diag_from_the_cache_2">快取命中</string>
@@ -52,7 +52,7 @@
     <string name="rv_diag_entries">條目</string>
     <string name="rv_diag_capacity">容量</string>
     <string name="rv_diag_caches_positive_answers_negative_answers">快取範圍：正向回答、負向回答；僅存於記憶體，重新啟動後清空</string>
-    <string name="rv_diag_flows">流量記錄</string>
+    <string name="rv_diag_flows">流程記錄</string>
     <string name="rv_diag_all_protocols">全部協定</string>
     <string name="rv_diag_all_states">全部狀態</string>
     <string name="rv_diag_traffic_path">流量路徑</string>
@@ -108,7 +108,7 @@
     <string name="rv_diag_available">可用</string>
     <string name="rv_diag_export_status_json">匯出狀態 JSON</string>
     <string name="rv_diag_reload">重載</string>
-    <string name="rv_diag_logs">日誌檢視</string>
+    <string name="rv_diag_logs">日誌</string>
     <string name="rv_diag_engine_records_streaming">引擎日誌：%s及以上 / 串流中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
     <string name="rv_diag_no_new_records">目前沒有新記錄</string>
@@ -149,7 +149,7 @@
     <string name="rv_diag_operation_probe">測試延遲</string>
     <string name="rv_diag_operation_provider_refresh">更新訂閱</string>
     <string name="rv_diag_operation_group_update">更新群組</string>
-    <string name="rv_diag_operation_geodata_update">更新 GeoData</string>
+    <string name="rv_diag_operation_geodata_update">更新 地理資料</string>
     <string name="rv_diag_events_lost_from_the_disconnection">事件遺失：中斷連線期間的事件無法取回</string>
     <plurals name="rv_diag_flows_retained">
         <item quantity="other">已保留 %d 筆流程</item>
@@ -194,7 +194,7 @@
     <string name="rv_diag_query_failed">無法查詢</string>
     <string name="rv_diag_flush_failed">無法清除快取</string>
     <string name="rv_diag_routing">路由中</string>
-    <string name="rv_diag_dialing">連線中</string>
+    <string name="rv_diag_dialing">撥號中</string>
     <string name="rv_diag_unknown">未知</string>
     <string name="rv_diag_dns_log_line">%1$s，%2$s</string>
     <string name="rv_diag_ms">%s 毫秒</string>

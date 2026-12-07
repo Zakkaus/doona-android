@@ -86,7 +86,7 @@
     <string name="rv_diag_tcp_connections">TCP connections</string>
     <string name="rv_diag_udp_connections">UDP connections</string>
     <string name="rv_diag_total_connections">Total connections</string>
-    <string name="rv_diag_rate_window">Rate window</string>
+    <string name="rv_diag_rate_window">Rate interval</string>
     <string name="rv_diag_counting_since">Counting since</string>
     <string name="rv_diag_visible_traffic">Visible traffic</string>
     <string name="rv_diag_memory">Memory</string>
@@ -113,7 +113,7 @@
     <string name="rv_diag_level_and_above">%s and above</string>
     <string name="rv_diag_no_new_records">No new records yet</string>
     <string name="rv_diag_no_new_records_caption">Records at %s and above appear here as the engine logs them.</string>
-    <string name="rv_diag_all_targets">All targets</string>
+    <string name="rv_diag_all_targets">All modules</string>
     <string name="rv_diag_log_activity">Log activity</string>
     <string name="rv_diag_busiest">Busiest</string>
     <string name="rv_diag_records">Records</string>
@@ -121,7 +121,7 @@
     <string name="rv_diag_pause">Pause</string>
     <string name="rv_diag_clear">Clear</string>
     <string name="rv_diag_events">Events</string>
-    <string name="rv_diag_without_runtime_updates">Without runtime updates</string>
+    <string name="rv_diag_without_runtime_updates">Exclude runtime updates</string>
     <string name="rv_diag_export_json">Export JSON</string>
     <string name="rv_diag_revision">Revision %d</string>
     <string name="rv_diag_ttl">TTL %d s</string>
@@ -200,7 +200,7 @@
     <string name="rv_diag_seconds">%s s</string>
     <string name="rv_diag_unavailable">Unavailable</string>
     <string name="rv_diag_title">Diagnostics</string>
-    <string name="rv_diag_running">Active</string>
+    <string name="rv_diag_running">Running</string>
     <string name="rv_diag_stream_off">Live stream not connected</string>
     <string name="rv_diag_read_failed">Could not read the diagnostics</string>
     <string name="rv_diag_query_failed">Could not run the query</string>
