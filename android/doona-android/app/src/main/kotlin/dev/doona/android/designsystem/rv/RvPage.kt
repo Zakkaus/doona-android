@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -121,7 +122,7 @@ internal fun RvScrollPage(
             // With a bottom action the page scrolls only above it (LAYOUT-RULES A1); the page's colour and glass still fill the window.
             Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).bottomRoom(room::reserve).verticalScroll(scroll)) {
                 // The content's own scrolling (a row of chips) brings into view as ever.
-                CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { acted }, LocalBringIntoViewSpec provides inner) {
+                CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { acted }, LocalRvClearPart provides room::clearPart, LocalBringIntoViewSpec provides inner) {
                     content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
                 }
                 // The gap between the last content and the action, whose own room the page keeps outside its scroll.
@@ -154,7 +155,8 @@ internal fun RvScrollPage(
                 // The strip's fade is the action's top, part of the room the page's scroll ends above.
                 val fade = if (actionScrim) Modifier.padding(top = RvChrome.stripFade) else Modifier
                 Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
-                    Column(Modifier.fillMaxWidth().then(fade).onSizeChanged { size -> room.body = size.height }) {
+                    // Measured outside the fade's padding, so the room the page's scroll ends above holds the fade (A1).
+                    Column(Modifier.fillMaxWidth().onSizeChanged { size -> room.body = size.height }.then(fade)) {
                         it()
                         Spacer(Modifier.height(RvSpace.gutter))
                     }
@@ -217,7 +219,16 @@ private class RvActionRoom(private val density: Density, private val insets: Win
 
     /** Where the content stops being in the clear, in root px ([LocalRvContentFloor]). */
     fun floor() = top + height - reserve() - gap
+
+    /** The part of the scroll's viewport in the clear, in px from its top: [RvClearOfFoot]'s, for [LocalRvClearPart]. */
+    fun clearPart() = barBottom.toFloat().let { start -> start..(height - reserve() - clearFoot()).coerceAtLeast(start) }
 }
+
+/**
+ * The part of a [RvScrollPage]'s scroll viewport a request to show something lands in, in px from the viewport's top:
+ * under the bar, above the gap over the bottom action or above the keyboard (LAYOUT-RULES A1, A2); null outside one.
+ */
+internal val LocalRvClearPart = staticCompositionLocalOf<(() -> ClosedFloatingPointRange<Float>)?> { null }
 
 /** Lays the content out [room] px short of the bottom while taking the whole height, so what draws under it fills the page. */
 private fun Modifier.bottomRoom(room: () -> Int) = layout { measurable, constraints ->

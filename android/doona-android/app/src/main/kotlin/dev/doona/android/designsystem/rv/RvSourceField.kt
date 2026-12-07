@@ -151,14 +151,15 @@ internal fun RvSourceField(
  * Opening at a line, search and a diff row's jump set the selection from outside the field ([SourceText.moves], and
  * [request] for the same hit again), which does not scroll to it by itself; a tap or a keystroke in the field does not
  * move the page. The line goes to the upper third of the page, clear of the bar over its top and of whatever floats at
- * its foot: a span as tall as the page's part in the clear ([LocalRvContentFloor]: above the bottom action, and the
- * keyboard while it is up; the window before the page is placed), with the line a third of the window down, fills that
- * part, which the page scrolls to show it all.
+ * its foot: a span as tall as the page's part in the clear ([LocalRvClearPart]: under the bar, above the bottom action
+ * and the keyboard while it is up; the window before the page is placed), starting as far above the line as the part's
+ * top is above a third of the window, fills that part, which the page scrolls to show it all, so the line lands a third
+ * of the window down.
  */
 @Composable
 private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: RvCodeOffsets, request: Int, reveal: BringIntoViewRequester) {
     val window = LocalWindowInfo.current.containerSize.height
-    val floor = LocalRvContentFloor.current
+    val clear = LocalRvClearPart.current
     LaunchedEffect(field.moves, layout != null, request) {
         val result = layout ?: return@LaunchedEffect
         val selection = field.value.selection
@@ -166,8 +167,9 @@ private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: R
         val index = offsets.originalToTransformed(selection.min)
         if (index <= result.layoutInput.text.length) {
             val cursor = result.getCursorRect(index)
-            val top = cursor.top - window / REVEAL_THIRD
-            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + minOf(floor?.invoke() ?: Float.MAX_VALUE, window.toFloat())))
+            val part = clear?.invoke()?.takeIf { it.endInclusive > it.start } ?: 0f..window.toFloat()
+            val top = cursor.top - (window / REVEAL_THIRD - part.start).coerceAtLeast(0f)
+            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + part.endInclusive - part.start))
         }
     }
 }
