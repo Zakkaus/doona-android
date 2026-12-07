@@ -45,13 +45,14 @@ class StatsViewModelTest {
     private fun FakeHonk.posts(path: String) = calls.count { it.method == "POST" && it.path == path }
 
     @Test
-    fun `shows honk's profile once read, and reads nothing more while shown`() = runTest {
+    fun `shows honk's profile once read, and while shown reads only the usage again`() = runTest {
         val honk = ActivityHonkFixtures.sample()
         val vm = shown(honk)
         assertEquals(2, vm.uiState.value.subscriptions.size)
         assertEquals(48, vm.uiState.value.nodes.size)
-        advanceTimeBy(60_000)
+        advanceTimeBy(60_000 + 1)
         assertEquals(1, honk.reads("/api/v1/providers"))
+        assertEquals(1 + 60, honk.reads(ActivityHonkFixtures.USAGE_PATH))
     }
 
     @Test

@@ -104,11 +104,11 @@ private class SetModeDto(val mode: String, val target: HonkModePin?)
 
 /** `GET /x-honk/runtime/usage`: bytes per UTC hour or per local day, oldest first. */
 @Serializable
-internal class HonkUsage(val buckets: List<HonkUsageBucket>)
+internal data class HonkUsage(val buckets: List<HonkUsageBucket>)
 
 /** [date] is the local day of a `day` bucket, null for an hour. */
 @Serializable
-internal class HonkUsageBucket(
+internal data class HonkUsageBucket(
     @SerialName("bucket_start") val bucketStart: String,
     val date: String?,
     @SerialName("upload_bytes") val uploadBytes: String,

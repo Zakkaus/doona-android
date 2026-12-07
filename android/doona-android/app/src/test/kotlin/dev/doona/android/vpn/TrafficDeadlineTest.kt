@@ -48,7 +48,7 @@ class TrafficDeadlineTest {
         assertTrue(engine.controller.start(host, engine.controller.session.value.generation))
         testScheduler.runCurrent()
         assertTrue(engine.status.value is Status.Running)
-        testScheduler.advanceTimeBy(59_999)
+        testScheduler.advanceTimeBy(29_999)
         testScheduler.runCurrent()
         assertTrue("background must not wake every second", core.samples.isEmpty())
         testScheduler.advanceTimeBy(1)
@@ -58,7 +58,7 @@ class TrafficDeadlineTest {
         testScheduler.runCurrent()
         testScheduler.advanceTimeBy(60_000)
         testScheduler.runCurrent()
-        assertEquals(listOf(true) + List(59) { false } + true, core.samples)
+        assertEquals("seen, each sample adds to the usage", List(61) { true }, core.samples)
         assertEquals(61, api.calls.count { it.path == "/api/v1/runtime" })
         visible.value = false
         testScheduler.runCurrent()
@@ -74,7 +74,7 @@ class TrafficDeadlineTest {
     }
 
     @Test
-    fun visibilityChurnPreservesTheUsageDeadlineAndStartsANewOnePerCapture() = runTest {
+    fun showingSamplesUsageAtOnceAndHidingKeepsTheDeadlineOfTheLastSample() = runTest {
         val engine = engine()
         fun start() {
             engine.connect()
@@ -82,20 +82,28 @@ class TrafficDeadlineTest {
             testScheduler.runCurrent()
         }
         start()
-        repeat(12) {
+        repeat(4) {
             testScheduler.advanceTimeBy(5_000)
-            visible.value = !visible.value
+            visible.value = true
+            testScheduler.runCurrent()
+            visible.value = false
             testScheduler.runCurrent()
         }
-        assertEquals(1, core.samples.count { it })
+        assertEquals("each showing samples the usage at once", List(4) { true }, core.samples)
+        testScheduler.advanceTimeBy(29_999)
+        testScheduler.runCurrent()
+        assertEquals(4, core.samples.size)
+        testScheduler.advanceTimeBy(1)
+        testScheduler.runCurrent()
+        assertEquals(5, core.samples.count { it })
         engine.disconnect()
         testScheduler.runCurrent()
         start()
-        testScheduler.advanceTimeBy(59_999)
+        testScheduler.advanceTimeBy(29_999)
         testScheduler.runCurrent()
-        assertEquals(1, core.samples.count { it })
+        assertEquals(5, core.samples.count { it })
         testScheduler.advanceTimeBy(1)
         testScheduler.runCurrent()
-        assertEquals(2, core.samples.count { it })
+        assertEquals(6, core.samples.count { it })
     }
 }

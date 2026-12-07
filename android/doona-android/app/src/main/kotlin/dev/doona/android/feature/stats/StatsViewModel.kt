@@ -23,11 +23,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -42,7 +45,8 @@ import java.util.Locale
 /**
  * The 統計 page: reads honk's profile ([api]: providers, nodes, groups, rules), its bytes per outbound and its bytes per
  * hour by [load] and maps them with [rvStatsState] by the chips' picks (the range, the subscription) and the local days
- * of [zone] on [work]. Nothing is read again while the page stays open, until a tool runs. A read that fails keeps the
+ * of [zone] on [work]. While the page is shown only the bytes per hour are read again, every [USAGE_MS], so 今日
+ * follows a download; the rest waits for a tool to run. A read that fails keeps the
  * last answer. The tools probe every group's members and refresh every
  * provider, then read the profile again; a tool that fails leaves its [failure] until it next succeeds. A week starts on
  * [firstDay], the locale's.
@@ -68,7 +72,18 @@ internal class StatsViewModel(
     private val range = MutableStateFlow(RvStatsRange.Today)
     private val subscription = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<RvStatsState> = combine(profile, outbounds, usage, range, subscription) { profile, outbounds, usage, range, subscription ->
+    /** [usage], read again every [USAGE_MS] while collected; honk adds to it each second while the app is seen. */
+    private val liveUsage: Flow<HonkUsage?> = channelFlow {
+        launch {
+            while (true) {
+                delay(USAGE_MS)
+                withContext(io) { runCatching { runtime.usage() } }.onSuccess { usage.value = it }
+            }
+        }
+        usage.collect { send(it) }
+    }
+
+    val uiState: StateFlow<RvStatsState> = combine(profile, outbounds, liveUsage, range, subscription) { profile, outbounds, usage, range, subscription ->
         rvStatsState(StatsInput(profile, clock(), zone(), range, subscription, firstDay(), outbounds, usage))
     }
         .flowOn(work)
@@ -144,6 +159,9 @@ internal class StatsViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
+
+        /** As often as 連線 reads honk. */
+        const val USAGE_MS = 1_000L
 
         fun factory(api: NativeApi, localNetwork: LocalNetworkAccess): ViewModelProvider.Factory = viewModelFactory {
             initializer { StatsViewModel(api, localNetwork = localNetwork) }

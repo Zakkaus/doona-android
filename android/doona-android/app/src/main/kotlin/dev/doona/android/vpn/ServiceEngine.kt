@@ -261,12 +261,15 @@ class ServiceEngine internal constructor(
             }
             var lastUsageAtMs = clock()
             foreground.collectLatest { visible ->
+                // honk keeps usage only as of its last usage sample, and a process kill loses the rest. While the app is
+                // seen each sample adds to it, so 統計 follows a download; hidden, every USAGE_INTERVAL_MS bounds the loss.
+                val usageEvery = if (visible) SAMPLE_INTERVAL_MS else USAGE_INTERVAL_MS
                 while (true) {
-                    val remaining = USAGE_INTERVAL_MS - (clock() - lastUsageAtMs)
+                    val remaining = usageEvery - (clock() - lastUsageAtMs)
                     delay(if (visible) minOf(SAMPLE_INTERVAL_MS, remaining) else remaining)
                     if (session != controller.session.value) break
                     val now = clock()
-                    val due = now - lastUsageAtMs >= USAGE_INTERVAL_MS
+                    val due = now - lastUsageAtMs >= usageEvery
                     if (due) lastUsageAtMs = now
                     sample(session, due, !visible || _traffic.subscriptionCount.value > 0)
                 }
@@ -294,7 +297,7 @@ class ServiceEngine internal constructor(
     }
 
     companion object {
-        private const val USAGE_INTERVAL_MS = 60_000L
+        private const val USAGE_INTERVAL_MS = 30_000L
         private const val SAMPLE_INTERVAL_MS = 1_000L
         private const val PER_APP_RETRY_MS = 5_000L
 
