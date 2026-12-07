@@ -252,7 +252,7 @@ private fun RvSamplePage(
 
         SETTINGS -> RvSettingsPage(settings, onSettings, pages.push, pages.tab, route.substringAfter(':', ""), level)
 
-        THEME -> RvThemeScreen(settings.appearance, settings.appearance, { onSettings(settings.copy(appearance = it(settings.appearance))) }, {}, rvSystemSchemes(), listOf(RV_SAMPLE_THEME_PREVIEW), onBack = pages.pop)
+        THEME -> RvThemeScreen(settings.appearance, settings.appearance, { onSettings(settings.copy(appearance = it(settings.appearance))) }, {}, rvSystemSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = pages.pop)
 
         PERAPP, LICENSES, LICENSE -> AboutAppsPage(route, settings, onSettings, pages)
 

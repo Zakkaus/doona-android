@@ -4,10 +4,28 @@ import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.RvActivityCards
 import dev.doona.android.feature.activity.RvActivityState
 import dev.doona.android.feature.activity.RvMainNode
+import dev.doona.android.feature.connections.RvConnection
+import dev.doona.android.feature.connections.RvConnectionGroup
+import dev.doona.android.feature.connections.RvConnectionNode
 import dev.doona.android.feature.model.CoreNodePlaces
+import dev.doona.android.feature.model.RV_DEFAULT_APPEARANCE
+import dev.doona.android.feature.model.RvAppPolicy
 import dev.doona.android.feature.model.RvDay
+import dev.doona.android.feature.model.RvDnsUpstream
+import dev.doona.android.feature.model.RvGeoInterval
+import dev.doona.android.feature.model.RvGroupKind
+import dev.doona.android.feature.model.RvLabel
+import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.model.RvNode
+import dev.doona.android.feature.model.RvPerApp
+import dev.doona.android.feature.model.RvPolicyGroup
+import dev.doona.android.feature.model.RvPolicyRule
+import dev.doona.android.feature.model.RvRuleMatch
+import dev.doona.android.feature.model.RvRuleSource
+import dev.doona.android.feature.model.RvSettingsState
 import dev.doona.android.feature.model.rvNode
+import dev.doona.android.feature.model.rvTemplate
+import dev.doona.android.feature.policies.RvPolicyProfile
 import dev.doona.android.feature.subscriptions.rvSubscription
 import dev.doona.android.honk.NodeList
 import dev.doona.android.honk.ProviderList
@@ -15,9 +33,10 @@ import dev.doona.android.honk.nativeJson
 import kotlin.math.sin
 
 /**
- * What 主題's 預覽 draws: 活動 connected, on a small honk sample (one subscription of three nodes, as honk's
- * `GET /api/v1/providers` and `GET /api/v1/nodes` answer) mapped to the page's models as honk's own replies are, with
- * a minute of traffic. Only the preview uses it; the sandbox's samples stay debug-only.
+ * What 主題's carousel draws: the four tabs connected, on a small honk sample (one subscription of three nodes, as honk's
+ * `GET /api/v1/providers` and `GET /api/v1/nodes` answer) mapped to the pages' models as honk's own replies are, with a
+ * minute of traffic, two groups, a few rules and three connections. Only the preview uses it; the sandbox's samples stay
+ * debug-only.
  */
 internal object ThemePreviewSample {
     private val providers = nativeJson.decodeFromString(ProviderList.serializer(), PROVIDERS).providers
@@ -47,10 +66,65 @@ internal object ThemePreviewSample {
         node = { id -> nodes.firstOrNull { it.id == id } },
         groupKind = { null },
     )
+
+    private val proxy = group("Proxy", RvGroupKind.Select)
+    private val auto = group("Auto", RvGroupKind.Auto)
+
+    val profile = RvPolicyProfile(
+        main = proxy,
+        groups = listOf(auto),
+        rules = listOf(
+            RvPolicyRule(RvRuleMatch.Domains("youtube.com", 3), auto, bytes = null),
+            RvPolicyRule(RvRuleMatch.GeoIp("CN"), group = null, bytes = null),
+            RvPolicyRule(RvRuleMatch.Lan, group = null, bytes = null),
+            RvPolicyRule(RvRuleMatch.Rest, proxy, bytes = null),
+        ),
+        ruleCount = 14,
+        nodes = nodes,
+        subscriptions = subscriptions,
+        nowEpochMs = NOW,
+        source = RvRuleSource.Template(rvTemplate("cn-direct")),
+    )
+
+    val connections = listOf(
+        connection("www.youtube.com", "Browser", down = 48_200_000u, up = 1_100_000u, minutes = 3),
+        connection("api.github.com", "Code", down = 2_300_000u, up = 420_000u, minutes = 8),
+        connection("imap.example.com", "Mail", down = 640_000u, up = 90_000u, minutes = 21),
+    )
+
+    val settings = RvSettingsState(
+        notifyOnDrop = true,
+        perApp = RvPerApp(RvAppPolicy.All, emptySet()),
+        appearance = RV_DEFAULT_APPEARANCE,
+        dns = RvDnsUpstream.Cloudflare,
+        language = RvLanguage.System,
+        geoInterval = RvGeoInterval.Weekly,
+    )
+
+    private fun group(name: String, kind: RvGroupKind) = RvPolicyGroup("g-$name", RvLabel.Text(name), kind, nodes, main.id)
+
+    private fun connection(host: String, app: String, down: ULong, up: ULong, minutes: Int) = RvConnection(
+        id = host,
+        host = host,
+        port = 443,
+        hasDomain = true,
+        app = app,
+        packageName = "preview.${app.lowercase()}",
+        udp = false,
+        downBytes = down,
+        upBytes = up,
+        startedAtEpochMs = NOW - minutes * MINUTE_MS,
+        rule = RvRuleMatch.Domains(host, 1),
+        ruleIndex = 1,
+        group = RvConnectionGroup("Proxy", RvGroupKind.Select),
+        node = RvConnectionNode(main.name, main.protocol, main.place),
+        end = null,
+    )
 }
 
 private const val NOW = 1_795_300_000_000L
 private const val HOUR_MS = 3_600_000L
+private const val MINUTE_MS = 60_000L
 private const val SAMPLES = 60
 private const val HOURS = 14
 

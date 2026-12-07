@@ -22,8 +22,6 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.rvSystemSchemes
 import dev.doona.android.engine.BuildInfo
 import dev.doona.android.engine.Engine
-import dev.doona.android.feature.activity.RvActivityRoutes
-import dev.doona.android.feature.activity.RvActivityScreen
 import dev.doona.android.feature.diagnostics.DiagFlowMapRoute
 import dev.doona.android.feature.diagnostics.DiagFlowRoute
 import dev.doona.android.feature.diagnostics.DiagNav
@@ -52,7 +50,6 @@ import dev.doona.android.feature.settings.RvAboutVersions
 import dev.doona.android.feature.settings.RvLicenseText
 import dev.doona.android.feature.settings.RvLicensesScreen
 import dev.doona.android.feature.settings.RvLogLevel
-import dev.doona.android.feature.settings.RvThemePreviewPage
 import dev.doona.android.feature.settings.SettingsNav
 import dev.doona.android.feature.settings.SettingsRoute
 import dev.doona.android.feature.settings.SettingsStore
@@ -203,39 +200,6 @@ internal class AppLogLevels(private val controller: LogLevelController) : LogLev
     override suspend fun set(level: RvLogLevel): Result<Unit> = controller.set(level)
 }
 
-/** What 主題's 預覽 draws in the app: the RV 活動 page on [ThemePreviewSample], in the chosen scheme; none of its taps leads anywhere. */
-internal val APP_THEME_PREVIEW: RvThemePreviewPage = {
-    RvActivityScreen(
-        ThemePreviewSample.state,
-        onAction = {},
-        onConnect = {},
-        routes = PREVIEW_ROUTES,
-        nodes = ThemePreviewSample.nodes,
-        subscriptions = ThemePreviewSample.subscriptions,
-        rules = emptyList(),
-        cards = ThemePreviewSample.cards,
-    )
-}
-
-private val PREVIEW_ROUTES = RvActivityRoutes(
-    traffic = {},
-    stats = {},
-    search = {},
-    nodes = {},
-    node = {},
-    tab = {},
-    mode = {},
-    rule = {},
-    rules = {},
-    test = {},
-    subscriptions = {},
-    perApp = {},
-    trace = {},
-    diagnostics = {},
-    report = {},
-    addSubscription = {},
-)
-
 /** 檢查更新 in the app: GitHub's releases API, asked only when the user taps it. */
 internal val APP_RELEASES = ReleaseCheck { UpdateCheck.latestRelease() }
 
@@ -285,7 +249,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
         RvAboutScreen(RvAboutVersions(version.ifBlank { RV_NO_VALUE }, HONK_REVISION), onBack = { backStack.pop(key) }, routes)
     }
     entry<ThemeKey> { key ->
-        ThemeRoute(rememberSettingsStore(), rvSystemSchemes(), listOf(APP_THEME_PREVIEW), onBack = { backStack.pop(key) })
+        ThemeRoute(rememberSettingsStore(), rvSystemSchemes(), APP_THEME_PREVIEW, onBack = { backStack.pop(key) })
     }
     entry<DnsKey> { key ->
         DnsRoute(nativeApi(), onBack = { backStack.pop(key) }, onServers = { backStack.push(DnsServersKey) }, onRules = { backStack.push(DnsRulesKey) })

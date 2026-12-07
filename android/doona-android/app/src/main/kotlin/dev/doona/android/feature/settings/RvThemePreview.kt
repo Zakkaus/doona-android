@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.LocalRvShared
 import dev.doona.android.designsystem.rv.RV_PICTURE_TAG
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvSchemes
@@ -33,8 +34,8 @@ internal fun RvAppearance.isDark(systemDark: Boolean): Boolean = when (mode) {
 }
 
 /**
- * One theme as Revolut's Theme preview shows it: the whole 活動 page (its top bar, hero, dot map, round actions and cards,
- * S8-12) on a phone's screen, scaled down to [width] in a phone-shaped frame and wearing [appearance]. It is a picture of
+ * One theme as Revolut's Theme preview shows it: a whole page (活動's: its top bar, hero, dot map, round actions and
+ * cards, S8-12, or another tab's) on a phone's screen, scaled down to [width] in a phone-shaped frame and wearing [appearance]. It is a picture of
  * [page]: the screen reader hears nothing from it (the card's name speaks for it) and a touch does not reach the page.
  */
 @Composable
@@ -53,7 +54,11 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 },
         ) {
-            CompositionLocalProvider(LocalFrameInsets provides WindowInsets(top = RvSettingsSize.previewStatus)) {
+            // A picture takes no part in the app's shared transitions: its pages' search capsules would share one key.
+            CompositionLocalProvider(
+                LocalFrameInsets provides WindowInsets(top = RvSettingsSize.previewStatus),
+                LocalRvShared provides { null },
+            ) {
                 RvTheme(schemes, isDark, appearance.accent, page)
             }
         }
@@ -62,5 +67,5 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
     }
 }
 
-/** The page the preview draws, scaled down, inside the RV theme the choices give: 活動. */
+/** A page the preview draws, scaled down, inside the RV theme the choices give: one of the app's four tabs. */
 internal typealias RvThemePreviewPage = @Composable () -> Unit

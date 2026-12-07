@@ -78,7 +78,7 @@ class ThemeDnsRouteTest {
     fun aThemeIsStoredOnlyOnApply() {
         val store = FakeSettingsStore()
         compose.rvContent(dark = false) {
-            ThemeRoute(store, seedSchemes(), listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {})
+            ThemeRoute(store, seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {})
         }
         val before = store.appearance.value
         compose.onNodeWithContentDescription(MODE).performClick()
@@ -313,7 +313,7 @@ class ThemeDnsRouteTest {
         val store = object : SettingsStore by FakeSettingsStore() {
             override fun setAppearance(appearance: RvAppearance, saved: (Boolean) -> Unit) = saved(false)
         }
-        felt { ThemeRoute(store, seedSchemes(), listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {}) }
+        felt { ThemeRoute(store, seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {}) }
         compose.onNodeWithContentDescription(MODE).performClick()
         compose.onNodeWithContentDescription(DARK).performClick()
         compose.onNodeWithText(APPLY).performClick()

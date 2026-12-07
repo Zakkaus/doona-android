@@ -172,7 +172,7 @@ class RvLayoutTest {
     /** 主題 has its title on the bar and no large one, so its top is not measured. */
     @Test
     fun theme() = measure("settings-theme", Top.Hero) {
-        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance(), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = listOf(RV_SAMPLE_THEME_PREVIEW), onBack = {})
+        RvThemeScreen(rvSampleAppearance(), rvSampleAppearance(), onStage = {}, onApply = {}, schemes = seedSchemes(), previewPages = RV_SAMPLE_THEME_PREVIEW, onBack = {})
     }
 
     @Test

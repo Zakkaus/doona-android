@@ -5,6 +5,7 @@ import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvGeoInterval
+import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvSettingsState
 import dev.doona.android.feature.model.RvThemeMode
 import dev.doona.android.feature.report.RvReportPreview
@@ -15,12 +16,21 @@ import dev.doona.android.feature.settings.RvSettingsScreen
 import dev.doona.android.feature.settings.RvThemePreviewPage
 import dev.doona.android.feature.settings.RvUpdate
 import dev.doona.android.prototype.rv.RvActivityScreenSample
+import dev.doona.android.prototype.rv.connections.RvConnectionsPage
 import dev.doona.android.prototype.rv.data.RvData
+import dev.doona.android.prototype.rv.policy.RvPolicyData
+import dev.doona.android.prototype.rv.policy.RvPolicyScreenSample
 import dev.doona.android.prototype.rv.rvSampleActivity
 import java.time.LocalDate
 
-/** 主題's 預覽 in the sandbox and the tests: the RV 活動 page on the sample, as the approved screens show it. */
-internal val RV_SAMPLE_THEME_PREVIEW: RvThemePreviewPage = { RvActivityScreenSample(rvSampleActivity(), onAction = {}, onConnect = {}) }
+private val SAMPLE_ACTIVITY_PREVIEW: RvThemePreviewPage = { RvActivityScreenSample(rvSampleActivity(), onAction = {}, onConnect = {}) }
+private val SAMPLE_POLICY_PREVIEW: RvThemePreviewPage = { RvPolicyScreenSample(RvPolicyState(), onChange = {}) }
+private val SAMPLE_CONNECTIONS_PREVIEW: RvThemePreviewPage = { RvConnectionsPage(RvPolicyData.connections) }
+private val SAMPLE_SETTINGS_PREVIEW: RvThemePreviewPage = { RvSettingsScreenSample(rvSampleSettings(), onChange = {}, onOpenTheme = {}) }
+
+/** 主題's carousel in the sandbox and the tests: the four tabs on the sample, as the approved screens show them. */
+internal val RV_SAMPLE_THEME_PREVIEW: List<RvThemePreviewPage> =
+    listOf(SAMPLE_ACTIVITY_PREVIEW, SAMPLE_POLICY_PREVIEW, SAMPLE_CONNECTIONS_PREVIEW, SAMPLE_SETTINGS_PREVIEW)
 
 internal fun rvSampleAppearance() = RvAppearance(RvThemeMode.System, accent = 0)
 
