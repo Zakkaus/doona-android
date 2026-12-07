@@ -219,6 +219,6 @@ class AppRvConnectionsShotTest {
         const val WHOLE_LIST = "+h958dp"
         const val WHOLE_DETAIL = "+h1167dp"
         const val WHOLE_WRAPPED = "+h1147dp"
-        const val WHOLE_WRAPPED_FS200 = "+h1455dp"
+        const val WHOLE_WRAPPED_FS200 = "+h1518dp"
     }
 }

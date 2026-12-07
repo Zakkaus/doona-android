@@ -154,7 +154,7 @@ class RvConfigFilesEditShotTest {
 
         /** Windows as tall as each whole page. */
         const val WHOLE_EDIT = "+h1912dp"
-        const val WHOLE_EDIT_FS200 = "+h2403dp"
+        const val WHOLE_EDIT_FS200 = "+h2519dp"
         const val WHOLE_FAILED = "+h2069dp"
         const val WHOLE_EMPTY = "+h1502dp"
     }

@@ -118,7 +118,7 @@ class RvRouteTraceShotTest {
 
     private companion object {
         /** Windows as tall as each whole page. */
-        const val WHOLE_ANSWER = "+h941dp"
+        const val WHOLE_ANSWER = "+h943dp"
         const val WHOLE_SKIPPED = "+h1133dp"
         const val WHOLE_SKIPPED_EN = "en-w412dp-h1129dp-notnight-xhdpi"
     }

@@ -163,7 +163,7 @@ class RvRulesShotTest {
         const val WHOLE_RULES = "+h1758dp"
         const val WHOLE_EDIT = "+h1435dp"
         const val WHOLE_PENDING = "+h2082dp"
-        const val WHOLE_IMPACT = "+h1467dp"
+        const val WHOLE_IMPACT = "+h1469dp"
         const val WHOLE_EDIT_RULE = "+h1126dp"
         const val WHOLE_ERROR_RULE = "+h1150dp"
 
@@ -172,6 +172,6 @@ class RvRulesShotTest {
 
         /** Telegram's range with a prefix past /32: the field says how to write it, and 套用 is off. */
         val BAD_RANGE = RvRuleDraft(RvMatchKind.Cidr, "91.108.56.0/33", "main")
-        const val WHOLE_EFFECTIVE = "+h2280dp"
+        const val WHOLE_EFFECTIVE = "+h2282dp"
     }
 }
