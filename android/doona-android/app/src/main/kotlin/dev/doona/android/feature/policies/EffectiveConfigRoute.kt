@@ -97,7 +97,7 @@ private fun ShareWarning(asking: Share?, onConfirm: (Share) -> Unit, onDismiss: 
     val copying = asking == Share.Copy
     RvConfirmSheet(
         visible = asking != null,
-        title = stringResource(if (copying) R.string.rv_effective_copy_title else R.string.rv_config_export_title),
+        title = stringResource(if (copying) R.string.rv_effective_copy_title else R.string.rv_effective_export_title),
         body = stringResource(R.string.rv_effective_share_body),
         confirm = stringResource(if (copying) R.string.rv_effective_copy else R.string.rv_config_export_confirm),
         dismiss = stringResource(R.string.rv_cancel),
