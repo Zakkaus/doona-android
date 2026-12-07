@@ -135,6 +135,8 @@
     <string name="rv_effective_source">Source</string>
     <string name="rv_effective_copy">Copy</string>
     <string name="rv_effective_export">Export</string>
+    <string name="rv_effective_copy_title">Copy configuration?</string>
+    <string name="rv_effective_share_body">It contains node passwords, keys and subscription URLs.</string>
     <string name="rv_rule_edit_title">Edit rule</string>
     <string name="rv_rule_edit_hold">Hold</string>
     <string name="rv_rule_edit_domain">Domain</string>

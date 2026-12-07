@@ -1,14 +1,18 @@
 package dev.doona.android.feature.policies
 
+import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
@@ -41,6 +45,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,6 +150,40 @@ class AppRvTemplateShotTest {
         shot("effective-config-reread-failed", dark = false, whole = true, then = reread) {
             Effective(honk) { vm = it }
         }
+    }
+
+    /** 複製 and 匯出 warn before they read honk's export; 取消 reads and copies nothing. */
+    @Test
+    fun copyAndExportWarnFirst() {
+        val honk = PolicyHonkFixtures.rvSample()
+        lateinit var vm: EffectiveConfigViewModel
+        compose.rvContent(dark = false) { Effective(honk) { vm = it } }
+        val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        fun exports() = honk.calls.count { "export" in it.path }
+        fun row(id: Int) = compose.onNode(hasText(text(id)) and !hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        fun inSheet(id: Int) = compose.onNode(hasText(text(id)) and hasAnyAncestor(isDialog()), useUnmergedTree = true)
+
+        for (action in listOf(R.string.rv_effective_copy, R.string.rv_effective_export)) {
+            row(action)
+            inSheet(R.string.rv_effective_share_body).assertExists()
+            inSheet(R.string.rv_cancel).performClick()
+            inSheet(R.string.rv_effective_share_body).assertDoesNotExist()
+        }
+        assertEquals(0, exports())
+        assertNull(clipboard.primaryClip)
+
+        row(R.string.rv_effective_copy)
+        inSheet(R.string.rv_effective_copy).performClick()
+        compose.waitForIdle()
+        assertEquals(1, exports())
+        assertNotNull(clipboard.primaryClip)
+
+        row(R.string.rv_effective_export)
+        assertEquals(1, exports())
+        inSheet(R.string.rv_config_export_confirm).performClick()
+        compose.waitForIdle()
+        assertEquals(2, exports())
+        assertNotNull(vm.exported.value)
     }
 
     /** With the template in use 檢視變更 stays off; from a hand-written file it opens the review of the first template. */

@@ -117,6 +117,8 @@
     <string name="rv_effective_source">來源</string>
     <string name="rv_effective_copy">複製</string>
     <string name="rv_effective_export">匯出</string>
+    <string name="rv_effective_copy_title">複製設定檔？</string>
+    <string name="rv_effective_share_body">內容含節點的密碼、金鑰與訂閱網址。</string>
     <string name="rv_rule_edit_title">編輯規則</string>
     <string name="rv_rule_edit_hold">暫存</string>
     <string name="rv_rule_edit_domain">網域</string>

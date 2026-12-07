@@ -52,7 +52,8 @@ import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
  * the large title, then one card a section, each under its section title: 模式 with the main node; 策略組, each group
  * with how it picks, its first members and the node it uses; 規則, counted as D34 counts them, with the way to the list;
  * DNS; 依 App; and 來源, the template and the subscriptions the nodes come from. Under the rules card a row opens 路由測試
- * ([onTrace]). It ends with 複製 and 匯出 (the text carries no credentials, D21). When the core cut the text at 1 MiB
+ * ([onTrace]). It ends with 複製 and 匯出 (the text carries node
+ * credentials and subscription URLs, so the app's route warns before either). When the core cut the text at 1 MiB
  * ([truncated]) a line under the title says so; a
  * [banner] (the config could not be read) stands in [RvGutter]'s slot: in place of the cards before the first read,
  * above them after it. What the cards say is [config]'s, which is null until the first read: the title stands alone,
