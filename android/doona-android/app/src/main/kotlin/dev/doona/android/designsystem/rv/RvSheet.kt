@@ -91,6 +91,12 @@ internal object RvSheetSize {
     /** What a block that opens the body adds to [titleToBody]: as far under the head as under the words. */
     val headToBlock = blockGap - titleToBody
 
+    /**
+     * What a body whose first row has a text action adds under the clip line, so the action's target, which reaches past
+     * its line, is whole at rest: that row then stands [RvSpace.controlGap] under the head.
+     */
+    val actionRoom = RvSpace.controlGap - blockGap
+
     /** Between the primary button and the secondary pill under it: two controls stacked, as a list's search and order. */
     val actionGap = RvSpace.controlStack
     val lastPad = bottom
@@ -102,9 +108,16 @@ internal object RvSheetSize {
 /**
  * What a sheet pins above its body: its [title] (held whole unless it names something: [keepWords] as [RvText]'s) and
  * the [control] that belongs to the head, such as a segmented switch between the sheet's forms; [words] the switch
- * changes stand over it, as a body's words do under a title. Every sheet has one.
+ * changes stand over it, as a body's words do under a title. [actionFirst] when the body's first row has a text action
+ * ([RvSheetSize.actionRoom]). Every sheet has one.
  */
-internal class RvSheetHead(val title: String, val keepWords: Boolean = true, val control: (@Composable () -> Unit)? = null, val words: String? = null)
+internal class RvSheetHead(
+    val title: String,
+    val keepWords: Boolean = true,
+    val control: (@Composable () -> Unit)? = null,
+    val words: String? = null,
+    val actionFirst: Boolean = false,
+)
 
 /**
  * A modal sheet while [visible]: its own window, so a screen reader stays inside it, with the scrim drawn here (the
@@ -322,7 +335,7 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
                 .weight(1f, fill = false)
                 .padding(top = RvSheetSize.titleToBody)
                 .verticalScroll(scroll, enabled = scroll.maxValue > 0)
-                .padding(bottom = last),
+                .padding(top = if (head.actionFirst) RvSheetSize.actionRoom else RvSpace.none, bottom = last),
             content = content,
         )
     }
@@ -337,7 +350,7 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
  * [onDismissRequest], by default [onDismiss]; a question whose secondary pill means no, while closing it means not yet,
  * passes its own. While it closes it keeps the words it last showed open: what it asked about may already be gone (a
  * deleted subscription). [onGone] as [RvSheet]'s. [pinBody] holds [body] in the head over [control], for a sheet whose
- * switch changes those words.
+ * switch changes those words. [actionFirst] as [RvSheetHead]'s.
  */
 @Composable
 internal fun RvConfirmSheet(
@@ -355,6 +368,7 @@ internal fun RvConfirmSheet(
     onGone: (() -> Unit)? = null,
     control: (@Composable () -> Unit)? = null,
     pinBody: Boolean = false,
+    actionFirst: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val words = remember { ShownWords(title, body) }
@@ -362,7 +376,7 @@ internal fun RvConfirmSheet(
         words.title = title
         words.body = body
     }
-    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }), onGone) {
+    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst), onGone) {
         RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra)
     }
 }

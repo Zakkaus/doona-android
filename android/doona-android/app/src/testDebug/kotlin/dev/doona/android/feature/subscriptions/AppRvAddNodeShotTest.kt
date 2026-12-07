@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
@@ -203,6 +204,16 @@ class AppRvAddNodeShotTest {
         compose.open(null)
         compose.onNodeWithText(string(R.string.rv_addnode_scan)).assertDoesNotExist()
         compose.onNodeWithText(string(R.string.rv_addnode_paste)).assertIsNotEnabled()
+    }
+
+    // 貼上's target reaches past its label's line: at rest the body's clip under the pinned head must not cut it.
+    @Test
+    @Config(qualifiers = ZH)
+    fun pasteTargetIsWholeUnderTheHead() {
+        compose.rvContent(dark = false) { Subs() }
+        compose.open(TOKYO)
+        val shown = compose.onNodeWithText(string(R.string.rv_addnode_paste)).fetchSemanticsNode().boundsInRoot
+        assertEquals(with(compose.density) { RvSize.touch.toPx() }, shown.height, 1f)
     }
 
     // 鏈式節點: a name typed and two hops picked, entry first.
