@@ -209,7 +209,7 @@
     <string name="rv_dns_rules_title">DNS rules</string>
     <string name="rv_dns_rest_query">Other queries</string>
     <string name="rv_dns_rest_response">Other responses</string>
-    <string name="rv_trace_title">Route test</string>
+    <string name="rv_trace_title">Trace simulation</string>
     <string name="rv_trace_target">Destination</string>
     <string name="rv_trace_host">Domain or IP</string>
     <string name="rv_trace_run">Test</string>
@@ -222,5 +222,5 @@
     <string name="rv_trace_no">No</string>
     <string name="rv_trace_skipped_title">An earlier rule may match</string>
     <string name="rv_trace_skipped_reason">Line %2$d of %1$s needs more input.</string>
-    <string name="rv_trace_failed">Couldn’t run the route test</string>
+    <string name="rv_trace_failed">Couldn’t run the trace simulation</string>
 </resources>
