@@ -123,9 +123,13 @@ class RvSubsShotTest {
 
     @Test fun scanDark() = shot("sub-add-scan", true) { Scan(null) }
 
-    @Test fun scanDeniedLight() = shot("sub-add-scan-denied", false) { Scan(RvScanProblem.Denied) }
+    @Test
+    @Config(qualifiers = WHOLE_SCAN_DENIED)
+    fun scanDeniedLight() = shot("sub-add-scan-denied", false) { Scan(RvScanProblem.Denied) }
 
-    @Test fun scanDeniedDark() = shot("sub-add-scan-denied", true) { Scan(RvScanProblem.Denied) }
+    @Test
+    @Config(qualifiers = WHOLE_SCAN_DENIED)
+    fun scanDeniedDark() = shot("sub-add-scan-denied", true) { Scan(RvScanProblem.Denied) }
 
     @Test fun importingLight() = shot("sub-add-importing", false) { Add("importing") }
 
@@ -308,8 +312,9 @@ class RvSubsShotTest {
     }
 
     private companion object {
-        /** A subscription's page is taller than the phone; every other page fits its 915 dp. */
+        /** A subscription's page, and 新增訂閱 with the camera refused, are taller than the phone; every other page fits its 915 dp. */
         const val WHOLE_DETAIL = "+h1181dp"
+        const val WHOLE_SCAN_DENIED = "+h1018dp"
         val HARBOR = RvData.subscriptions.first()
 
         /** Where a finger held Harbor Cloud's card: a third of the way in, on its row. */

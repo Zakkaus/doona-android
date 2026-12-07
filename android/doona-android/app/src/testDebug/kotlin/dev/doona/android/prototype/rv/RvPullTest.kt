@@ -125,7 +125,8 @@ class RvPullTest {
     fun thePickerGrowsOutOfActivitysNodesPill() {
         app()
         val anchor = anchor()
-        assertTrue("a small pill: ${anchor.width}", anchor.width < width() / 2)
+        // The pill is as wide as its node's name; the sample's takes just over half the screen.
+        assertTrue("a pill, not a bar: ${anchor.width}", anchor.width < width() * 2 / 3)
         drag(activity(), FAR)
         compose.mainClock.advanceTimeBy(RvMotion.REVEAL_MS / 4L)
         val half = bounds(RV_PICKER)
