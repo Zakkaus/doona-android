@@ -1,9 +1,7 @@
 package dev.doona.android.prototype.rv
 
 import android.content.ClipData
-import android.content.Intent
 import android.os.SystemClock
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -324,7 +322,6 @@ private fun PerAppPage(route: String, settings: RvSettingsState, onSettings: (Rv
         reconnect = { state = state.copy(rebuildFailed = false) },
         addSubscription = { pages.push(RvSubsRoutes.LIST) },
         checkUpdate = { activity?.let(UpdateCheck::openReleases) },
-        vpnSettings = { activity?.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) },
     )
     RvPerAppScreen(state, actions, onBack = pages.pop)
 }

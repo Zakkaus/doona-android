@@ -108,7 +108,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             if (isCurrent()) showUnusable(context.startFailureText(error), restore, session.request)
             return
         }
-        val blocked = session.startBlock != null || reason == FailureReason.LockdownEnabled || reason == FailureReason.VpnNotEstablished
+        val blocked = session.startBlock != null || reason == FailureReason.VpnNotEstablished
         if (!blocked && !dropEnabled(settings)) return
         if (!isCurrent()) return
         val body = when (session.startBlock) {
@@ -255,7 +255,6 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         FailureReason.IncompatibleCore -> R.string.vpn_failure_incompatible_core
         FailureReason.CoreStopped -> R.string.vpn_failure_core_stopped
         FailureReason.Revoked -> R.string.vpn_drop_revoked
-        FailureReason.LockdownEnabled -> R.string.vpn_failure_lockdown_enabled
         FailureReason.VpnNotEstablished -> R.string.vpn_failure_not_established
     }
 

@@ -311,7 +311,7 @@ private val HeldRulesSaver = listSaver<List<RvRuleDraft>, Any>(
 )
 
 /** The system settings pages the app opens; the activity starts each by its intent. */
-enum class SystemSettings { Vpn, Network, Notifications }
+enum class SystemSettings { Network, Notifications }
 
 /**
  * Where 活動 leads: the pages with an entry here, 設定 for 更多 and 檢查更新 (q-actmore), 回報問題
@@ -337,7 +337,6 @@ private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (Sy
     },
     networkSettings = { onSystemSettings(SystemSettings.Network) },
     notifySettings = { onSystemSettings(SystemSettings.Notifications) },
-    vpnSettings = { onSystemSettings(SystemSettings.Vpn) },
 )
 
 /**

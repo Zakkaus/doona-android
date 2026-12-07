@@ -275,9 +275,6 @@ class RvPerAppShotTest {
     @Test
     fun aRebuildTheCoreRefusedAsksForAnUpdateNotARetry() = rebuildFix(FailureFix.CheckUpdate, R.string.vpn_failure_incompatible_core)
 
-    @Test
-    fun aRebuildTheLockdownRefusedOpensTheVpnSettingsNotARetry() = rebuildFix(FailureFix.VpnSettings, R.string.vpn_failure_lockdown_enabled)
-
     /** The rebuild notice for [fix]: [reason] over [fix]'s action, no 重試, and its action runs alone. */
     private fun rebuildFix(fix: FailureFix, reason: Int) {
         val ran = mutableListOf<String>()
@@ -286,7 +283,6 @@ class RvPerAppShotTest {
             addSubscription = { ran += "addSubscription" },
             editList = { ran += "editList" },
             checkUpdate = { ran += "checkUpdate" },
-            vpnSettings = { ran += "vpnSettings" },
         )
         val state = rvPerAppSample("rebuild-failed").copy(rebuildReason = reason, rebuildFix = fix)
         compose.setContent { Themed { RvPerAppScreen(state, actions, onBack = {}) } }

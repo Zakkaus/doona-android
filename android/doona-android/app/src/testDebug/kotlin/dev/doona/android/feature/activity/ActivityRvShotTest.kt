@@ -128,8 +128,6 @@ class ActivityRvShotTest {
 
     @Test fun vpnTakenLight() = shot("activity-vpn-taken") { stop(Status.Failed(FailureReason.Revoked)) }
 
-    @Test fun lockdownLight() = shot("activity-lockdown") { stop(Status.Failed(FailureReason.LockdownEnabled)) }
-
     @Test fun crashLight() = shot("activity-crash", crash = true) { stop(Status.Stopped) }
 
     @Test fun offlineLight() = shot("activity-offline", signals = ActivitySignals(online = false)) { stop(Status.Stopped) }

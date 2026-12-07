@@ -127,9 +127,6 @@ enum class FailureReason {
     /** Android revoked VPN authorization, for example when another VPN took over. */
     Revoked,
 
-    /** The tunnel does not support Android's lockdown mode. */
-    LockdownEnabled,
-
     /** Android did not provide a tunnel descriptor. */
     VpnNotEstablished,
 }

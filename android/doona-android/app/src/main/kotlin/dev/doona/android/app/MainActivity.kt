@@ -283,7 +283,6 @@ class MainActivity : ComponentActivity() {
     /** One of the system's settings pages that 活動's notices open. */
     private fun openSystemSettings(page: SystemSettings) {
         val intent = when (page) {
-            SystemSettings.Vpn -> Intent(Settings.ACTION_VPN_SETTINGS)
             SystemSettings.Network -> Intent(Settings.ACTION_WIRELESS_SETTINGS)
             SystemSettings.Notifications -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         }

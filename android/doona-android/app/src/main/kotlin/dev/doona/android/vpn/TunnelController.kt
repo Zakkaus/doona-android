@@ -490,7 +490,7 @@ internal class TunnelController(
     }
 
     companion object {
-        private val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.LockdownEnabled, FailureReason.VpnNotEstablished)
+        private val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.VpnNotEstablished)
 
         /** `startTunnel` returns within this. */
         const val START_BOUND_MS = 10_000L

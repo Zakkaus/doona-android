@@ -1,7 +1,6 @@
 package dev.doona.android.feature.perapp
 
 import android.app.Activity
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasSetTextAction
@@ -117,12 +116,6 @@ class PerAppRouteTest {
     fun `check for updates on the rebuild notice opens the releases and nothing else`() {
         val failure = RebuildFailedException(FailureReason.IncompatibleCore)
         assertEquals(listOf("update"), tapOnRebuildNotice(failure, "Check for updates"))
-    }
-
-    @Test
-    fun `open VPN settings on the rebuild notice starts the system's VPN settings and nothing else`() {
-        val failure = RebuildFailedException(FailureReason.LockdownEnabled)
-        assertEquals(listOf(Settings.ACTION_VPN_SETTINGS), tapOnRebuildNotice(failure, "Open VPN settings"))
     }
 
     @Test

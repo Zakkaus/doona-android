@@ -25,7 +25,6 @@
     <string name="vpn_drop_killed">doona’s process was killed.</string>
     <string name="vpn_drop_low_memory">Android closed doona to free up memory.</string>
     <string name="vpn_drop_crashed">doona stopped working.</string>
-    <string name="vpn_failure_lockdown_enabled">doona cannot run while “Block connections without VPN” is on. Turn it off in the system VPN settings.</string>
     <string name="vpn_failure_not_established">Android did not establish the VPN. Open doona and try connecting again.</string>
     <!-- honk rejected the configuration; a tap goes back to the previous revision. -->
     <string name="vpn_config_unusable_title">Current settings can’t be used</string>

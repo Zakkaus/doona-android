@@ -310,17 +310,6 @@ class PerAppViewModelTest {
     }
 
     @Test
-    fun `the system's lockdown is sent to the VPN settings, not a retry, and the notice goes`() = runTest {
-        val vm = collected(RebuildFails(reason = FailureReason.LockdownEnabled))
-        vm.onAction(PerAppAction.SetPolicy(RvAppPolicy.Except))
-        vm.onAction(PerAppAction.Save)
-        assertEquals(R.string.vpn_failure_lockdown_enabled, vm.state.rebuildReason)
-        assertEquals(FailureFix.VpnSettings, vm.state.rebuildFix)
-        vm.onAction(PerAppAction.VpnSettings)
-        assertFalse(vm.state.rebuildFailed)
-    }
-
-    @Test
     fun `a rebuild that found none of the listed apps installed asks for the list, not a retry`() = runTest {
         val vm = collected(RebuildFails(reason = FailureReason.NoAllowedApps))
         vm.onAction(PerAppAction.SetPolicy(RvAppPolicy.Except))

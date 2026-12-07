@@ -116,7 +116,6 @@ class ActivityPageTest {
             Status.Failed(FailureReason.NoAllowedApps) to (R.string.rv_edit_app_list to "perApp"),
             Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes) to (R.string.rv_add_subscription to "addSubscription"),
             Status.Failed(FailureReason.IncompatibleCore) to (R.string.rv_settings_check_update to "checkUpdate"),
-            Status.Failed(FailureReason.LockdownEnabled) to (R.string.rv_open_vpn_settings to "vpnSettings"),
         )
         cases.forEach { (status, want) ->
             opened.clear()
@@ -251,6 +250,5 @@ internal fun activityTestRoutes(
         exportReport = exportReport,
         networkSettings = to("networkSettings"),
         notifySettings = to("notifySettings"),
-        vpnSettings = to("vpnSettings"),
     )
 }

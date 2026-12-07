@@ -48,8 +48,7 @@ import dev.doona.android.feature.model.RvAppPolicy
 
 /**
  * What the 依 App page does: pick a policy, check an app, search, save, read the apps again, and mend a tunnel that did
- * not come back after a save: reconnect, add a subscription, leave the notice for the list, check for an update, or
- * open the VPN settings.
+ * not come back after a save: reconnect, add a subscription, leave the notice for the list, or check for an update.
  */
 internal class RvPerAppActions(
     val policy: (RvAppPolicy) -> Unit,
@@ -61,7 +60,6 @@ internal class RvPerAppActions(
     val editList: () -> Unit,
     val reload: () -> Unit,
     val checkUpdate: () -> Unit,
-    val vpnSettings: () -> Unit,
 )
 
 /**
@@ -159,7 +157,6 @@ private fun RvPerAppActions.fix(fix: FailureFix): () -> Unit = when (fix) {
     FailureFix.AddSubscription -> addSubscription
     FailureFix.EditList -> editList
     FailureFix.CheckUpdate -> checkUpdate
-    FailureFix.VpnSettings -> vpnSettings
 }
 
 /**

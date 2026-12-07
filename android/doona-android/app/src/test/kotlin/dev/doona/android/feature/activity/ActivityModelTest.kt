@@ -223,7 +223,6 @@ class ActivityModelTest {
             Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes) to (RvActivityNotice.StartNoNodes to ActivityRemedy.AddSubscription),
             Status.Failed(FailureReason.StartFailed) to (RvActivityNotice.StartFailed to ActivityRemedy.Reconnect),
             Status.Failed(FailureReason.VpnNotEstablished) to (RvActivityNotice.StartFailed to ActivityRemedy.Reconnect),
-            Status.Failed(FailureReason.LockdownEnabled) to (RvActivityNotice.Lockdown to ActivityRemedy.VpnSettings),
             Status.Failed(FailureReason.CoreStopped) to (RvActivityNotice.CoreStopped to ActivityRemedy.Reconnect),
             Status.Failed(FailureReason.Revoked) to (RvActivityNotice.VpnTaken to ActivityRemedy.Reconnect),
         )
@@ -246,7 +245,7 @@ class ActivityModelTest {
     @Test
     fun `one notice at a time, in order`() {
         val failed = Status.Failed(FailureReason.CoreStopped)
-        assertEquals(RvActivityNotice.Lockdown, activityNotice(false, Status.Failed(FailureReason.LockdownEnabled), crashOffered = true, allFailed = true))
+        assertEquals(RvActivityNotice.StartNoApps, activityNotice(false, Status.Failed(FailureReason.NoAllowedApps), crashOffered = true, allFailed = true))
         assertEquals(RvActivityNotice.CoreStopped, activityNotice(true, failed, crashOffered = true, allFailed = true))
         assertEquals(RvActivityNotice.Crash, activityNotice(true, Status.Stopped, crashOffered = true, allFailed = true))
         assertEquals(RvActivityNotice.NoNode, activityNotice(true, Status.Stopped, crashOffered = false, allFailed = true))

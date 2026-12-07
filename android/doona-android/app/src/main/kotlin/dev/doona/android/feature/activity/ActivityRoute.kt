@@ -53,7 +53,6 @@ internal class ActivityRoutes(
     val exportReport: (onReportHasOffer: () -> Unit) -> Unit,
     val networkSettings: () -> Unit,
     val notifySettings: () -> Unit,
-    val vpnSettings: () -> Unit,
 )
 
 /**
@@ -163,5 +162,4 @@ private fun remedy(remedy: ActivityRemedy, routes: ActivityRoutes, onConnect: ()
     ActivityRemedy.ExportReport -> ({ routes.exportReport { crash?.dismiss() } })
     ActivityRemedy.NetworkSettings -> routes.networkSettings
     ActivityRemedy.NotifySettings -> routes.notifySettings
-    ActivityRemedy.VpnSettings -> routes.vpnSettings
 }
