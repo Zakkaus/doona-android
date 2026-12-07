@@ -281,7 +281,9 @@ private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val 
 /**
  * The field's value for a [TextFieldValue] its caller owns: an edit or a move of the cursor shows at once and goes to
  * the caller, and a value the caller sets (opening at a line, search, a diff row's jump) goes into the field and counts
- * in [moves].
+ * in [moves]. The caller's value comes back a composition or more late (a ViewModel's state, collected), so a value the
+ * field handed it and it has not echoed yet ([sent]) is an echo, not a value it set: taken for one, it put back the text
+ * of a few keys before and dropped the keys typed since (`abcdefghij` typed fast became `abegj`).
  */
 @Stable
 private class SourceText(initial: TextFieldValue) {
@@ -292,13 +294,19 @@ private class SourceText(initial: TextFieldValue) {
     /** The caller's value as the field last saw it. */
     private var caller = initial
 
+    /** The values handed to the caller that it has not echoed yet, oldest first. */
+    private val sent = ArrayDeque<TextFieldValue>()
+
     /** How many values the caller set since the field opened, at the value it opened with. */
     var moves by mutableIntStateOf(0)
         private set
 
     /** A change the user made in the field: shown at once and handed to the caller. */
     fun edit(new: TextFieldValue, onChange: (TextFieldValue) -> Unit) {
+        if (new == value) return
         value = new
+        if (sent.size == SENT_MAX) sent.removeFirst()
+        sent.addLast(new)
         onChange(new)
     }
 
@@ -306,6 +314,12 @@ private class SourceText(initial: TextFieldValue) {
     fun follow(given: TextFieldValue) {
         if (given == caller) return
         caller = given
+        val echo = sent.indexOf(given)
+        if (echo >= 0) {
+            repeat(echo + 1) { sent.removeFirst() }
+            return
+        }
+        sent.clear()
         if (given == value) return
         value = given
         moves++
@@ -321,6 +335,9 @@ private fun rememberSourceText(value: TextFieldValue): SourceText {
 }
 
 private const val LINE_END = '\u2060'
+
+/** How many values handed to the caller [SourceText] waits on for their echo: a caller that drops values does not grow it. */
+private const val SENT_MAX = 32
 
 /** A revealed line stands this fraction of the window down the page: a third. */
 private const val REVEAL_THIRD = 3f

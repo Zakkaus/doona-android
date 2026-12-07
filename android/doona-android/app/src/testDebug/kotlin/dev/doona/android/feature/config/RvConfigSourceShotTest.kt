@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -173,6 +174,22 @@ class RvConfigSourceShotTest {
         compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.CopyText)
         val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
         assertEquals(draft.text, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+    }
+
+    @Test
+    fun keysTypedBeforeTheCallerEchoesTheFirstAreKept() {
+        val draft = RvConfigSourceData.source
+        // The caller shows a value a composition late, as a ViewModel's collected state does.
+        var shown by mutableStateOf(TextFieldValue(draft.text))
+        val handed = mutableListOf<TextFieldValue>()
+        compose.setContent { Themed { RvConfigSourcePage(draft, shown, { handed += it }, onBack = {}) } }
+        val field = compose.onNode(hasSetTextAction())
+        field.performSemanticsAction(SemanticsActions.RequestFocus)
+        field.performTextInput("a")
+        field.performTextInput("b")
+        shown = handed.first { it.text.startsWith("a") }
+        field.performTextInput("c")
+        assertTrue("the keys typed meanwhile stay", handed.last().text.startsWith("abc"))
     }
 
     @Test
