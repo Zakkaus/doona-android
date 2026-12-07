@@ -66,6 +66,9 @@ internal class RvSchemes(private val light: ColorScheme, private val dark: Color
 
     /** The scheme's own primary, the first swatch. */
     fun primary(dark: Boolean): Color = scheme(dark).primary
+
+    /** The colour of a mark on [primary]. */
+    fun onPrimary(dark: Boolean): Color = scheme(dark).onPrimary
 }
 
 /** The wallpaper's two schemes ([rvSystemScheme]). */

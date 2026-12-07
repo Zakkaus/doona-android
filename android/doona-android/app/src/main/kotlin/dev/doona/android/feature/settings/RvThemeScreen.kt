@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -84,7 +84,7 @@ internal fun RvThemeScreen(
                 RvSettingsSection(stringResource(R.string.rv_settings_mode))
                 ModeCard(appearance, schemes, onChange)
                 RvSettingsSection(stringResource(R.string.rv_settings_accent))
-                AccentCard(appearance, schemes.scheme(pageDark), onChange)
+                AccentCard(appearance, schemes.primary(pageDark), schemes.onPrimary(pageDark), onChange)
             }
         }
     }
@@ -121,14 +121,14 @@ private fun ModeThumb(mode: RvThemeMode, light: RvColors, dark: RvColors, black:
 }
 
 @Composable
-private fun AccentCard(appearance: RvAppearance, system: ColorScheme, onChange: ((RvAppearance) -> RvAppearance) -> Unit) {
+private fun AccentCard(appearance: RvAppearance, system: Color, onSystem: Color, onChange: ((RvAppearance) -> RvAppearance) -> Unit) {
     RvSettingsCard {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = RvSettingsSpace.accentInset, vertical = RvSettingsSpace.accentPad),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             val choose = { i: Int -> onChange { it.copy(accent = i) } }
-            RvColorChoice(system.primary, stringResource(R.string.rv_settings_theme_system), appearance.accent == 0, true, { choose(0) }, mark = R.drawable.rv_sym_image, markColor = system.onPrimary)
+            RvColorChoice(system, stringResource(R.string.rv_settings_theme_system), appearance.accent == 0, true, { choose(0) }, mark = R.drawable.rv_sym_image, markColor = onSystem)
             RV_ACCENTS.forEachIndexed { i, accent ->
                 RvColorChoice(accent.primary(Rv.colors.dark), stringResource(accent.name), appearance.accent == i + 1, true, { choose(i + 1) })
             }
