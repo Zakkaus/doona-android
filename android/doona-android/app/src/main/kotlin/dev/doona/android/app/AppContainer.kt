@@ -22,7 +22,6 @@ import dev.doona.android.feature.diagnostics.DiagStreams
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.settings.SettingsStore
 import dev.doona.android.feature.subscriptions.SubscriptionImports
-import dev.doona.android.feature.subscriptions.SubscriptionReminders
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConnections
 import dev.doona.android.honk.NativeSettings

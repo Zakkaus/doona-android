@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.app.SubDetailKey
+import dev.doona.android.app.SubscriptionReminders
 import dev.doona.android.app.requestedPage
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.MemoryPreferences
