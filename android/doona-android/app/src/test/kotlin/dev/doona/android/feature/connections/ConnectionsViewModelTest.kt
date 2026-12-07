@@ -126,15 +126,6 @@ class ConnectionsViewModelTest {
     }
 
     @Test
-    fun readsKeepHonksFlowRecorderOnEveryHalfMinuteAndShowWithoutIt() {
-        val reading = model.watch(NOW)
-        main.scheduler.advanceTimeBy(MS_PER_SECOND + 1)
-        reading.cancel()
-        assertTrue(model.ui.value.loaded)
-        assertEquals(1, honk.calls.count { it.path == "/api/v1/flows?limit=1" })
-    }
-
-    @Test
     fun aFailedReadKeepsWhatWasShown() {
         val reading = model.watch(NOW)
         honk.on("GET", LIST_PATH, 200, HonkFixtures.body("connections/connections-example"))

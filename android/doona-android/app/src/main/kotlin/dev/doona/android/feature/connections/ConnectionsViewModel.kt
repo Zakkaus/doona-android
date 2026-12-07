@@ -64,15 +64,8 @@ class ConnectionsViewModel internal constructor(
         val owner = { uid: Long -> if (uid in owners) owners[uid] else apps.owner(uid).also { owners[uid] = it } }
         // A rule list honk cannot read now only leaves each rule's place unknown; the connections still show.
         val map by lazy(LazyThreadSafetyMode.NONE) { connectionMapper(catalog.groups(), catalog.nodes(), places, runCatching { routing.rules().rules }.getOrDefault(emptyList()), owner) }
-        var flowsKeptAt: Long? = null
         while (true) {
             withContext(io) {
-                val now = clock()
-                if (flowsKeptAt.let { it == null || now - it >= NativeConnections.FLOWS_RENEW_MS }) {
-                    // Without it the rule and the node a connection went to are unknown; the list still shows.
-                    val _ = runCatching { connections.keepFlowsRecorded() }
-                    flowsKeptAt = now
-                }
                 runCatching {
                     val page = connections.list()
                     RvConnectionsUi(page.rows.map(map), clock(), loaded = true, session = session, truncatedTotal = if (page.truncated) page.totalTcp + page.totalUdp else null)
