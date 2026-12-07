@@ -10,8 +10,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,7 +75,10 @@ internal sealed interface RvAddPhase {
     /** [degraded]: honk published the nodes while it runs degraded, which a warning says. */
     data class Done(val sub: RvSubscription, val degraded: Boolean = false) : RvAddPhase
 
-    data class Failed(val failure: RvAddFailure, val providerId: String? = null) : RvAddPhase
+    data class Failed(val failure: RvAddFailure, val providerId: String? = null) : RvAddPhase {
+        /** Refused for its name, which another subscription has: the user changes the name. */
+        val nameTaken: Boolean get() = providerId == null && failure == RvAddFailure.NotSaved(ErrorCode.DuplicateProviderName)
+    }
 }
 
 /**
@@ -95,7 +102,8 @@ internal data class RvAddState(
  * default, which is its placeholder; a value the core would refuse shows the inline error and holds 匯入), and 匯入.
  * While importing, the fields rest
  * and a card shows the download over the bar; when done, a card says what came in (nodes, format, protocols) and 完成
- * returns; when it fails, the banner gives the reason and 重試, and the fields keep what was typed. [protocols] counts
+ * returns; when it fails, the banner gives the reason and 重試, and the fields keep what was typed. A name already in use
+ * is the name field's own error instead, the field focused: trying the same name again could only fail. [protocols] counts
  * what came in by protocol, most nodes first. Under the clipboard's row, while nothing is typed, 掃描 QR 碼 runs
  * [onScan] (none on a device without a camera); a scan that could not run says why in the banner, with 開啟設定
  * ([onOpenSettings]) for a refused permission or 完成 ([onDismissScan]) for a camera that would not open.
@@ -135,7 +143,7 @@ internal fun RvSubAdd(
         RvLargeTitle(stringResource(R.string.rv_add_subscription), titleBlock, insets)
         val degraded = (phase as? RvAddPhase.Done)?.takeIf { it.degraded }?.let { degradedNotice(it.sub, onBack) }
         val scan = state.scanProblem?.let { scanNotice(it, onOpenSettings, onDismissScan) }
-        RvGutter(banner = (phase as? RvAddPhase.Failed)?.let { failure(it, onImport) } ?: degraded ?: scan) {
+        RvGutter(banner = (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failure(it, onImport) } ?: degraded ?: scan) {
             RvFadeThrough(phase as? RvAddPhase.Done, "imported", alignment = Alignment.TopStart) { done ->
                 if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan)
             }
@@ -153,6 +161,9 @@ internal fun RvSubAdd(
 private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () -> Unit, onScan: (() -> Unit)?) {
     val phase = state.phase
     val editable = phase !is RvAddPhase.Importing
+    val taken = (phase as? RvAddPhase.Failed)?.nameTaken == true
+    val nameFocus = remember { FocusRequester() }
+    LaunchedEffect(taken) { if (taken) nameFocus.requestFocus() }
     Column(Modifier.fillMaxWidth()) {
         val scan = onScan?.takeIf { state.link.isEmpty() && editable }
         RvItems(listOfNotNull(CLIPBOARD.takeIf { state.clipboardHasLink && state.link.isEmpty() }), { CLIPBOARD }) {
@@ -177,7 +188,12 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
                 state.name,
                 { onChange(state.copy(name = it)) },
                 stringResource(R.string.rv_add_name),
-                error = if (rvNameValid(state.name)) null else stringResource(R.string.rv_sub_name_invalid),
+                Modifier.focusRequester(nameFocus),
+                error = when {
+                    !rvNameValid(state.name) -> stringResource(R.string.rv_sub_name_invalid)
+                    taken -> stringResource(R.string.rv_reason_duplicate_provider_name)
+                    else -> null
+                },
                 enabled = editable,
             )
             RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, stringResource(R.string.rv_add_user_agent), editable)

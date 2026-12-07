@@ -96,8 +96,14 @@ internal class SubAddViewModel(
         }
     }
 
-    /** The fields as typed; the link is trimmed, as a pasted link often ends in a space or a newline. */
-    fun edit(state: RvAddState) = local.update { it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent, scanProblem = null) }
+    /**
+     * The fields as typed; the link is trimmed, as a pasted link often ends in a space or a newline. A new name leaves
+     * behind the import refused for the old one, and its error with it.
+     */
+    fun edit(state: RvAddState) = local.update {
+        val renamed = state.name != it.name && (rvAddPhase(it.own, imports.state.value, lanAsking = false) as? RvAddPhase.Failed)?.nameTaken == true
+        it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent, scanProblem = null, own = it.own.takeUnless { renamed })
+    }
 
     /** Whether the clipboard may hold a link, from its description only; the page calls it when it comes to the front. */
     fun refreshClipboard() = local.update { it.copy(clipboardHasLink = clipboard.mayHoldLink()) }

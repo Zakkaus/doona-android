@@ -121,6 +121,20 @@ class SubAddViewModelTest {
     }
 
     @Test
+    fun `a name in use is the name's error, left behind once the name changes`() = runTest {
+        honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample"))
+        honk.on("POST", "/api/v1/providers", 409, CONFLICT)
+        val vm = page()
+        vm.type()
+        vm.edit(vm.uiState.value.copy(name = "Harbor Cloud"))
+        vm.import()
+        advanceUntilIdle()
+        assertTrue((vm.uiState.value.phase as RvAddPhase.Failed).nameTaken)
+        vm.edit(vm.uiState.value.copy(name = "Harbor Cloud 2"))
+        assertEquals(RvAddPhase.Editing, vm.uiState.value.phase)
+    }
+
+    @Test
     fun `the refusals honk gives an add show their reasons and keep what was typed`() = runTest {
         honk.on("GET", "/api/v1/providers", 200, """{"providers":[],"next_cursor":null}""")
         val answers = listOf(
