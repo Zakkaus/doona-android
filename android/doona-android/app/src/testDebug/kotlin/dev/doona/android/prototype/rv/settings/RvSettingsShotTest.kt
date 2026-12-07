@@ -149,10 +149,10 @@ class RvSettingsShotTest {
          * As tall as the whole 設定 page, at each font size, so its end shows as the phone shows it: the last card 28 dp
          * above the bottom navigation.
          */
-        const val LONG_PAGE = "+h2250dp"
-        const val LONG_PAGE_FS115 = "+h2272dp"
-        const val LONG_PAGE_FS200 = "+h2796dp"
-        const val LONG_PAGE_EN = "en-w412dp-h2253dp-notnight-xhdpi"
+        const val LONG_PAGE = "+h2414dp"
+        const val LONG_PAGE_FS115 = "+h2439dp"
+        const val LONG_PAGE_FS200 = "+h3073dp"
+        const val LONG_PAGE_EN = "en-w412dp-h2417dp-notnight-xhdpi"
 
         const val NEAR = 0.5f
 
