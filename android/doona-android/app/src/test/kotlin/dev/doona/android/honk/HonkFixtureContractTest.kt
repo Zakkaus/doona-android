@@ -13,9 +13,11 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +28,7 @@ import java.io.File
 
 /**
  * Every fixture under `src/test/resources/honk/` is a body honk's native API can send: it validates against the response
- * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk b17561d6e).
+ * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk 245cbf786).
  * [FIXTURES] names the operation of each file; a file it does not name fails, so a new fixture comes with its operation.
  * Every body the app's writers send validates against its operation's request schema.
  */
@@ -111,6 +113,7 @@ class HonkFixtureContractTest {
             { NativeCatalog(api).addChain("hk-via-jp", listOf("jp-01", "hk-01")) },
             { NativeCatalog(api).select("group-proxy", "node-hk-01", SelectionNetwork.Both) },
             { NativeCatalog(api).refreshProvider("s1") },
+            { NativeCatalog(api).editProvider("s1", buildJsonObject { put("route", "direct") }) },
             { NativeConfig(api).replace("main", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "global {}\n") },
             { NativeConfig(api).validate(listOf("config.dae" to "global {}\n", "nodes.dae" to "node {}\n")) },
             { NativeGroupConfig(api).write("group-proxy", config, edited) },
