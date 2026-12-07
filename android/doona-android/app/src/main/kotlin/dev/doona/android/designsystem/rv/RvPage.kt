@@ -256,7 +256,7 @@ private class RvActionRoom(
      */
     fun fieldGap(field: Float): Float {
         // Over the action the clear part already ends the gutter above it.
-        if (keyboard() <= nav() || acted && rides()) return 0f
+        if (keyboard() <= nav() || (acted && rides())) return 0f
         val part = clearPart()
         return (part.endInclusive - part.start - solid - field).coerceIn(0f, gap)
     }
