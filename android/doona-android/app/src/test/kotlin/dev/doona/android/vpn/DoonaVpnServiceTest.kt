@@ -154,7 +154,7 @@ class DoonaVpnServiceTest {
         try {
             engine.connect()
             val intent = shadowOf(app).nextStartedService
-            assertEquals(Service.START_NOT_STICKY, service.onStartCommand(intent, 0, 1))
+            assertEquals(Service.START_STICKY, service.onStartCommand(intent, 0, 1))
             assertEquals(Status.Starting, engine.status.value)
             assertEquals(Service.START_NOT_STICKY, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 2))
         } finally {
@@ -169,12 +169,30 @@ class DoonaVpnServiceTest {
         assertEquals(2, shadowOf(service).stopSelfResultId)
     }
 
+    /** The intent is not redelivered: its generation belonged to the dead process. The restart comes with none. */
     @Test
-    fun anAppStartIsNotRedeliveredAfterProcessDeath() = withService { service, app, engine ->
+    fun anAppStartIsRestartedWithNoIntentAfterProcessDeath() = withService { service, app, engine ->
         engine.connect()
         val intent = shadowOf(app).nextStartedService
-        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(intent, 0, 1))
+        assertEquals(Service.START_STICKY, service.onStartCommand(intent, 0, 1))
         engine.awaitSession { it.status is Status.Running }
+    }
+
+    @Test
+    fun theRestartAfterProcessDeathConnectsAgain() = withService { service, app, engine ->
+        assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
+        engine.awaitSession { it.status is Status.Running }
+        assertEquals(VpnNotifications.ID, shadowOf(service).lastForegroundNotificationId)
+        assertEquals(1, app.establishCalls)
+    }
+
+    @Test
+    fun theRestartAfterProcessDeathWithoutConsentConnectsNothing() = withService { service, app, _ ->
+        ShadowVpnService.setPrepareResult(Intent("dev.doona.test.CONSENT"))
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+        assertEquals(0, app.establishCalls)
+        assertEquals(1, shadowOf(service).stopSelfResultId)
     }
 
     @Test

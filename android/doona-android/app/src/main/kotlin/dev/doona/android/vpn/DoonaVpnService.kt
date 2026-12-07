@@ -68,7 +68,21 @@ internal class DoonaVpnService :
             ACTION_START -> {
                 val block = goForeground()
                 session.start(this, intent.getLongExtra(EXTRA_GENERATION, 0), block)
-                if (session.open) opened()
+                if (session.open) {
+                    opened()
+                    // Android restarts the service with no intent after process death; that restart connects again.
+                    restart = START_STICKY
+                }
+            }
+
+            // The restart START_STICKY asks for: this process's predecessor died in a session the user started and never
+            // stopped. Without consent nothing connects, and the death notice Application.onCreate posts tells of the drop.
+            null -> if (VpnService.prepare(this) == null) {
+                val block = if (session.open) null else goForeground()
+                if (session.startSystem(this, block) { stopSelf(startId) }) {
+                    opened()
+                    restart = START_STICKY
+                }
             }
 
             SERVICE_INTERFACE -> {
