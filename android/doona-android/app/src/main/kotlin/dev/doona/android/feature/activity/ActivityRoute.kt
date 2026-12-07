@@ -3,10 +3,7 @@ package dev.doona.android.feature.activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -36,7 +33,7 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Where 活動 leads, the shell's to give: the page's own routes ([RvActivityRoutes] without the latency test, which the
- * ViewModel runs), the pages 更多's sheet lists ([RvMoreSheet]), and what each notice's action opens: 新增訂閱, the per-app
+ * ViewModel runs), the pages 更多's menu lists ([MoreAction]), and what each notice's action opens: 新增訂閱, the per-app
  * list, the update check, the report, and the system's network, notification and VPN settings. [exportReport] opens the
  * report and hands it a callback to call once the report page holds the crash's offer; only then is the offer taken down,
  * so a route that opens nothing never calls it and leaves the offer up.
@@ -112,8 +109,7 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
     // The picker over 活動 can switch the main node or test the nodes: 活動 reads honk again as it comes back.
     LaunchedEffect(viewModel, pull) { snapshotFlow { pull.progress() > 0f }.drop(1).filter { !it }.collect { viewModel.load() } }
     val onAction = viewModel::onAction
-    var more by rememberSaveable { mutableStateOf(false) }
-    val page = remember(routes, viewModel, writable) { pageRoutes(routes, writable, { more = true }) { viewModel.onAction(ActivityAction.TestLatency) } }
+    val page = remember(routes, viewModel, writable) { pageRoutes(routes, writable) { viewModel.onAction(ActivityAction.TestLatency) } }
     if (ui.failure == null && ui.notice == RvActivityNotice.Crash && crash != null) {
         // The offer reached the screen: it is not made again for this crash, even if the user leaves without exporting.
         // A failed action's banner takes the notice's place, so the offer is not shown while one stands.
@@ -143,10 +139,9 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         cards = ui.cards,
         pickMode = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { writable && ui.state.mode != null },
     )
-    RvMoreSheet(more, routes) { more = false }
 }
 
-private fun pageRoutes(routes: ActivityRoutes, modeWritable: Boolean, openMore: () -> Unit, test: () -> Unit) = RvActivityRoutes(
+private fun pageRoutes(routes: ActivityRoutes, modeWritable: Boolean, test: () -> Unit) = RvActivityRoutes(
     traffic = routes.traffic,
     stats = routes.stats,
     search = routes.search,
@@ -158,7 +153,11 @@ private fun pageRoutes(routes: ActivityRoutes, modeWritable: Boolean, openMore: 
     rules = routes.rules,
     test = test,
     subscriptions = routes.subscriptions,
-    more = openMore,
+    perApp = routes.perApp,
+    trace = routes.trace,
+    diagnostics = routes.diagnostics,
+    report = routes.report,
+    addSubscription = routes.addSubscription,
 )
 
 /** What a notice's action does by its [remedy]; 匯出報告 opens the report first and takes the offer down once the report holds it. */

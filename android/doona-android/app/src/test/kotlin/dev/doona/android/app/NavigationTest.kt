@@ -7,8 +7,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -202,15 +202,16 @@ class NavigationTest {
             R.string.rv_trace_title to R.string.rv_trace_title,
             R.string.rv_diag_title to R.string.rv_diag_overview,
             R.string.rv_report_title to R.string.rv_report_title,
+            R.string.rv_add_subscription to R.string.rv_add_import,
         )
         pages.forEach { (row, title) ->
             compose.onNode(hasClickAction() and hasText(string(R.string.rv_more))).performSemanticsAction(SemanticsActions.OnClick)
-            compose.onNode(hasClickAction() and hasText(string(row)) and hasAnyAncestor(isDialog())).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(hasClickAction() and hasText(string(row)) and hasAnyAncestor(isPopup())).performSemanticsAction(SemanticsActions.OnClick)
             compose.waitUntil(READ_MS) { compose.onAllNodes(home).fetchSemanticsNodes().isEmpty() }
             appears(string(title))
             compose.onNodeWithContentDescription("Back").performClick()
             compose.waitUntil(READ_MS) { compose.onAllNodes(home).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNode(isDialog()).assertDoesNotExist()
+            compose.onNode(isPopup()).assertDoesNotExist()
         }
     }
 

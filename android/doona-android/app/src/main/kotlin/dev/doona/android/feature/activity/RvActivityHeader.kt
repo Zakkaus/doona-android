@@ -232,7 +232,7 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
         }
         val second: @Composable RowScope.() -> Unit = {
             RvAction(R.drawable.rv_sym_speed, labels[2], routes.test, Modifier.weight(1f), busy = state.testing, labelStyle = style, enabled = !state.testing, description = testName)
-            RvAction(R.drawable.rv_sym_more_horiz, labels[3], routes.more, Modifier.weight(1f), labelStyle = style)
+            MoreAction(routes, labels[3], style, Modifier.weight(1f))
         }
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(RvSpace.controlToControl)) {

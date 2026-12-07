@@ -50,6 +50,7 @@ import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.designsystem.rv.rvSystemSchemes
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.NOT_WIRED
 import dev.doona.android.feature.activity.ActivityAction
 import dev.doona.android.feature.activity.ActivityRemedy
 import dev.doona.android.feature.activity.RvActivityNotice
@@ -356,7 +357,11 @@ private fun ActivityPage(route: String, run: RvSampleRun, options: RvMotionOptio
         rules = { pages.push(RvPolicyPreviewRoutes.RULES) },
         test = run::test,
         subscriptions = { pages.push(RvSubsRoutes.LIST) },
-        more = { pages.tab(RV_NAV_SETTINGS) },
+        perApp = { pages.push(PERAPP) },
+        trace = NOT_WIRED,
+        diagnostics = NOT_WIRED,
+        report = { pages.push(REPORT) },
+        addSubscription = add,
     )
     val name = route.substringBefore(':')
     val notice = RvActivityNotice.entries.firstOrNull { name == STATE && it.route == route.substringAfter(':') }

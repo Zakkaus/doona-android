@@ -196,14 +196,16 @@ class RvSampleActionsTest {
         assertEquals("全域 now", 1, row(R.string.mode_global))
     }
 
-    /** 活動's 更多 opens 設定, as the app's does, from a touch on its disc (its label takes no touch, in the app's too). */
+    /** 活動's 更多 opens its menu, as the app's does, from a touch on its label, and a row opens its page. */
     @Test
-    fun activitysMoreOpensSettings() {
+    fun activitysMoreOpensItsMenu() {
         app(ACTIVITY, still = false)
         // The label takes the touch as the disc does.
         compose.onAllNodesWithText(rvText(R.string.rv_more), useUnmergedTree = true).onFirst().performTouchInput { click() }
         compose.waitForIdle()
-        compose.onNode(hasText(rvText(R.string.hub_settings)) and isHeading()).assertIsDisplayed()
+        tap(compose.onNode(hasTestTag(RvRowPart.MENU_ROW) and hasText(rvText(R.string.rv_report_title))))
+        compose.waitForIdle()
+        compose.onNode(hasText(rvText(R.string.rv_report_title)) and isHeading()).assertIsDisplayed()
     }
 
     /** The sample on [routes]; [still] stops the clock, so each test moves it on itself. */

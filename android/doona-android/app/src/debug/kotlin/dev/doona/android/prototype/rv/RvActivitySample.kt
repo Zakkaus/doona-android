@@ -142,7 +142,7 @@ internal fun RvActivityScreenSample(
     RvActivityScreen(pageState(state, mode), onAction, onConnect, routes, nodes, subscriptions, pull, hero, banner, noSubscription, loading, navFade, rows, cards)
 }
 
-/** The sample's routes: none leads anywhere, and the latency test and 更多 are not wired. */
+/** The sample's routes: none leads anywhere, and the latency test is not wired. */
 internal fun rvSampleActivityRoutes() = RvActivityRoutes(
     traffic = {},
     stats = {},
@@ -155,7 +155,11 @@ internal fun rvSampleActivityRoutes() = RvActivityRoutes(
     rules = {},
     test = NOT_WIRED,
     subscriptions = {},
-    more = NOT_WIRED,
+    perApp = {},
+    trace = {},
+    diagnostics = {},
+    report = {},
+    addSubscription = {},
 )
 
 @Preview(name = "Light", locale = "zh-rTW", widthDp = 412, heightDp = 915)

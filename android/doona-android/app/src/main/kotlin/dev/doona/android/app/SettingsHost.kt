@@ -231,7 +231,11 @@ private val PREVIEW_ROUTES = RvActivityRoutes(
     rules = {},
     test = {},
     subscriptions = {},
-    more = {},
+    perApp = {},
+    trace = {},
+    diagnostics = {},
+    report = {},
+    addSubscription = {},
 )
 
 /** 檢查更新 in the app: GitHub's releases API, asked only when the user taps it. */

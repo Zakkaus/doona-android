@@ -1,10 +1,6 @@
 package dev.doona.android.feature.activity
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -14,8 +10,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.RvSheetHead
-import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
@@ -50,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZoneOffset
@@ -177,15 +172,15 @@ class ActivityRvShotTest {
     @Config(qualifiers = RV_EN)
     fun moreEn() = more(english = true)
 
-    /** 更多's sheet over the page, laid out in the page's own window so the font size and the row rules reach it. */
+    /** 更多's menu at the action, a window of its own: it reads the font scale from the configuration, as on a phone. */
     private fun more(dark: Boolean = false, fontScale: Float = 1f, english: Boolean = false) {
+        if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
         val model = ActivityViewModel(rvSampleEngine(), ActivityHonkFixtures.sample(), MutableStateFlow(false), Dispatchers.Unconfined, { RvData.nowEpochMs }, { ZoneOffset.UTC }, io = Dispatchers.Unconfined)
         model.load()
-        compose.rvShot("activity-more", dark, fontScale = fontScale, prefix = "app-rv", english = english) {
-            Box(Modifier.fillMaxSize()) {
-                ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes())
-                RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_more))) { RvMoreContent(activityTestRoutes()) {} }
-            }
+        compose.rvShot("activity-more", dark, fontScale = fontScale, prefix = "app-rv", english = english, windows = true, before = {
+            onAllNodes(hasText(rvText(R.string.rv_more)) and hasClickAction()).onFirst().performClick()
+        }) {
+            ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes())
         }
     }
 

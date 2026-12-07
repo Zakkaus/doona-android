@@ -160,7 +160,8 @@ internal fun RvActivityScreen(
  * Where 活動 leads: a traffic tile (流量詳情 on its direction), 統計, the search page (the search pill), 節點 (最快節點's header, and the hero's 節點 pill
  * where 活動 has no pull), the node row's node
  * page (by its node; with no node the row opens nothing), the nav's tabs, the mode picker, a rule row (by its group), the
- * full list of rules, the latency test, 訂閱 (the top bar's disc and the card's header) and the round 更多 action.
+ * full list of rules, the latency test, 訂閱 (the top bar's disc and the card's header), and the pages only the round 更多
+ * action's menu lists, with 新增訂閱.
  */
 internal class RvActivityRoutes(
     val traffic: (upload: Boolean) -> Unit,
@@ -174,7 +175,11 @@ internal class RvActivityRoutes(
     val rules: () -> Unit,
     val test: () -> Unit,
     val subscriptions: () -> Unit,
-    val more: () -> Unit,
+    val perApp: () -> Unit,
+    val trace: () -> Unit,
+    val diagnostics: () -> Unit,
+    val report: () -> Unit,
+    val addSubscription: () -> Unit,
 )
 
 /** Whether the hero [swipe]s to the main node, one of [nodes] (H1), and whether it waits for its figures ([loading]). */
