@@ -95,7 +95,7 @@ internal const val RV_PICKER = "rv-picker"
  * opens its page ([onDetail]). Typing filters by name, code, protocol or place; rows and groups that stop matching fold
  * away and come back. [stretch] moves the list down by that many pixels while a pull at its top would close the picker. As
  * the [searchPage] (brief rv-gestures G7) its field is the search pill's, and the keyboard comes up once the page has
- * arrived. The large title is [title], 節點 unless the caller opened the picker from a card that names it (規則's 主節點).
+ * arrived; the first back only puts the keyboard away and keeps the query, as a sheet's field does, and the next leaves. The large title is [title], 節點 unless the caller opened the picker from a card that names it (規則's 主節點).
  * A [banner] (a failed action: a node switch) stands under the title and its caption, in [RvBannerSlot], and drops with
  * them. A group's picker passes its own [caption]; null leaves the line out. A
  * subscription's end date reads as of [nowEpochMs].
@@ -206,7 +206,7 @@ internal fun RvNodePicker(
                     RvBackDisc(onClose)
                     Spacer(Modifier.width(RvChrome.controlGap - RvChrome.touchPad))
                     val field = Modifier.weight(1f).padding(end = RvSpace.gutter - RvChrome.touchPad)
-                    RvSearchField(glass, query, { query = it }, if (searchPage) field.rvSharedSearch() else field, focus, onClose = onClose.takeIf { searchPage })
+                    RvSearchField(glass, query, { query = it }, if (searchPage) field.rvSharedSearch() else field, focus)
                 }
             }
         }

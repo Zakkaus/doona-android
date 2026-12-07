@@ -93,8 +93,8 @@ class RvSearchTest {
 
     /**
      * With the keyboard up, 全部訂閱 opens its menu and the page stays: the menu's popup takes the window's focus and the
-     * keyboard goes down with it, which is not back. The keyboard going down while the window keeps the focus (back) still
-     * ends the search.
+     * keyboard goes down with it, which is not back. The keyboard going down while the window keeps the focus (back) only
+     * puts the keyboard away: the page and its query stay, as a sheet's field does.
      */
     @Test
     fun aChipsMenuOverTheKeyboardKeepsTheSearchPage() {
@@ -119,7 +119,7 @@ class RvSearchTest {
         windowFocus(host, true)
         compose.showKeyboard(host, KEYBOARD)
         compose.showKeyboard(host, 0.dp)
-        assertEquals("back's keyboard-down ends the search", 1, closed)
+        assertEquals("back's keyboard-down keeps the search page", 0, closed)
     }
 
     /** Gives the window the focus or takes it away, as the system does when another window (a popup) takes it. */
