@@ -87,7 +87,8 @@ import kotlin.math.roundToInt
  * ([RvActionRoom]), over [RvActionStrip] (on every page, device audit 2026-11-25 finding 13). The page
  * scrolls only above the action and its strip, so nothing stands under the action, at rest or scrolled, a row cut there
  * fades into the page, and a focused
- * field is brought into view between the bar and the action or the keyboard (LAYOUT-RULES A1-A3). [overlay] draws over the page with its [RvGlass] (the floating nav, a page's
+ * field is brought into view between the bar and the action or the keyboard (LAYOUT-RULES A1-A3). A scroll let go with
+ * the large title partly collapsed settles at one end ([rememberRvTitleSettle]). [overlay] draws over the page with its [RvGlass] (the floating nav, a page's
  * floating actions). Without a [bottomAction] the content ends with [end]'s room ([RvPageEndRoom]): the navigation bar's
  * inset (or the keyboard's, while it is up) under a gap, or the floating nav's clearance on a tab home.
  */
@@ -125,11 +126,12 @@ internal fun RvScrollPage(
     val floor = remember(room) { { room.floor() } }
     val clear = remember(room) { RvClearOfFoot(barBottom.toFloat(), room::clearFoot) }
     val inner = LocalBringIntoViewSpec.current
+    val settle = rememberRvTitleSettle(scroll, barBottom)
     Box(modifier.fillMaxSize().onGloballyPositioned { room.place(it.positionInRoot().y, it.size.height) }) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
             // With a bottom action the page scrolls only above it (LAYOUT-RULES A1); the page's colour and glass still fill the window.
             val cut = if (acted) Modifier.fadeIntoPage(Rv.colors.page, room::shown) else Modifier
-            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).bottomRoom(room::reserve).then(cut).verticalScroll(scroll)) {
+            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).bottomRoom(room::reserve).then(cut).verticalScroll(scroll, flingBehavior = settle)) {
                 // The content's own scrolling (a row of chips) brings into view as ever.
                 CompositionLocalProvider(
                     LocalRvContentFloor provides floor.takeIf { acted },
@@ -137,7 +139,7 @@ internal fun RvScrollPage(
                     LocalRvFieldRoom provides room,
                     LocalBringIntoViewSpec provides inner,
                 ) {
-                    content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
+                    content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.then(settle.title).underBar({ titleBottom }, barBottom, collapse))
                 }
                 // The gap between the last content and the action, whose own room the page keeps outside its scroll.
                 if (acted) Spacer(Modifier.height(RvSpace.gutter)) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
