@@ -12,6 +12,7 @@ internal class FakeSettingsStore(
     performanceMode: Boolean = false,
     override val shippedGeoDate: String = "2026-11-23",
     var languages: String = "",
+    closeOnSwitch: Boolean = true,
 ) : SettingsStore {
     override val notifyOnDrop = MutableStateFlow(notifyOnDrop)
     override val subscriptionReminders = MutableStateFlow(true)
@@ -38,6 +39,13 @@ internal class FakeSettingsStore(
 
     override fun setSubscriptionReminders(enabled: Boolean, saved: (Boolean) -> Unit) {
         subscriptionReminders.value = enabled
+        saved(true)
+    }
+
+    override val closeOnSwitch = MutableStateFlow(closeOnSwitch)
+
+    override fun setCloseOnSwitch(enabled: Boolean, saved: (Boolean) -> Unit) {
+        closeOnSwitch.value = enabled
         saved(true)
     }
 

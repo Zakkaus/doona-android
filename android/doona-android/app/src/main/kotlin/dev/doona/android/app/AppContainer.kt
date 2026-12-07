@@ -16,6 +16,8 @@ import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.ConnectRefusals
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.CloseSwitched
 import dev.doona.android.feature.diagnostics.DiagStreams
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.settings.SettingsStore
@@ -125,6 +127,9 @@ class AppContainer(
 
     /** 設定's store; its writes run in [uiScope], so a choice made just before leaving a page is still stored. */
     internal val settingsStore: SettingsStore by lazy { AppSettingsStore(application, AppSettings.get(application), quickTile, uiScope) }
+
+    /** What node, group and mode switches tell, so the connections they leave on the old route close. */
+    internal val afterSwitch: AfterSwitch by lazy { CloseSwitched(nativeApi, AppSettings.get(application).closeOnSwitch, uiScope, io) }
 
     /** honk's GeoIP/GeoSite data and runtime settings, which 設定 and 日誌等級 read and set. */
     internal val nativeSettings: NativeSettings by lazy { NativeSettings(nativeApi, onGeoScheduleChanged = { geoUpdates.reschedule() }) }
@@ -244,6 +249,10 @@ class AppContainer(
 /** [AppContainer.nativeApi] for a page: the one instance, from the application. */
 @Composable
 internal fun nativeApi(): NativeApi = (LocalContext.current.applicationContext as DoonaApplication).container.nativeApi
+
+/** [AppContainer.afterSwitch] for a page. */
+@Composable
+internal fun afterSwitch(): AfterSwitch = (LocalContext.current.applicationContext as DoonaApplication).container.afterSwitch
 
 /** [AppContainer.localNetwork] for a page. */
 @Composable

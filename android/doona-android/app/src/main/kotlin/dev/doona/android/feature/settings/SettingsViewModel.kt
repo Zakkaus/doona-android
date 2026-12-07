@@ -76,7 +76,7 @@ internal class SettingsViewModel(
     private val local = MutableStateFlow(Local(language = RvLanguage.of(store.languageTags())))
     private var geoJob: Job? = null
 
-    private val prefs = combine(store.notifyOnDrop, store.appearance, store.tileAdded, store.subscriptionReminders, ::Prefs)
+    private val prefs = combine(store.notifyOnDrop, store.appearance, store.tileAdded, store.subscriptionReminders, store.closeOnSwitch, ::Prefs)
 
     val uiState: StateFlow<SettingsUiState> =
         combine(prefs, engine.settings, engine.perAppLoaded, local) { prefs, settings, loaded, local ->
@@ -92,6 +92,7 @@ internal class SettingsViewModel(
                     geoInterval = local.geoInterval,
                     tileSheet = local.tileSheet,
                     subscriptionAutoUpdate = local.subscriptionAutoUpdate,
+                    closeOnSwitch = prefs.closeOnSwitch,
                 ),
                 perAppLoaded = loaded,
                 dnsLoaded = local.dnsServer != null,
@@ -103,6 +104,7 @@ internal class SettingsViewModel(
 
     val failedNotification = MutableStateFlow<Boolean?>(null)
     val failedReminders = MutableStateFlow<Boolean?>(null)
+    val failedCloseOnSwitch = MutableStateFlow<Boolean?>(null)
 
     init {
         // A read made before honk opened, or while it was in recovery, failed: read again once it answers.
@@ -113,6 +115,8 @@ internal class SettingsViewModel(
 
     fun setReminders(value: Boolean) = store.setSubscriptionReminders(value) { saved -> failedReminders.value = value.takeUnless { saved } }
 
+    fun setCloseOnSwitch(value: Boolean) = store.setCloseOnSwitch(value) { saved -> failedCloseOnSwitch.value = value.takeUnless { saved } }
+
     /**
      * The page's switches and the manual tile sheet: the field the user turned on the page [drawn] ([changed] differs
      * from it there) goes where it is kept. It is compared with what the page drew, not with the latest state, so a
@@ -121,6 +125,7 @@ internal class SettingsViewModel(
     fun onChange(drawn: RvSettingsState, changed: RvSettingsState) {
         if (changed.notifyOnDrop != drawn.notifyOnDrop) setNotification(changed.notifyOnDrop)
         if (changed.subscriptionReminders != drawn.subscriptionReminders) setReminders(changed.subscriptionReminders)
+        if (changed.closeOnSwitch != drawn.closeOnSwitch) setCloseOnSwitch(changed.closeOnSwitch)
         if (changed.tileSheet != drawn.tileSheet) local.update { it.copy(tileSheet = changed.tileSheet) }
         changed.subscriptionAutoUpdate?.takeIf { it != drawn.subscriptionAutoUpdate }?.let(::setSubscriptionAutoUpdate)
     }
@@ -228,6 +233,7 @@ internal class SettingsViewModel(
         val appearance: RvAppearance,
         val tileAdded: Boolean,
         val subscriptionReminders: Boolean,
+        val closeOnSwitch: Boolean,
     )
 
     /**

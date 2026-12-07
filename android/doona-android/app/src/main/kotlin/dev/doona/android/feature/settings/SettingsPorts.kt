@@ -39,6 +39,11 @@ internal interface SettingsStore {
 
     fun setSubscriptionReminders(enabled: Boolean, saved: (Boolean) -> Unit = {})
 
+    /** 切換後中斷舊連線. */
+    val closeOnSwitch: Flow<Boolean>
+
+    fun setCloseOnSwitch(enabled: Boolean, saved: (Boolean) -> Unit = {})
+
     /** 實驗室's 效能模式 as stored, which the core reads only when it starts. */
     val performanceMode: Flow<Boolean>
 

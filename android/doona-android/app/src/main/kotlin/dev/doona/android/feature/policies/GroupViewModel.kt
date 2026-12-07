@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.attempt
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.retested
@@ -58,6 +60,7 @@ internal class GroupViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     val seen: RvGroupContent? = null,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
+    private val after: AfterSwitch = AfterSwitch {},
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val probes = NativeProbes(api)
@@ -102,7 +105,10 @@ internal class GroupViewModel(
             else -> SelectionNetwork.Both
         }
         val member = memberFor(group, memberId, shown.groups)
-        perform(GroupAction.Select) { withContext(io) { catalog.select(groupId, member, network) } }
+        perform(GroupAction.Select) {
+            withContext(io) { catalog.select(groupId, member, network) }
+            after.switched(RouteSwitch.Member(groupId, member, network))
+        }
     }
 
     /**
@@ -125,8 +131,12 @@ internal class GroupViewModel(
             val next = withContext(io) {
                 if (clear) {
                     catalog.clearSelection(groupId, SelectionNetwork.Both)
+                    after.switched(RouteSwitch.Member(groupId, null, SelectionNetwork.Both))
                 } else if (!on && group.networksDiffer) {
-                    catalog.select(groupId, tcp ?: throw EngineException(ErrorCode.Busy), if (score) SelectionNetwork.Both else SelectionNetwork.Udp)
+                    val member = tcp ?: throw EngineException(ErrorCode.Busy)
+                    val network = if (score) SelectionNetwork.Both else SelectionNetwork.Udp
+                    catalog.select(groupId, member, network)
+                    after.switched(RouteSwitch.Member(groupId, member, network))
                 }
                 readGroup()
             }
@@ -268,8 +278,8 @@ internal class GroupViewModel(
     )
 
     companion object {
-        fun factory(api: NativeApi, groupId: String, seen: RvGroupContent?, localNetwork: LocalNetworkAccess): ViewModelProvider.Factory = viewModelFactory {
-            initializer { GroupViewModel(api, groupId, seen = seen, localNetwork = localNetwork) }
+        fun factory(api: NativeApi, groupId: String, seen: RvGroupContent?, localNetwork: LocalNetworkAccess, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
+            initializer { GroupViewModel(api, groupId, seen = seen, localNetwork = localNetwork, after = after) }
         }
     }
 }

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
@@ -69,6 +71,7 @@ class ActivityViewModel internal constructor(
     places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     tickMs: Long = TICK_MS,
+    private val after: AfterSwitch = AfterSwitch {},
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val routing = NativeRouting(api)
@@ -174,7 +177,10 @@ class ActivityViewModel internal constructor(
     /** Publishes [mode] in honk, keeping Global's pin, and shows what honk then runs; after a failure, reads it again. */
     private suspend fun switchMode(mode: Mode): Result<Unit> =
         withContext(io) { runCatching { runtime.setMode(mode) } }
-            .onSuccess { native.value = it }
+            .onSuccess {
+                native.value = it
+                after.switched(RouteSwitch.Mode)
+            }
             .onFailure { readMode() }
             .map {}
 
@@ -229,8 +235,8 @@ class ActivityViewModel internal constructor(
          * 活動 over honk ([api]) with the crash offer it shows ([crashOffered]: `CrashOffer.offered`), whether a network is
          * up ([online], already steadied by [steadyOnline]) and what the user refused on the way to connecting ([refusals]).
          */
-        fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals) }
+        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after) }
         }
     }
 }

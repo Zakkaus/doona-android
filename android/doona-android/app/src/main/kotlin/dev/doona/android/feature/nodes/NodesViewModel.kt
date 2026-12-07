@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.retested
@@ -52,6 +54,7 @@ class NodesViewModel internal constructor(
     private val places: NodePlaces = CoreNodePlaces,
     private val clock: () -> Long = System::currentTimeMillis,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
+    private val after: AfterSwitch = AfterSwitch {},
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val probes = NativeProbes(api)
@@ -139,6 +142,7 @@ class NodesViewModel internal constructor(
         val pick = Pick(nodeId, network).also { lastPick = it }
         viewModelScope.launch {
             val done = attempt(NodesAction.Select) { withContext(io) { catalog.select(main, member, network) } }
+            if (done) after.switched(RouteSwitch.Member(main, member, network))
             // A pick a later one superseded does not close the page while the later one is still switching.
             if (!done || lastPick !== pick) return@launch
             lastPick = null
@@ -269,8 +273,8 @@ class NodesViewModel internal constructor(
     companion object {
         private const val STOP_MS = 5_000L
 
-        internal fun factory(api: NativeApi, localNetwork: LocalNetworkAccess): ViewModelProvider.Factory = viewModelFactory {
-            initializer { NodesViewModel(api, localNetwork = localNetwork) }
+        internal fun factory(api: NativeApi, localNetwork: LocalNetworkAccess, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
+            initializer { NodesViewModel(api, localNetwork = localNetwork, after = after) }
         }
     }
 }

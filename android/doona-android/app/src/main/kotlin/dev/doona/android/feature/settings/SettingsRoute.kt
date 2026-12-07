@@ -82,6 +82,9 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     RvRejectHaptic(failedNotification)
     val failedReminders = viewModel.failedReminders.collectAsStateWithLifecycle().value
     RvRejectHaptic(failedReminders)
+    val failedClose = viewModel.failedCloseOnSwitch.collectAsStateWithLifecycle().value
+    RvRejectHaptic(failedClose)
+    val saveFailed = stringResource(R.string.rv_save_failed)
     // 更新, 檢查更新 and 加到快速設定 are felt when honk, GitHub or Android answers.
     RvActionHaptic(state.geoData.update) { before, now -> rvAnswered(before == RvGeoUpdate.Updating, now == RvGeoUpdate.Failed) }
     RvActionHaptic(state.update) { before, now -> rvAnswered(before == RvUpdate.Checking, now == RvUpdate.Failed) }
@@ -102,8 +105,9 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
         dnsLoaded = state.dnsLoaded,
         update = state.update,
         logLevel = state.logLevel,
-        saveFailure = failedNotification?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { viewModel.setNotification(it) } }
-            ?: failedReminders?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { viewModel.setReminders(it) } },
+        saveFailure = failedNotification?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setNotification(it) } }
+            ?: failedReminders?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setReminders(it) } }
+            ?: failedClose?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setCloseOnSwitch(it) } },
     )
 }
 

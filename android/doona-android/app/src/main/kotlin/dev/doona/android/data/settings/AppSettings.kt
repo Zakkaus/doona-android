@@ -51,6 +51,9 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     /** Whether doona has asked for the notification permission, explained or not: it asks once, after a connection. */
     val notifyAsked = preference { it[NOTIFY_ASKED] ?: false }
 
+    /** Whether a switch of node, group or mode closes the connections it leaves on their old route. */
+    val closeOnSwitch = preference { it[CLOSE_ON_SWITCH] ?: true }
+
     private fun <T> preference(read: (Preferences) -> T): Flow<T> = store.data.map(read).distinctUntilChanged()
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
@@ -75,6 +78,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         }
     }
 
+    suspend fun setCloseOnSwitch(enabled: Boolean) = set(CLOSE_ON_SWITCH, enabled)
+
     suspend fun setPerformanceMode(enabled: Boolean) = set(PERFORMANCE_MODE, enabled)
 
     suspend fun recordNotifyAsked() = set(NOTIFY_ASKED, true)
@@ -87,6 +92,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     companion object {
         private val NOTIFY_ON_DROP = booleanPreferencesKey("notify_on_drop")
+        private val CLOSE_ON_SWITCH = booleanPreferencesKey("close_on_switch")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val FOLLOW_WALLPAPER = booleanPreferencesKey("follow_wallpaper")
         private val ACCENT = stringPreferencesKey("accent")

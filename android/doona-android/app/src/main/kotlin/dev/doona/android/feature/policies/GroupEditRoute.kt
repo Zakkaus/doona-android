@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
+import dev.doona.android.app.afterSwitch
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
 import dev.doona.android.feature.RvActionHaptic
@@ -138,7 +139,7 @@ internal fun GroupOptionRoute(editor: GroupEditViewModel?, policies: PoliciesVie
 private fun editor(groupId: String): GroupEditViewModel = viewModel(factory = GroupEditViewModel.factory(nativeApi(), groupId))
 
 @Composable
-private fun policies(): PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork()))
+private fun policies(): PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork(), afterSwitch()))
 
 /**
  * 新增群組's draft, kept among 策略's ViewModels so 新增群組 and its pickers, each a page of its own, change one draft;

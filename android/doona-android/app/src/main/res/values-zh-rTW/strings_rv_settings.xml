@@ -5,6 +5,7 @@
     <string name="rv_settings_check_update_short">檢查更新</string>
 
     <string name="rv_settings_group_connection">連線</string>
+    <string name="rv_settings_close_on_switch">切換後中斷舊連線</string>
     <string name="rv_settings_notify_drop">中斷連線時通知</string>
     <string name="rv_settings_per_app">依 App</string>
     <plurals name="rv_settings_per_app_value">

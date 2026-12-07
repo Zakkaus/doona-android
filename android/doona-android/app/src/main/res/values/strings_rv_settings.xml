@@ -6,6 +6,7 @@
     <string name="rv_settings_check_update_short">Updates</string>
 
     <string name="rv_settings_group_connection">Connection</string>
+    <string name="rv_settings_close_on_switch">Close old connections after a switch</string>
     <string name="rv_settings_notify_drop">Notify when disconnected</string>
     <string name="rv_settings_per_app">Per-app</string>
     <plurals name="rv_settings_per_app_value">

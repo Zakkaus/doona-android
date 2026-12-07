@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
+import dev.doona.android.app.afterSwitch
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
 import dev.doona.android.designsystem.rv.LocalFrameInsets
@@ -46,7 +47,7 @@ internal fun GroupRoute(
     onMissing: () -> Unit = onBack,
     seen: RvGroupContent? = null,
 ) {
-    val viewModel: GroupViewModel = viewModel(factory = GroupViewModel.factory(nativeApi(), groupId, seen, localNetwork()))
+    val viewModel: GroupViewModel = viewModel(factory = GroupViewModel.factory(nativeApi(), groupId, seen, localNetwork(), afterSwitch()))
     GroupRoute(viewModel, groupId, onBack, onNodeDetail, onEdit, onMissing)
 }
 

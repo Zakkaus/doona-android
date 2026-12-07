@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
+import dev.doona.android.app.afterSwitch
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
 import dev.doona.android.designsystem.rv.LocalRvTesting
@@ -38,7 +39,7 @@ internal fun PoliciesRoute(
     routes: RvPolicyRoutes = RvPolicyRoutes(),
     onNewGroup: () -> Unit = {},
 ) {
-    val viewModel: PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork()))
+    val viewModel: PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork(), afterSwitch()))
     PoliciesRoute(viewModel, onOpenGroup, onOpenSubscriptions, routes, onNewGroup)
 }
 

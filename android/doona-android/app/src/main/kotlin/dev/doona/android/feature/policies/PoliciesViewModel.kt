@@ -10,6 +10,8 @@ import dev.doona.android.R
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.retested
@@ -59,6 +61,7 @@ internal class PoliciesViewModel(
     private val places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
+    private val after: AfterSwitch = AfterSwitch {},
 ) : ViewModel() {
     /** The node order, which honk does not have. */
     private val local = MutableStateFlow(RvPolicyState())
@@ -106,7 +109,10 @@ internal class PoliciesViewModel(
         val mode = next.mode
         if (shown.state.modeWritable && mode != null && (mode != shown.state.mode || pinned != null)) {
             val kind = if (read.policies.groups.any { it.id == pinned }) "group" else "node"
-            perform(PolicyAction.Mode, reread = false) { switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) }) }
+            perform(PolicyAction.Mode, reread = false) {
+                switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) })
+                after.switched(RouteSwitch.Mode)
+            }
         }
         if (next.blockAds != shown.state.blockAds) {
             perform(PolicyAction.Ads) { adsEdit(read.config, read.dns, next.blockAds)?.let { (source, text) -> NativeConfig(api).replace(source, text) } }
@@ -120,7 +126,10 @@ internal class PoliciesViewModel(
         if (picked != null && picked != main.selectedId) {
             val groups = read.policies.groups.associateBy { it.id }
             val member = groups[main.id]?.let { memberFor(it, picked, groups) } ?: picked
-            perform(PolicyAction.MainNode) { NativeCatalog(api).select(main.id, member, SelectionNetwork.Both) }
+            perform(PolicyAction.MainNode) {
+                NativeCatalog(api).select(main.id, member, SelectionNetwork.Both)
+                after.switched(RouteSwitch.Member(main.id, member, SelectionNetwork.Both))
+            }
         }
     }
 
@@ -257,8 +266,8 @@ internal class PoliciesViewModel(
     private fun current() = policiesUiState(native.value, read.value, local.value, failure.value, running.value)
 
     companion object {
-        fun factory(api: NativeApi, localNetwork: LocalNetworkAccess): ViewModelProvider.Factory = viewModelFactory {
-            initializer { PoliciesViewModel(api, localNetwork = localNetwork) }
+        fun factory(api: NativeApi, localNetwork: LocalNetworkAccess, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
+            initializer { PoliciesViewModel(api, localNetwork = localNetwork, after = after) }
         }
     }
 }

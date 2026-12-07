@@ -84,4 +84,5 @@ internal data class RvSettingsState(
     val geoInterval: RvGeoInterval? = null,
     val subscriptionAutoUpdate: Boolean? = null,
     val subscriptionReminders: Boolean = true,
+    val closeOnSwitch: Boolean = true,
 )

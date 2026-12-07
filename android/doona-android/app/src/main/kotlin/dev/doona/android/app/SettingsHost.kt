@@ -100,6 +100,10 @@ internal class AppSettingsStore(
 
     override fun setSubscriptionReminders(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setSubscriptionReminders(enabled) }
 
+    override val closeOnSwitch: Flow<Boolean> = settings.closeOnSwitch
+
+    override fun setCloseOnSwitch(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setCloseOnSwitch(enabled) }
+
     override val performanceMode: Flow<Boolean> = settings.performanceMode
 
     override suspend fun performanceAtStart(): Boolean = startedPerformance ?: settings.performanceMode.first().also { startedPerformance = it }
