@@ -74,6 +74,8 @@ class VpnDropNotificationTest {
     @Config(sdk = [31], qualifiers = "en")
     @OptIn(ExperimentalCoroutinesApi::class)
     fun languageChangesReplaceTheSameOngoingNotification() = runTest {
+        // Below API 33 the receiver of the notification's visibility needs the permission androidx.core declares.
+        shadowOf(context).grantPermissions("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         var subscriptions = 0
         backgroundScope.launch { notifications.keepCurrent(MutableStateFlow(Status.Starting), flowOf(null).onStart { subscriptions++ }) }
         for ((tags, title, action) in listOf(Triple("", "Connecting…", "Disconnect"), Triple("zh-TW", "連線中…", "中斷連線"), Triple("", "Connecting…", "Disconnect"))) {
