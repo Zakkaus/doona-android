@@ -2,6 +2,8 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -11,6 +13,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import java.net.URLEncoder
+
+private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+/** One item per subscription the app has fetched anew, for what follows a subscription's figures. */
+internal val providerRefreshes: SharedFlow<Unit> = refreshes
 
 /**
  * honk's providers, nodes, groups and selections through its native API. honk refreshes each provider on its own
@@ -40,7 +47,7 @@ internal class NativeCatalog(private val api: NativeApi) {
                 runCatching { providers().any { it.kind == ProviderKind.Subscription && it.name == name } }.getOrDefault(false)
             throw if (duplicate) EngineException(ErrorCode.DuplicateProviderName) else error
         }
-        return resource(response, Provider.serializer())
+        return resource(response, Provider.serializer()).also { val _ = refreshes.tryEmit(Unit) }
     }
 
     /** Whether honk edits a subscription declared in its main file through [editProvider] (`x-honk.provider_edit`). */
@@ -65,6 +72,7 @@ internal class NativeCatalog(private val api: NativeApi) {
     /** Fetches [id] now and waits for honk to publish its nodes; another refresh of it in flight fails with [ErrorCode.Busy]. */
     suspend fun refreshProvider(id: String): Provider {
         return resource(api.expect("POST", "/api/v1/providers/$id/refresh"), Provider.serializer(), fetchId = id)
+            .also { val _ = refreshes.tryEmit(Unit) }
     }
 
     fun nodes(): List<Node> = pages { cursor ->

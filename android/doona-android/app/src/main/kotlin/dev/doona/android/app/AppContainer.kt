@@ -20,6 +20,7 @@ import dev.doona.android.feature.diagnostics.DiagStreams
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.settings.SettingsStore
 import dev.doona.android.feature.subscriptions.SubscriptionImports
+import dev.doona.android.feature.subscriptions.SubscriptionReminders
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConnections
 import dev.doona.android.honk.NativeSettings
@@ -107,6 +108,11 @@ class AppContainer(
                 if (running) diagStreams.events.shown() else diagStreams.events.hidden()
             }
         }
+    }
+
+    /** Posts 訂閱提醒 for the life of the process ([SubscriptionReminders]). */
+    internal fun startSubscriptionReminders() {
+        uiScope.launch { SubscriptionReminders(application, nativeApi, AppSettings.get(application), io).keepChecking(engine.ready) }
     }
 
     /** Starts [quickTile] with the process, so its state is read from the store before 設定 is first opened. */

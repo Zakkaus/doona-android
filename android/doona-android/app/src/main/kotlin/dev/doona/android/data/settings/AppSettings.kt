@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,8 @@ data class ThemeAppearance(val mode: ThemeMode, val followWallpaper: Boolean, va
 /** App preferences only; the engine still owns the subscriptions and the platform owns app locales. */
 class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore {
     override val notifyOnDrop = preference { it[NOTIFY_ON_DROP] ?: true }
+    /** Whether a subscription close to its end or its quota posts a notice. */
+    val subscriptionReminders = preference { it[SUBSCRIPTION_REMINDERS] ?: true }
     val appearance = preference { prefs ->
         val name = prefs[ACCENT]
         val accent = ThemeAccent.entries.firstOrNull { it.name == name } ?: ThemeAccent.Default
@@ -55,6 +58,13 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     }
 
     override suspend fun setNotifyOnDrop(enabled: Boolean) = set(NOTIFY_ON_DROP, enabled)
+
+    suspend fun setSubscriptionReminders(enabled: Boolean) = set(SUBSCRIPTION_REMINDERS, enabled)
+
+    /** The reminders already posted whose condition still holds, by their keys. */
+    suspend fun reminded(): Set<String> = store.data.first()[REMINDED].orEmpty()
+
+    suspend fun setReminded(keys: Set<String>) = set(REMINDED, keys)
 
     /** Stores 主題's three choices in one edit, so [appearance] never shows a mix of the old and the new. */
     suspend fun setAppearance(appearance: ThemeAppearance) {
@@ -83,6 +93,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val PERFORMANCE_MODE = booleanPreferencesKey("performance_mode")
         private val NOTIFY_ASKED = booleanPreferencesKey("notify_asked")
         private val DEBUG_UNTIL = longPreferencesKey("debug_log_until")
+        private val SUBSCRIPTION_REMINDERS = booleanPreferencesKey("subscription_reminders")
+        private val REMINDED = stringSetPreferencesKey("subscription_reminded")
 
         private var instance: AppSettings? = null
         private var owner: Context? = null

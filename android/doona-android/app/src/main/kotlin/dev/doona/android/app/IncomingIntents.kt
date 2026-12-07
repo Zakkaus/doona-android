@@ -11,9 +11,13 @@ import java.io.IOException
 /** Whether [intent] brings a text from another app: a link opened (VIEW) or a text or text file shared (SEND). */
 internal fun isIncoming(intent: Intent): Boolean = intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND
 
-/** The page [intent] asks for: a long press on the Quick Settings tile opens 節點. */
+/**
+ * The page [intent] asks for: a long press on the Quick Settings tile opens 節點, and a subscription's reminder its
+ * 訂閱詳情.
+ */
 internal fun requestedPage(intent: Intent): AppKey? = when (intent.action) {
     TileService.ACTION_QS_TILE_PREFERENCES -> NodesKey
+    MainActivity.ACTION_OPEN_SUBSCRIPTION -> intent.identifier?.let(::SubDetailKey)
     else -> null
 }
 

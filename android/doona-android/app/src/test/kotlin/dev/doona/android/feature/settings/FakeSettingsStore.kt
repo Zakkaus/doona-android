@@ -14,6 +14,7 @@ internal class FakeSettingsStore(
     var languages: String = "",
 ) : SettingsStore {
     override val notifyOnDrop = MutableStateFlow(notifyOnDrop)
+    override val subscriptionReminders = MutableStateFlow(true)
     override val appearance = MutableStateFlow(appearance)
     override val tileAdded = MutableStateFlow(tileAdded)
     override val performanceMode = MutableStateFlow(performanceMode)
@@ -32,6 +33,11 @@ internal class FakeSettingsStore(
 
     override fun setNotifyOnDrop(enabled: Boolean, saved: (Boolean) -> Unit) {
         notifyOnDrop.value = enabled
+        saved(true)
+    }
+
+    override fun setSubscriptionReminders(enabled: Boolean, saved: (Boolean) -> Unit) {
+        subscriptionReminders.value = enabled
         saved(true)
     }
 

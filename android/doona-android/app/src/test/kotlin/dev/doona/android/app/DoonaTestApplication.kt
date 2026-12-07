@@ -9,6 +9,8 @@ import dev.doona.android.honk.PolicyHonkFixtures
  * Harbor Cloud for any add.
  */
 open class DoonaTestApplication : DoonaApplication() {
+    override fun startSubscriptionReminders() = Unit
+
     override fun createNativeApi(): NativeApi = PolicyHonkFixtures.rvSample().apply {
         on("POST", "/api/v1/providers", 201, HonkFixtures.body("providers/created-harbor"))
     }

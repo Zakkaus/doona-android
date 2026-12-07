@@ -224,6 +224,12 @@ private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState
         // The interval's row has a second line; 自動更新 has one only with honk's switch, so it goes last (owner, 2026-12-01).
         // honk-gap:sub-interval: honk sends no interval to show, so the row is disabled (GOLIVE-OWNER-1130 §3).
         RvSettingsRow(stringResource(R.string.rv_settings_update_interval), icon = R.drawable.rv_sym_schedule, subtitle = RV_NO_VALUE, enabled = false)
+        RvSwitchRow(
+            R.drawable.rv_settings_ic_notifications,
+            stringResource(R.string.rv_settings_sub_reminders),
+            state.subscriptionReminders,
+            stringResource(R.string.rv_settings_sub_reminders_sub),
+        ) { onChange(state.copy(subscriptionReminders = it)) }
         val auto = state.subscriptionAutoUpdate
         if (auto != null) {
             RvSwitchRow(R.drawable.rv_sym_rss_feed, stringResource(R.string.rv_settings_auto_update), auto, stringResource(R.string.rv_settings_auto_update_sub)) {

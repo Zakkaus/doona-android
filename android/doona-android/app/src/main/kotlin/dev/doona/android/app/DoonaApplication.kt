@@ -36,7 +36,11 @@ open class DoonaApplication : Application() {
         VpnNotifications(this).afterProcessStart({ AppSettings.get(this) }) { !container.engine.status.value.active }
         container.startFlowCapture()
         container.startQuickTile()
+        startSubscriptionReminders()
     }
+
+    /** Off in JVM tests, whose honk has fixed end dates that the real clock reaches. */
+    protected open fun startSubscriptionReminders() = container.startSubscriptionReminders()
 
     /** The service-backed engine; JVM tests run the app with a fake one instead. */
     protected open fun createEngine(): Engine = ServiceEngine.create(

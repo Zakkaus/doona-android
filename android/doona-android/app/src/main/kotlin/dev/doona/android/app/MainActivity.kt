@@ -307,6 +307,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_CONNECT = "dev.doona.android.action.CONNECT"
 
+        /** Asks for the 訂閱詳情 of the subscription the intent's identifier names. */
+        const val ACTION_OPEN_SUBSCRIPTION = "dev.doona.android.action.OPEN_SUBSCRIPTION"
+
         /** The `<activity-alias>` in the manifest; not exported. */
         private const val CONNECT_ENTRY = "dev.doona.android.app.ConnectEntry"
 
@@ -316,5 +319,9 @@ class MainActivity : ComponentActivity() {
          */
         fun connectIntent(context: Context): Intent =
             Intent(ACTION_CONNECT).setClassName(context, CONNECT_ENTRY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /** Opens subscription [id]'s page, for a notification about it. */
+        fun subscriptionIntent(context: Context, id: String): Intent =
+            Intent(context, MainActivity::class.java).setAction(ACTION_OPEN_SUBSCRIPTION).setIdentifier(id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

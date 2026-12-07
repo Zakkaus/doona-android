@@ -84,6 +84,7 @@ internal class AppSettingsStore(
 ) : SettingsStore {
     override val shippedGeoDate: String = BuildInfo.GEO_SHIPPED_DATE
     override val notifyOnDrop: Flow<Boolean> = settings.notifyOnDrop
+    override val subscriptionReminders: Flow<Boolean> = settings.subscriptionReminders
     override val appearance: Flow<RvAppearance> = settings.appearance.map(::rvAppearance)
 
     override fun setAppearance(appearance: RvAppearance, saved: (Boolean) -> Unit) = write(saved) { settings.setAppearance(themeAppearance(appearance)) }
@@ -96,6 +97,8 @@ internal class AppSettingsStore(
     }
 
     override fun setNotifyOnDrop(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setNotifyOnDrop(enabled) }
+
+    override fun setSubscriptionReminders(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setSubscriptionReminders(enabled) }
 
     override val performanceMode: Flow<Boolean> = settings.performanceMode
 

@@ -14,6 +14,9 @@ internal interface SettingsStore {
     /** Whether a dropped connection posts a notice. */
     val notifyOnDrop: Flow<Boolean>
 
+    /** Whether subscriptions post reminders. */
+    val subscriptionReminders: Flow<Boolean>
+
     /** The theme page's choices; 設定 shows the mode on 主題's row. */
     val appearance: Flow<RvAppearance>
 
@@ -33,6 +36,8 @@ internal interface SettingsStore {
     fun setLanguageTags(tags: String)
 
     fun setNotifyOnDrop(enabled: Boolean, saved: (Boolean) -> Unit = {})
+
+    fun setSubscriptionReminders(enabled: Boolean, saved: (Boolean) -> Unit = {})
 
     /** 實驗室's 效能模式 as stored, which the core reads only when it starts. */
     val performanceMode: Flow<Boolean>
