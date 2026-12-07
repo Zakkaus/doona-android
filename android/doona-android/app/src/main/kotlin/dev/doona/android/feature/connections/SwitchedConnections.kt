@@ -61,6 +61,7 @@ internal class CloseSwitched(
         when (switch) {
             // honk refuses a bulk close of more than a list's worth: the newest of them then close one by one.
             RouteSwitch.Mode -> if (runCatching { connections.closeAll() }.isFailure) closeEach(connections.list().rows)
+
             is RouteSwitch.Member -> closeEach(leftBehind(switch, connections.list().rows))
         }
     }

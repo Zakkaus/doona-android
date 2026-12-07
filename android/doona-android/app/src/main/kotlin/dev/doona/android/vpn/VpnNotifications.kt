@@ -276,11 +276,11 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             .distinctUntilChanged()
             .flatMapLatest { (running, seen) ->
                 when {
-                    !running -> flowOf(null)
+                    !running -> flowOf<MainOutbound?>(null)
 
-                    !seen -> emptyFlow()
+                    !seen -> emptyFlow<MainOutbound?>()
 
-                    else -> flow {
+                    else -> flow<MainOutbound?> {
                         while (true) {
                             (base.applicationContext as DoonaApplication).mainOutbound()?.let { emit(it) }
                             delay(OUTBOUND_MS)

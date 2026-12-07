@@ -37,6 +37,7 @@ data class ThemeAppearance(val mode: ThemeMode, val followWallpaper: Boolean, va
 /** App preferences only; the engine still owns the subscriptions and the platform owns app locales. */
 class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore {
     override val notifyOnDrop = preference { it[NOTIFY_ON_DROP] ?: true }
+
     /** Whether a subscription close to its end or its quota posts a notice. */
     val subscriptionReminders = preference { it[SUBSCRIPTION_REMINDERS] ?: true }
     val appearance = preference { prefs ->
