@@ -5,6 +5,7 @@ import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.PerApp
+import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.model.RvAppPolicy
 import dev.doona.android.feature.model.RvDnsUpstream
@@ -64,7 +65,7 @@ class SettingsViewModelTest {
 
 /** A collected [SettingsViewModel] over [honk], which runs on the test's clock, as every other argument the page's defaults. */
     private fun TestScope.vm(
-        engine: Engine = FakeEngine(),
+        engine: Engine = FakeEngine(Status.Running(0)),
         store: SettingsStore = FakeSettingsStore(),
         releases: ReleaseCheck = ReleaseCheck { Result.success(null) },
         levels: LogLevels? = null,
@@ -297,6 +298,13 @@ class SettingsViewModelTest {
         vm.onResume()
         assertEquals(RvGeoInterval.Off, vm.settings.geoInterval)
         assertEquals(RvGeoUpdate.Failed, vm.uiState.value.geoData.update)
+        assertEquals("download_failed", vm.uiState.value.geoData.reason)
+    }
+
+    @Test
+    fun `with the VPN off honk's data shows and the update waits for the connection`() = runTest {
+        val vm = vm(engine = FakeEngine())
+        assertEquals(RvGeoData(LocalDate.of(2026, 8, 14), connected = false), vm.uiState.value.geoData)
     }
 
     @Test

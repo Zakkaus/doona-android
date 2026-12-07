@@ -15,6 +15,9 @@
     <string name="rv_geodata_updating">正在更新…</string>
     <string name="rv_geodata_updated">已更新</string>
     <string name="rv_geodata_failed">無法更新</string>
+    <string name="rv_geodata_reason_download">下載失敗</string>
+    <string name="rv_geodata_reason_checksum">檔案校驗失敗</string>
+    <string name="rv_geodata_reason_group">下載用的群組無法使用</string>
 
     <string name="rv_settings_interval_footer">套用於之後新增的訂閱。個別訂閱可在訂閱詳情中變更。</string>
     <plurals name="rv_interval_minutes">

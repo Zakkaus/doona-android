@@ -22,7 +22,7 @@ import kotlin.time.Duration
 internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChanged: () -> Unit = {}, private val zone: () -> ZoneId = ZoneId::systemDefault) {
     /**
      * The loaded data's date, null when honk reports none; [RvGeoUpdate.Updating] while honk runs an update, asked here
-     * or scheduled, and [RvGeoUpdate.Failed] while honk's last attempt failed.
+     * or scheduled, and [RvGeoUpdate.Failed], with honk's error code, while honk's last attempt failed.
      */
     fun geoData(): RvGeoData = api.geoData().let {
         it.toRv(
@@ -31,6 +31,7 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
                 it.lastError != null -> RvGeoUpdate.Failed
                 else -> RvGeoUpdate.Idle
             },
+            it.lastError,
         )
     }
 
@@ -55,6 +56,7 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
                     now.assets.map { it.sha256 } != before.assets.map { it.sha256 } -> RvGeoUpdate.Updated
                     else -> RvGeoUpdate.Latest
                 },
+                operation.error ?: now.lastError,
             )
         }
         return followGeoUpdate(before, poll)
@@ -71,6 +73,7 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
                     now.assets.map { it.sha256 } != before.assets.map { it.sha256 } -> RvGeoUpdate.Updated
                     else -> RvGeoUpdate.Latest
                 },
+                now.lastError,
             )
         }
     }
@@ -127,9 +130,10 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
     }
 
     /** The newest loaded file's day in the phone's zone, as the row shows a calendar day. */
-    private fun GeoData.toRv(update: RvGeoUpdate) = RvGeoData(
+    private fun GeoData.toRv(update: RvGeoUpdate, error: SafeError?) = RvGeoData(
         date = assets.mapNotNull { it.modifiedAt?.let(OffsetDateTime::parse) }.maxOrNull()?.atZoneSameInstant(zone())?.toLocalDate(),
         update = update,
+        reason = error?.code?.takeIf { update == RvGeoUpdate.Failed },
     )
 
     private companion object {

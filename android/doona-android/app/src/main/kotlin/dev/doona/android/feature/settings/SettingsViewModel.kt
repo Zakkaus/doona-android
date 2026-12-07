@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvGeoData
@@ -58,8 +59,7 @@ internal data class SettingsUiState(
  * policy, the DNS row the servers the core reports in its effective config. The GeoIP/GeoSite row and 自動更新's row
  * read honk ([load]: at the start, when the page shows again, and after an update), and 更新 asks honk to update,
  * reading where it stands every [poll] until honk reports the attempt or [followFor] has passed, which the row then
- * shows as a failure (重試 asks again). honk answers only while it runs, so until it does the row shows the APK's date
- * and 未連線. 檢查更新 asks [releases] for the latest release when the user taps it, and only then. 日誌等級's row
+ * shows as a failure (重試 asks again). Until honk answers the row shows the APK's date, and until the VPN runs 未連線. 檢查更新 asks [releases] for the latest release when the user taps it, and only then. 日誌等級's row
  * follows the core's [levels], which 除錯's return to 資訊 changes by itself; a test that does not look at it gets a
  * core that stays at 資訊.
  */
@@ -79,7 +79,7 @@ internal class SettingsViewModel(
     private val prefs = combine(store.notifyOnDrop, store.appearance, store.tileAdded, store.subscriptionReminders, store.closeOnSwitch, ::Prefs)
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(prefs, engine.settings, engine.perAppLoaded, local) { prefs, settings, loaded, local ->
+        combine(prefs, engine.settings, engine.perAppLoaded, local, engine.status) { prefs, settings, loaded, local, status ->
             SettingsUiState(
                 RvSettingsState(
                     notifyOnDrop = prefs.notifyOnDrop,
@@ -97,7 +97,7 @@ internal class SettingsViewModel(
                 perAppLoaded = loaded,
                 dnsLoaded = local.dnsServer != null,
                 configRev = local.configRev,
-                geoData = geoData(local),
+                geoData = geoData(local, status),
                 update = local.update,
             )
         }.combine(levels.level) { state, level -> state.copy(logLevel = level) }
@@ -216,8 +216,10 @@ internal class SettingsViewModel(
         }
     }
 
-    private fun geoData(local: Local): RvGeoData {
-        val data = rvGeoData(local.geo, store.shippedGeoDate)
+    /** honk answers with the VPN off too, but an update downloads only while the tunnel runs. */
+    private fun geoData(local: Local, status: Status): RvGeoData {
+        val read = rvGeoData(local.geo, store.shippedGeoDate)
+        val data = read.copy(connected = read.connected && status is Status.Running)
         return local.geoAsked?.let { data.copy(update = it) } ?: data
     }
 
@@ -225,7 +227,7 @@ internal class SettingsViewModel(
         settings = null,
         perAppLoaded = engine.perAppLoaded.value,
         dnsLoaded = false,
-        geoData = geoData(local.value),
+        geoData = geoData(local.value, engine.status.value),
         logLevel = levels.level.value,
     )
 

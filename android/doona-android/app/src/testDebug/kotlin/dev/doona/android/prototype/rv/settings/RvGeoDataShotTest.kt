@@ -156,6 +156,10 @@ class RvGeoDataShotTest {
 
     @Test
     @Config(qualifiers = FAILED_WAITING_WHOLE)
+    fun failedReasonLight() = shot("failed-reason", FAILED.copy(reason = "download_failed"))
+
+    @Test
+    @Config(qualifiers = FAILED_WAITING_WHOLE)
     fun failedWaitingLight() = shot("failed-waiting", FAILED_WAITING, dark = false)
 
     @Test

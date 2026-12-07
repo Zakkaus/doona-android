@@ -17,6 +17,9 @@
     <string name="rv_geodata_updating">Updating…</string>
     <string name="rv_geodata_updated">Updated</string>
     <string name="rv_geodata_failed">Could not update</string>
+    <string name="rv_geodata_reason_download">download failed</string>
+    <string name="rv_geodata_reason_checksum">checksum failed</string>
+    <string name="rv_geodata_reason_group">download group unavailable</string>
 
     <string name="rv_language_english" translatable="false">English</string>
     <string name="rv_language_zh_hant" translatable="false">繁體中文</string>

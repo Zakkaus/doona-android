@@ -20,7 +20,7 @@ import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.feature.model.RvGeoInterval
 
 /**
- * 自動更新 for the GeoIP/GeoSite data, a page of 設定's 更新 group (owner, 2026-11-26 07:13, q-p6a-geointerval), laid out
+ * GeoIP/GeoSite 自動更新, titled as its row: a page of 設定's 更新 group (owner, 2026-11-26 07:13, q-p6a-geointerval), laid out
  * as 日誌等級: the large title, one card of the three intervals as radio rows, 每天 over 預設
  * (honk's own schedule; owner, 2026-11-26, q-k4-geodefault), and one footer line: the
  * data updates only while the VPN is up, through the main node. [selected] is honk's schedule; a choice goes to
@@ -31,7 +31,7 @@ import dev.doona.android.feature.model.RvGeoInterval
 @Composable
 internal fun RvGeoIntervalScreen(selected: RvGeoInterval?, onSelect: (RvGeoInterval) -> Unit, onBack: () -> Unit, banner: RvNotice? = null) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    val title = stringResource(R.string.rv_settings_auto_update)
+    val title = stringResource(R.string.rv_settings_geo_auto_update)
     RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)

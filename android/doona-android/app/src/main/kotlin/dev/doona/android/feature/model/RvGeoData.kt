@@ -9,6 +9,9 @@ import java.time.LocalDate
  */
 internal enum class RvGeoUpdate { Idle, Updating, Updated, Latest, Failed }
 
-/** The data the rules read places and sites from: its release [date] (null when none is known), where its [update] stands, and whether the VPN is [connected]. */
+/**
+ * The data the rules read places and sites from: its release [date] (null when none is known), where its [update]
+ * stands, whether the VPN is [connected], and honk's error code for a failed update ([reason], null when it gave none).
+ */
 @Immutable
-internal data class RvGeoData(val date: LocalDate?, val update: RvGeoUpdate = RvGeoUpdate.Idle, val connected: Boolean = true)
+internal data class RvGeoData(val date: LocalDate?, val update: RvGeoUpdate = RvGeoUpdate.Idle, val connected: Boolean = true, val reason: String? = null)
