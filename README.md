@@ -1,19 +1,77 @@
-# doona-android
+<div align="center">
+
+# doona for Android
+
+**An Android VPN client that runs the honk engine inside the app.**
 
 English | [繁體中文](README.zh-TW.md)
 
-doona-android holds the Android side of [honk](https://github.com/daeuniverse/honk):
-`honk-android`, a Rust crate that runs honk-netstack on an Android VpnService tun, and TunBench,
-an Android app that benchmarks it against
-[hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) on one phone.
+[Features](#features) / [Development](#development) / [Build](#build) / [Related projects](#related-projects) / [License](#license)
 
-The Android client uses the same node for TCP and UDP by default. You can select a different node for each.
-TunBench is test tooling; its benchmark results are not a CI gate.
+</div>
 
-## Layout
+doona for Android is the Android client for [honk](https://github.com/daeuniverse/honk). The app contains the engine as a native library, so no separate honk process runs. It needs Android 12 (API 31) or later, and takes nodes from subscriptions, share links, or QR codes. There is no release build yet; build the APK from source, as described in [Build](#build).
+
+<img src="doc/images/overview-en.webp" alt="Activity, traffic, nodes, node details, statistics and settings pages">
+
+## Features
+
+### Activity and connection
+
+- Switch the outbound mode between Rule, Global and Direct.
+- Run a latency test from the activity page.
+- Toggle the VPN from the Quick Settings tile, or disconnect from the VPN notification.
+
+### Nodes and groups
+
+- Search nodes and sort them by latency, stability, name or region.
+- A Score group picks a node by its observed reliability and recent connection quality.
+- Add nodes by pasting share links or scanning a QR code.
+- A group can use one node for TCP and another for UDP.
+
+### Subscriptions
+
+- Each subscription keeps its own update interval, User-Agent and download route.
+- The download route applies to fetching the subscription, not to the traffic of its nodes.
+
+### Per-app
+
+- Choose which apps use the VPN: all apps, only the checked apps, or all but the checked apps.
+
+<img src="android/doona-android/app/src/test/screenshots/app-rv-perapp-en.png" width="280" alt="Per-app page with All apps, Only checked and All but checked">
+
+### Connections and statistics
+
+- List and search live connections, and close one or all of them.
+- See data used for today, this week or this month.
+- Check the subscription quota, the routing split and the latency spread.
+
+<img src="android/doona-android/app/src/test/screenshots/app-rv-connections-en-light.png" width="280" alt="Connections list with per-app traffic">
+
+### Diagnostics
+
+- Inspect flows and their traffic path, and the DNS queries, cache and log.
+- Read the engine logs and events.
+- Export a diagnostic report.
+
+<img src="android/doona-android/app/src/test/screenshots/proto-rv-diag-flows-map-en.png" width="280" alt="Traffic path grouped by rule, outbound and node">
+
+### Appearance
+
+- Follow the system theme, or choose light, dark or pure black.
+- Follow the system accent color, or pick a fixed color.
+- Run the app in English, Traditional Chinese or Simplified Chinese.
+
+## Development
+
+The app is in `android/doona-android`. `crates/doona-core` is its JNI bridge to honk's embedded engine. `crates/honk-android` and `android/tunbench` are the benchmark tooling; their measurements are not a CI gate.
+
+### Layout
 
 | Path | Contents |
 | --- | --- |
+| `android/doona-android/` | The app (package `dev.doona.android`) in Jetpack Compose. Gradle builds its native core with cargo-ndk. |
+| `crates/doona-core/` | The Rust JNI bridge, built as `libdoonacore.so`, linked against honk's embedded engine. |
 | `crates/honk-android/` | The Rust crate, built as `libhonkengine.so` with cargo-ndk. It is a standalone crate with its own `Cargo.lock`, `rust-toolchain.toml` and release profile. |
 | `android/tunbench/` | TunBench, the Gradle app (package `dev.tunbench`). hev-socks5-tunnel is a submodule under `app/src/main/jni/`. |
 | `android/scripts/` | `run.sh` and `analyze.py` for bench runs, `build-netstack-bench.sh`, and the build and run guide. |
@@ -26,7 +84,7 @@ TunBench is test tooling; its benchmark results are not a CI gate.
 [Glassyiris/honk](https://github.com/Glassyiris/honk), the head of
 [daeuniverse/honk#483](https://github.com/daeuniverse/honk/pull/483).
 
-## Build
+### Build
 
 Install the prerequisites listed in
 [`android/scripts/README.md`](android/scripts/README.md#prerequisites): JDK 21, the Android SDK
@@ -48,7 +106,7 @@ It builds the `cdylib` alone because Cargo skips `lto = "fat"` for a unit that i
 
 [`.github/workflows/android.yml`](.github/workflows/android.yml) lists the checks CI runs.
 
-## Verify geo bundle pins
+### Verify geo bundle pins
 
 From the repository root, use `uv` with Python 3.11 or newer to fetch the pinned full MetaCubeX DATs
 and write `geo-manifest.json` to a separate output directory. The Rust verifier uses the
@@ -84,7 +142,7 @@ an interrupted installation. A complete unmarked pair from an older installation
 be read without connecting the VPN. When automatic updates are enabled, Android waits for the
 configured deadline while the VPN is running; in Standby there is no update timer or polling.
 
-## Run a bench
+### Run a bench
 
 A bench run needs `adb` and a phone with USB debugging. It can also run with the cable unplugged,
 over wireless adb, so USB power does not charge the phone during the measurement.
