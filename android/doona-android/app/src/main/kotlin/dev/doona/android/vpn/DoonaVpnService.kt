@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -20,13 +21,16 @@ import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.report.connectionOwnerUid
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The foreground VPN service. It holds no tunnel logic: start, stop and revoke go to the [TunnelController], and the
@@ -157,7 +161,21 @@ internal class DoonaVpnService :
 
     override fun onRevoke() {
         // The default implementation stops the service at once; the controller's status ends it instead.
-        engine.controller.revoke(this)
+        // Android revokes before the app taking over establishes its VPN, so wait for that network. VpnService.prepare
+        // cannot answer this: for an app the user already consented to, it takes the VPN back.
+        scope.launch(Dispatchers.Default) {
+            val taken = withTimeoutOrNull(TAKEOVER_WAIT_MS) {
+                do delay(TAKEOVER_POLL_MS) while (!otherVpnUp())
+                true
+            } == true
+            if (taken) engine.controller.revoke(this@DoonaVpnService) else engine.controller.release(this@DoonaVpnService)
+        }
+    }
+
+    @Suppress("DEPRECATION") // allNetworks: a callback reports no network that is absent, and this asks for a few seconds only.
+    private fun otherVpnUp(): Boolean = connectivity.allNetworks.any { network ->
+        val capabilities = connectivity.getNetworkCapabilities(network)
+        capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && capabilities.ownerUid != Process.myUid()
     }
 
     override fun onDestroy() {
@@ -233,6 +251,10 @@ internal class DoonaVpnService :
         private const val EXTRA_HEAD = "head"
         private const val EXTRA_TARGET = "target"
         private const val EXTRA_REQUEST = "request"
+
+        /** How long a revoke waits for another VPN's network before it counts as a plain disconnect. */
+        private const val TAKEOVER_WAIT_MS = 3_000L
+        private const val TAKEOVER_POLL_MS = 100L
 
         /**
          * Takes the start [TunnelController.requestStart] returned [generation] for; false when the system finds no service

@@ -100,14 +100,28 @@ class DoonaVpnServiceTest {
         assertEquals(1, shadowOf(service).stopSelfId)
     }
 
-    /** A stop the user asked for ends as [Status.Stopped] (above); Android taking the VPN away is a failure the UI explains. */
+    /** A stop the user asked for ends as [Status.Stopped] (above); another VPN taking over is a failure the UI explains. */
     @Test
-    fun androidRevokingTheVpnEndsTheSessionAsRevoked() = withService { service, _, engine ->
+    fun aRevokeForAnotherVpnEndsTheSessionAsRevoked() = withService { service, app, engine ->
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE).setPackage(service.packageName), 0, 1)
+        engine.awaitSession { it.status is Status.Running }
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        val other = ShadowNetwork.newInstance(200)
+        @Suppress("DEPRECATION") // Robolectric adds a network with its legacy info.
+        manager.addNetwork(other, ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_VPN, 0, true, true))
+        manager.setNetworkCapabilities(other, internet(NetworkCapabilities.TRANSPORT_VPN))
+
+        service.onRevoke()
+        assertEquals(Status.Failed(FailureReason.Revoked), engine.awaitSession { it.status is Status.Failed }.status)
+    }
+
+    @Test
+    fun aRevokeWithNoOtherVpnIsAPlainDisconnect() = withService { service, _, engine ->
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE).setPackage(service.packageName), 0, 1)
         engine.awaitSession { it.status is Status.Running }
 
         service.onRevoke()
-        assertEquals(Status.Failed(FailureReason.Revoked), engine.awaitSession { it.status is Status.Failed }.status)
+        assertEquals(Status.Stopped, engine.awaitSession { it.status.ended }.status)
     }
 
     @Test
