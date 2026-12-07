@@ -147,7 +147,8 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
  */
 @Composable
 private fun WatchClipboard(onChange: () -> Unit) {
-    val context = LocalContext.current
+    // The application's manager, as [AndroidClipboardLinks] reads it.
+    val context = LocalContext.current.applicationContext
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focused) { if (focused) onChange() }
     DisposableEffect(context, onChange) {
