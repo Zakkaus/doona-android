@@ -8,7 +8,7 @@ import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
-import dev.doona.android.feature.activity.readMainNodeName
+import dev.doona.android.feature.activity.readMainOutbound
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +24,7 @@ class ToggleTileServiceTest {
     private val engine = container.engine as FakeEngine
 
     /** The node 活動's outbound card names for the honk the app reads. */
-    private val mainNode = checkNotNull(readMainNodeName(container.nativeApi))
+    private val mainNode = checkNotNull(readMainOutbound(container.nativeApi).node)
 
     @Test
     fun runningShowsTheNodeHonkUses() = withListening {

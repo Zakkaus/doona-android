@@ -16,6 +16,8 @@ import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
+import dev.doona.android.feature.activity.MainOutbound
+import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.startFailureText
 import dev.doona.android.report.AppEvents
@@ -94,6 +96,17 @@ class VpnDropNotificationTest {
     fun ratesAreWrittenAsTheAppWritesALiveRate() {
         val text = notifications.text(Status.Running(sinceEpochMs = 0), Traffic(upRate = 0, downRate = 1_234_567))
         assertEquals("Up 0.0 kB/s, down 1.2 MB/s", text?.body)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theRunningTitleNamesTheModeAndTheMainNode() {
+        fun title(status: Status, outbound: MainOutbound?) = notifications.text(status, null, outbound)?.title
+        val running = Status.Running(sinceEpochMs = 0)
+        assertEquals("Rule / Hong Kong 02", title(running, MainOutbound(RvRouteMode.Rule, "Hong Kong 02")))
+        assertEquals("Direct", title(running, MainOutbound(RvRouteMode.Direct, null)))
+        assertEquals("Connected", title(running, MainOutbound(null, null)))
+        assertEquals("Connecting…", title(Status.Starting, MainOutbound(RvRouteMode.Rule, "Hong Kong 02")))
     }
 
     @Test

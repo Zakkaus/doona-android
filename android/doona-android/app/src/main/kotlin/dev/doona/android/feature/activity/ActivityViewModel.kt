@@ -12,6 +12,7 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvDay
+import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.rvUsageDays
 import dev.doona.android.feature.model.rvUsageToday
 import dev.doona.android.honk.HonkModeTarget
@@ -247,12 +248,16 @@ internal fun readHonkProfile(catalog: NativeCatalog, routing: NativeRouting): Ho
     )
 }
 
-/** The main node 活動's outbound card names, read from honk: none in Direct, nor when honk names none. Blocks. */
-internal fun readMainNodeName(api: NativeApi, places: NodePlaces = CoreNodePlaces): String? {
+/** The outbound mode 活動 shows and the node its outbound card names; each null when honk names none. */
+internal data class MainOutbound(val mode: RvRouteMode?, val node: String?)
+
+/** [MainOutbound] read from honk, with no node in Direct. Blocks. */
+internal fun readMainOutbound(api: NativeApi, places: NodePlaces = CoreNodePlaces): MainOutbound {
     val mode = NativeRuntime(api).mode()
     val profile = readHonkProfile(NativeCatalog(api), NativeRouting(api))
     val data = ActivityData(profile, mode.engineMode, rules = null, nowEpochMs = 0, nowHour = 0f, pin = mode.target)
-    return activityCatalog(data, honkActivityNodes(profile, places)).node?.name
+    val catalog = activityCatalog(data, honkActivityNodes(profile, places))
+    return MainOutbound(catalog.mode, catalog.node?.name)
 }
 
 /** Where [epochMs] falls in its local day in [zone], in hours from midnight. */

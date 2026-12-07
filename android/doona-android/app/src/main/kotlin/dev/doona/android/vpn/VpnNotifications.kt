@@ -7,12 +7,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import dev.doona.android.R
+import dev.doona.android.app.DoonaApplication
 import dev.doona.android.data.settings.DropNoticeSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
+import dev.doona.android.feature.activity.MainOutbound
+import dev.doona.android.feature.activity.label
+import dev.doona.android.feature.activity.readMainOutbound
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.configUnusableText
 import dev.doona.android.honk.configUnusableTitle
@@ -20,8 +24,10 @@ import dev.doona.android.honk.startFailureText
 import dev.doona.android.report.VpnDeath
 import dev.doona.android.report.VpnDeaths
 import dev.doona.android.report.vpnDeath
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -29,8 +35,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -39,6 +50,18 @@ import java.io.IOException
 /** doona's launcher activity; the app lane owns its class. */
 internal fun launchIntent(context: Context): Intent =
     checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
+
+/** 活動's mode and main node, read from honk on [DoonaApplication.io]; null when honk cannot be read. */
+internal suspend fun DoonaApplication.mainOutbound(): MainOutbound? = withContext(io) {
+    try {
+        readMainOutbound(container.nativeApi)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        VpnLog.warn("main node unreadable (${e.javaClass.simpleName})")
+        null
+    }
+}
 
 /** The notifications [ServiceEngine] posts itself, apart from the service's. */
 internal interface EngineNotices {
@@ -52,7 +75,7 @@ internal interface EngineNotices {
     fun showStartRefused()
 }
 
-/** The VPN notification: status and live rates while a session lasts, and the reason when one fails. */
+/** The VPN notification: status, outbound and live rates while a session lasts, and the reason when one fails. */
 internal class VpnNotifications(private val base: Context) : EngineNotices {
     private var context = LanguageSettings.localized(base)
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -67,12 +90,15 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         manager.createNotificationChannel(NotificationChannel(DROP_CHANNEL, dropName, NotificationManager.IMPORTANCE_DEFAULT))
     }
 
-    /** Null once the session has ended. Rates show while running, if [traffic] is given. */
-    fun text(status: Status, traffic: Traffic?): Text? {
+    /**
+     * Null once the session has ended. While running, the title names [outbound]'s mode and node, if honk gave a mode,
+     * and the rates show if [traffic] is given.
+     */
+    fun text(status: Status, traffic: Traffic?, outbound: MainOutbound? = null): Text? {
         val title = when (status) {
-            Status.Starting -> R.string.vpn_status_starting
-            is Status.Running -> R.string.vpn_status_running
-            Status.Stopping -> R.string.vpn_status_stopping
+            Status.Starting -> context.getString(R.string.vpn_status_starting)
+            is Status.Running -> outbound?.let(::outboundTitle) ?: context.getString(R.string.vpn_status_running)
+            Status.Stopping -> context.getString(R.string.vpn_status_stopping)
             Status.Stopped, is Status.Failed -> return null
         }
         // Written as 活動 writes a live rate (`0.0 kB/s`), not as Android writes a file size.
@@ -80,7 +106,12 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             val format = RvFormat(context.resources.configuration.locales[0])
             context.getString(R.string.vpn_rates, format.liveRate(it.upRate.toDouble()).toString(), format.liveRate(it.downRate.toDouble()).toString())
         }
-        return Text(context.getString(title), rates, context.getString(R.string.vpn_action_disconnect))
+        return Text(title, rates, context.getString(R.string.vpn_action_disconnect))
+    }
+
+    private fun outboundTitle(outbound: MainOutbound): String? {
+        val mode = context.getString(outbound.mode?.label ?: return null)
+        return outbound.node?.let { context.getString(R.string.vpn_outbound, mode, it) } ?: mode
     }
 
     /** The ongoing notification for an active [status], before any rates are known. */
@@ -217,13 +248,13 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     fun seen(): Flow<Boolean> = notificationSeen(context, CHANNEL)
 
     /** Keeps the ongoing notification current, at most every 2 s and only when its text changes. */
-    suspend fun keepCurrent(status: StateFlow<Status>, traffic: Flow<Traffic?>) {
+    suspend fun keepCurrent(status: StateFlow<Status>, traffic: Flow<Traffic?>, outbound: Flow<MainOutbound?> = outboundWhileSeen(status)) {
         val language = LanguageSettings.contexts(base).onEach { localized ->
             val changed = context.resources.configuration.locales != localized.resources.configuration.locales
             context = localized
             if (changed) createChannel()
         }
-        combine(status, traffic, language) { current, rates, _ -> text(current, rates) }
+        combine(status, traffic, outbound, language) { current, rates, node, _ -> text(current, rates, node) }
             .distinctUntilChanged()
             .conflate()
             .collect { text ->
@@ -234,6 +265,30 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
                 }
             }
     }
+
+    /**
+     * The running session's mode and main node, read every [OUTBOUND_MS] while the notification can be read: honk tells
+     * no selection change. A hidden notification or a failed read keeps the last one.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun outboundWhileSeen(status: StateFlow<Status>): Flow<MainOutbound?> =
+        combine(status, seen()) { current, seen -> (current is Status.Running) to seen }
+            .distinctUntilChanged()
+            .flatMapLatest { (running, seen) ->
+                when {
+                    !running -> flowOf(null)
+
+                    !seen -> emptyFlow()
+
+                    else -> flow {
+                        while (true) {
+                            (base.applicationContext as DoonaApplication).mainOutbound()?.let { emit(it) }
+                            delay(OUTBOUND_MS)
+                        }
+                    }
+                }
+            }
+            .onStart { emit(null) }
 
     /** A notice on the drop channel that alerts each time and goes away when tapped. */
     private fun dropNotice(title: String, body: String): Notification.Builder = builder(DROP_CHANNEL)
@@ -264,6 +319,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         private const val DROP_CHANNEL = "vpn-drop"
         private const val DROP_ID = 2
         private const val MIN_UPDATE_MS = 2_000L
+        private const val OUTBOUND_MS = 5_000L
         private const val RESTORE_REQUEST = 1
 
         /** One mark write at a time, in the order asked, in a scope no service's end cancels. */

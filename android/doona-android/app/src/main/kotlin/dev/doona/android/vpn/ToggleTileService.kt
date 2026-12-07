@@ -15,22 +15,15 @@ import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
-import dev.doona.android.feature.activity.readMainNodeName
-import dev.doona.android.honk.NativeApi
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Shows the current node or VPN status in Quick Settings; a tap connects or disconnects. */
 class ToggleTileService : TileService() {
     private val engine: Engine get() = (application as DoonaApplication).container.engine
-    private val api: NativeApi get() = (application as DoonaApplication).container.nativeApi
-    private val io: CoroutineDispatcher get() = (application as DoonaApplication).io
     private val quickTile: QuickTile get() = (application as DoonaApplication).container.quickTile
     private val scope = MainScope()
     private var listening: Job? = null
@@ -50,7 +43,8 @@ class ToggleTileService : TileService() {
             LanguageSettings.contexts(this@ToggleTileService).collectLatest { context ->
                 engine.status.collectLatest { status ->
                     render(context, status, null)
-                    if (status is Status.Running) mainNodeName()?.let { render(context, status, it) }
+                    // The node 活動's outbound card names, read as the panel opens.
+                    if (status is Status.Running) (application as DoonaApplication).mainOutbound()?.node?.let { render(context, status, it) }
                 }
             }
         }
@@ -97,18 +91,6 @@ class ToggleTileService : TileService() {
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
-        }
-    }
-
-    /** The node 活動's outbound card names, read from honk as the panel opens; null when honk names none or cannot be read. */
-    private suspend fun mainNodeName(): String? = withContext(io) {
-        try {
-            readMainNodeName(api)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            VpnLog.warn("tile: main node unreadable (${e.javaClass.simpleName})")
-            null
         }
     }
 
