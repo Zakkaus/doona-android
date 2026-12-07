@@ -74,7 +74,8 @@ import dev.doona.android.R
  * once the content has moved under it): the content blurred under the page at 85 %, solid to the controls' bottom plus
  * 8 dp, then the blur and its tint fading out together over 12 dp, so what scrolls under the bar is blurred rather than
  * cut off at a line (S5-24). The tint used to fade alone while the blur ran on to the edge, which left a band of
- * untinted blurred content under the row (item 23).
+ * untinted blurred content under the row (item 23). The fade runs [reach] px, [RvChrome.stripFade] unless a focused
+ * field stands closer.
  */
 @Composable
 internal fun RvBar(
@@ -83,13 +84,14 @@ internal fun RvBar(
     shade: () -> Float,
     modifier: Modifier = Modifier,
     top: Dp = RvChrome.barTop,
+    reach: () -> Float = { Float.MAX_VALUE },
     content: @Composable BoxScope.() -> Unit,
 ) {
     // At rest the strip is clear, so it is not there: its blur would be drawn again on every frame for nothing (perf-b).
     val latest = rememberUpdatedState(shade)
     val shown by remember { derivedStateOf { latest.value() > 0f } }
     Box(modifier.fillMaxWidth()) {
-        if (shown) Box(Modifier.matchParentSize().fadeOutBottom(RvChrome.stripFade, shade).rvGlass(glass, RectangleShape, Rv.colors.barGlass))
+        if (shown) Box(Modifier.matchParentSize().fadeOutBottom(RvChrome.stripFade, shade, reach).rvGlass(glass, RectangleShape, Rv.colors.barGlass))
         Box(
             Modifier
                 .fillMaxWidth()
@@ -102,11 +104,14 @@ internal fun RvBar(
     }
 }
 
-/** Draws this element at [alpha], its last [fade] fading to nothing, so what it covers is not cut off at a line. */
-private fun Modifier.fadeOutBottom(fade: Dp, alpha: () -> Float): Modifier = graphicsLayer {
+/**
+ * Draws this element at [alpha], its last [fade] fading to nothing, so what it covers is not cut off at a line; the fade
+ * is over within [reach] px of its start where that is shorter.
+ */
+private fun Modifier.fadeOutBottom(fade: Dp, alpha: () -> Float, reach: () -> Float): Modifier = graphicsLayer {
     this.alpha = alpha()
     compositingStrategy = CompositingStrategy.Offscreen
-}.fadeEdge(fade, atBottom = true)
+}.fadeEdge(fade, atBottom = true, reach)
 
 /**
  * The strip behind a floating bottom action, [RvBar]'s upside down: the page's content blurred under the same glass tint
@@ -138,10 +143,12 @@ private fun Modifier.fadeInTop(fade: Dp): Modifier = graphicsLayer {
  * Masks this element's last [fade] to nothing ([atBottom]) or its first in from nothing; the element sits in an
  * offscreen layer. The gradient is built once per size, not on every frame the bar or strip redraws.
  */
-private fun Modifier.fadeEdge(fade: Dp, atBottom: Boolean): Modifier = drawWithCache {
+private fun Modifier.fadeEdge(fade: Dp, atBottom: Boolean, reach: () -> Float = { Float.MAX_VALUE }): Modifier = drawWithCache {
     val edge = fade.toPx()
     val mask = if (atBottom) {
-        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - edge, size.height)
+        val from = size.height - edge
+        // At least a pixel: a gradient needs two places.
+        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), from, from + reach().coerceIn(1f, edge))
     } else {
         Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, edge)
     }

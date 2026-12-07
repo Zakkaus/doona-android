@@ -134,7 +134,7 @@ internal fun RvScrollPage(
                 CompositionLocalProvider(
                     LocalRvContentFloor provides floor.takeIf { acted },
                     LocalRvClearPart provides room::clearPart,
-                    LocalRvFieldGap provides room::fieldGap,
+                    LocalRvFieldRoom provides room,
                     LocalBringIntoViewSpec provides inner,
                 ) {
                     content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
@@ -143,7 +143,7 @@ internal fun RvScrollPage(
                 if (acted) Spacer(Modifier.height(RvSpace.gutter)) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
             }
         }
-        RvBar(glass, insets, rvShade(scroll), Modifier.align(Alignment.TopStart), barTop) {
+        RvBar(glass, insets, rvShade(scroll), Modifier.align(Alignment.TopStart), barTop, room::headFade) {
             when {
                 field == null -> TitleBar(title, onBack, collapse)
                 onBack == null -> RvTabBarRow(glass, { field(glass, it) }, actions?.let { { it(glass) } })
@@ -199,7 +199,7 @@ private class RvActionRoom(
     private val reach: WindowInsets,
     private val barBottom: Int,
     private val acted: Boolean,
-) {
+) : RvFieldRoom {
     /** The action without what stands under it: its strip's fade, the button and the gutter under the button. */
     var body by mutableIntStateOf(0)
     private var top by mutableFloatStateOf(0f)
@@ -207,6 +207,10 @@ private class RvActionRoom(
     private val gap = with(density) { RvSpace.gutter.toPx() }
     private val ride = with(density) { RvChrome.actionRideRoom.roundToPx() }
     private val solid = with(density) { RvChrome.stripBelow.toPx() }
+    private val fade = with(density) { RvChrome.stripFade.toPx() }
+
+    /** The focused text field's pill, 0 with none. */
+    private var pill by mutableIntStateOf(0)
 
     /** The page's top in root px and its height. */
     fun place(top: Float, height: Int) {
@@ -250,15 +254,29 @@ private class RvActionRoom(
     /** The part of the scroll's viewport in the clear, in px from its top: [RvClearOfFoot]'s, for [LocalRvClearPart]. */
     fun clearPart() = barBottom.toFloat().let { start -> start..(height - reserve() - clearFoot()).coerceAtLeast(start) }
 
-    /**
-     * What a text field [field] px tall keeps under it besides [clearPart], where that ends at the keyboard itself: the
-     * gutter, as over the action, or only what is left where more would put the field under the bar's solid strip.
-     */
-    fun fieldGap(field: Float): Float {
+    override fun around(shown: Float, above: Float): Pair<Float, Float> {
+        val spare = (room() - shown).coerceAtLeast(0f)
+        // The head first: the top clear of the bar's solid strip, and the pill, [above] it, clear of the strip's fade too.
+        val over = maxOf(solid, solid + fade - above).coerceAtMost(spare)
         // Over the action the clear part already ends the gutter above it.
-        if (keyboard() <= nav() || (acted && rides())) return 0f
-        val part = clearPart()
-        return (part.endInclusive - part.start - solid - field).coerceIn(0f, gap)
+        val under = if (keyboard() <= nav() || (acted && rides())) 0f else (spare - over).coerceAtMost(gap)
+        return over to under
+    }
+
+    override fun focused(pill: Int) {
+        this.pill = pill
+    }
+
+    private fun room() = clearPart().let { it.endInclusive - it.start }
+
+    /**
+     * How far past its solid part the bar's strip fades, in px: all of [RvChrome.stripFade], or, where the focused
+     * field's pill leaves less than that of [clearPart] (a keyboard in landscape), only up to the pill.
+     */
+    fun headFade(): Float {
+        if (pill == 0) return fade
+        val spare = room() - pill
+        return if (spare < 0f) fade else (spare - solid).coerceIn(0f, fade)
     }
 }
 
@@ -267,9 +285,6 @@ private class RvActionRoom(
  * under the bar, above the gap over the bottom action or above the keyboard (LAYOUT-RULES A1, A2); null outside one.
  */
 internal val LocalRvClearPart = staticCompositionLocalOf<(() -> ClosedFloatingPointRange<Float>)?> { null }
-
-/** The px a text field of a given height keeps under it over a [RvScrollPage]'s keyboard, besides [LocalRvClearPart]. */
-internal val LocalRvFieldGap = staticCompositionLocalOf<(Float) -> Float> { { 0f } }
 
 /** Lays the content out [room] px short of the bottom while taking the whole height, so what draws under it fills the page. */
 private fun Modifier.bottomRoom(room: () -> Int) = layout { measurable, constraints ->
