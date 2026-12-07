@@ -265,6 +265,9 @@ class MainActivityTest {
         activity.onPermissionStep(step)
         runBlocking { asks.onStatus(running = true, notify = { true }) {} }
         assertEquals("the flag was not set, so the next status explains again", Permission.Notify, asks.showing.value)
+        // Every test destroys its activity: a live one keeps its window Recomposer registered for the rest of the test
+        // JVM, where it collects the state every later test writes, and the trees that state holds, until the heap runs out.
+        controller.close()
     }
 
     @Test
@@ -280,6 +283,7 @@ class MainActivityTest {
         assertEquals("told as a refused consent", Permission.Vpn, asks.refused.value)
         assertEquals("the 連線 ended, so the next one explains again", PermissionStep.Wait, asks.connect(consentNeeded = true))
         assertEquals(Permission.Vpn, asks.showing.value)
+        controller.close()
     }
 
     @Test
