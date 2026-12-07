@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import dev.doona.android.R
@@ -90,6 +94,26 @@ class RvRowRulesTest {
         val row = rows.single()
         assertEquals("title to subtitle, dp (q-s1125c-titlegap)", 2f, row.subtitles.single().box.top - row.title.box.bottom, HALF)
         assertEquals(emptyList<RvRowBreak>(), rvRowBreaks(rows).filter { it.rule == "R12" })
+    }
+
+    /** A scroll viewport that ends short of the window cuts a row as the window's edge does: its middle is unknown. */
+    @Test
+    fun aRowCutByItsScrollViewportKeepsToR11l() {
+        compose.setContent {
+            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) {
+                Column {
+                    Spacer(Modifier.height(EDGE.dp))
+                    Column(Modifier.height(VIEWPORT.dp).verticalScroll(rememberScrollState())) {
+                        RvRow({ RvIconDisc(R.drawable.rv_sym_rule) }, KEPT, SUBTITLE, trailing = { Box(Modifier.size(END.dp).testTag("end")) })
+                    }
+                    Spacer(Modifier.height(EDGE.dp))
+                }
+            }
+        }
+        compose.waitForIdle()
+        val rows = rvRowsOf(compose.rvRowNodes())
+        assertTrue("the viewport cuts the row", rows.single().edge)
+        assertEquals(emptyList<RvRowBreak>(), rvRowBreaks(rows))
     }
 
     @Test
@@ -215,6 +239,8 @@ class RvRowRulesTest {
         const val MOVED = "Moved"
         const val MOVE = 4
         const val EDGE = 10
+        const val VIEWPORT = 60
+        const val END = 24
         const val FIELDS = 4
         const val SHOTS = "src/test/screenshots"
     }

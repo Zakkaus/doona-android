@@ -18,7 +18,7 @@ import kotlin.math.abs
 // The row rules gate: every golden's rows measured against docs/LAYOUT-RULES.md, its breaks held to the allowlist.
 
 /** One part of a golden's unmerged semantics tree: its bounds in dp, test tag, text and the text's first line. */
-internal class RvNode(val parent: Int, val box: Rect, val tag: String?, val text: String?, val line: RvFirstLine?, val cut: Boolean = false) {
+internal class RvNode(val parent: Int, val box: Rect, val tag: String?, val text: String?, val line: RvFirstLine?, val cut: Boolean = false, val cutY: Boolean = false) {
     val kids = mutableListOf<Int>()
 }
 
@@ -39,7 +39,7 @@ internal class RvRowRead(
     val endTags: Set<String>,
     val card: Rect?,
     val cut: Boolean = false,
-    /** The row touches the window's top or bottom edge: it goes on past it, so its extent says nothing. */
+    /** The window's edge or a scroll viewport ends the row's top or bottom: it goes on past it, so its extent says nothing. */
     val edge: Boolean = false,
     /** The row's trailing parts' whole boxes, which reach past their ink where a touch target does (see [end]). */
     val endBox: Rect? = null,
@@ -86,7 +86,9 @@ internal fun ComposeContentTestRule.rvRowNodes(): List<RvNode> {
         if (!n.layoutInfo.placedOnScreen()) return
         val b = n.boundsInRoot
         val text = n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
-        val node = RvNode(parent, Rect(b.left / density, b.top / density, b.right / density, b.bottom / density), n.config.getOrNull(SemanticsProperties.TestTag), text, text?.let { n.firstLine(density) }, abs(n.size.height - (b.bottom - b.top)) > density / 2 || abs(n.size.width - (b.right - b.left)) > density / 2)
+        val cutY = abs(n.size.height - b.height) > density / 2
+        val cut = cutY || abs(n.size.width - b.width) > density / 2
+        val node = RvNode(parent, Rect(b.left / density, b.top / density, b.right / density, b.bottom / density), n.config.getOrNull(SemanticsProperties.TestTag), text, text?.let { n.firstLine(density) }, cut, cutY)
         val at = out.size
         out += node
         if (parent >= 0) out[parent].kids += at
@@ -174,7 +176,8 @@ private fun List<RvNode>.readRow(i: Int, kind: RvRowKind): RvRowRead? {
     val ends = endOf(inRow, column, leadParts)
     val end = ends?.first
     val tags = end?.let { r -> inRow.filter { this[it].tag != null && this[it].box.left >= r.left - HALF && this[it].box.right <= r.right + HALF }.mapNotNull { this[it].tag }.toSet() }.orEmpty()
-    val edge = this[i].box.let { it.top <= this[0].box.top + HALF || it.bottom >= this[0].box.bottom - HALF }
+    // A viewport may end short of the window (a page scrolls only above its bottom action, LAYOUT-RULES.md A1).
+    val edge = this[i].cutY || this[i].box.let { it.top <= this[0].box.top + HALF || it.bottom >= this[0].box.bottom - HALF }
     val lineEnds = inRow.filter { this[it].tag in LINE_ENDS && this[it].shown() }.map { this[it].box }
     fun tagged(text: RvNode, tag: String) = generateSequence(this.indexOf(text)) { this[it].parent.takeIf { p -> p > i } }.take(CODE_DEPTH).any { this[it].tag == tag }
     val code = tagged(title, RvRowPart.CODE)
@@ -311,7 +314,7 @@ private fun RvRowRead.endY(): RvRowBreak? {
         control || kind == RvRowKind.Settings -> off("R11", end.center.y - (title.box.top + maxOf(FIRST_LINE, title.firstLineHeight()) / 2))
 
         // Centred on the row; or its top on the title's top (a value on the title's line); or, once it went under the text, its top on the text's.
-        // A row at the window's edge goes on past it, so where its middle is is unknown.
+        // A row at the window's or a viewport's edge goes on past it, so where its middle is is unknown.
         edge -> null
 
         else -> {
