@@ -25,7 +25,7 @@ import org.junit.Test
 
 /** The page's ViewModel on the fake engine: what it shows (the RV page's state) and what reaches the engine. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PerAppViewModelTest : PerAppViewModelFixtures() {
+internal class PerAppViewModelTest : PerAppViewModelFixtures() {
     private val sample = FakeInstalledApps.SAMPLE_APPS.map { RvApp(it.label, it.packageName) }
 
     /** Apps that change between reads, as when one is installed or removed while the page waits in the background. */

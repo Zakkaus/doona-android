@@ -15,7 +15,7 @@ import org.junit.Before
 
 /** What the ViewModel tests share: the main dispatcher, a collected ViewModel and short names for its state. */
 @OptIn(ExperimentalCoroutinesApi::class)
-abstract class PerAppViewModelFixtures {
+internal abstract class PerAppViewModelFixtures {
     protected val chrome = "com.android.chrome"
     protected val telegram = "org.telegram.messenger"
 

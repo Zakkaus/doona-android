@@ -11,7 +11,7 @@ import org.junit.Test
 
 /** The bulk row: 全選 and 反選. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PerAppBulkViewModelTest : PerAppViewModelFixtures() {
+internal class PerAppBulkViewModelTest : PerAppViewModelFixtures() {
     @Test
     fun `check all and invert change only the apps they are given`() = runTest {
         val engine = FakeEngine().apply { setPerApp(PerApp(AppPolicy.ExceptListed, setOf(chrome))) }
