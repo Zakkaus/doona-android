@@ -1,8 +1,11 @@
 package dev.doona.android.designsystem.rv
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -55,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -76,6 +80,7 @@ import kotlin.math.roundToInt
  * floating actions). Without a [bottomAction] the content ends with [end]'s room ([RvPageEndRoom]): the navigation bar's
  * inset (or the keyboard's, while it is up) under a gap, or the floating nav's clearance on a tab home.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RvScrollPage(
     title: String,
@@ -107,13 +112,20 @@ internal fun RvScrollPage(
     var bottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     val gap = with(density) { RvSpace.gutter.toPx() }
     val floor = remember(gap) { { bottom - gap - actionHeight } }
+    val ime = WindowInsets.ime
+    val acted = bottomAction != null
+    val clear = remember(gap, density, acted) { RvClearOfFoot { if (acted) gap + actionHeight else ime.getBottom(density).toFloat() } }
+    val inner = LocalBringIntoViewSpec.current
     Box(modifier.fillMaxSize().onGloballyPositioned { bottom = it.positionInRoot().y + it.size.height }) {
-        Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
-            CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { bottomAction != null }) {
-                content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
+        CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
+            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
+                // The content's own scrolling (a row of chips) brings into view as ever.
+                CompositionLocalProvider(LocalRvContentFloor provides floor.takeIf { acted }, LocalBringIntoViewSpec provides inner) {
+                    content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.underBar({ titleBottom }, barBottom, collapse))
+                }
+                // The bottom action's room: the gap above it, then the action with its 16 dp over the inset.
+                if (acted) Spacer(Modifier.height(RvSpace.gutter + with(density) { actionHeight.toDp() })) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
             }
-            // The bottom action's room: the gap above it, then the action with its 16 dp over the inset.
-            if (bottomAction != null) Spacer(Modifier.height(RvSpace.gutter + with(density) { actionHeight.toDp() })) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
         }
         RvBar(glass, insets, rvShade(scroll), Modifier.align(Alignment.TopStart), barTop) {
             when {
@@ -148,6 +160,27 @@ internal fun RvScrollPage(
             }
         }
         overlay(glass)
+    }
+}
+
+/**
+ * Brings what the page is asked to show (a field's cursor as it types, a line revealed) into the part of it in the
+ * clear: above the [foot] px at its bottom, the bottom action's room or the keyboard. The window resizes for the
+ * keyboard rather than panning (`adjustResize`), so the page keeps a cursor clear of it itself; the platform's pan moved
+ * the whole page, its bar off the top and the action with it, over a black gap down to the keyboard.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class RvClearOfFoot(private val foot: () -> Float) : BringIntoViewSpec {
+    // As the default spec, measured against the clear part's end in place of the page's.
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val end = (containerSize - foot()).coerceAtLeast(0f)
+        val trailing = offset + size
+        return when {
+            offset >= 0 && trailing <= end -> 0f
+            offset < 0 && trailing > end -> 0f
+            abs(offset) < abs(trailing - end) -> offset
+            else -> trailing - end
+        }
     }
 }
 

@@ -151,11 +151,14 @@ internal fun RvSourceField(
  * Opening at a line, search and a diff row's jump set the selection from outside the field ([SourceText.moves], and
  * [request] for the same hit again), which does not scroll to it by itself; a tap or a keystroke in the field does not
  * move the page. The line goes to the upper third of the page, clear of the bar over its top and of whatever floats at
- * its foot: a window-tall span with the line a third down fills the page, which scrolls to show it all.
+ * its foot: a span as tall as the page's part in the clear ([LocalRvContentFloor]: above the bottom action, and the
+ * keyboard while it is up; the window before the page is placed), with the line a third of the window down, fills that
+ * part, which the page scrolls to show it all.
  */
 @Composable
 private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: RvCodeOffsets, request: Int, reveal: BringIntoViewRequester) {
     val window = LocalWindowInfo.current.containerSize.height
+    val floor = LocalRvContentFloor.current
     LaunchedEffect(field.moves, layout != null, request) {
         val result = layout ?: return@LaunchedEffect
         val selection = field.value.selection
@@ -164,7 +167,7 @@ private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: R
         if (index <= result.layoutInput.text.length) {
             val cursor = result.getCursorRect(index)
             val top = cursor.top - window / REVEAL_THIRD
-            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + window))
+            reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + minOf(floor?.invoke() ?: Float.MAX_VALUE, window.toFloat())))
         }
     }
 }
