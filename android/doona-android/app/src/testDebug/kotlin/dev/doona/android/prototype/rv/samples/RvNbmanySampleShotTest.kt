@@ -30,31 +30,31 @@ class RvNbmanySampleShotTest {
     val utc = Utc()
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1142dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1154dp-notnight-xhdpi")
     fun twoApprovedLight() = compose.rvShot("samples-nbmany-two-approved", dark = false, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.two.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1142dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1154dp-notnight-xhdpi")
     fun twoApprovedDark() = compose.rvShot("samples-nbmany-two-approved", dark = true, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.two.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1837dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1849dp-notnight-xhdpi")
     fun twoApprovedFs200() = compose.rvShot("samples-nbmany-two-approved", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvGroupSamplePage(RvGroupSectionsSample.two.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1141dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1153dp-notnight-xhdpi")
     fun twoApprovedEnLight() = compose.rvShot("samples-nbmany-two-approved-en", dark = false, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.two.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1452dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1464dp-notnight-xhdpi")
     fun twoSampleLight() = compose.rvShot("samples-nbmany-two-sample", dark = false, before = { assertWhole() }) { RvGroupSectionsPage(RvGroupSectionsSample.two.group, RvGroupSectionsSample.two.subscriptions) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1452dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1464dp-notnight-xhdpi")
     fun twoSampleDark() = compose.rvShot("samples-nbmany-two-sample", dark = true, before = { assertWhole() }) { RvGroupSectionsPage(RvGroupSectionsSample.two.group, RvGroupSectionsSample.two.subscriptions) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h2678dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h2690dp-notnight-xhdpi")
     fun twoSampleFs200() = compose.rvShot("samples-nbmany-two-sample", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvGroupSectionsPage(RvGroupSectionsSample.two.group, RvGroupSectionsSample.two.subscriptions) }
 
     @Test
@@ -62,35 +62,35 @@ class RvNbmanySampleShotTest {
     fun twoSampleEnLight() = compose.rvShot("samples-nbmany-two-sample-en", dark = false, before = { assertWhole() }) { RvGroupSectionsPage(RvGroupSectionsSample.two.group, RvGroupSectionsSample.two.subscriptions) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1142dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1154dp-notnight-xhdpi")
     fun fiveApprovedLight() = compose.rvShot("samples-nbmany-five-approved", dark = false, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.five.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1142dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1154dp-notnight-xhdpi")
     fun fiveApprovedDark() = compose.rvShot("samples-nbmany-five-approved", dark = true, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.five.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1764dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1776dp-notnight-xhdpi")
     fun fiveApprovedFs200() = compose.rvShot("samples-nbmany-five-approved", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvGroupSamplePage(RvGroupSectionsSample.five.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1141dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1153dp-notnight-xhdpi")
     fun fiveApprovedEnLight() = compose.rvShot("samples-nbmany-five-approved-en", dark = false, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.five.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1721dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1733dp-notnight-xhdpi")
     fun fiveSampleLight() = compose.rvShot("samples-nbmany-five-sample", dark = false, before = { assertWhole() }) { RvGroupSectionsPage(RvGroupSectionsSample.five.group, RvGroupSectionsSample.five.subscriptions) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1721dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1733dp-notnight-xhdpi")
     fun fiveSampleDark() = compose.rvShot("samples-nbmany-five-sample", dark = true, before = { assertWhole() }) { RvGroupSectionsPage(RvGroupSectionsSample.five.group, RvGroupSectionsSample.five.subscriptions) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h3056dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h3068dp-notnight-xhdpi")
     fun fiveSampleFs200() = compose.rvShot("samples-nbmany-five-sample", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvGroupSectionsPage(RvGroupSectionsSample.five.group, RvGroupSectionsSample.five.subscriptions) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1740dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1752dp-notnight-xhdpi")
     fun fiveSampleEnLight() = compose.rvShot("samples-nbmany-five-sample-en", dark = false, before = { assertWhole() }) { RvGroupSectionsPage(RvGroupSectionsSample.five.group, RvGroupSectionsSample.five.subscriptions) }
 
     @Test

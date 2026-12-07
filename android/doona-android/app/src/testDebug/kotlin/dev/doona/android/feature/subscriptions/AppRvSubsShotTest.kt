@@ -585,8 +585,8 @@ class AppRvSubsShotTest {
         val MENU_Y = 210.dp
 
         /** A subscription's page, taller than the phone as in the prototype's golden; then with the delete-failure banner. */
-        const val WHOLE_DETAIL = "+h1169dp"
-        const val WHOLE_DETAIL_BANNER = "+h1342dp"
+        const val WHOLE_DETAIL = "+h1181dp"
+        const val WHOLE_DETAIL_BANNER = "+h1354dp"
 
         /** The welcome page in English is 58 dp taller than the phone, as `proto-rv-welcome-en`'s window. */
         const val WELCOME_EN = "en-w412dp-h973dp-notnight-xhdpi"

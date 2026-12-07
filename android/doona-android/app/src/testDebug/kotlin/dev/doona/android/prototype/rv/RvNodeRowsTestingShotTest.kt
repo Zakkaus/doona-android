@@ -80,8 +80,8 @@ class RvNodeRowsTestingShotTest {
 
     private companion object {
         /** Windows as tall as the group page whole, so one capture holds it to its end; measured by assertWhole. */
-        const val GROUP = "+h1661dp"
-        const val GROUP_FS115 = "+h1778dp"
-        const val GROUP_FS200 = "+h2984dp"
+        const val GROUP = "+h1673dp"
+        const val GROUP_FS115 = "+h1790dp"
+        const val GROUP_FS200 = "+h2996dp"
     }
 }

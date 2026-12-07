@@ -40,27 +40,27 @@ class RvPerAppLookShotTest {
     val compose = createComposeRule()
 
     @Test
-    @Config(qualifiers = "+h1526dp")
+    @Config(qualifiers = "+h1538dp")
     fun v1Light() = shot(RvPerAppLook.Checks, "v1", dark = false)
 
     @Test
-    @Config(qualifiers = "+h1526dp")
+    @Config(qualifiers = "+h1538dp")
     fun v1Dark() = shot(RvPerAppLook.Checks, "v1", dark = true)
 
     @Test
-    @Config(qualifiers = "+h2248dp")
+    @Config(qualifiers = "+h2260dp")
     fun v1Fs200() = shot(RvPerAppLook.Checks, "v1", fontScale = RV_FS200)
 
     @Test
-    @Config(qualifiers = "+h1392dp")
+    @Config(qualifiers = "+h1404dp")
     fun v2Light() = shot(RvPerAppLook.Segmented, "v2", dark = false)
 
     @Test
-    @Config(qualifiers = "+h1392dp")
+    @Config(qualifiers = "+h1404dp")
     fun v2Dark() = shot(RvPerAppLook.Segmented, "v2", dark = true)
 
     @Test
-    @Config(qualifiers = "+h2077dp")
+    @Config(qualifiers = "+h2089dp")
     fun v2Fs200() = shot(RvPerAppLook.Segmented, "v2", fontScale = RV_FS200)
 
     @Test

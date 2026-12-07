@@ -302,7 +302,7 @@ class AppRvConfigShotTest {
         /** The windows of the approved goldens, as tall as each page whole. */
         const val WHOLE_OVERVIEW = "+h1912dp"
         const val WHOLE_OVERVIEW_EN = "en-w412dp-h1913dp-notnight-xhdpi"
-        const val WHOLE_SOURCE = "+h1127dp"
+        const val WHOLE_SOURCE = "+h1139dp"
         const val WHOLE_STALE = "+h1030dp"
         const val WHOLE_HISTORY = "+h1043dp"
     }

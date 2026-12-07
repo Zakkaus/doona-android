@@ -231,10 +231,10 @@ class RvConfigSourceShotTest {
     private fun Diff(diff: RvConfigDiff) = RvConfigDiffPage(diff, onBack = {})
 
     private companion object {
-        const val WHOLE_SOURCE = "+h1127dp"
-        const val WHOLE_ERROR = "+h1127dp"
+        const val WHOLE_SOURCE = "+h1139dp"
+        const val WHOLE_ERROR = "+h1139dp"
         const val WHOLE_DIFF = "+h915dp"
-        const val WHOLE_STALE = "+h1030dp"
+        const val WHOLE_STALE = "+h1038dp"
         const val REVIEW = "檢視變更"
         const val APPLY = "套用"
     }

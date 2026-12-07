@@ -209,11 +209,11 @@ class RvNativeRuleShotTest {
         )
 
         /** Windows as tall as each page whole. */
-        const val WHOLE_NATIVE = "+h1459dp"
-        const val WHOLE_NATIVE_EN = "en-w412dp-h1459dp-notnight-xhdpi"
-        const val WHOLE_SOURCE = "+h1507dp"
-        const val WHOLE_SOURCE_EN = "en-w412dp-h1503dp-notnight-xhdpi"
-        const val WHOLE_PAUSED = "+h1405dp"
-        const val WHOLE_PAUSED_EN = "en-w412dp-h1401dp-notnight-xhdpi"
+        const val WHOLE_NATIVE = "+h1471dp"
+        const val WHOLE_NATIVE_EN = "en-w412dp-h1471dp-notnight-xhdpi"
+        const val WHOLE_SOURCE = "+h1519dp"
+        const val WHOLE_SOURCE_EN = "en-w412dp-h1515dp-notnight-xhdpi"
+        const val WHOLE_PAUSED = "+h1417dp"
+        const val WHOLE_PAUSED_EN = "en-w412dp-h1413dp-notnight-xhdpi"
     }
 }

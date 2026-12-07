@@ -160,12 +160,12 @@ class RvRulesShotTest {
 
     private companion object {
         /** Windows as tall as each whole page, so one capture holds it to its end. */
-        const val WHOLE_RULES = "+h1746dp"
-        const val WHOLE_EDIT = "+h1423dp"
-        const val WHOLE_PENDING = "+h2070dp"
-        const val WHOLE_IMPACT = "+h1455dp"
-        const val WHOLE_EDIT_RULE = "+h1114dp"
-        const val WHOLE_ERROR_RULE = "+h1138dp"
+        const val WHOLE_RULES = "+h1758dp"
+        const val WHOLE_EDIT = "+h1435dp"
+        const val WHOLE_PENDING = "+h2082dp"
+        const val WHOLE_IMPACT = "+h1467dp"
+        const val WHOLE_EDIT_RULE = "+h1126dp"
+        const val WHOLE_ERROR_RULE = "+h1150dp"
 
         /** github.com, the second of the user's rules. */
         const val GITHUB = 5

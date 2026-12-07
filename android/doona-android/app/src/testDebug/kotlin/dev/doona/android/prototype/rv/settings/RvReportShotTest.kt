@@ -268,13 +268,13 @@ class RvReportShotTest {
         val IS_BUTTON = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
         /** As tall as the page in each state and font size (to the next whole dp), so its end sits above the actions as on the phone. */
-        const val READY = "+h1177dp"
+        const val READY = "+h1188dp"
         const val READY_FS115 = "+h1213dp"
         const val READY_FS200 = "+h1820dp"
-        const val BUILDING = "+h1282dp"
-        const val BUILDING_FS115 = "+h1295dp"
+        const val BUILDING = "+h1294dp"
+        const val BUILDING_FS115 = "+h1304dp"
         const val BUILDING_FS200 = "+h1959dp"
-        const val FAILED = "+h1335dp"
+        const val FAILED = "+h1340dp"
         const val FAILED_FS115 = "+h1376dp"
         const val FAILED_FS200 = "+h2053dp"
     }

@@ -58,7 +58,7 @@ class RvRouteTraceShotTest {
     @Test fun ruleFs200() = compose.rvShot("trace-rule", false, fontScale = RV_FS200) { Page(RvNativeSample.traceRuleQuery, RvNativeSample.traceRule) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h944dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h956dp-notnight-xhdpi")
     fun ruleEnLight() = compose.rvShot("trace-rule", false, before = { assertWhole() }, english = true) { Page(RvNativeSample.traceRuleQuery, RvNativeSample.traceRule) }
 
     @Test
@@ -118,7 +118,7 @@ class RvRouteTraceShotTest {
 
     private companion object {
         /** Windows as tall as each whole page. */
-        const val WHOLE_ANSWER = "+h936dp"
+        const val WHOLE_ANSWER = "+h941dp"
         const val WHOLE_SKIPPED = "+h1133dp"
         const val WHOLE_SKIPPED_EN = "en-w412dp-h1129dp-notnight-xhdpi"
     }

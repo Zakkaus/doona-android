@@ -31,27 +31,27 @@ class RvNbtapSampleShotTest {
     private val apart = RvApplyChoice(group.selectedId, group.byLatency.first { it.place == RvPlace.HK }.id, apart = true)
 
     @Test
-    @Config(qualifiers = "+h1406dp")
+    @Config(qualifiers = "+h1418dp")
     fun tapApprovedLight() = compose.rvShot("samples-nbtap-approved", dark = false, before = { assertWhole() }) { Tap(false) }
 
     @Test
-    @Config(qualifiers = "+h1540dp")
+    @Config(qualifiers = "+h1552dp")
     fun tapSampleLight() = compose.rvShot("samples-nbtap-sample", dark = false, before = { assertWhole() }) { Tap(true) }
 
     @Test
-    @Config(qualifiers = "+h1406dp")
+    @Config(qualifiers = "+h1418dp")
     fun tapApprovedDark() = compose.rvShot("samples-nbtap-approved", dark = true, before = { assertWhole() }) { Tap(false) }
 
     @Test
-    @Config(qualifiers = "+h1540dp")
+    @Config(qualifiers = "+h1552dp")
     fun tapSampleDark() = compose.rvShot("samples-nbtap-sample", dark = true, before = { assertWhole() }) { Tap(true) }
 
     @Test
-    @Config(qualifiers = "+h2280dp")
+    @Config(qualifiers = "+h2292dp")
     fun tapApprovedFs200() = compose.rvShot("samples-nbtap-approved", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { Tap(false) }
 
     @Test
-    @Config(qualifiers = "+h2415dp")
+    @Config(qualifiers = "+h2427dp")
     fun tapSampleFs200() = compose.rvShot("samples-nbtap-sample", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { Tap(true) }
 
     @androidx.compose.runtime.Composable
