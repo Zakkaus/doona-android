@@ -124,7 +124,7 @@ class RvSampleActionsTest {
     @Test
     fun addNodeAddsThenClosesTheSheet() {
         app("${RvSubsRoutes.LIST}:${RvSubsRoutes.ADD_NODE}")
-        tap(rvText(R.string.rv_add_clipboard))
+        tap(rvText(R.string.rv_addnode_paste))
         // The sheet's 匯入, in the sheet's own window, the last; 訂閱 has a button of that name too.
         val import = { compose.onAllNodes(hasText(rvText(R.string.rv_add_import)) and hasClickAction()).onLast() }
         tap(import())

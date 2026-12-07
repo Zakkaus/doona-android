@@ -98,12 +98,12 @@ class RvSampleWiringTest {
         opensAndGoesBack(rvText(R.string.rv_trace_title), R.string.rv_trace_title, R.string.rv_effective_title)
     }
 
-    /** 節點's 新增節點 opens 訂閱 with the add-node sheet, as the app's; its clipboard row pastes a link and 取消 closes it. */
+    /** 節點's 新增節點 opens 訂閱 with the add-node sheet, as the app's; its 貼上 pastes a link and 取消 closes it. */
     @Test
     fun addNodeOpensSubscriptionsWithItsSheet() {
         app("${RvSubsRoutes.LIST}:${RvSubsRoutes.ADD_NODE}")
         compose.onAllNodes(hasText(rvText(R.string.rv_addnode))).assertCountEquals(1)
-        compose.onAllNodes(hasText(rvText(R.string.rv_add_clipboard)) and hasClickAction()).onFirst().performClick()
+        compose.onAllNodes(hasText(rvText(R.string.rv_addnode_paste)) and hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasText("203.0.113.24", substring = true)).onFirst().assertExists()
         compose.onAllNodes(hasText(rvText(R.string.rv_cancel)) and hasClickAction()).onFirst().performClick()

@@ -213,11 +213,25 @@ class AddNodeViewModelTest {
         vm.edit(TOKYO)
         honk.addStatus = 500
         vm.add()
-        assertEquals(RvAddNodeCheck.Failed(ErrorCode.Internal), vm.sheet.check)
+        assertEquals(RvAddNodeCheck.Failed(ErrorCode.Internal, sent = 1), vm.sheet.check)
+        assertEquals(1 to RvSkipped(), addNodeTally(vm.sheet.check))
         assertTrue(vm.uiState.value.nodes.isEmpty())
         honk.addStatus = null
         vm.add()
         assertEquals(1, vm.uiState.value.added?.count)
+    }
+
+    @Test
+    fun theCountIsWhatAnAddSendsAndScannedLinksAreTheNextLines() = runTest {
+        val vm = model()
+        vm.open()
+        assertNull(addNodeTally(vm.sheet.check))
+        vm.scanned(TOKYO)
+        assertEquals(1 to RvSkipped(), addNodeTally(vm.sheet.check))
+        vm.edit("$TOKYO\n203.0.113.24:443\n")
+        assertEquals(1 to RvSkipped(notLink = listOf(2)), addNodeTally(vm.sheet.check))
+        vm.scanned("vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.61:443#other")
+        assertEquals(2 to RvSkipped(notLink = listOf(2)), addNodeTally(vm.sheet.check))
     }
 
     @Test

@@ -2,10 +2,12 @@ package dev.doona.android.feature.subscriptions
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -34,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.coroutines.CoroutineContext
@@ -42,7 +45,7 @@ import kotlin.coroutines.CoroutineContext
  * 訂閱's 新增節點 and 刪除節點 as wired (`app-rv-addnode-*`, `app-rv-node-*`; approved panels s1125f-addnode-sheet and
  * -pages, the several-link stages of samples5 round 2): honk's sample profile with its inline nodes ([InlineHonk]),
  * through the route, the view model and the page, driven as the user drives them: the card's row
- * tapped, the clipboard's row tapped, a line typed, 新增 tapped; a node's row held, 刪除節點 picked, the sheet's 刪除
+ * tapped, 貼上 tapped, a line typed, 新增 tapped; a node's row held, 刪除節點 picked, the sheet's 刪除
  * tapped. The sheets and the menu are windows of their own, so those goldens capture every window, at the phone's size.
  * Window heights are each page's whole height, measured.
  */
@@ -170,6 +173,37 @@ class AppRvAddNodeShotTest {
     @Test
     @Config(qualifiers = EN)
     fun manyReadyEn() = sheet("addnode-many-ready", { paste(MANY) }, english = true)
+
+    // Three links pasted, all readable: the field grown to them, their count under it.
+    @Test
+    @Config(qualifiers = ZH)
+    fun threeLight() = sheet("addnode-three", { paste(THREE) })
+
+    // A device with a camera: 掃描 before 貼上. Every other golden here is of one without.
+    @Test
+    @Config(qualifiers = ZH)
+    fun scanLight() = withCamera { sheet("addnode-scan", { open(TOKYO) }) }
+
+    @Test
+    @Config(qualifiers = ZH)
+    fun scanDark() = withCamera { sheet("addnode-scan", { open(TOKYO) }, dark = true) }
+
+    @Test
+    @Config(qualifiers = ZH_927)
+    fun scanFs200() = withCamera { sheet("addnode-scan", { open(TOKYO) }, fontScale = RV_FS200) }
+
+    @Test
+    @Config(qualifiers = EN)
+    fun scanEn() = withCamera { sheet("addnode-scan", { open(TOKYO) }, english = true) }
+
+    @Test
+    @Config(qualifiers = ZH)
+    fun noCameraNoScanAndNothingCopiedNoPaste() {
+        compose.rvContent(dark = false) { Subs() }
+        compose.open(null)
+        compose.onNodeWithText(string(R.string.rv_addnode_scan)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.rv_addnode_paste)).assertIsNotEnabled()
+    }
 
     // 鏈式節點: a name typed and two hops picked, entry first.
     @Test
@@ -337,6 +371,11 @@ class AppRvAddNodeShotTest {
     @Config(qualifiers = EN)
     fun addingEn() = sheet("addnode-adding", { add(TOKYO) }, english = true, io = Never)
 
+    private fun withCamera(test: () -> Unit) {
+        shadowOf(ApplicationProvider.getApplicationContext<android.content.Context>().packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        test()
+    }
+
     /** A whole page: its own window, every row inside it. */
     private fun page(
         name: String,
@@ -393,10 +432,10 @@ class AppRvAddNodeShotTest {
         waitForIdle()
     }
 
-    /** The sheet opened with [clip] on the clipboard, and its row tapped. */
+    /** The sheet opened with [clip] on the clipboard, and 貼上 tapped. */
     private fun ComposeContentTestRule.paste(clip: String) {
         open(clip)
-        onNodeWithText(string(R.string.rv_add_clipboard)).performClick()
+        onNodeWithText(string(R.string.rv_addnode_paste)).performClick()
         waitForIdle()
     }
 
@@ -508,8 +547,11 @@ class AppRvAddNodeShotTest {
         const val FRANKFURT = "vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.61:443?security=tls#%E6%B3%95%E8%98%AD%E5%85%8B%E7%A6%8F%2001"
         const val NOT_A_LINK = "203.0.113.24:443"
 
-        /** samples5 round 2's paste: Shadowsocks 東京 03, Trojan 新加坡 05, VLESS 法蘭克福 01, then a line that is no link. */
-        const val MANY = "ss://YWVzLTI1Ni1nY206c2FtcGxlLXBhc3M@198.51.100.7:8388#%E6%9D%B1%E4%BA%AC%2003\n$SINGAPORE\n$FRANKFURT\n$NOT_A_LINK"
+        /** Shadowsocks 東京 03, Trojan 新加坡 05, VLESS 法蘭克福 01. */
+        const val THREE = "ss://YWVzLTI1Ni1nY206c2FtcGxlLXBhc3M@198.51.100.7:8388#%E6%9D%B1%E4%BA%AC%2003\n$SINGAPORE\n$FRANKFURT"
+
+        /** samples5 round 2's paste: [THREE], then a line that is no link. */
+        const val MANY = "$THREE\n$NOT_A_LINK"
 
         /** Two lines past the cap, every one a link of its own. */
         val OVER_CAP = (1..ADD_NODE_LINES + 2).joinToString("\n") { "vless://b831381d-6324-4d53-ad4f-8cda48b30811@203.0.113.24:${1000 + it}?security=tls#%E6%9D%B1%E4%BA%AC%20$it" }
