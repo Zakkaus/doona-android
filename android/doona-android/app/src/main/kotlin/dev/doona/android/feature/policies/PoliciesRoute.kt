@@ -68,7 +68,7 @@ internal fun PoliciesRoute(
         delay(SKELETON_HOLD_MS)
         held = false
     }
-    val updating = if (PolicyAction.Update in ui.running) profile?.subscriptions?.mapTo(HashSet()) { it.id }.orEmpty() else emptySet()
+    val updating = if (PolicyAction.Update in ui.running) profile?.subscriptions?.mapTo(HashSet()) { it.id }.orEmpty() else ui.refreshing
     // 全域's list shows the node lists' one 排序.
     var order by rememberRvNodeSort()
     CompositionLocalProvider(LocalRvTesting provides (PolicyAction.TestAll in ui.running), LocalRvUpdating provides updating) {

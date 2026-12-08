@@ -393,6 +393,23 @@ class NodesViewModelTest {
     }
 
     @Test
+    fun aRefreshAlreadyRunningIsFollowedWithoutABusyBanner() = runTest {
+        val listed = HonkFixtures.body("providers/rv-sample")
+        val api = HonkFixtures.rvSample().apply {
+            on("GET", "/api/v1/providers", 200, listed.replaceFirst("\"refreshing\": false", "\"refreshing\": true"))
+            on("POST", "/api/v1/providers/s1/refresh", 409, ERROR)
+        }
+        val vm = collected(api)
+        assertEquals(setOf("s1"), vm.ui.value.updating)
+        vm.update("s1")
+        assertNull(vm.ui.value.failure)
+        api.on("GET", "/api/v1/providers", 200, listed)
+        advanceUntilIdle()
+        assertNull(vm.ui.value.failure)
+        assertEquals(emptySet<String>(), vm.ui.value.updating)
+    }
+
+    @Test
     fun aFailedDeletionRetriesTheConfirmedProviderAfterAnotherProviderIsUpdatedOrRemoved() = runTest {
         val a = "/api/v1/providers/s1"
         val b = "/api/v1/providers/s2"

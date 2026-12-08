@@ -9,7 +9,8 @@ import dev.doona.android.feature.activity.HonkProfile
 import dev.doona.android.feature.activity.readHonkProfile
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
-import dev.doona.android.feature.subscriptions.refreshAsking
+import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
+import dev.doona.android.feature.subscriptions.refreshOrJoin
 import dev.doona.android.honk.HonkUsage
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
@@ -55,7 +56,7 @@ private class StatsRead(val profile: HonkProfile?, val outbounds: List<OutboundT
  * [firstDay], the locale's.
  */
 internal class StatsViewModel(
-    api: NativeApi,
+    private val api: NativeApi,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val firstDay: () -> DayOfWeek = { WeekFields.of(Locale.getDefault()).firstDayOfWeek },
@@ -71,6 +72,7 @@ internal class StatsViewModel(
     private val usage = MutableStateFlow<HonkUsage?>(null)
     private val profile = MutableStateFlow<HonkProfile?>(null)
     private var reading: Job? = null
+    private var watching: Job? = null
     private val waiting = MutableStateFlow(true)
 
     private val range = MutableStateFlow(RvStatsRange.Today)
@@ -97,19 +99,32 @@ internal class StatsViewModel(
 
     private val failed = MutableStateFlow<StatsFailure?>(null)
     private val running = MutableStateFlow(emptySet<StatsTool>())
-    val runningTools = running.asStateFlow()
+
+    /** The tools running now; 更新所有訂閱 also while honk reports a subscription refreshing. */
+    val runningTools: StateFlow<Set<StatsTool>> = combine(running, profile) { tools, read -> if (read.refreshing()) tools + StatsTool.UpdateAll else tools }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     /** The last tool that failed, shown as a banner until that tool next succeeds. */
     val failure: StateFlow<StatsFailure?> = failed.asStateFlow()
 
-    /** Reads honk's profile, its bytes per outbound and its bytes per hour; a failed read keeps the last one. */
+    /**
+     * Reads honk's profile, its bytes per outbound and its bytes per hour; a failed read keeps the last one. While honk
+     * reports a subscription refreshing, reads again each second.
+     */
     fun load() {
         reading?.cancel()
+        watching?.cancel()
         reading = viewModelScope.launch {
             withContext(io) { runCatching { readHonkProfile(catalog, routing) } }.onSuccess { profile.value = it }
             withContext(io) { runCatching { runtime.outbounds() } }.onSuccess { outbounds.value = it }
             withContext(io) { runCatching { runtime.usage() } }.onSuccess { usage.value = it }
             waiting.value = false
+            if (profile.value.refreshing()) {
+                watching = viewModelScope.launch {
+                    delay(REFRESH_POLL_MS)
+                    load()
+                }
+            }
         }
     }
 
@@ -136,9 +151,9 @@ internal class StatsViewModel(
     fun updateAll() = attempt(StatsTool.UpdateAll) {
         val providers = (profile.value?.providers ?: catalog.providers()).filter { it.kind == ProviderKind.Subscription }
         val results = providers.map { provider ->
-            // refreshAsking blocks, and runCatching keeps a cancellation: a cleared ViewModel stops here.
+            // refreshOrJoin blocks, and runCatching keeps a cancellation: a cleared ViewModel stops here.
             ensureActive()
-            provider to runCatching { catalog.refreshAsking(provider.id, localNetwork) }.exceptionOrNull()
+            provider to runCatching { catalog.refreshOrJoin(api, provider.id, localNetwork) }.exceptionOrNull()
         }
         results.firstNotNullOfOrNull { (provider, error) -> error?.let { StatsFailure(StatsTool.UpdateAll, it.errorCode(), provider.name) } }
     }
@@ -175,3 +190,6 @@ internal class StatsViewModel(
         }
     }
 }
+
+/** Whether honk reports a subscription of this profile refreshing. */
+private fun HonkProfile?.refreshing(): Boolean = this?.providers.orEmpty().any { it.kind == ProviderKind.Subscription && it.refreshing }

@@ -19,7 +19,8 @@ import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRuleMatch
-import dev.doona.android.feature.subscriptions.refreshAsking
+import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
+import dev.doona.android.feature.subscriptions.refreshOrJoin
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.HonkModePin
@@ -38,6 +39,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -73,25 +75,36 @@ internal class PoliciesViewModel(
     /** The call that failed last, for the banner's 重試; null once an attempt succeeds. */
     private var retry: (() -> Unit)? = null
     private var reading: Job? = null
+    private var watching: Job? = null
 
     val uiState: StateFlow<PoliciesUiState> =
         combine(native, read, local, failure, running, ::policiesUiState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), current())
 
-    /** Reads honk again; a read still running gives way to it. */
+    /** Reads honk again; a read still running gives way to it. While honk reports a refresh, reads again each second. */
     fun load() {
         reading?.cancel()
+        watching?.cancel()
         reading = viewModelScope.launch {
             native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.getOrNull() }
             try {
                 read.value = withContext(io) { readPolicies() }
                 failure.update { it?.takeIf { failed -> failed.action != PolicyAction.Read } }
+                watch()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 retry = ::load
                 failure.value = PolicyFailure(PolicyAction.Read, error.errorCode())
             }
+        }
+    }
+
+    private fun watch() {
+        if (read.value?.policies?.subscriptions?.any { it.refreshing } != true) return
+        watching = viewModelScope.launch {
+            delay(REFRESH_POLL_MS)
+            load()
         }
     }
 
@@ -165,7 +178,7 @@ internal class PoliciesViewModel(
             for (id in ids) {
                 currentCoroutineContext().ensureActive()
                 try {
-                    catalog.refreshAsking(id, localNetwork)
+                    catalog.refreshOrJoin(api, id, localNetwork)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -306,4 +319,5 @@ private fun policiesUiState(native: HonkRuntimeMode?, read: PolicyRead?, local: 
     configRev = read?.config?.revision,
     failure = failure,
     running = running,
+    refreshing = read?.policies?.subscriptions.orEmpty().filter { it.refreshing }.mapTo(HashSet()) { it.id },
 )

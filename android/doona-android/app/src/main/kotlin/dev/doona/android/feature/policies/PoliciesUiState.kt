@@ -23,7 +23,7 @@ internal data class PolicyFailure(val action: PolicyAction, val code: ErrorCode,
  * failed, which [failure] then says; [empty]
  * replaces the cards with the empty state. [state] is the page's own state: the mode and the two switches as the engine
  * has them, the order as the user left it; [profile] is everything the cards list. [running] holds the actions honk is
- * still carrying out.
+ * still carrying out, and [refreshing] the subscriptions honk reports refreshing.
  */
 @Immutable
 internal data class PoliciesUiState(
@@ -34,4 +34,5 @@ internal data class PoliciesUiState(
     val failure: PolicyFailure? = null,
     val configRev: Long? = null,
     val running: Set<PolicyAction> = emptySet(),
+    val refreshing: Set<String> = emptySet(),
 )

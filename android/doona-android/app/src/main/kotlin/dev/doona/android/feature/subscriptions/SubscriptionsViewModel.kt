@@ -163,14 +163,14 @@ internal class SubscriptionsViewModel(
 internal const val REFRESH_POLL_MS = 1_000L
 
 /**
- * [refreshAsking], except that a refresh honk refuses because one is running, and names, waits for that one and takes
- * its outcome.
+ * [refreshAsking], except that a refresh honk refuses because one is running waits for that one and takes its outcome:
+ * the operation honk names, or for one it does not name (its own interval's) the provider until it stops refreshing.
  */
 internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, localNetwork: LocalNetworkAccess) {
     try {
         refreshAsking(id, localNetwork)
     } catch (busy: EngineException) {
-        val running = busy.operationId ?: throw busy
+        val running = busy.operationId ?: return followRefreshing(id, busy)
         val operation = unconfirmed { api.finished("/api/v1/operations/$running") }
         if (operation.status != OperationStatus.Failed) return
         val failure = checkNotNull(operation.error)
@@ -178,6 +178,16 @@ internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, loc
         val stage = runCatching { provider(id).lastError }.getOrNull()?.takeIf { it.code == failure.code }
         throw EngineException((stage ?: failure).errorCode())
     }
+}
+
+/** Waits while honk reports [id] refreshing, then takes its `last_error`; [busy] when it reports no refresh. */
+private suspend fun NativeCatalog.followRefreshing(id: String, busy: EngineException) {
+    var provider = runCatching { provider(id) }.getOrNull()?.takeIf { it.refreshing } ?: throw busy
+    while (provider.refreshing) {
+        delay(REFRESH_POLL_MS)
+        provider = unconfirmed { provider(id) }
+    }
+    provider.lastError?.let { throw EngineException(it.errorCode()) }
 }
 
 /** [id]'s update ended: a [failure] shows the banner with its code, until the next update starts. */

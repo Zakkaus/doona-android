@@ -351,7 +351,8 @@ internal fun NodesHaptics(viewModel: NodesViewModel) {
     RvRejectHaptic(ui.failure?.takeIf { it.action != NodesAction.Read })
     // The failure of a test or an update is in place before its row stops showing it running.
     RvActionHaptic(ui.testing) { before, now -> HapticFeedbackType.Confirm.takeIf { before != null && now == null && ui.failure?.action != NodesAction.Test } }
-    RvActionHaptic(ui.updating) { before, now ->
+    val asked by viewModel.asked.collectAsStateWithLifecycle()
+    RvActionHaptic(asked) { before, now ->
         HapticFeedbackType.Confirm.takeIf { (before - now).any { id -> ui.failure.let { it?.action != NodesAction.Update || it.providerId != id } } }
     }
 }

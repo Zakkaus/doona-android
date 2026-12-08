@@ -19,7 +19,8 @@ import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.byNode
 import dev.doona.android.feature.policies.memberFor
 import dev.doona.android.feature.qr.RvShownLink
-import dev.doona.android.feature.subscriptions.refreshAsking
+import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
+import dev.doona.android.feature.subscriptions.refreshOrJoin
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HealthObservation
 import dev.doona.android.honk.NativeApi
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +68,10 @@ class NodesViewModel internal constructor(
     private val running = MutableStateFlow<Set<String>?>(null) // null: idle; empty: all groups; otherwise: the node under test.
     private val updating = MutableStateFlow(emptySet<String>())
     private var reading: Job? = null
+    private var watching: Job? = null
+
+    /** The subscriptions whose update was asked here, which [NodesHaptics] follows. */
+    internal val asked: StateFlow<Set<String>> = updating
 
     /** 排序, one choice for every node list. */
     internal val sort = RvStored(RvNodeSort.Latency) { picked -> keep { setNodeSort(picked.name) } }
@@ -102,8 +108,8 @@ class NodesViewModel internal constructor(
 
     private class Pick(val nodeId: String, val network: SelectionNetwork)
 
-    /** One read: the pages' state and every group and node, for [test]. */
-    private class Read(val state: NodesState, val groups: List<Group>, val nodes: List<Node>, val score: RvScoreMarks? = null)
+    /** One read: the pages' state, every group and node, for [test], and the providers honk reports [refreshing]. */
+    private class Read(val state: NodesState, val groups: List<Group>, val nodes: List<Node>, val refreshing: Set<String>, val score: RvScoreMarks? = null)
 
     internal val ui: StateFlow<NodesUi> = combine(read, running, failure, updating) { read, testing, failure, updating ->
         NodesUi(
@@ -113,17 +119,25 @@ class NodesViewModel internal constructor(
             score = read?.score,
             failure = failure,
             nowEpochMs = clock(),
-            updating = updating,
+            updating = updating + read?.refreshing.orEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), NodesUi())
 
     /**
      * Reads everything again. A failed read keeps what was shown under its banner; a first read that fails shows no node,
-     * so the pages leave their skeletons.
+     * so the pages leave their skeletons. While honk reports a provider refreshing, reads again each second.
      */
     internal fun load(tested: Map<String, HealthObservation> = emptyMap()) {
         reading?.cancel()
-        reading = viewModelScope.launch { attempt(NodesAction.Read) { read.value = withContext(io) { readAll(tested) } } }
+        watching?.cancel()
+        reading = viewModelScope.launch {
+            if (!attempt(NodesAction.Read) { read.value = withContext(io) { readAll(tested) } }) return@launch
+            if (read.value?.refreshing.isNullOrEmpty()) return@launch
+            watching = viewModelScope.launch {
+                delay(REFRESH_POLL_MS)
+                load(tested)
+            }
+        }
     }
 
     internal suspend fun catalogState(): NodesState? {
@@ -137,7 +151,8 @@ class NodesViewModel internal constructor(
     private fun readAll(tested: Map<String, HealthObservation>): Read {
         val groups = catalog.groups()
         val nodes = catalog.nodes()
-        val state = nodesState(nodes, catalog.providers(), mainGroup(groups, NativeRouting(api).rules()), places, tested, groups.associateBy { it.id })
+        val providers = catalog.providers()
+        val state = nodesState(nodes, providers, mainGroup(groups, NativeRouting(api).rules()), places, tested, groups.associateBy { it.id })
         val scoring = groups.filter { it.policy.kind == PolicyKind.Score }
         val marks = scoring.takeIf { it.isNotEmpty() }?.let {
             RvScoreMarks(
@@ -145,7 +160,7 @@ class NodesViewModel internal constructor(
                 it.mapNotNullTo(mutableSetOf()) { g -> g.runtime.selection.udp?.resolvedLeafNodeId },
             )
         }
-        return Read(state, groups, nodes, marks)
+        return Read(state, groups, nodes, providers.filter { it.refreshing }.mapTo(HashSet()) { it.id }, marks)
     }
 
     /**
@@ -210,7 +225,7 @@ class NodesViewModel internal constructor(
         updating.update { it + id }
         viewModelScope.launch {
             try {
-                if (attempt(NodesAction.Update, subscriptionName(id), providerId = id) { withContext(io) { catalog.refreshAsking(id, localNetwork) } }) load()
+                if (attempt(NodesAction.Update, subscriptionName(id), providerId = id) { withContext(io) { catalog.refreshOrJoin(api, id, localNetwork) } }) load()
             } finally {
                 updating.update { it - id }
             }
