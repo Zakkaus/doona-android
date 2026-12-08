@@ -10,8 +10,8 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
-import dev.doona.android.honk.Provider
 import dev.doona.android.honk.OperationStatus
+import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
 import dev.doona.android.honk.errorCode
 import dev.doona.android.honk.finished
