@@ -21,6 +21,7 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvCardNote
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFigure
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -92,11 +93,7 @@ internal fun RvDnsStatsScreen(
                 RvStatRow(stringResource(R.string.rv_diag_cache_hit_rate), percent(totals?.cached, totals?.lookups))
                 RvStatRow(stringResource(R.string.rv_diag_failure_rate), percent(totals?.failed, totals?.resolved))
                 val notes = listOfNotNull(since, loaded)
-                if (notes.isNotEmpty()) {
-                    Column(Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, bottom = RvSpace.rowPadding)) {
-                        notes.forEach { RvText(it, Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE) }
-                    }
-                }
+                if (notes.isNotEmpty()) Column(Modifier.padding(bottom = RvSpace.rowPadding)) { notes.forEach { RvCardNote(it) } }
             }
         }
         if (records.isEmpty()) {
@@ -233,17 +230,11 @@ private fun Cache(cache: RvDnsCacheUsage?, onViewCache: () -> Unit) {
         RvCard {
             RvStatRow(stringResource(R.string.rv_diag_entries), cache?.entries?.let(::rvCount) ?: RV_NO_VALUE)
             RvStatRow(stringResource(R.string.rv_diag_capacity), cache?.capacity?.let(::rvCount) ?: RV_NO_VALUE)
-            Column(Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, bottom = RvSpace.rowPadding)) {
-                cache?.let { c -> c.capacity?.let { RvProgress(c.entries.toFloat() / it) } }
+            Column(Modifier.padding(bottom = RvSpace.rowPadding)) {
+                cache?.let { c -> c.capacity?.let { RvProgress(c.entries.toFloat() / it, Modifier.padding(horizontal = RvSpace.rowPadding)) } }
                 // The line says what honk reports on a phone; another scope has no line yet.
                 if (cache != null && cache.positive && cache.negative && !cache.persistent) {
-                    RvText(
-                        stringResource(R.string.rv_diag_caches_positive_answers_negative_answers),
-                        Rv.type.rowSub,
-                        Modifier.padding(top = RvSpace.barGap),
-                        color = Rv.colors.textSecondary,
-                        maxLines = Int.MAX_VALUE,
-                    )
+                    RvCardNote(stringResource(R.string.rv_diag_caches_positive_answers_negative_answers), Modifier.padding(top = RvSpace.barGap))
                 }
             }
             RvSeeAll(stringResource(R.string.rv_diag_view_cache), onClick = onViewCache)

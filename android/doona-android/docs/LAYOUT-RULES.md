@@ -126,6 +126,7 @@ Every small line that explains a part is one role, one colour and one of two gap
 | Control caption under a control | `RvControlLine` | 12 (`noteApart`) |
 | Footnote under a card | `RvFootnote` | 12 (`noteApart`), 3 lines unless `whole` |
 | Help line at the top of a card body, under its header | `RvCardNote` | 0: the header's 58 row holds it |
+| Scope note closing a card body, under its rows | `RvCardNote` | 0 above; the card's `rowPadding` below |
 | A row's subtitle, a notice's reason, an in-card empty caption | `RvRow`, `RvBanner`, `RvEmptyCaption` | 2 (`titleToSubtitle`): a row's pair |
 
 Line breaks: CJK text breaks only between words, never inside one (`rvKeepWords`, owner cjkbreak); names and identifiers (node names, app labels, packages) opt out. Revolut's own boxes are larger (title 26, subtitle 24, §7): we keep ours (latinrow) and the row height is governed by the 58 / 82 minimum.

@@ -125,8 +125,9 @@ internal fun RvSectionTitle(title: String, modifier: Modifier = Modifier, onClic
 
 /**
  * The help line at the top of a card's body, under its [RvCardHeader]: what the rows under it mean (規則's 依序比對), in
- * the note role (secondary row subtitle) on the card's content inset, wrapping to every line it needs. Pages draw no
- * help line of their own.
+ * the note role (secondary row subtitle) on the card's content inset, wrapping to every line it needs. The same line
+ * closes a card's body when it says what the figures above it cover (DNS 統計's 自…起統計), over the card's padding at
+ * its foot. Pages draw no help line of their own.
  */
 @Composable
 internal fun RvCardNote(text: String, modifier: Modifier = Modifier) {
