@@ -1,13 +1,19 @@
 package dev.doona.android.feature.settings
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvFootnote
+import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
@@ -16,6 +22,7 @@ import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsColumn
 import dev.doona.android.designsystem.rv.RvSettingsSpace
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 
 /**
@@ -37,11 +44,19 @@ internal fun RvLabScreen(performance: Boolean, onPerformance: (Boolean) -> Unit,
             RvSettingsCard {
                 RvSwitchRow(R.drawable.rv_sym_speed, stringResource(R.string.rv_lab_performance), performance, stringResource(R.string.rv_lab_performance_sub), onChange = onPerformance)
             }
-            RvBannerSlot(saveFailure)
             RvFootnote(stringResource(R.string.rv_lab_footnote))
+        }
+        // A failed save stands under the footnote, the gap above it coming and going with it (as 設定's banners).
+        RvItems(listOfNotNull(saveFailure), { SAVE_BANNER }) {
+            Column(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(RvSpace.sectionAbove))
+                RvBannerSlot(it, gapBelow = RvSpace.none)
+            }
         }
     }
 }
+
+private const val SAVE_BANNER = "save"
 
 /** The banner after 效能模式 turns: it takes effect after a restart, and 重開 App runs [onRestart]. */
 @Composable
