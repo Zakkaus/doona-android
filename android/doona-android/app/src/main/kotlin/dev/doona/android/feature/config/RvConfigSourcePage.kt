@@ -80,7 +80,7 @@ internal fun RvConfigSourcePage(
 
 /**
  * 檢視變更 before 套用: one [RvSourceDiff] card per changed file under the large title, a tap opening the file at that
- * line, then the base revision and the line that only new connections follow it. When another apply made a newer head, the draft is stale: a
+ * line, the last card closed by the base revision, then the footnote that only new connections follow it. When another apply made a newer head, the draft is stale: a
  * banner says which revisions, offers 重新載入, and 套用 waits; another failed 套用 shows [failure] there. A draft
  * that changes nothing shows 沒有變更 in place of the cards, and 套用 waits.
  */
@@ -113,12 +113,13 @@ internal fun RvConfigDiffPage(
         } else {
             null
         }
+        val basedOn = stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE)
         RvGutter(banner = stale ?: failure) {
             if (diff.files?.isEmpty() == true) RvCard { RvRow(null, stringResource(R.string.rv_config_no_changes), null) }
-            diff.files?.forEach { file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }) }
+            diff.files?.forEachIndexed { i, file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }, note = basedOn.takeIf { i == diff.files.lastIndex }) }
             if (diff.files == null) RvEmptyCaption(stringResource(R.string.rv_config_diff_limit_title), stringResource(R.string.rv_config_diff_limit))
         }
-        RvFootnote(stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE))
-        if (diff.files?.isEmpty() != true) RvFootnote(stringResource(R.string.rv_template_new_flows))
+        // With no diff card there is nothing to apply, and the base revision is the footnote.
+        RvFootnote(if (diff.files.isNullOrEmpty()) basedOn else stringResource(R.string.rv_template_new_flows))
     }
 }

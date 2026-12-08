@@ -57,12 +57,13 @@ internal class RvDiffFile(val source: String, val hunks: List<List<RvDiffLine>>)
  * tints, the number and sign in that hue, so the sign and not the hue alone says which. A screen reader hears each line
  * as 新增 or 移除, its number and its text. A tap opens the file at that line ([onOpen] gets [RvDiffLine.at]: a removed
  * line in the base, as its number counts there; the others in the candidate).
- * Runs are apart by [RvSpace.subGap]; their numbers show what lies between.
+ * Runs are apart by [RvSpace.subGap]; their numbers show what lies between. A [note] closes the card ([RvCardNote]):
+ * what the whole diff is read against (檢視變更's base revision, on its last card).
  */
 @Composable
-internal fun RvSourceDiff(file: RvDiffFile, onOpen: ((RvDiffAt) -> Unit)?, modifier: Modifier = Modifier) {
+internal fun RvSourceDiff(file: RvDiffFile, onOpen: ((RvDiffAt) -> Unit)?, modifier: Modifier = Modifier, note: String? = null) {
     val first = file.hunks.first().first { it.kind != RvDiffKind.Same }.at
-    SourceCard(file, stringResource(R.string.rv_diff_counts, file.added, file.removed), first, onOpen, modifier)
+    SourceCard(file, stringResource(R.string.rv_diff_counts, file.added, file.removed), first, onOpen, modifier, note)
 }
 
 /**
@@ -76,7 +77,7 @@ internal fun RvSourceExcerpt(source: String, lines: List<RvDiffLine>, onOpen: (R
 }
 
 @Composable
-private fun SourceCard(file: RvDiffFile, tag: String?, first: RvDiffAt, onOpen: ((RvDiffAt) -> Unit)?, modifier: Modifier) {
+private fun SourceCard(file: RvDiffFile, tag: String?, first: RvDiffAt, onOpen: ((RvDiffAt) -> Unit)?, modifier: Modifier, note: String? = null) {
     val numbers = rvLineNumberStyle()
     val measurer = rememberTextMeasurer()
     val gutter = rvLineNumberWidth(measurer, file.hunks.maxOf { run -> run.maxOf { it.line } }, numbers)
@@ -87,6 +88,10 @@ private fun SourceCard(file: RvDiffFile, tag: String?, first: RvDiffAt, onOpen: 
         file.hunks.forEachIndexed { i, run ->
             if (i > 0) Spacer(Modifier.height(RvSpace.subGap))
             run.forEach { DiffLine(it, DiffColumns(gutter, sign, numbers), onOpen) }
+        }
+        if (note != null) {
+            Spacer(Modifier.height(RvSpace.subGap))
+            RvCardNote(note)
         }
         Spacer(Modifier.height(RvSpace.rowPadding))
     }

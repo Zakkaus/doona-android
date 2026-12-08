@@ -234,7 +234,7 @@ class RvConfigSourceShotTest {
         const val WHOLE_SOURCE = "+h1139dp"
         const val WHOLE_ERROR = "+h1139dp"
         const val WHOLE_DIFF = "+h915dp"
-        const val WHOLE_STALE = "+h1038dp"
+        const val WHOLE_STALE = "+h1034dp"
         const val REVIEW = "檢視變更"
         const val APPLY = "套用"
     }
