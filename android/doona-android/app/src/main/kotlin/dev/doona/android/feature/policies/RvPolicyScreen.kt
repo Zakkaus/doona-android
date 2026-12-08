@@ -455,12 +455,13 @@ private fun GroupRow(group: RvPolicyGroup, onOpen: (String) -> Unit, remove: RvR
 }
 
 /**
- * A group's line under its name: how it picks ([kind]), how many nodes it has and, when groups are among its members,
+ * A group's line under its name: how it picks, how many nodes it has and, when groups are among its members,
  * how many. A group of groups alone leaves the nodes out. [short], as a row says it beside the latency, counts nodes and
  * groups together as members, so the latency stays on the line and every row has one height.
  */
 @Composable
-internal fun groupLine(group: RvPolicyGroup, kind: RvGroupKind = group.kind, short: Boolean = false): String {
+internal fun groupLine(group: RvPolicyGroup, short: Boolean = false): String {
+    val kind = group.kind
     val nodes = group.members.size
     val groups = group.groups.size
     if (short && nodes > 0 && groups > 0) return stringResource(kind.label) + SEPARATOR + pluralStringResource(R.plurals.rv_policy_member_count, nodes + groups, nodes + groups)
@@ -473,15 +474,15 @@ internal fun groupLine(group: RvPolicyGroup, kind: RvGroupKind = group.kind, sho
 
 /**
  * The rules (規則 only): how they are tried, then each one as what it matches over its kind, where the traffic ends
- * (the group's node, or 直連's arrow) and the group over today's bytes; then the rest of the list.
+ * (the group's node, or 直連's arrow) and the group over today's bytes; then what the bytes cover and the rest of the list.
  */
 @Composable
 private fun RulesCard(profile: RvPolicyProfile, onAll: () -> Unit) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_policy_rules))
         RvCardNote(stringResource(R.string.rv_policy_rules_order))
-        RvCardNote(stringResource(R.string.rv_rule_bytes_since))
         profile.rules.forEach { RvRuleRow(it) }
+        RvCardNote(stringResource(R.string.rv_rule_bytes_since))
         RvSeeAll(pluralStringResource(R.plurals.rv_policy_see_all_rules, profile.ruleCount, profile.ruleCount), onClick = onAll)
     }
 }

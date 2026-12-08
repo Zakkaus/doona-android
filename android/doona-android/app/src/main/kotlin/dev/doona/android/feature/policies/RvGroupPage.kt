@@ -218,7 +218,15 @@ private fun GroupBody(
 private fun GroupCards(content: RvGroupContent, actions: RvGroupActions) {
     val choice = content.choice
     Column {
-        NetworkCard(choice, content.tcpLeaf, content.udpLeaf, actions.detail, rows = !content.score, onApart = actions.apart?.let { apart -> { apart(!it.apart) } })
+        NetworkCard(
+            choice,
+            content.tcpLeaf,
+            content.udpLeaf,
+            actions.detail,
+            rows = !content.score,
+            footer = { MemberCounts(content.group) },
+            onApart = actions.apart?.let { apart -> { apart(!it.apart) } },
+        )
         if (content.score) {
             RvItems(scoreNetworks(content), { it }) { label ->
                 Column {
@@ -300,13 +308,12 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
 }
 
 /**
- * The line under the title: how the group picks and how many nodes and groups it has, as 策略's group row says it. A Score
- * group ([score]) is named as the templates name it.
+ * The line under the title: how the group picks. A Score group ([score]) is named as the templates name it.
  */
 @Composable
 private fun Caption(group: RvPolicyGroup, score: Boolean) {
     val kind = if (score) RvGroupKind.Score else group.kind
-    RvCaption(groupLine(group, kind), kind.glyph)
+    RvCaption(stringResource(kind.label), kind.glyph)
 }
 
 /**
@@ -384,21 +391,40 @@ private fun lead(choice: RvApplyChoice, id: String, score: Boolean): String? {
 /**
  * 目前使用中: the switch 分開選擇 TCP/UDP, then a row for each network, its line beginning with the network; a tap on a row
  * opens its node's detail ([onDetail], with the node's id). Without [rows] it holds the switch only: the Score cards
- * under it name each network's node. Without [onApart] the switch is off.
+ * under it name each network's node. Without [onApart] the switch is off. [footer] closes the card.
  */
 @Composable
-internal fun NetworkCard(choice: RvApplyChoice, tcp: RvNode?, udp: RvNode?, onDetail: (String) -> Unit, rows: Boolean = true, onApart: ((RvApplyChoice) -> Unit)?) {
+internal fun NetworkCard(
+    choice: RvApplyChoice,
+    tcp: RvNode?,
+    udp: RvNode?,
+    onDetail: (String) -> Unit,
+    rows: Boolean = true,
+    footer: @Composable () -> Unit = {},
+    onApart: ((RvApplyChoice) -> Unit)?,
+) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_nodes_in_use))
         RvSwitchRow(R.drawable.rv_sym_call_split, stringResource(R.string.rv_group_apart), choice.apart, onChange = onApart?.let { apart -> { apart(choice) } })
-        if (!rows) return@RvCard
-        if (choice.apart || tcp?.id != udp?.id) {
-            NetworkRow(tcp, stringResource(R.string.ui_tcp), onDetail = onDetail)
-            NetworkRow(udp, stringResource(R.string.ui_udp), onDetail = onDetail)
-        } else {
-            NetworkRow(tcp, null, onDetail = onDetail)
+        if (rows) {
+            if (choice.apart || tcp?.id != udp?.id) {
+                NetworkRow(tcp, stringResource(R.string.ui_tcp), onDetail = onDetail)
+                NetworkRow(udp, stringResource(R.string.ui_udp), onDetail = onDetail)
+            } else {
+                NetworkRow(tcp, null, onDetail = onDetail)
+            }
         }
+        footer()
     }
+}
+
+/** How many nodes and member groups [group] has; a group of groups alone has no node row. */
+@Composable
+private fun MemberCounts(group: RvPolicyGroup) {
+    val nodes = group.members.size
+    val groups = group.groups.size
+    if (nodes > 0 || groups == 0) RvStatRow(stringResource(R.string.rv_policy_nodes), nodes.toString())
+    if (groups > 0) RvStatRow(stringResource(R.string.rv_policy_groups), groups.toString())
 }
 
 @Composable

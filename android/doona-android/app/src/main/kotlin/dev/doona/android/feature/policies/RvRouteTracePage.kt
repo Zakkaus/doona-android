@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPrimaryButton
+import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSegmented
@@ -139,7 +140,7 @@ private fun Answer(result: RvTraceResult, onOpenSource: (String, Int) -> Unit) {
     }
     RvGutter(banner = banner) {
         if (result.source.isEmpty()) {
-            RvFootnote(result.text.ifEmpty { result.missingInputs.joinToString(" / ").ifEmpty { RV_NO_VALUE } })
+            RvCard { RvRow(null, RV_NO_VALUE, result.text.ifEmpty { result.missingInputs.joinToString(" / ").ifEmpty { RV_NO_VALUE } }) }
         } else {
             RvSourceExcerpt(result.source, listOf(RvDiffLine(RvDiffKind.Same, result.line, result.text)), { at: RvDiffAt -> onOpenSource(result.source, at.line) })
         }

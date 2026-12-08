@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvFadeThrough
+import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -79,7 +80,7 @@ internal class RvRulesRoutes(
 /**
  * All rules (查看全部 on 策略), in the 策略 card's grammar: the large title and, unless reordering, one line on how rules
  * are tried; any rules held for a later 套用, with the button that applies them; every rule in order, each with where
- * it sends and today's bytes, an off or skipped rule saying so; how many are in use, off and skipped, as D34 counts
+ * it sends and today's bytes, an off or skipped rule saying so; under them, since when the bytes count; how many are in use, off and skipped, as D34 counts
  * them; and the way to the effective config, which shows what the core compiled. The bar's pencil turns on [editing],
  * for reordering (first match wins, so order matters): a long press lifts a rule to drag it, and 完成 ends it. A rule
  * opens its page; a long press its menu. 刪除 asks in the library's confirm sheet. A [banner] (the source did not parse,
@@ -145,11 +146,8 @@ internal fun RvRulesPage(
         },
         bottomAction = { BottomAction(pending.size, editing, routes, applying) },
     ) { titleBlock ->
-        val captions: @Composable ColumnScope.() -> Unit = {
-            RvCaption(stringResource(R.string.rv_policy_rules_order))
-            RvCaption(stringResource(R.string.rv_rule_bytes_since))
-        }
-        RvPageHeader(title, titleBlock, insets, caption = captions.takeIf { !editing && banner == null })
+        val order: @Composable ColumnScope.() -> Unit = { RvCaption(stringResource(R.string.rv_policy_rules_order)) }
+        RvPageHeader(title, titleBlock, insets, caption = order.takeIf { !editing && banner == null })
         RvGutter(banner = banner) {
             // A failed read that kept no rules leaves the banner alone; the skeleton fades out under it as it would into the cards.
             val failed = banner != null && rules.isEmpty()
@@ -161,6 +159,7 @@ internal fun RvRulesPage(
                             Column(Modifier.padding(bottom = RvSpace.cardGap)) { PendingCard(held, routes.discard.takeUnless { applying }) }
                         }
                         RulesCard(rules, routes, removable, drags.takeIf { editing })
+                        if (!editing) RvFootnote(stringResource(R.string.rv_rule_bytes_since), inset = RvSpace.none)
                     }
                     if (!editing) {
                         CountsCard(rules)

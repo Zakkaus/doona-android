@@ -25,8 +25,8 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvChoiceLine
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvControlLine
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvDiffFile
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -267,16 +267,18 @@ private fun MatchFields(form: RvRuleForm) {
             Spacer(Modifier.height(RvSpace.controlToControl))
         }
         RvSegmented(kinds.map { stringResource(it.label) }, kinds.indexOf(draft.kind), { onChange(draft.copy(kind = kinds[it])) })
-        Spacer(Modifier.height(RvSpace.controlToControl))
         val problem = draft.problem?.let { stringResource(it) }
         // A kind that takes a value has the field, one that does not the line: a switch between the two folds one out as
         // the other grows in, and the field stays the same field (its focus and text) across the kinds that take a value.
         RvItems(listOf(if (draft.needsValue) VALUE_FIELD else COVERS_LINE), { it }) { part ->
             if (part === VALUE_FIELD) {
-                ValueField(form, problem)
+                Column {
+                    Spacer(Modifier.height(RvSpace.controlToControl))
+                    ValueField(form, problem)
+                }
             } else {
                 val line = draft.covers(form)
-                RvChoiceLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
+                RvControlLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
             }
         }
     }
