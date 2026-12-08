@@ -122,6 +122,10 @@ data object ConfigKey : AppKey
 @Serializable
 data object ConfigTemplateKey : AppKey
 
+/** 建立's review of [templateId] with its two options. */
+@Serializable
+data class ConfigTemplateReviewKey(val templateId: String, val blockAds: Boolean, val blockQuic: Boolean) : AppKey
+
 @Serializable
 data object ConfigSkippedKey : AppKey
 

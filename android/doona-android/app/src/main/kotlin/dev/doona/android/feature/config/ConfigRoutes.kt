@@ -48,6 +48,7 @@ import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.feature.policies.RvReadOnReturn
 import dev.doona.android.feature.policies.RvTemplateRow
+import dev.doona.android.feature.policies.TemplateOptions
 import dev.doona.android.feature.policies.TemplateViewModel
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
@@ -71,8 +72,12 @@ internal class ConfigRoutes(
     val template: () -> Unit = {},
 )
 
+/**
+ * 設定檔's 範本: 建立 opens the template review ([onReview]) on the chosen template and the two options, once a template
+ * doona can write is chosen; the one honk's routing is starts chosen.
+ */
 @Composable
-internal fun ConfigTemplateRoute(api: NativeApi, onBack: () -> Unit) {
+internal fun ConfigTemplateRoute(api: NativeApi, onReview: (String, TemplateOptions) -> Unit, onBack: () -> Unit) {
     val vm: TemplateViewModel = viewModel(factory = TemplateViewModel.factory(api))
     val state by vm.uiState.collectAsStateWithLifecycle()
     val current = (state.source as? RvRuleSource.Template)?.template?.id
@@ -93,11 +98,11 @@ internal fun ConfigTemplateRoute(api: NativeApi, onBack: () -> Unit) {
             }
         }
     }
-    // honk-gap:config-template-create — no validated group preview or creation contract.
+    val chosen = state.templates?.find { it.id == (selected ?: current) && it.unsupported == null }
     RvConfigTemplateForm(
         onBack,
         R.string.rv_config_create,
-        onNext = null,
+        onNext = chosen?.let { { onReview(it.id, TemplateOptions(blockAds = ads, blockQuic = quic)) } },
         primary = {
             RvBannerSlot(readFailed(state.failure, vm::retry))
             rows(PRIMARY_TEMPLATE_IDS)
