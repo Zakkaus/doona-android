@@ -94,6 +94,15 @@ class AppRvTemplateShotTest {
     @Test
     fun impactLight() = shot("template-impact", dark = false) { Impact() }
 
+    /** 建立's review with its default options over the hand-written file: 封鎖廣告 off takes its DNS rule out, 封鎖 QUIC adds its rule. */
+    @Test
+    @Config(qualifiers = WHOLE_IMPACT_CREATE)
+    fun impactCreateLight() {
+        val rules = HonkFixtures.body("dns-rules/rv-sample").replace("\"line\": 78,", "\"line\": 79,")
+        val honk = hand().apply { on("GET", "/api/v1/dns/rules", 200, rules) }
+        shot("template-impact-create", dark = false, whole = true) { Impact(honk, options = TemplateOptions(blockAds = false, blockQuic = true)) }
+    }
+
     /** Before honk's config is read (a back stack restored after the process died, DS 1126i 1): the review's skeleton. */
     @Test
     fun impactLoadingLight() = shot("template-impact-loading", dark = false) { Impact(io = StandardTestDispatcher()) }
@@ -254,8 +263,8 @@ class AppRvTemplateShotTest {
 
     /** The review of cn-direct over the hand-written sample, reading on [io]. */
     @Composable
-    private fun Impact(honk: FakeHonk = hand(), io: CoroutineDispatcher = Dispatchers.Unconfined, onApplied: () -> Unit = {}) {
-        TemplateImpactRoute(remember { TemplateImpactViewModel(honk, "cn-direct", io) }, onBack = {}, onApplied = onApplied)
+    private fun Impact(honk: FakeHonk = hand(), io: CoroutineDispatcher = Dispatchers.Unconfined, options: TemplateOptions? = null, onApplied: () -> Unit = {}) {
+        TemplateImpactRoute(remember { TemplateImpactViewModel(honk, "cn-direct", io, options) }, onBack = {}, onApplied = onApplied)
     }
 
     /** The hand-written sample with honk's list of its groups. */
@@ -317,6 +326,7 @@ class AppRvTemplateShotTest {
         const val WHOLE_TEMPLATE_FS200 = "+h1109dp"
         const val WHOLE_TEMPLATE_EN = "en-w412dp-h915dp-notnight-xhdpi"
         const val WHOLE_IMPACT_FS200 = "+h2564dp"
+        const val WHOLE_IMPACT_CREATE = "+h2200dp"
         const val WHOLE_IMPACT_EN = "en-w412dp-h1912dp-notnight-xhdpi"
         const val WHOLE_EFFECTIVE_FS200 = "+h3734dp"
         const val WHOLE_EFFECTIVE_EN = "en-w412dp-h2600dp-notnight-xhdpi"
