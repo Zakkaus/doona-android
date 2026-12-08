@@ -12,8 +12,8 @@ import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvCardNote
 import dev.doona.android.designsystem.rv.RvChevron
-import dev.doona.android.designsystem.rv.RvChoiceLine
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLatencyChange
@@ -53,7 +53,7 @@ internal fun OutboundCard(state: RvActivityState, mode: RvRouteMode?, routes: Rv
         }
         RvItems(parts, { it }) { part ->
             when (part) {
-                OutboundPart.DirectNote -> RvChoiceLine(stringResource(R.string.rv_direct_note), Modifier.padding(start = RvSpace.rowPadding, end = RvSpace.rowPadding, bottom = RvSpace.rowPadding))
+                OutboundPart.DirectNote -> RvCardNote(stringResource(R.string.rv_direct_note), Modifier.padding(bottom = RvSpace.rowPadding))
                 OutboundPart.Node -> NodeRow(state.node, state.stranded, mode, nodes, routes)
                 OutboundPart.Rules -> Column { Rules(rules, cards, routes) }
             }
@@ -148,7 +148,7 @@ private fun RuleRow(rule: RvActivityRule, cards: RvActivityCards, routes: RvActi
 
 /** What the rule rows' bytes cover, under them; the skeleton draws it too, as its words are fixed. */
 @Composable
-internal fun RulesScope() = RvChoiceLine(stringResource(R.string.rv_rule_bytes_since), Modifier.padding(horizontal = RvSpace.rowPadding))
+internal fun RulesScope() = RvCardNote(stringResource(R.string.rv_rule_bytes_since))
 
 /** The outbound card lists two rule groups after the main node. */
 internal const val RULE_ROWS = 2
