@@ -14,6 +14,7 @@
     <string name="rv_diag_view_cache">查看缓存</string>
     <string name="rv_diag_cache">缓存</string>
     <string name="rv_diag_state">状态</string>
+    <string name="rv_diag_app">应用</string>
     <string name="rv_diag_route_source">路由来源</string>
     <string name="rv_diag_route_rule">路由规则</string>
     <string name="rv_diag_elapsed">耗时</string>

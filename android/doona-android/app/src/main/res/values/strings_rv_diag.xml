@@ -14,6 +14,7 @@
     <string name="rv_diag_view_cache">View cache</string>
     <string name="rv_diag_cache">Cache</string>
     <string name="rv_diag_state">State</string>
+    <string name="rv_diag_app">App</string>
     <string name="rv_diag_route_source">Route source</string>
     <string name="rv_diag_route_rule">Route rule</string>
     <string name="rv_diag_elapsed">Elapsed</string>

@@ -23,7 +23,6 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvAppDisc
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvFadeThrough
@@ -131,8 +130,8 @@ private fun ruleText(flow: RvFlow): String = if (flow.rest) stringResource(R.str
 private fun outText(out: RvFlowOut): String = listOfNotNull(out.group.text(), out.node).joinToString(NODE)
 
 /**
- * A flow (doona web's record drawer): the app's disc over the target, the app and transport, and the trace's chips:
- * 完整 or 不完整, and its revision. Then the facts the drawer lists (出站, 節點, 狀態, 規則 and, for a partial trace,
+ * A flow (doona web's record drawer): the app's disc over the target, and the trace's chips:
+ * 完整 or 不完整, and its revision. Then the facts the drawer lists (App, 傳輸方式, 出站, 節點, 狀態, 規則 and, for a partial trace,
  * 不完整原因, with 規則來源 when honk re-evaluated the rule), 檢視連線 (disabled once the flow has ended), 新增規則 from this
  * flow, and 追蹤: each recorded stage in order, its time since the flow began on its header and its fields under it.
  */
@@ -148,7 +147,6 @@ internal fun RvFlowDetailScreen(flow: RvFlow, onBack: () -> Unit, onConnection: 
             titleBlock,
             insets,
             mark = { RvAppDisc(flow.packageName, size = RvSize.headerDisc) },
-            caption = { RvCaption(flow.app + SEPARATOR + stringResource(if (flow.udp) R.string.ui_udp else R.string.ui_tcp)) },
             control = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(RvSpace.tight * 2), verticalArrangement = Arrangement.spacedBy(RvSpace.tight * 2)) {
                     if (flow.complete) {
@@ -162,6 +160,8 @@ internal fun RvFlowDetailScreen(flow: RvFlow, onBack: () -> Unit, onConnection: 
         )
         RvGutter {
             RvCard {
+                RvStatRow(stringResource(R.string.rv_diag_app), flow.app, valueKeepWords = false)
+                RvStatRow(stringResource(R.string.rv_nodes_transport), stringResource(if (flow.udp) R.string.ui_udp else R.string.ui_tcp))
                 RvStatRow(stringResource(R.string.rv_service_outbound), flow.out?.group?.text() ?: RV_NO_VALUE)
                 if (flow.out == null || flow.out.node != null) RvStatRow(stringResource(R.string.rv_subs_add_node), flow.out?.node ?: RV_NO_VALUE, valueKeepWords = false)
                 RvStatRow(stringResource(R.string.rv_diag_state), stringResource(flow.state.label))
