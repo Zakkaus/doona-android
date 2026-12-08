@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 /**
  * The D30 picker's, 節點's, a node's page's and search's state, one instance scoped to 活動's entry and shared by the four
  * (plan 2.2). honk pushes nothing, so the nodes, providers and groups are read on [io] at start, after each change made
- * here and on 重試, and mapped once into immutable values. A pick selects the node in the main group ([pick], see
+ * here, after 活動's test and on 重試, and mapped once into immutable values. A pick selects the node in the main group ([pick], see
  * [mainGroup]); a test probes every group's members ([test]) or one node ([testNode]); the rows' menus refresh or delete a
  * provider ([update], [remove]). A failure stays until the same action next succeeds, and [retry] runs it again. [clock]
  * is now, for the subscriptions' end dates. Score marks reflect selections, not comparison statistics.

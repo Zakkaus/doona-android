@@ -70,7 +70,7 @@ internal class ActivityCrashOffer(val shown: () -> Unit, val dismiss: () -> Unit
 /**
  * The 活動 entry: builds the ViewModel with [crashOffer]'s offer (none without one), the default [network] (the app's
  * `NetworkStateSource.state`) and what the user refused on the way to connecting ([refusals], which `MainActivity`
- * sets), and shows [ActivityPage].
+ * sets), and shows [ActivityPage]. [onTested] runs after each of 活動's latency tests.
  */
 @Composable
 internal fun ActivityRoute(
@@ -80,11 +80,12 @@ internal fun ActivityRoute(
     refusals: ConnectRefusals,
     onConnect: () -> Unit,
     routes: ActivityRoutes,
+    onTested: () -> Unit,
     pull: RvPullLook = RvPullLook.None,
 ) {
     val offered = remember(crashOffer) { crashOffer?.offered ?: MutableStateFlow(false) }
     val online = remember(network) { steadyOnline(network.map { it.online }) }
-    val viewModel: ActivityViewModel = viewModel(factory = ActivityViewModel.factory(engine, nativeApi(), offered, online, refusals, afterSwitch()) { network.first().online })
+    val viewModel: ActivityViewModel = viewModel(factory = ActivityViewModel.factory(engine, nativeApi(), offered, online, refusals, afterSwitch(), onTested) { network.first().online })
     LifecycleStartEffect(viewModel) {
         viewModel.load()
         onStopOrDispose {}

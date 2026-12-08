@@ -2,6 +2,9 @@ package dev.doona.android.feature.nodes
 
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.fake.FakeEngine
+import dev.doona.android.feature.activity.ActivityAction
+import dev.doona.android.feature.activity.ActivityViewModel
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.CoreNodePlaces
@@ -11,11 +14,13 @@ import dev.doona.android.feature.model.NodePlace
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.honk.ActivityHonkFixtures.scoring
+import dev.doona.android.honk.ColdSamples
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,6 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 
 /** The 節點 pages' state on honk's native API: the RV sample as honk serves it, and honk-shaped bodies for other states. */
@@ -264,6 +270,23 @@ class NodesViewModelTest {
         assertEquals(listOf(Instant.parse(TESTED).toEpochMilli()), vm.ui.value.state.testedAt["n-1"])
         vm.load()
         assertEquals("the next read is honk's again", listOf(30), vm.ui.value.state.node("n-1")!!.history)
+    }
+
+    @Test
+    fun aTestFrom活動ShowsOnTheNodesReadBeforeIt() = runTest {
+        ColdSamples.clear()
+        val api = honk(nodes = listOf(node("n-1", "Tokyo 01", state = null))).apply {
+            on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued"))
+            on("GET", PROBE, 200, probed(latency = 24))
+        }
+        val vm = collected(api)
+        assertEquals(emptyList<Int?>(), vm.ui.value.state.node("n-1")!!.history)
+        val io = UnconfinedTestDispatcher(testScheduler)
+        ActivityViewModel(FakeEngine(), api, MutableStateFlow(false), io, { NOW }, { ZoneOffset.UTC }, io = io, onTested = { vm.load() })
+            .onAction(ActivityAction.TestLatency)
+        advanceUntilIdle()
+        assertEquals(listOf(24), vm.ui.value.state.node("n-1")!!.history)
+        ColdSamples.clear()
     }
 
     @Test

@@ -60,7 +60,7 @@ import java.time.ZoneId
  * collects [ui], and not otherwise; the lists are mapped on [work]. The mode is honk's, none while honk publishes none, and switches
  * only while honk says it is writable ([modeWritable]); the tunnel's status and disconnecting stay with [engine]. It never
  * connects: that needs the activity for the VPN consent, so the page's connect goes to the route. A latency test probes
- * every node through honk and reads the profile again. A failed mode switch or test stays as [RvActivityUi.failure]
+ * every node through honk and reads the profile again, then tells [onTested], since 節點 keeps its own read. A failed mode switch or test stays as [RvActivityUi.failure]
  * until it is retried or the next attempt succeeds; a failed read keeps what was shown.
  */
 class ActivityViewModel internal constructor(
@@ -77,6 +77,7 @@ class ActivityViewModel internal constructor(
     tickMs: Long = TICK_MS,
     private val after: AfterSwitch = AfterSwitch {},
     private val reachable: suspend () -> Boolean = { online.first() },
+    private val onTested: () -> Unit = {},
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val routing = NativeRouting(api)
@@ -200,7 +201,10 @@ class ActivityViewModel internal constructor(
         if (!reachable()) return@withContext Result.failure(EngineException(ErrorCode.Offline))
         val snapshot = profile.value?.getOrNull()
         runCatching<Unit> { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }
-    }.also { load() }
+    }.also {
+        load()
+        onTested()
+    }
 
     /**
      * Runs [call] unless one of its [kind] is still running: a second test would race the first, the last to end deciding
@@ -244,8 +248,8 @@ class ActivityViewModel internal constructor(
          * 活動 over honk ([api]) with the crash offer it shows ([crashOffered]: `CrashOffer.offered`), whether a network is
          * up ([online], already steadied by [steadyOnline]; [reachable] reads it unsteadied, for the latency test) and what the user refused on the way to connecting ([refusals]).
          */
-        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable) }
+        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onTested: () -> Unit, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested) }
         }
     }
 }
