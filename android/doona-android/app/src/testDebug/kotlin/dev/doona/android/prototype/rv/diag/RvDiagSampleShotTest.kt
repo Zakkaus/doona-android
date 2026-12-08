@@ -217,7 +217,7 @@ class RvDiagSampleShotTest {
     @Test
     fun dnsStatisticsUseTheLoadedRecords() {
         compose.rvContent(dark = false) { RvDnsStatsSample() }
-        compose.onNode(hasText("延遲樣本") and hasText("8 / 8 筆")).assertExists()
+        compose.onNode(hasText("延遲與排行：8 / 8 筆記錄")).assertExists()
         compose.onNode(hasText("快取命中率") and hasText("62%")).assertExists()
         compose.onNode(hasText("P95") and hasText("5,000 毫秒")).assertExists()
     }

@@ -131,9 +131,8 @@
     <string name="rv_diag_expires">expires %s</string>
     <string name="rv_diag_stale_until">stale until %s</string>
     <string name="rv_diag_dns_log_caption">%1$d retained / %2$d loaded</string>
-    <string name="rv_diag_stats_since_label">Counting since</string>
-    <string name="rv_diag_stats_samples_label">Latency samples</string>
-    <string name="rv_diag_stats_samples_value">%1$d / %2$d</string>
+    <string name="rv_diag_stats_since_note">Counted since %1$s</string>
+    <string name="rv_diag_stats_samples_note">Latency and ranking: %1$d / %2$d records</string>
     <string name="rv_diag_events_caption">Latest %1$d, newest first / %2$s / Resumable</string>
     <string name="rv_diag_event_stream_ready">Stream ready</string>
     <string name="rv_diag_event_engine_connected">Connected to engine events</string>
