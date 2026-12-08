@@ -149,7 +149,8 @@ internal class HonkRevisions(
 
 /**
  * [origin] is `import` (startup imports revision 1), `write` or `activate`; [principal] is who made it; [name] the name
- * given to it, null for none. Only `GET /x-honk/config/revisions/{number}` sends [files].
+ * given to it, null for none. Only `GET /x-honk/config/revisions/{number}` sends [files]. [restoredFrom] is the revision
+ * an `activate` restored; null for other origins, and once honk has pruned that revision.
  */
 @Serializable
 internal class HonkRevision(
@@ -163,6 +164,7 @@ internal class HonkRevision(
     val sources: List<HonkRevisionSource>,
     val name: String? = null,
     val files: List<HonkRevisionFile> = emptyList(),
+    @SerialName("restored_from") val restoredFrom: Long? = null,
 )
 
 /** A name honk takes for a revision: 1 to 128 characters, none of them a control character. */

@@ -80,6 +80,20 @@ internal data class HonkGroupConfig(
     fun writes(field: String): Boolean = capabilities?.mutableConfig?.contains(field) == true
 }
 
+/**
+ * `POST /groups`: a new group with its direct members, one at least. [policy] takes the same word for `kind` and
+ * `native`: `selector`, `urltest`, `loadbalance`, `fallback` or `score`. A null option is left out.
+ */
+@Serializable
+internal data class HonkGroupCreate(
+    val name: String,
+    val policy: HonkGroupPolicy,
+    @SerialName("member_ids") val memberIds: List<String>,
+    val exit: String? = null,
+    @SerialName("default_member_id") val defaultMemberId: String? = null,
+    @SerialName("final_outbound") val finalOutbound: String? = null,
+)
+
 /** [kind] is honk's policy (`selector`, `urltest`, …); [native] the name the source writes, the same word for dae. */
 @Serializable
 internal data class HonkGroupPolicy(val kind: String, val native: String)

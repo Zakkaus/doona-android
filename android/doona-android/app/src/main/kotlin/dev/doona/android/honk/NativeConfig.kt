@@ -146,9 +146,65 @@ internal class HonkCapabilities(val profiles: List<String> = emptyList(), val re
 
 internal fun NativeApi.capabilities(): HonkCapabilities = read("GET", "/api/v1/capabilities", HonkCapabilities.serializer())
 
-/** A full check's verdict: [valid] false with at least one error among the [diagnostics]. */
+/**
+ * A full check's verdict: [valid] false with at least one error among the [diagnostics]. [diff] comes only when asked
+ * for, and is null for an invalid candidate and while honk runs no configuration.
+ */
 @Serializable
-internal class HonkValidation(val valid: Boolean, val diagnostics: List<HonkDiagnostic>)
+internal class HonkValidation(val valid: Boolean, val diagnostics: List<HonkDiagnostic>, val diff: HonkConfigDiff? = null)
+
+/**
+ * What a candidate would change against the running generation [baseGenerationId]: names and counts, never source text.
+ * [truncated] means some list holds fewer items than its counts.
+ */
+@Serializable
+internal class HonkConfigDiff(
+    @SerialName("base_generation_id") val baseGenerationId: String,
+    @SerialName("base_revision") val baseRevision: String?,
+    val changed: Boolean,
+    val truncated: Boolean,
+    val nodes: HonkNamedChanges,
+    val groups: HonkNamedChanges,
+    val providers: HonkNamedChanges,
+    @SerialName("dns_upstreams") val dnsUpstreams: HonkNamedChanges,
+    val routing: HonkRuleChanges,
+    @SerialName("dns_request") val dnsRequest: HonkRuleChanges,
+    @SerialName("dns_response") val dnsResponse: HonkRuleChanges,
+    val global: HonkSectionChange,
+    val datapath: HonkSectionChange,
+    val assets: HonkSectionChange,
+)
+
+@Serializable
+internal class HonkNamedChanges(
+    @SerialName("added_count") val added: Long,
+    @SerialName("removed_count") val removed: Long,
+    @SerialName("changed_count") val changed: Long,
+    val truncated: Boolean,
+    val items: List<HonkNamedChange>,
+)
+
+/** [kind] is `added`, `removed` or `changed`. */
+@Serializable
+internal class HonkNamedChange(val kind: String, val name: String)
+
+@Serializable
+internal class HonkRuleChanges(
+    @SerialName("added_count") val added: Long,
+    @SerialName("removed_count") val removed: Long,
+    @SerialName("order_changed") val orderChanged: Boolean,
+    @SerialName("fallback_changed") val fallbackChanged: Boolean,
+    val changed: Boolean,
+    val truncated: Boolean,
+    val items: List<HonkRuleChange>,
+)
+
+/** [kind] is `added`, `removed` or `reordered`; [before] and [after] are zero-based positions, null where it has none. */
+@Serializable
+internal class HonkRuleChange(val kind: String, val before: Int?, val after: Int?)
+
+@Serializable
+internal class HonkSectionChange(val changed: Boolean)
 
 /** Where a diagnostic lies: one-based lines and byte columns, the end column one past the last byte. */
 @Serializable

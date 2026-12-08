@@ -1,8 +1,13 @@
 package dev.doona.android.honk
 
 import dev.doona.android.engine.Mode
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import java.time.OffsetDateTime
 
 /**
@@ -106,14 +111,32 @@ private class SetModeDto(val mode: String, val target: HonkModePin?)
 @Serializable
 internal data class HonkUsage(val buckets: List<HonkUsageBucket>)
 
-/** [date] is the local day of a `day` bucket, null for an hour. */
+/** [date] is the local day of a `day` bucket, null for an hour; [connections] counts those opened, empty ones too. */
 @Serializable
 internal data class HonkUsageBucket(
     @SerialName("bucket_start") val bucketStart: String,
     val date: String?,
     @SerialName("upload_bytes") val uploadBytes: String,
     @SerialName("download_bytes") val downloadBytes: String,
+    @Serializable(with = DecimalCount::class) val connections: Long = 0,
 )
+
+/** `GET /x-honk/dns/stats`: honk's DNS counters by name since [counterSince], such as `cache_hit` or `outcome_nxdomain`. */
+@Serializable
+internal class HonkDnsStats(
+    @SerialName("observed_at") val observedAt: String,
+    @SerialName("counter_since") val counterSince: String,
+    val counters: Map<String, @Serializable(with = DecimalCount::class) Long>,
+)
+
+/** honk's unsigned 64-bit decimal text as a [Long], [Long.MAX_VALUE] for one past it. */
+internal object DecimalCount : KSerializer<Long> {
+    override val descriptor = PrimitiveSerialDescriptor("dev.doona.android.honk.DecimalCount", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): Long = decoder.decodeString().toULong().coerceAtMost(Long.MAX_VALUE.toULong()).toLong()
+
+    override fun serialize(encoder: Encoder, value: Long) = encoder.encodeString(value.toString())
+}
 
 /** honk sends 64-bit counts as decimal strings, each null while it has none. */
 @Serializable

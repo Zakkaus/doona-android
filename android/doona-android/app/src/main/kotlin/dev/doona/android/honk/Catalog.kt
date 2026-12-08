@@ -14,6 +14,8 @@ internal class ProviderList(val providers: List<Provider>, @SerialName("next_cur
 /**
  * [format] is the format of the last accepted subscription body (`clash`, `sing_box`, `sip008`, `uri` or `records`) and
  * [userAgent] the User-Agent its fetches send, listener secrets masked; both null for an inline provider.
+ * [updateInterval] is in seconds, 0 for no periodic fetch, null for an inline provider. [refreshing] is true while a
+ * fetch is queued or running; [refreshOperationId] names it only when it was asked by hand.
  */
 @Serializable
 internal class Provider(
@@ -30,6 +32,22 @@ internal class Provider(
     val download: ProviderDownload? = null,
     val format: String? = null,
     @SerialName("user_agent") val userAgent: String? = null,
+    @SerialName("update_interval") val updateInterval: Int? = null,
+    val refreshing: Boolean = false,
+    @SerialName("refresh_operation_id") val refreshOperationId: String? = null,
+    val source: HonkDeclarationSource? = null,
+)
+
+/**
+ * Where a provider, group or DNS upstream is declared: the source by its id from `GET /config`, the hash of the bytes
+ * [span] counts in, and for a subscription the [uaSpan] of its User-Agent when it writes one.
+ */
+@Serializable
+internal class HonkDeclarationSource(
+    @SerialName("source_id") val sourceId: String,
+    @SerialName("content_sha256") val sha256: String,
+    val span: HonkSpan,
+    @SerialName("ua_span") val uaSpan: HonkSpan? = null,
 )
 
 /**
@@ -132,7 +150,12 @@ internal class HealthObservation(
     val measurement: String = "unknown",
     /** `cold` for a check over a new connection, as doona's tests run; else `warm`, `mixed` or `unknown`. */
     val warmth: String = "unknown",
+    /** The latest successful samples of this check, oldest first, ten at most; only `GET /nodes/{id}` sends them. */
+    val history: List<LatencySample> = emptyList(),
 )
+
+@Serializable
+internal class LatencySample(@SerialName("observed_at") val observedAt: String, @SerialName("latency_ms") val latencyMs: Double)
 
 @Serializable
 internal enum class Transport {
@@ -169,6 +192,7 @@ internal class Group(
     val members: List<GroupMember>,
     val runtime: GroupRuntime,
     val capabilities: GroupCapabilities,
+    val source: HonkDeclarationSource? = null,
 )
 
 /** [native] is the policy as the configuration writes it, such as `min_moving_avg`. */
@@ -326,9 +350,47 @@ internal class ProbeResultItem(
     val error: String?,
     /** As [HealthObservation.warmth]; doona's own tests are `cold`. */
     val warmth: String = "unknown",
+    /** The socket failure to the first hop, when that is what failed and honk knows it. */
+    @SerialName("socket_error") val socketError: HonkSocketError? = null,
 ) {
     fun observation() = HealthObservation(transport, state, latencyMs, observedAt = observedAt, error = error, warmth = warmth)
 }
+
+/** The address honk dialed and how the OS refused it. */
+@Serializable
+internal class HonkSocketError(@SerialName("dialed_ip") val dialedIp: String, @SerialName("os_error") val osError: SocketOsError)
+
+@Serializable
+internal enum class SocketOsError {
+    @SerialName("permission_denied")
+    PermissionDenied,
+
+    @SerialName("network_unreachable")
+    NetworkUnreachable,
+
+    @SerialName("host_unreachable")
+    HostUnreachable,
+}
+
+/**
+ * `POST /x-honk/nodes/preview`: what honk would make of pasted share links, one entry per non-blank line, nothing
+ * imported. Names are safe to show; no link comes back.
+ */
+@Serializable
+internal class HonkNodeLinkPreview(
+    val importable: List<HonkImportableLink>,
+    val skipped: List<HonkSkippedLink>,
+    @SerialName("importable_count") val importableCount: Int,
+    @SerialName("skipped_count") val skippedCount: Int,
+    @SerialName("warnings_truncated") val warningsTruncated: Boolean,
+)
+
+/** [line] is one-based; [warnings] are honk's fixed codes and never disqualify the link. */
+@Serializable
+internal class HonkImportableLink(val line: Int, val name: String, val protocol: String, val warnings: List<String>)
+
+@Serializable
+internal class HonkSkippedLink(val line: Int, val code: String)
 
 @Serializable
 internal class DeleteCount(val deleted: Int)

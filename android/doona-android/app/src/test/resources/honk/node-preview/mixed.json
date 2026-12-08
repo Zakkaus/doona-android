@@ -1,0 +1,7 @@
+{
+  "importable": [{"line": 1, "name": "hk", "protocol": "ss", "warnings": []}],
+  "skipped": [{"line": 3, "code": "unsupported_scheme"}],
+  "importable_count": 1,
+  "skipped_count": 1,
+  "warnings_truncated": false
+}

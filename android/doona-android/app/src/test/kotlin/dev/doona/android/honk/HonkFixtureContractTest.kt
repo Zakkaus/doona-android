@@ -192,6 +192,37 @@ class HonkFixtureContractTest {
         assertEquals(listOf<String?>(null, null), decode(HonkUsage.serializer(), "usage/hour").buckets.map { it.date })
     }
 
+    /** The fields and replies honk be5883166 added decode from the fixtures. */
+    @Test
+    fun theFieldsHonkBe588316AddedDecode() {
+        fun <T> decode(serializer: KSerializer<T>, name: String): T = nativeJson.decodeFromString(serializer, HonkFixtures.body(name))
+        val provider = decode(ProviderList.serializer(), "providers/list").providers.first()
+        assertEquals(listOf(86400, false, null), listOf(provider.updateInterval, provider.refreshing, provider.refreshOperationId))
+        assertEquals(listOf("source-main", 2, null), listOf(provider.source?.sourceId, provider.source?.span?.startLine, provider.source?.uaSpan))
+        assertEquals(6, decode(Group.serializer(), "groups/group-proxy").source?.span?.startLine)
+        val node = decode(Node.serializer(), "node-detail/node-hk-01")
+        assertEquals(listOf(45.0, 41.0), node.health.single().history.map { it.latencyMs })
+        val probe = decode(Operation.serializer(ProbeResult.serializer()), "operations/probe-complete").result!!.results
+        assertEquals(listOf(null, SocketOsError.NetworkUnreachable), probe.map { it.socketError?.osError })
+        assertEquals(listOf(97L, 0L), decode(HonkUsage.serializer(), "usage/hour").buckets.map { it.connections })
+        assertEquals(1L, decode(HonkRevisions.serializer(), "revisions/restored").revisions.single().restoredFrom)
+        assertEquals("6f1c2f4e-5b3a-4c1e-9a53-0d6f1f2b7a11", decode(RuntimeSettings.serializer(), "runtime-settings/level-overridden").log?.levelVersion)
+        assertEquals(null, decode(RuntimeSettings.serializer(), "runtime-settings/current").log?.levelVersion)
+        val rules = decode(HonkRules.serializer(), "rules/running")
+        assertEquals(listOf(26, "source-routing", 14), listOf(rules.rules.first().source?.span?.endColumn, rules.fallbackAnchor?.sourceId, rules.fallbackAnchor?.insertAt?.startLine))
+        val dns = decode(HonkDnsRules.serializer(), "dns-rules/running")
+        assertEquals(listOf(43, 46), listOf(dns.requestFallbackAnchor?.insertAt?.startLine, dns.responseFallbackAnchor?.insertAt?.startLine))
+        val counters = decode(HonkDnsStats.serializer(), "dns-stats/running").counters
+        assertEquals(listOf(1200L, 300L, Long.MAX_VALUE), listOf(counters["cache_hit"], counters["cache_miss"], counters["outcome_error"]))
+        val upstreams = decode(HonkDnsUpstreams.serializer(), "dns-upstreams/running").upstreams
+        assertEquals(listOf<Int?>(3, null), upstreams.map { it.source?.span?.startLine })
+        val preview = decode(HonkNodeLinkPreview.serializer(), "node-preview/mixed")
+        assertEquals(listOf("hk", "unsupported_scheme"), listOf(preview.importable.single().name, preview.skipped.single().code))
+        val diff = decode(HonkValidation.serializer(), "config-validate/diff").diff!!
+        assertEquals(listOf("hk-02", 2), listOf(diff.nodes.items.single().name, diff.routing.items.single().after))
+        assertEquals(null, decode(HonkValidation.serializer(), "config-validate/valid").diff)
+    }
+
     /** The validator rejects what the schema forbids: a missing field, a wrong type, a value outside an enum. */
     @Test
     fun theValidatorRejectsBodiesOutsideTheSchema() {
@@ -371,6 +402,10 @@ class HonkFixtureContractTest {
             "groups/(list|rv-sample|rv-sample-long|honk-groups|report-secrets)" to "GET /api/v1/groups 200",
             "groups/(group-proxy|score|(rv-sample(-long)?|honk-groups)-g-.+|report-secrets-.+)" to "GET /api/v1/groups/{group_id} 200",
             "nodes/.*" to "GET /api/v1/nodes 200",
+            "node-detail/.*" to "GET /api/v1/nodes/{node_id} 200",
+            "node-preview/.*" to "POST /api/v1/x-honk/nodes/preview 200",
+            "dns-stats/.*" to "GET /api/v1/x-honk/dns/stats 200",
+            "dns-upstreams/.*" to "GET /api/v1/x-honk/dns/upstreams 200",
             "providers/(?!created-|deleted$).*" to "GET /api/v1/providers 200",
             "providers/created-.*" to "POST /api/v1/providers 201",
             "providers/deleted" to "DELETE /api/v1/providers/{provider_id} 200",

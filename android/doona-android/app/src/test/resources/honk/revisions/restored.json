@@ -1,0 +1,7 @@
+{
+  "active": 4,
+  "max_revisions": 64,
+  "revisions": [
+    {"revision": 4, "parent": 3, "restored_from": 1, "name": null, "created_at": "2026-08-15T11:00:00Z", "principal": "native-api", "origin": "activate", "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "bytes": 0, "sources": []}
+  ]
+}

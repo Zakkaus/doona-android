@@ -8,7 +8,14 @@ import kotlinx.serialization.Serializable
  * geodata sources are configurable, [subscriptions] when honk has its state database. Fields the app has no use for are skipped.
  */
 @Serializable
-internal class RuntimeSettings(val geodata: GeoDataSettings? = null, val subscriptions: SubscriptionSettings? = null)
+internal class RuntimeSettings(val geodata: GeoDataSettings? = null, val subscriptions: SubscriptionSettings? = null, val log: LogSettings? = null)
+
+/**
+ * honk's log level; [levelVersion] names the override a `PATCH` set, which `If-Match` can require, and is null while the
+ * level is the configuration's own.
+ */
+@Serializable
+internal class LogSettings(val level: String? = null, @SerialName("level_version") val levelVersion: String? = null)
 
 /** honk's `HonkSubscriptionSettings`: whether honk fetches subscriptions on their intervals. */
 @Serializable

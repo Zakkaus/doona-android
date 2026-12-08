@@ -44,6 +44,7 @@ internal class HonkRules(
     @SerialName("generation_id") val generationId: String,
     val rules: List<HonkRule>,
     val fallback: HonkRuleFallback,
+    @SerialName("fallback_anchor") val fallbackAnchor: HonkFallbackAnchor? = null,
 )
 
 /** [expression] displays the condition, or the whole fallback. It is not the rule's write format. */
@@ -69,15 +70,36 @@ internal class HonkRule(
 @Serializable
 internal class HonkRuleFallback(val outbound: String, val source: HonkSourceAt?)
 
-/** Where a rule is written: the source by its id from `GET /config`, at a 1-based [line] and byte [column]. */
+/**
+ * Where a rule is written: the source by its id from `GET /config`, at a 1-based [line] and byte [column]; [span] covers
+ * the statement in the bytes [sha256] hashes.
+ */
 @Serializable
-internal class HonkSourceAt(val file: String, @SerialName("source_id") val sourceId: String, val line: Int, val column: Int?)
+internal class HonkSourceAt(
+    val file: String,
+    @SerialName("source_id") val sourceId: String,
+    val line: Int,
+    val column: Int?,
+    val span: HonkSpan? = null,
+    @SerialName("content_sha256") val sha256: String? = null,
+)
+
+/** Where a section takes a new rule before its fallback: [insertAt] is a zero-width span before its closing brace. */
+@Serializable
+internal class HonkFallbackAnchor(
+    @SerialName("source_id") val sourceId: String,
+    @SerialName("content_sha256") val sha256: String,
+    @SerialName("section_span") val sectionSpan: HonkSpan,
+    @SerialName("insert_at") val insertAt: HonkSpan,
+)
 
 @Serializable
 internal class HonkDnsRules(
     @SerialName("generation_id") val generationId: String,
     val request: List<HonkDnsRule>,
     val response: List<HonkDnsRule>,
+    @SerialName("request_fallback_anchor") val requestFallbackAnchor: HonkFallbackAnchor? = null,
+    @SerialName("response_fallback_anchor") val responseFallbackAnchor: HonkFallbackAnchor? = null,
 )
 
 /** [action] is `upstream`, `reject`, `accept` or `requery`; [upstream] names the upstream the first and last go to. */
@@ -93,6 +115,21 @@ internal class HonkDnsRule(
 ) {
     val isFallback: Boolean get() = kind == FALLBACK
 }
+
+/** `GET /x-honk/dns/upstreams`: the running generation's DNS upstreams. */
+@Serializable
+internal class HonkDnsUpstreams(@SerialName("generation_id") val generationId: String, val upstreams: List<HonkDnsUpstream>)
+
+/** [scheme] is `udp`, `tcp`, `tls`, `https`, `h3` or `quic`; the path itself is left out, [pathPresent] says there is one. */
+@Serializable
+internal class HonkDnsUpstream(
+    val name: String,
+    val scheme: String,
+    val host: String?,
+    val port: Int?,
+    @SerialName("path_present") val pathPresent: Boolean,
+    val source: HonkDeclarationSource?,
+)
 
 /** A destination to trace: [domain] or [dstIp] (at least one), its port and transport. */
 @Serializable

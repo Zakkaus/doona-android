@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-08-15T10:00:00Z",
+  "counter_since": "2026-08-15T08:00:00Z",
+  "counters": {
+    "cache_hit": "1200",
+    "cache_miss": "300",
+    "cache_stale": "0",
+    "singleflight_cancel": "0",
+    "singleflight_retry": "0",
+    "singleflight_rejected": "0",
+    "singleflight_amplification_avoided": "0",
+    "persistence_drop": "0",
+    "persistence_flush_failure": "0",
+    "runtime_retirement_timeout": "0",
+    "runtime_forced_close": "0",
+    "transport_init": "0",
+    "transport_reset": "0",
+    "socket_admission_refused": "0",
+    "socket_admission_timeout": "0",
+    "proxy_admission_timeout": "0",
+    "pressure_retired_udp_pool": "0",
+    "pressure_retired_transport": "0",
+    "projection_stale_generation": "0",
+    "projection_write_failure": "0",
+    "projection_retry": "0",
+    "outcome_positive": "0",
+    "outcome_nodata": "0",
+    "outcome_nxdomain": "0",
+    "outcome_servfail": "0",
+    "outcome_rejected": "0",
+    "outcome_error": "18446744073709551615"
+  }
+}

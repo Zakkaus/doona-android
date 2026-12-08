@@ -1,0 +1,10 @@
+{
+  "generation_id": "generation-42",
+  "upstreams": [
+    {
+      "name": "alidns", "scheme": "https", "host": "dns.example.com", "port": 443, "path_present": true,
+      "source": {"source_id": "source-main", "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "span": {"start_line": 3, "start_column": 5, "end_line": 3, "end_column": 48}}
+    },
+    {"name": "local", "scheme": "udp", "host": null, "port": null, "path_present": false, "source": null}
+  ]
+}
