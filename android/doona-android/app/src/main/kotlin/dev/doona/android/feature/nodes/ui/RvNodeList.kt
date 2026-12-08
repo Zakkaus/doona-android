@@ -17,9 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvDelta
@@ -38,11 +36,11 @@ import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSearchPill
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSpace
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.rvLatencyWaiting
 import dev.doona.android.designsystem.rv.rvRaisedReach
 import dev.doona.android.designsystem.rv.rvRowSelect
 import dev.doona.android.designsystem.rv.rvSharedSearch
+import dev.doona.android.feature.diagnostics.RvEndSub
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeGroup
 import dev.doona.android.feature.model.RvNodeSort
@@ -152,7 +150,7 @@ internal fun RvNodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: S
     val steady = stringResource(R.string.rv_nodes_stability, node.answered, node.history.size)
     val waiting = rvLatencyWaiting(order, node.id)
     val second: @Composable () -> Unit = if (sort == RvNodeSort.Stability) {
-        { RvText(steady, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End) }
+        { RvEndSub(steady) }
     } else {
         { RvDelta(node.changeMs) }
     }

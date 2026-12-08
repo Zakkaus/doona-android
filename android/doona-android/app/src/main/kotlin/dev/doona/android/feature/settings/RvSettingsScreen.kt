@@ -48,7 +48,6 @@ import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSettingsSection
 import dev.doona.android.designsystem.rv.RvSettingsSize
 import dev.doona.android.designsystem.rv.RvSettingsSpace
-import dev.doona.android.designsystem.rv.RvSettingsText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvText
@@ -145,7 +144,7 @@ private fun Hero(titleBlock: Modifier, insets: WindowInsets, routes: RvSettingsR
             Spacer(Modifier.height(RvSettingsSpace.heroTop))
             Row(titleBlock, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RvSettingsSpace.markGap)) {
                 RvDuckMark(RvSettingsSize.mark)
-                RvSettingsText(stringResource(R.string.hub_settings), Rv.type.largeTitle, Modifier.semantics { heading() })
+                RvText(stringResource(R.string.hub_settings), Rv.type.largeTitle, Modifier.semantics { heading() })
             }
             Spacer(Modifier.height(RvSettingsSpace.titleToActions))
             val labels = listOf(stringResource(R.string.rv_settings_export_diagnostics), rvUpdateActionLabel(update))
@@ -294,7 +293,7 @@ private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState
         } else {
             // honk keeps the switch only with its state database.
             RvSettingsRow(stringResource(R.string.rv_settings_auto_update), icon = R.drawable.rv_sym_rss_feed, enabled = false) {
-                RvText(RV_NO_VALUE, Rv.type.rowValue, color = Rv.colors.textSecondary)
+                RvText(RV_NO_VALUE, Rv.type.rowValue)
             }
         }
     }

@@ -28,7 +28,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
@@ -59,13 +58,14 @@ import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonRow
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTabHeader
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvValueFade
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvCardRim
 import dev.doona.android.designsystem.rv.rvItem
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
+import dev.doona.android.feature.diagnostics.RvEndSub
+import dev.doona.android.feature.diagnostics.RvEndValue
 import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.honk.wide
 import java.math.BigInteger
@@ -330,8 +330,8 @@ internal fun RvConnectionRow(connection: RvConnection, nowEpochMs: Long, onClick
     ) {
         Column(horizontalAlignment = Alignment.End) {
             // The bytes cross-fade as the figure shown changes, as 活動's day usage does; the age only counts.
-            RvValueFade(bytes, Alignment.TopEnd) { RvText(it, Rv.type.rowValue, align = TextAlign.End) }
-            RvText(age, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)
+            RvValueFade(bytes, Alignment.TopEnd) { RvEndValue(it) }
+            RvEndSub(age)
         }
     }
 }

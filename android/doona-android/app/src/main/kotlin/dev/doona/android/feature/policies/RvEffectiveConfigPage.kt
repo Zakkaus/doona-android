@@ -10,11 +10,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
@@ -24,13 +22,13 @@ import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvRow
+import dev.doona.android.designsystem.rv.RvRowEndName
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.feature.activity.label
 import dev.doona.android.feature.config.rvConfigWhen
@@ -162,7 +160,7 @@ private fun GroupsCard(policy: RvPolicyState, groups: List<RvPolicyGroup>) {
                 { RvIconDisc(group.kind.glyph) },
                 group.name.text(),
                 members,
-                titleEnd = { RvText(group.selected?.name ?: RV_NO_VALUE, Rv.type.rowValue, align = TextAlign.End) },
+                titleEnd = { RvRowEndName(group.selected?.name ?: RV_NO_VALUE) },
                 titleKeepWords = false,
                 subtitleKeepWords = false,
             )

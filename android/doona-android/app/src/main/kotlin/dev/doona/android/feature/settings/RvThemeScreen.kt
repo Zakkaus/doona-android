@@ -1,11 +1,9 @@
 package dev.doona.android.feature.settings
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,10 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +41,7 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_ACCENTS
 import dev.doona.android.designsystem.rv.RV_THEMES
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvAction
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvBarSpacer
 import dev.doona.android.designsystem.rv.RvChrome
@@ -53,16 +50,15 @@ import dev.doona.android.designsystem.rv.RvGlyph
 import dev.doona.android.designsystem.rv.RvNamedColorChoice
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
-import dev.doona.android.designsystem.rv.RvRoundButton
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsSize
 import dev.doona.android.designsystem.rv.RvSettingsSpace
-import dev.doona.android.designsystem.rv.RvSettingsText
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.primary
+import dev.doona.android.designsystem.rv.rvActionRowFit
 import dev.doona.android.designsystem.rv.rvPress
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
@@ -166,22 +162,15 @@ private fun PageCarousel(staged: RvAppearance, schemes: RvSchemes, pages: List<R
     }
 }
 
-/** 模式 and 主題 as Revolut's round actions, each a disc over its name in a column of its own, centred. */
+/** 模式 and 主題 as round actions ([RvAction]), each in a column of its own, centred, their labels at one size. */
 @Composable
 private fun ActionRow(onModes: () -> Unit, onThemes: () -> Unit) {
+    val labels = listOf(stringResource(R.string.rv_settings_mode), stringResource(R.string.rv_settings_theme))
+    val style = rvActionRowFit(labels, RvSettingsSize.themeActionColumn)
+    val column = Modifier.width(RvSettingsSize.themeActionColumn)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        RoundAction(R.drawable.rv_sym_contrast, stringResource(R.string.rv_settings_mode), onModes)
-        RoundAction(R.drawable.rv_sym_brush, stringResource(R.string.rv_settings_theme), onThemes)
-    }
-}
-
-@Composable
-private fun RoundAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
-    Column(Modifier.width(RvSettingsSize.themeActionColumn), horizontalAlignment = Alignment.CenterHorizontally) {
-        RvRoundButton(icon, label, onClick)
-        Spacer(Modifier.height(RvSettingsSpace.themeLabelGap))
-        // The button already says its name to a screen reader.
-        RvSettingsText(label, Rv.type.action, Modifier.clearAndSetSemantics {}, align = TextAlign.Center, maxLines = 2)
+        RvAction(R.drawable.rv_sym_contrast, labels[0], onModes, column, labelStyle = style)
+        RvAction(R.drawable.rv_sym_brush, labels[1], onThemes, column, labelStyle = style)
     }
 }
 

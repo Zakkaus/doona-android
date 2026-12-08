@@ -3,11 +3,11 @@ package dev.doona.android.prototype.rv.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -151,11 +151,11 @@ class RvSettingsShotTest {
     fun themeColorsDark() = compose.rvShot("settings-theme-colors", dark = true, before = { openColors() }) { Theme() }
 
     private fun ComposeContentTestRule.openModes() {
-        onNodeWithContentDescription(rvText(R.string.rv_settings_mode)).performClick()
+        onNode(hasText(rvText(R.string.rv_settings_mode)) and hasClickAction()).performClick()
     }
 
     private fun ComposeContentTestRule.openColors() {
-        onNodeWithContentDescription(rvText(R.string.rv_settings_theme)).performClick()
+        onNode(hasText(rvText(R.string.rv_settings_theme)) and hasClickAction()).performClick()
     }
 
     @Test

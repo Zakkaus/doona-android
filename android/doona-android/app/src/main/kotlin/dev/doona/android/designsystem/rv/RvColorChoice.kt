@@ -54,6 +54,6 @@ internal fun RvNamedColorChoice(color: Color, name: String, selected: Boolean, e
         RvColorChoice(color, name, selected, enabled, onClick, split = split)
         Spacer(Modifier.height(RvSettingsSpace.themeLabelGap))
         // The disc already says its name to a screen reader.
-        RvSettingsText(name, Rv.type.pill, Modifier.clearAndSetSemantics {}, Rv.colors.textSecondary, TextAlign.Center, maxLines = maxLines)
+        RvText(name, Rv.type.pill, Modifier.clearAndSetSemantics {}, Rv.colors.textSecondary, TextAlign.Center, maxLines = maxLines)
     }
 }

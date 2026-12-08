@@ -2,10 +2,8 @@ package dev.doona.android.feature.nodes.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvFlag
@@ -13,7 +11,7 @@ import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLatencyText
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSize
-import dev.doona.android.designsystem.rv.RvText
+import dev.doona.android.feature.diagnostics.RvEndValue
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvScorePick
 import dev.doona.android.feature.model.RvScoreRelation
@@ -90,6 +88,6 @@ private fun Challenger(rival: RvScoreRival, members: List<RvNode>) {
         { if (node != null) RvFlag(node.place.flag, RvSize.rowDisc) else RvIconDisc(R.drawable.rv_sym_account_tree) },
         rival.name,
         node?.let { rvNodeLine(it.protocol, stringResource(it.place.label)) },
-        titleEnd = relation?.let { { RvText(stringResource(it), Rv.type.rowValue, align = TextAlign.End) } },
+        titleEnd = relation?.let { { RvEndValue(stringResource(it)) } },
     )
 }

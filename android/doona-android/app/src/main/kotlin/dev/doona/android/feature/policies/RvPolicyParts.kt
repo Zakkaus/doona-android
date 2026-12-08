@@ -5,21 +5,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvRowEndName
 import dev.doona.android.designsystem.rv.RvRowRemove
 import dev.doona.android.designsystem.rv.RvSize
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.SEPARATOR
-import dev.doona.android.designsystem.rv.latencyColor
 import dev.doona.android.designsystem.rv.latencyText
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvRemoveTrailing
+import dev.doona.android.feature.diagnostics.RvEndSub
 import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.model.RvNode
@@ -101,7 +98,7 @@ internal fun RvRuleRow(rule: RvPolicyRule, modifier: Modifier = Modifier, end: S
         subtitle,
         modifier,
         titleEnd = { RvRowEndName(rule.targetName()) },
-        subtitleEnd = { RvText(end ?: bytes, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End) },
+        subtitleEnd = { RvEndSub(end ?: bytes) },
         titleKeepWords = false,
         trailing = rvRemoveTrailing(remove, removeLabel),
     )
@@ -154,7 +151,7 @@ internal fun RvGroupRow(
         modifier,
         enabled = enabled,
         titleEnd = { RvRowEndName(node?.let { rvNodeTitle(it) } ?: RV_NO_VALUE) },
-        subtitleEnd = { RvText(latencyText(latencyMs), Rv.type.rowSub, color = latencyColor(latencyMs), align = TextAlign.End) },
+        subtitleEnd = { RvEndSub(latencyText(latencyMs)) },
         trailing = rvRemoveTrailing(remove, removeLabel, trailing),
         titleKeepWords = false,
     )

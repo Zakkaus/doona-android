@@ -3,13 +3,11 @@ package dev.doona.android.feature.nodes.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvRow
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.rememberRvFormat
+import dev.doona.android.feature.diagnostics.RvEndValue
 import dev.doona.android.feature.model.RvSubscription
 
 /**
@@ -24,7 +22,7 @@ internal fun RvSubscriptionRow(sub: RvSubscription, nowEpochMs: Long) {
         sub.name,
         rvSubscriptionUsage(sub, nowEpochMs),
         titleKeepWords = false,
-        trailing = if (sub.leftBytes == null) null else ({ RvText(format.bytes(sub.leftBytes).toString(), Rv.type.rowValue, align = TextAlign.End) }),
+        trailing = if (sub.leftBytes == null) null else ({ RvEndValue(format.bytes(sub.leftBytes).toString()) }),
     )
 }
 

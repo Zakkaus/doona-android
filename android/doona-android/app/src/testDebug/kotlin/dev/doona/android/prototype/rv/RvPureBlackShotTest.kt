@@ -5,7 +5,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvTheme
@@ -58,13 +57,13 @@ class RvPureBlackShotTest {
 
     @Test
     fun themeModes() = compose.rvShot("black-theme-modes", dark = true, before = {
-        onNodeWithContentDescription(rvText(R.string.rv_settings_mode)).performClick()
+        onNode(hasText(rvText(R.string.rv_settings_mode)) and hasClickAction()).performClick()
     }) { BlackTheme() }
 
     /** 藍 staged and ringed, 套用 on. */
     @Test
     fun themeColors() = compose.rvShot("black-theme-colors", dark = true, before = {
-        onNodeWithContentDescription(rvText(R.string.rv_settings_theme)).performClick()
+        onNode(hasText(rvText(R.string.rv_settings_theme)) and hasClickAction()).performClick()
     }) { BlackTheme(accent = 2) }
 
     /** 主題 with 純黑 stored, and [accent] staged. */
