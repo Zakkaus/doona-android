@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,12 +37,14 @@ import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvGroupKind
+import dev.doona.android.feature.model.rvNodeDetail
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvRowActions
 import dev.doona.android.feature.policies.MemberGroupsCard
 import dev.doona.android.feature.policies.RvApplyChoice
 import dev.doona.android.feature.qr.RvQrSheet
+import dev.doona.android.honk.Node
 import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.flow.filter
 
@@ -81,15 +84,18 @@ internal fun NodesRoute(viewModel: NodesViewModel, onBack: () -> Unit, onOpen: (
 internal fun NodeRoute(viewModel: NodesViewModel, nodeId: String, onBack: () -> Unit) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val node = ui.state.node(nodeId)
+    // Read again with each new catalog (a test's result included); the last answer stands meanwhile.
+    val detail by produceState<Node?>(null, nodeId, ui.state) { viewModel.detail(nodeId)?.let { value = it } }
+    val shown = node?.let { rvNodeDetail(it, ui.state.testedAt[nodeId].orEmpty(), detail) }
     // Before the node is read only a failed read heads the page; once read, any failure.
     val failure = if (node == null) ui.failure?.takeIf { it.action == NodesAction.Read } else ui.failure
     if (node == null && failure == null) LaunchedEffect(nodeId) { viewModel.catalogState()?.let { if (it.node(nodeId) == null) onBack() } }
     val haptic = LocalHapticFeedback.current
     NodesLocals(viewModel, ui) {
         RvNodeDetail(
-            node,
+            shown?.first,
             current = nodeId in ui.state.current,
-            testedAtEpochMs = ui.state.testedAt[nodeId].orEmpty(),
+            testedAtEpochMs = shown?.second.orEmpty(),
             onBack = onBack,
             onUse = { viewModel.pick(nodeId) { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } },
             onTest = { viewModel.testNode(nodeId) },

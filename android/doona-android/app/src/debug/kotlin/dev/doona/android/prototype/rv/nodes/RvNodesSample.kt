@@ -22,6 +22,8 @@ import dev.doona.android.feature.nodes.RvNodePickerPage
 import dev.doona.android.feature.nodes.RvNodesPage
 import dev.doona.android.feature.nodes.RvNodesPageState
 import dev.doona.android.prototype.rv.data.RvData
+import dev.doona.android.prototype.rv.data.rvDetailSample
+import dev.doona.android.prototype.rv.data.rvTestTimes
 
 /** The page as [RvData] has it. */
 internal fun sampleNodesPage() = RvNodesPageState(RvData.nodes, setOf(RvData.CURRENT_ID))
@@ -68,7 +70,7 @@ private fun RvNodeDetailPreview() {
     val dark = isSystemInDarkTheme()
     val page = sampleNodesPage()
     RvTheme(rvSystemScheme(dark), dark) {
-        RvNodeDetail(page.nodes.first { it.id == RV_NODES_DETAIL }, current = false, RvData.testTimes, onBack = {}, onUse = {}, onTest = {})
+        RvNodeDetail(rvDetailSample(page.nodes.first { it.id == RV_NODES_DETAIL }), current = false, rvTestTimes(10), onBack = {}, onUse = {}, onTest = {})
     }
 }
 

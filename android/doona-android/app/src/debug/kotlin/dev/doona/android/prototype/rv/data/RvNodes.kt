@@ -40,8 +40,11 @@ internal fun rvNodes(): List<RvNode> {
     }
 }
 
-/** When the [RV_TESTS] rounds ran, oldest first: every half hour, the last at 10:00 UTC. */
-internal fun rvTestTimes(): List<Long> = List(RV_TESTS) { LAST_TEST - (RV_TESTS - 1 - it) * TEST_EVERY }
+/** When [count] rounds ran, oldest first: every half hour, the last at 10:00 UTC. */
+internal fun rvTestTimes(count: Int = RV_TESTS): List<Long> = List(count) { LAST_TEST - (count - 1 - it) * TEST_EVERY }
+
+/** [node] as its page has it from honk's detail: ten samples, two older than the lists' [RV_TESTS]. */
+internal fun rvDetailSample(node: RvNode): RvNode = node.copy(history = listOf(95, 90) + node.history)
 
 private fun history(index: Int, spec: Spec): List<Int?> {
     val random = Random(SEED + index * SEED_STEP)

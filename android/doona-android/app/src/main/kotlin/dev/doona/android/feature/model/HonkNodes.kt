@@ -6,10 +6,12 @@ import dev.doona.android.honk.Node
 import dev.doona.android.honk.ProbeResultItem
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.Transport
+import dev.doona.android.honk.epochMs
+import dev.doona.android.honk.timed
 import kotlin.math.roundToInt
 
 /**
- * honk's [node] as the pages show it. honk reports each node's last probe, not a series, so the history is that one
+ * honk's [node] as the pages show it. honk's list reports each node's last probe, not a series, so the history is that one
  * result: its latency, a timeout for a node honk found unavailable, none before a probe. A built-in (no provider) and a
  * chain (its hops) have no share link. Its trend is the probe's latency less
  * the average of its last ten that the same observation gives (owner, q-latency-trend 2026-11-26); none before ten, and
@@ -47,6 +49,28 @@ internal fun rvNode(node: Node, providers: Map<String, Provider>, places: NodePl
         hops = node.hops,
     )
 }
+
+/**
+ * [node] as its own page shows it: the last [DETAIL_TESTS] successes honk's [detail] keeps for the check the pages time,
+ * oldest first, with their times. honk keeps no failures there, so [node]'s last probe ([testedAt]) follows them when it
+ * is newer, a timeout included. With no such sample, or no [detail], [node] and [testedAt] stand as they are.
+ */
+internal fun rvNodeDetail(node: RvNode, testedAt: List<Long>, detail: Node?): Pair<RvNode, List<Long>> {
+    val samples = detail?.health.orEmpty()
+        .filter { timed(it.measurement, it.warmth) && it.history.isNotEmpty() }
+        .maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { epochMs(it.observedAt) }))
+        ?.history ?: return node to testedAt
+    val newer = testedAt.lastOrNull()?.takeIf { it > epochMs(samples.last().observedAt) }
+    var history: List<Int?> = samples.map { it.latencyMs.roundToInt() }
+    var times = samples.map { epochMs(it.observedAt) }
+    if (newer != null) {
+        history = history + node.latencyMs
+        times = times + newer
+    }
+    return node.copy(history = history.takeLast(DETAIL_TESTS), trendMs = null) to times.takeLast(DETAIL_TESTS)
+}
+
+private const val DETAIL_TESTS = 10
 
 /**
  * A test's results by node: each node's own HTTP measurement over TCP, where the member probed is the node itself. A

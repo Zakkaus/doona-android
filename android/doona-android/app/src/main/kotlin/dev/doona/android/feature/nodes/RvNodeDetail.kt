@@ -240,7 +240,6 @@ private fun HistoryCard(node: RvNode, times: List<String>, picked: Int, onPick: 
         RvCardHeader(stringResource(R.string.rv_nodes_history))
         Column(Modifier.padding(horizontal = RvSpace.rowPadding)) {
             RvFigureText(rvLatencyFigure(node.history.getOrNull(picked)), Rv.type.cardValue, Rv.type.cardUnit)
-            // honk-gap:node-history
             val median = stringResource(R.string.rv_nodes_median, latencyText(node.medianMs))
             RvText(rvNodeLine(times.getOrNull(picked), median), Rv.type.tileCaption, color = Rv.colors.textSecondary)
             Spacer(Modifier.height(RvSpace.barGap))

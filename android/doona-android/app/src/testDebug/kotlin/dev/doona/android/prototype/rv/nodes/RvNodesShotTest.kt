@@ -8,7 +8,8 @@ import dev.doona.android.feature.nodes.RvNodeDetail
 import dev.doona.android.feature.nodes.RvNodesPage
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
-import dev.doona.android.prototype.rv.data.RvData
+import dev.doona.android.prototype.rv.data.rvDetailSample
+import dev.doona.android.prototype.rv.data.rvTestTimes
 import dev.doona.android.prototype.rv.rvShot
 import org.junit.Rule
 import org.junit.Test
@@ -71,7 +72,7 @@ class RvNodesShotTest {
     private fun Detail() {
         val page = sampleNodesPage()
         val node = page.nodes.first { it.id == RV_NODES_DETAIL }
-        RvNodeDetail(node, current = node.id in page.current, RvData.testTimes, onBack = {}, onUse = {}, onTest = {})
+        RvNodeDetail(rvDetailSample(node), current = node.id in page.current, rvTestTimes(10), onBack = {}, onUse = {}, onTest = {})
     }
 
     private companion object {

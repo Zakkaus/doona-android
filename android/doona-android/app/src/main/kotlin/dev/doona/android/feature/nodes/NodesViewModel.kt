@@ -131,6 +131,9 @@ class NodesViewModel internal constructor(
         return read.value?.state?.takeUnless { failure.value?.action == NodesAction.Read }
     }
 
+    /** Node [id] with honk's recent samples, for its page; null when honk does not answer, and the page keeps the last probe. */
+    internal suspend fun detail(id: String): Node? = withContext(io) { runCatching { catalog.node(id) }.getOrNull() }
+
     private fun readAll(tested: Map<String, HealthObservation>): Read {
         val groups = catalog.groups()
         val nodes = catalog.nodes()
