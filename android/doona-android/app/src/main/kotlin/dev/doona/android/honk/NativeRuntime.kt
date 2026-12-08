@@ -129,7 +129,11 @@ internal data class HonkUsageBucket(
 internal class HonkDnsStats(
     @SerialName("observed_at") val observedAt: String,
     @SerialName("counter_since") val counterSince: String,
-    val counters: Map<String, @Serializable(with = DecimalCount::class) Long>,
+    val counters: Map<
+        String,
+        @Serializable(with = DecimalCount::class)
+        Long,
+        >,
 )
 
 /** honk's unsigned 64-bit decimal text as a [Long], [Long.MAX_VALUE] for one past it. */
