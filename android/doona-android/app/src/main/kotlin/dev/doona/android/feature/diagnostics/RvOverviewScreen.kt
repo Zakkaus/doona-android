@@ -31,8 +31,7 @@ internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiag
     val format = rememberRvFormat()
     fun bytes(n: Long?) = n?.let { format.bytes(it).toString() } ?: RV_NO_VALUE
     fun count(n: Long?) = n?.let(::rvCount) ?: RV_NO_VALUE
-    val caption = listOfNotNull(o.state?.text(), o.engine).joinToString(SEPARATOR).ifEmpty { null }
-    RvDiagPage(stringResource(R.string.rv_diag_title), onBack, caption = caption) {
+    RvDiagPage(stringResource(R.string.rv_diag_title), onBack) {
         RvGutter {
             RvCard {
                 RvDiagPageKind.entries.forEach { RvDiagNavRow(it.icon, stringResource(it.title), onClick = { onPage(it) }) }
@@ -88,6 +87,7 @@ private fun StatusCards(o: RvOverview) {
     val reloadState = o.reloadOk?.let { stringResource(if (it) R.string.rv_diag_succeeded else R.string.rv_score_trial_failed) }
     RvCard {
         RvCardHeader(stringResource(R.string.rv_diag_status))
+        RvStatRow(stringResource(R.string.rv_diag_state), o.state?.text() ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_configuration), o.configRevision?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_uptime), o.uptimeS?.let { stringResource(R.string.rv_duration, (it / HOUR_S).toInt(), (it % HOUR_S / MINUTE_S).toInt()) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_cpu), o.cpuPercent?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: RV_NO_VALUE)

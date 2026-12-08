@@ -108,7 +108,7 @@
     <string name="rv_diag_export_status_json">导出状态 JSON</string>
     <string name="rv_diag_reload">重载</string>
     <string name="rv_diag_logs">日志</string>
-    <string name="rv_diag_engine_records_streaming">引擎日志：%s及以上 / 实时传输中</string>
+    <string name="rv_diag_streaming">实时传输中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
     <string name="rv_diag_no_new_records">目前没有新记录</string>
     <string name="rv_diag_no_new_records_caption">honk 在本页打开后才开始记录日志，目前还没有%s及以上的记录。</string>
@@ -162,9 +162,6 @@
     </plurals>
     <plurals name="rv_diag_n_nodes">
         <item quantity="other">%d 个节点</item>
-    </plurals>
-    <plurals name="rv_diag_n_flows">
-        <item quantity="other">%d 条流程</item>
     </plurals>
     <plurals name="rv_diag_n_flows_short">
         <item quantity="other">%d 条</item>

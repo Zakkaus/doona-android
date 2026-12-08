@@ -108,7 +108,7 @@
     <string name="rv_diag_export_status_json">Export status JSON</string>
     <string name="rv_diag_reload">Reload</string>
     <string name="rv_diag_logs">Logs</string>
-    <string name="rv_diag_engine_records_streaming">Engine records %s and above / Streaming</string>
+    <string name="rv_diag_streaming">Streaming</string>
     <string name="rv_diag_level_and_above">%s and above</string>
     <string name="rv_diag_no_new_records">No new records yet</string>
     <string name="rv_diag_no_new_records_caption">honk records logs once this page is open. Nothing at %s or above yet.</string>
@@ -167,10 +167,6 @@
     <plurals name="rv_diag_n_nodes">
         <item quantity="one">%d node</item>
         <item quantity="other">%d nodes</item>
-    </plurals>
-    <plurals name="rv_diag_n_flows">
-        <item quantity="one">%d flow</item>
-        <item quantity="other">%d flows</item>
     </plurals>
     <plurals name="rv_diag_n_flows_short">
         <item quantity="one">%d flow</item>

@@ -13,7 +13,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvChipPick
@@ -32,14 +31,13 @@ import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvText
 
 /**
- * A diagnostic page: a pushed page with the back disc, the large title, an optional [caption] of what it holds and a
+ * A diagnostic page: a pushed page with the back disc, the large title and an optional
  * [control] (its filters), then [content]. A [field] puts a capsule (a search) in the bar, as 連線's.
  */
 @Composable
 internal fun RvDiagPage(
     title: String,
     onBack: () -> Unit,
-    caption: String? = null,
     control: (@Composable () -> Unit)? = null,
     field: (@Composable (RvGlass, Modifier) -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
@@ -47,7 +45,7 @@ internal fun RvDiagPage(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     RvScrollPage(title, insets, onBack = onBack, field = field, bottomAction = bottomAction) { titleBlock ->
-        RvPageHeader(title, titleBlock, insets, caption = caption?.let { { RvCaption(it) } }, control = control)
+        RvPageHeader(title, titleBlock, insets, control = control)
         content()
     }
 }

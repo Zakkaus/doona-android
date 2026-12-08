@@ -39,11 +39,8 @@ feature/stats/RvStatsScoreCard.kt	RvText(stringResource(R.string.rv_stats_connec
 feature/subscriptions/RvSubsPage.kt	RvText(used, Rv.type.rowSub, Modifier.weight(1f), color = Rv.colors.textSecondary)	a subscription card's usage and end date, inside the card
 feature/subscriptions/RvAddNode.kt	RvCaption(stringResource(R.string.rv_addnode_groups))	新增節點 sheet's 加入群組 header above its card (new UI, owner round s1126g), not under a card
 feature/settings/RvDnsRulesPage.kt	RvCaption(stringResource(R.string.rv_policy_rules_order))	a page header's caption (RvCaption under the large title), not under a card
-feature/diagnostics/RvDiagParts.kt	RvCaption(it)	a diagnostic page header's caption (RvDiagPage)
 feature/diagnostics/RvDiagParts.kt	RvText(text, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)	a row's second value on its subtitle's line (RvEndSub), inside the card
-feature/diagnostics/RvDnsScreens.kt	RvCaption(record.type + SEPARATOR + clock)	a DNS record page header's caption
 feature/diagnostics/RvDnsStatsScreen.kt	RvText(stringResource(R.string.rv_diag_from_the_cache), Rv.type.rowSub, color = Rv.colors.textSecondary)	回應結果's figure caption under the share, inside the card, as 分流比例's 經由代理
 feature/diagnostics/RvFlowsScreens.kt	RvCaption(flow.app + SEPARATOR + stringResource(if (flow.udp) R.string.ui_udp else R.string.ui_tcp))	a flow page header's caption
-feature/diagnostics/RvFlowsScreens.kt	RvCaption(pluralStringResource(R.plurals.rv_diag_n_flows, total, total))	流量路徑's page header caption
 feature/activity/RvHomeCards.kt	RvText(stringResource(compare, format.bytes(abs(change)).toString()), type.rowSub, color = colors.textSecondary, maxLine	the hero card's comparison with yesterday, inside the card
 feature/nodes/RvNodeDetail.kt	RvText(rvNodeLine(times.getOrNull(picked), median), Rv.type.rowSub, color = Rv.colors.textSecondary)	a history card's picked-time line, inside the card

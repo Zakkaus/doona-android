@@ -28,6 +28,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFlag
+import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvPageHeader
@@ -46,10 +47,11 @@ import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRowsComposed
 
 /**
- * 流量記錄 (doona web's 分流 › 記錄): what honk recorded of the flows it routed, newest first. The caption counts the
- * retained flows; the two chips filter by the web toolbar's 網路協定 and 狀態, each shown while the list has a choice. 流量路徑 opens
+ * 流量記錄 (doona web's 分流 › 記錄): what honk recorded of the flows it routed, newest first. The two
+ * chips filter by the web toolbar's 網路協定 and 狀態, each shown while the list has a choice. 流量路徑 opens
  * the web's map tab as a page of its own. Each flow is its app (honk's uid), its target, the rule that decided and where
- * it went, its state over its transport and start; a tap opens the flow. Under the list, 觀測涵蓋範圍 says what honk can
+ * it went, its state over its transport and start; a tap opens the flow. Under the list a footnote counts the retained flows,
+ * 觀測涵蓋範圍 says what honk can
  * see (the web's coverage badge spelt out), and 記錄設定 shows the recorder's mode (`recording.flows`); doona has no page
  * to change it yet.
  */
@@ -71,7 +73,6 @@ internal fun RvFlowsScreen(
     RvDiagPage(
         stringResource(R.string.rv_diag_flows),
         onBack,
-        caption = pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size),
         control = rvDiagChips(
             rvDiagPick(stringResource(R.string.rv_diag_all_protocols), protocols, udp, R.drawable.rv_sym_sync_alt) { udp = it },
             rvDiagPick(stringResource(R.string.rv_diag_all_states), states, state, R.drawable.rv_sym_info) { state = it },
@@ -89,7 +90,10 @@ internal fun RvFlowsScreen(
             }
             // The rows that fill the window in the page's first frame, the rest one a frame after, as the node picker's.
             val composed = rememberRowsComposed(shown.size)
-            if (shown.isEmpty() && flows.isNotEmpty()) RvNoMatches() else RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
+            Column {
+                if (shown.isEmpty() && flows.isNotEmpty()) RvNoMatches() else RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
+                RvFootnote(pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size), inset = RvSpace.none)
+            }
         }
         RvDiagSection(stringResource(R.string.rv_diag_observation_coverage))
         RvGutter {
@@ -192,7 +196,8 @@ internal fun RvFlowDetailScreen(flow: RvFlow, onBack: () -> Unit, onConnection: 
 /**
  * 流量路徑 (doona web's 分流 › 總覽, the topology): the flows honk keeps, grouped by the rule that decided them (or by
  * the device that sent them), the outbound each rule sends to, and the node each group picked, each with its count of
- * flows. A rule's line names its outbound, an outbound's its node, a node's the outbounds that reach it; 直連 and 拒絕
+ * flows. The first card counts all of them. A rule's line names its outbound, an outbound's its node, a node's the
+ * outbounds that reach it; 直連 and 拒絕
  * end the path.
  */
 @Composable
@@ -201,11 +206,12 @@ internal fun RvFlowMapScreen(map: RvFlowMap, total: Int, byDevice: Boolean, onBy
     val title = stringResource(R.string.rv_diag_traffic_path)
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         val options = listOf(stringResource(R.string.rv_diag_by_rule), stringResource(R.string.rv_diag_by_device))
-        RvPageHeader(title, titleBlock, insets, caption = { RvCaption(pluralStringResource(R.plurals.rv_diag_n_flows, total, total)) }, control = { RvSegmented(options, if (byDevice) 1 else 0, { onByDevice(it == 1) }) })
+        RvPageHeader(title, titleBlock, insets, control = { RvSegmented(options, if (byDevice) 1 else 0, { onByDevice(it == 1) }) })
+        RvGutter { RvCard { RvStatRow(stringResource(R.string.rv_diag_flows), rvCount(total.toLong())) } }
         // The control stays; the other grouping fades through this one under it.
         RvFadeThrough(byDevice, "flow map", alignment = Alignment.TopCenter) { devices ->
             Column(Modifier.fillMaxWidth()) {
-                RvDiagSection(if (devices) stringResource(R.string.rv_diag_devices) else stringResource(R.string.rv_mode_rule), first = true)
+                RvDiagSection(if (devices) stringResource(R.string.rv_diag_devices) else stringResource(R.string.rv_mode_rule))
                 RvGutter { RvCard { (if (devices) map.devices else map.rules).forEach { Tile(it) { RvIconDisc(if (devices) R.drawable.rv_sym_apps else R.drawable.rv_sym_rule) } } } }
             }
         }

@@ -25,11 +25,11 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvBusy
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFieldStack
+import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGlass
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -44,6 +44,7 @@ import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
@@ -158,9 +159,10 @@ private fun Answers(answers: List<RvDnsAnswer>, asked: String, status: String, a
 
 /**
  * DNS 快取 (doona web's DNS › 快取, `GET /dns/cache`): the bar's capsule matches names (the web's 比對內容, whose
- * matches 刪除符合項目 deletes); the caption counts the runtime cache and says it lives only in memory; the chips pick a
+ * matches 刪除符合項目 deletes); the chips pick a
  * type and whether expired entries show, each shown while the entries have a choice. Each entry is its name, its type, when it expires and until when honk may
- * still serve it stale, with its status at the end. 清除全部快取 ends the page; while
+ * still serve it stale, with its status at the end. Under the entries a footnote counts the runtime cache and says it
+ * lives only in memory. 清除全部快取 ends the page; while
  * [clearing] its row stays and a busy bar fades in at its end, and the entries read after it fade through the old.
  */
 @Composable
@@ -174,7 +176,6 @@ internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, bann
     RvDiagPage(
         stringResource(R.string.rv_diag_dns_cache),
         onBack,
-        caption = pluralStringResource(R.plurals.rv_diag_cache_caption, total?.toInt() ?: 0, count),
         control = rvDiagChips(
             rvDiagPick(stringResource(R.string.rv_diag_all_types), types, type, R.drawable.rv_sym_dns) { type = it },
             rvDiagPick(
@@ -188,9 +189,12 @@ internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, bann
         field = rvDiagSearch(entries.isNotEmpty(), query, { query = it }, stringResource(R.string.rv_diag_match_names)),
     ) {
         RvGutter(banner = banner) {
-            RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { held ->
-                val shown = held.filter { (withExpired == true || !it.expired) && (type == null || it.type == type) && it.domain.contains(query.trim(), ignoreCase = true) }
-                if (shown.isEmpty() && held.isNotEmpty()) RvNoMatches() else CacheEntries(shown.take(composed()))
+            Column {
+                RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { held ->
+                    val shown = held.filter { (withExpired == true || !it.expired) && (type == null || it.type == type) && it.domain.contains(query.trim(), ignoreCase = true) }
+                    if (shown.isEmpty() && held.isNotEmpty()) RvNoMatches() else CacheEntries(shown.take(composed()))
+                }
+                RvFootnote(pluralStringResource(R.plurals.rv_diag_cache_caption, total?.toInt() ?: 0, count), inset = RvSpace.none)
             }
             RvCard {
                 RvRow(
@@ -224,11 +228,10 @@ private fun CacheEntries(entries: List<RvDnsCacheEntry>) {
 }
 
 /**
- * DNS 記錄 (doona web's DNS › 解析記錄, `GET /dns/log`): the bar's capsule filters names; the caption counts what honk
- * retains and what is loaded; the chips pick a type and a device, each shown while the records have a choice. Each record
+ * DNS 記錄 (doona web's DNS › 解析記錄, `GET /dns/log`): the bar's capsule filters names; the chips pick a type and a device, each shown while the records have a choice. Each record
  * is the name asked over its type and its result (the answers, or the failing status in the error hue), its time over
  * where the answer came from (快取命中, or the upstream and its time); a tap opens the record, by its place in all
- * [pages]. 載入較舊記錄 loads the next page, which opens under the ones loaded as one block; 匯出 CSV writes what is
+ * [pages]. Under the list a footnote counts what honk retains and what is loaded. 載入較舊記錄 loads the next page, which opens under the ones loaded as one block; 匯出 CSV writes what is
  * loaded. With no record, a caption says so, and when [unrecorded] that honk records none.
  */
 @Composable
@@ -252,7 +255,6 @@ internal fun RvDnsLogScreen(
     RvDiagPage(
         stringResource(R.string.rv_diag_dns_log),
         onBack,
-        caption = stringResource(R.string.rv_diag_dns_log_caption, retained, loaded),
         control = filter.control,
         field = filter.field,
     ) {
@@ -264,14 +266,17 @@ internal fun RvDnsLogScreen(
                 RvNoMatches()
             }
             if (!none || onOlder != null) {
-                RvCard {
-                    // Each page is one block: a page loaded later opens as a whole, not row by row.
-                    RvItems(blocks, key = { it.index }) { block ->
-                        Column(Modifier.fillMaxWidth()) {
-                            (if (block.index == 0) block.records.take(composed()) else block.records).forEach { (at, r) -> DnsLogRow(r) { onRecord(at) } }
+                Column {
+                    RvCard {
+                        // Each page is one block: a page loaded later opens as a whole, not row by row.
+                        RvItems(blocks, key = { it.index }) { block ->
+                            Column(Modifier.fillMaxWidth()) {
+                                (if (block.index == 0) block.records.take(composed()) else block.records).forEach { (at, r) -> DnsLogRow(r) { onRecord(at) } }
+                            }
                         }
+                        RvSeeAll(stringResource(R.string.rv_diag_load_older_records), shown = onOlder != null) { onOlder?.invoke() }
                     }
-                    RvSeeAll(stringResource(R.string.rv_diag_load_older_records), shown = onOlder != null) { onOlder?.invoke() }
+                    RvFootnote(stringResource(R.string.rv_diag_dns_log_caption, retained, loaded), inset = RvSpace.none)
                 }
             }
             RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_csv), onClick = null) }
@@ -333,7 +338,7 @@ private fun RvDnsLogRecord.device(): String = src?.substringBeforeLast(':').orEm
 private data class DnsLogBlock(val index: Int, val records: List<IndexedValue<RvDnsLogRecord>>)
 
 /**
- * A DNS record (doona web's 解析記錄 drawer): the name, its type and time; the facts (類型, 裝置, 狀態, 快取, 上游,
+ * A DNS record (doona web's 解析記錄 drawer): the name; the facts (類型, 裝置, 狀態, 快取, 上游,
  * 路由來源, 路由規則, 耗時, 時間), 回答記錄, and 新增規則 from the record.
  */
 @Composable
@@ -341,7 +346,7 @@ internal fun RvDnsRecordScreen(record: RvDnsLogRecord, onBack: () -> Unit, onAdd
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val clock = rememberRvFormat().clock(record.atEpochMs)
     RvScrollPage(record.name, insets, onBack = onBack) { titleBlock ->
-        RvPageHeader(record.name, titleBlock, insets, caption = { RvCaption(record.type + SEPARATOR + clock) })
+        RvPageHeader(record.name, titleBlock, insets)
         RvGutter {
             RvCard {
                 RvStatRow(stringResource(R.string.rv_diag_type), record.type)
