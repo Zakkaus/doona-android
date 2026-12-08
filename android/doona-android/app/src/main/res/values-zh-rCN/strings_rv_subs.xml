@@ -60,6 +60,8 @@
     <string name="rv_addnode_preview_count">可添加的节点数</string>
     <string name="rv_addnode_preview_skipped">跳过的行</string>
     <string name="rv_addnode_preview_error">验证错误</string>
+    <string name="rv_addnode_preview_scheme">不支持的协议</string>
+    <string name="rv_addnode_preview_line">第 %1$d 行：%2$s</string>
     <string name="rv_addnode_link">节点链接</string>
     <string name="rv_addnode_invalid">节点链接须为 协议://… 格式，例如 ss://、vmess://、vless://、trojan://、hysteria2://</string>
     <string name="rv_inline_source">配置内</string>

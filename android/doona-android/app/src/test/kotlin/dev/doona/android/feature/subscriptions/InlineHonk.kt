@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.net.URLDecoder
 
 /**
  * honk's RV sample profile ([HonkFixtures.rvSample]) with its inline provider and POST and DELETE /nodes, as honk's
@@ -25,10 +26,11 @@ import kotlinx.serialization.json.putJsonArray
  * so they take every node, the others with name filters, US in a file honk cannot write; a replace of a source keeps
  * the new text ([writes], in order) and its reload succeeds. [addStatus], [deleteStatus] and [writeStatus] answer every
  * add, delete or replace with that error status. A chain is filed with its hops' names ([chains], in order); GET
- * /capabilities says honk can manage nodes.
+ * /capabilities says honk can manage nodes and preview links. A preview imports every `scheme://` line under its
+ * fragment and skips the others as `unsupported_scheme`.
  */
 internal class InlineHonk(private val regionOf: (String) -> String? = { null }) : NativeApi {
-    val sample = HonkFixtures.rvSample().apply { on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available")) }
+    val sample = HonkFixtures.rvSample().apply { on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available").withLinkPreview()) }
     private val added = mutableListOf<JsonObject>()
     private var next = 1
     var addStatus: Int? = null
@@ -46,6 +48,7 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
 
     @Synchronized
     override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse = when {
+        method == "POST" && path == PREVIEW -> preview(Json.parseToJsonElement(checkNotNull(body)).jsonObject.getValue("text").jsonPrimitive.content)
         method == "POST" && path == NODES -> create(Json.parseToJsonElement(checkNotNull(body)).jsonObject)
         method == "DELETE" && path.startsWith("$NODES/") -> remove(path.removePrefix("$NODES/"))
         method == "PUT" && path.startsWith("$CONFIG/sources/") -> write(path.removePrefix("$CONFIG/sources/"), Json.parseToJsonElement(checkNotNull(body)).jsonObject)
@@ -92,6 +95,39 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
         }
         added += node
         return NativeResponse(201, node.toString())
+    }
+
+    private fun preview(text: String): NativeResponse {
+        val lines = text.lines().mapIndexedNotNull { i, raw -> raw.trim().takeIf { it.isNotEmpty() }?.let { i + 1 to it } }
+        val (links, others) = lines.partition { "://" in it.second }
+        val body = buildJsonObject {
+            putJsonArray("importable") {
+                links.forEach { (line, link) ->
+                    add(
+                        buildJsonObject {
+                            put("line", line)
+                            put("name", URLDecoder.decode(link.substringAfter('#', "node-$line"), "UTF-8"))
+                            put("protocol", link.substringBefore("://"))
+                            putJsonArray("warnings") {}
+                        },
+                    )
+                }
+            }
+            putJsonArray("skipped") {
+                others.forEach { (line, _) ->
+                    add(
+                        buildJsonObject {
+                            put("line", line)
+                            put("code", "unsupported_scheme")
+                        },
+                    )
+                }
+            }
+            put("importable_count", links.size)
+            put("skipped_count", others.size)
+            put("warnings_truncated", false)
+        }
+        return NativeResponse(200, body.toString())
     }
 
     private fun config(): String = buildJsonObject {
@@ -143,6 +179,7 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
 
     private companion object {
         const val NODES = "/api/v1/nodes"
+        const val PREVIEW = "/api/v1/x-honk/nodes/preview"
         const val PROVIDERS = "/api/v1/providers"
         const val GROUPS = "/api/v1/groups"
         const val CONFIG = "/api/v1/config"
@@ -185,6 +222,14 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
             put("traffic", JsonNull)
             put("status", "ok")
             put("last_error", JsonNull)
+        }
+
+        fun String.withLinkPreview(): String {
+            val capabilities = Json.parseToJsonElement(this).jsonObject
+            val resources = capabilities.getValue("resources").jsonObject
+            val extension = resources["x-honk"]?.jsonObject.orEmpty()
+            val preview = buildJsonObject { put("available", true) }
+            return JsonObject(capabilities + ("resources" to JsonObject(resources + ("x-honk" to JsonObject(extension + ("node_link_preview" to preview)))))).toString()
         }
 
         /** [body]'s list under [key] with [items] appended. */

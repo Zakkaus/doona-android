@@ -446,7 +446,7 @@ class AppRvAddNodeShotTest {
     private fun Subs(io: CoroutineDispatcher = Dispatchers.Unconfined, build: () -> InlineHonk = ::honk) {
         val honk = remember { build() }
         val subscriptions = remember { SubscriptionsViewModel(honk, clock = { RvData.nowEpochMs }, io = Dispatchers.Unconfined) }
-        val nodes = remember { AddNodeViewModel(honk, AndroidClipboardLinks(clipboard()), io).also { addNodes = it } }
+        val nodes = remember { AddNodeViewModel(honk, AndroidClipboardLinks(clipboard()), io, previewDelayMs = 0).also { addNodes = it } }
         SubscriptionsRoute(onBack = {}, onOpen = {}, onAdd = {}, clock = { RvData.nowEpochMs }, viewModel = subscriptions, nodes = nodes)
     }
 

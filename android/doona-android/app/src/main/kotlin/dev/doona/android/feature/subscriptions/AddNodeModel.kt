@@ -5,6 +5,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.isInline
 import dev.doona.android.honk.Group
+import dev.doona.android.honk.HonkNodeLinkPreview
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.daeGroup
@@ -134,6 +135,21 @@ internal fun addNodeTally(check: RvAddNodeCheck): Pair<Int, RvSkipped>? = when (
     RvAddNodeCheck.None, is RvAddNodeCheck.Refused -> null
 }
 
+/** The part of [text] an add reads, which is what honk previews: through the last of its first [ADD_NODE_LINES] links. */
+internal fun previewText(text: String): String = text.lines().take(addNodeLines(text).lastOrNull()?.line ?: 0).joinToString("\n")
+
+/**
+ * What honk's preview reads in the field: the first importable node's [name], how many it can import and how many lines
+ * it skips, and the first skipped line with its diagnostic [code].
+ */
+@Immutable
+internal data class RvLinkPreview(val name: String?, val importable: Int, val skipped: Int, val line: Int? = null, val code: String? = null)
+
+internal fun rvLinkPreview(preview: HonkNodeLinkPreview): RvLinkPreview {
+    val first = preview.skipped.firstOrNull()
+    return RvLinkPreview(preview.importable.firstOrNull()?.name, preview.importableCount, preview.skippedCount, first?.line, first?.code)
+}
+
 /** The names of honk's [groups] that hold any of [ids], in honk's order and as honk has them. */
 internal fun joinedGroups(groups: List<Group>, ids: Set<String>): List<String> =
     groups.filter { group -> group.members.any { it.id in ids } }.map { it.name }
@@ -191,7 +207,7 @@ internal data class RvInlineState(
 /**
  * 新增節點's sheet: the field's [text], whether the clipboard may hold a link, what the field says, an add running, why
  * the last 掃描 could not run, and 加入群組. On the 鏈式節點 tab ([chain]) it holds the chain's [name], whether a node has it already ([nameTaken]), and
- * its [hops], node ids from entry to exit.
+ * its [hops], node ids from entry to exit. [preview] is honk's reading of the field, null without one.
  */
 @Immutable
 internal data class RvAddNodeSheet(
@@ -206,6 +222,7 @@ internal data class RvAddNodeSheet(
     val nameTaken: Boolean = false,
     val hops: List<String> = emptyList(),
     val scanProblem: RvScanProblem? = null,
+    val preview: RvLinkPreview? = null,
 ) {
     /** Whether the name fits honk's [NODE_NAME_MAX] characters. */
     val nameFits: Boolean get() = name.trim().length <= NODE_NAME_MAX

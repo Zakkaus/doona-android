@@ -13,10 +13,12 @@ import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.Node
+import dev.doona.android.honk.capabilities
 import dev.doona.android.honk.daeJoined
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,24 +45,26 @@ private data class InlineLocal(
 /**
  * 訂閱's 組態內 source (decisions 2026-11-25 23:52 and 2026-11-26 01:03): honk's nodes added by their link, read on [io]
  * at start and after each add or delete, as honk pushes nothing; 新增節點's sheet, which adds each share link it holds
- * with honk's POST /nodes and says which groups took the new nodes; and 刪除節點, which asks first. honk previews no
- * link, so the sheet says only what it can tell before honk reads one: which lines are no share link and which names
- * are in use. Its 鏈式節點 tab adds one chain of two to four nodes picked in order, entry first. Its 加入群組 lists honk's
+ * with honk's POST /nodes and says which groups took the new nodes; and 刪除節點, which asks first. Under the field it
+ * says which lines are no share link and which names are in use, and at its end what honk's preview reads in the links,
+ * asked [previewDelayMs] after the last change and importing nothing. Its 鏈式節點 tab adds one chain of two to four nodes picked in order, entry first. Its 加入群組 lists honk's
  * groups; the ones chosen take the new nodes by name in the configuration file that holds each, one replace a file. The
  * clipboard's content is read only when the user taps 貼上 ([paste]). 刪除節點 is offered only where honk's
  * `nodes.can_manage` allows it.
  */
 internal class AddNodeViewModel(
-    api: NativeApi,
+    private val api: NativeApi,
     private val clipboard: ClipboardLinks,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val places: NodePlaces = CoreNodePlaces,
+    private val previewDelayMs: Long = PREVIEW_DELAY_MS,
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val config = NativeConfig(api)
     private val catalogNodes = MutableStateFlow<Pair<List<Node>, Set<String>>?>(null)
     private val local = MutableStateFlow(InlineLocal())
     private var reading: Job? = null
+    private var previewing: Job? = null
 
     /** The node whose share link [retryCopy] copies again. Its id alone: the page hands the clipboard writer again. */
     private var lastCopy: String? = null
@@ -92,6 +96,7 @@ internal class AddNodeViewModel(
         opened++
         local.update { it.copy(sheet = RvAddNodeSheet(text = text, clipboard = clipboard.mayHoldText(), check = check(text)), added = null, deleteFailed = null, copyFailed = null) }
         loadGroups()
+        preview(text)
     }
 
     fun loadGroups() {
@@ -136,7 +141,30 @@ internal class AddNodeViewModel(
     /** The field as typed, and what it says of it; left as it is while an add runs. */
     fun edit(text: String) {
         if (local.value.sheet?.adding != false) return
-        local.update { it.copy(sheet = it.sheet?.copy(text = text, check = check(text), scanProblem = null)) }
+        local.update { it.copy(sheet = it.sheet?.copy(text = text, check = check(text), scanProblem = null, preview = it.sheet.preview.takeIf { text.isNotBlank() })) }
+        preview(text)
+    }
+
+    /**
+     * Asks honk what it reads in [text] once it has rested for [previewDelayMs]. The last answer stays until the next
+     * one; without one (honk offers no preview, or the read failed) the rows show no value. [text] holds credentials.
+     */
+    private fun preview(text: String) {
+        previewing?.cancel()
+        if (text.isBlank()) return
+        val mine = opened
+        previewing = viewModelScope.launch {
+            delay(previewDelayMs)
+            val read = attempt {
+                withContext(io) {
+                    if (api.capabilities().flag("x-honk", "node_link_preview", "available")) rvLinkPreview(catalog.previewLinks(previewText(text))) else null
+                }
+            }.getOrNull()
+            local.update { state ->
+                val sheet = state.sheet?.takeIf { opened == mine && it.text == text } ?: return@update state
+                state.copy(sheet = sheet.copy(preview = read))
+            }
+        }
     }
 
     /**
@@ -307,3 +335,6 @@ internal class AddNodeViewModel(
     /** [action] on honk's catalog on [io], through [attempt]. */
     private suspend fun <T> withCatalog(action: suspend NativeCatalog.() -> T): Result<T> = attempt { withContext(io) { catalog.action() } }
 }
+
+/** How long the field rests before honk is asked for its preview. */
+private const val PREVIEW_DELAY_MS = 300L

@@ -62,6 +62,8 @@
     <string name="rv_addnode_preview_count">Nodes to add</string>
     <string name="rv_addnode_preview_skipped">Skipped lines</string>
     <string name="rv_addnode_preview_error">Validation error</string>
+    <string name="rv_addnode_preview_scheme">Unsupported protocol</string>
+    <string name="rv_addnode_preview_line">Line %1$d: %2$s</string>
     <string name="rv_addnode_link">Node link</string>
     <string name="rv_addnode_invalid">The node link must be a protocol://… link, such as ss://, vmess://, vless://, trojan:// or hysteria2://</string>
     <string name="rv_inline_source">In configuration</string>

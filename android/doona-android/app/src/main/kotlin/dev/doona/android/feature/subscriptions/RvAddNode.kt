@@ -136,7 +136,7 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
             SheetBanner(readFailure)
             SheetBanner(groupsError)
             if (check.addable && form != null && form.groups.isNotEmpty()) GroupPicks(form, actions.pick)
-            if (!form?.text.isNullOrBlank()) LinkPreview()
+            form?.takeIf { it.text.isNotBlank() }?.let { LinkPreview(it.preview) }
         },
     )
 }
@@ -161,13 +161,15 @@ private fun WatchClipboard(onChange: () -> Unit) {
 
 /** What honk would make of the links, at the sheet's end once something is in the field. */
 @Composable
-private fun LinkPreview() {
-    // honk-gap:node-link-preview
+private fun LinkPreview(preview: RvLinkPreview?) {
+    // honk's codes are fixed words; one doona has no text for shows as it is.
+    val reason = preview?.code?.let { if (it == "unsupported_scheme") stringResource(R.string.rv_addnode_preview_scheme) else it }
+    val error = preview?.line?.let { stringResource(R.string.rv_addnode_preview_line, it, reason.orEmpty()) }
     RvCard(Modifier.padding(top = RvSpace.cardGap)) {
-        RvStatRow(stringResource(R.string.rv_addnode_preview_name), RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_addnode_preview_count), RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_addnode_preview_error), RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_name), preview?.name ?: RV_NO_VALUE, valueKeepWords = false)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_count), preview?.importable?.toString() ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), preview?.skipped?.toString() ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_error), error ?: RV_NO_VALUE, valueKeepWords = false)
     }
 }
 
