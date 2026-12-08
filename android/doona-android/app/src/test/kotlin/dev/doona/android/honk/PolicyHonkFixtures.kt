@@ -42,9 +42,13 @@ internal object PolicyHonkFixtures {
         return JsonObject(config + ("sources" to JsonArray(listOfNotNull(entry, extra)))).toString()
     }
 
-    /** [rvSample] with the routing of its file edited by hand (a rule of the user's own), so it is no template. */
+    /**
+     * [rvSample] with the routing of its file edited by hand (a rule of the user's own), so it is no template; honk's
+     * check of a template over it reports that rule removed.
+     */
     fun handWritten(): FakeHonk = rvSample().apply {
         on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand"))
+        on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/rv-sample-hand"))
     }
 
     /**

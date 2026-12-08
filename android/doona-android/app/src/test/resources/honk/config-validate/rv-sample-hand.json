@@ -1,0 +1,82 @@
+{
+  "valid": true,
+  "diagnostics": [],
+  "generation_id": "generation-42",
+  "validated_at": "2026-08-15T10:00:00Z",
+  "diff": {
+    "base_generation_id": "generation-42",
+    "base_revision": "3",
+    "changed": true,
+    "truncated": false,
+    "nodes": {
+      "added_count": 0,
+      "removed_count": 0,
+      "changed_count": 0,
+      "truncated": false,
+      "items": []
+    },
+    "groups": {
+      "added_count": 0,
+      "removed_count": 0,
+      "changed_count": 0,
+      "truncated": false,
+      "items": []
+    },
+    "providers": {
+      "added_count": 0,
+      "removed_count": 0,
+      "changed_count": 0,
+      "truncated": false,
+      "items": []
+    },
+    "dns_upstreams": {
+      "added_count": 0,
+      "removed_count": 0,
+      "changed_count": 0,
+      "truncated": false,
+      "items": []
+    },
+    "routing": {
+      "added_count": 0,
+      "removed_count": 1,
+      "order_changed": false,
+      "fallback_changed": false,
+      "changed": true,
+      "truncated": false,
+      "items": [
+        {
+          "kind": "removed",
+          "before": 4,
+          "after": null
+        }
+      ]
+    },
+    "dns_request": {
+      "added_count": 0,
+      "removed_count": 0,
+      "order_changed": false,
+      "fallback_changed": false,
+      "changed": false,
+      "truncated": false,
+      "items": []
+    },
+    "dns_response": {
+      "added_count": 0,
+      "removed_count": 0,
+      "order_changed": false,
+      "fallback_changed": false,
+      "changed": false,
+      "truncated": false,
+      "items": []
+    },
+    "global": {
+      "changed": false
+    },
+    "datapath": {
+      "changed": false
+    },
+    "assets": {
+      "changed": false
+    }
+  }
+}

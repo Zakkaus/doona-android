@@ -23,6 +23,12 @@ import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
+import dev.doona.android.honk.HonkConfigDiff
+import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.HonkRuleChange
+import dev.doona.android.honk.HonkRuleChanges
+import dev.doona.android.honk.HonkValidation
+import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -55,13 +61,39 @@ class TemplateAndEffectiveConfigTest {
     }
 
     @Test
-    fun `the review counts what the written file changes, rules by what they match and groups by name`() {
+    fun `the review names honk's changes from the two texts, a rule sent elsewhere as one changed`() {
         val current = "group {\n    proxy {\n        policy: select\n    }\n}\nrouting {\n    domain(geosite:cn) -> proxy\n    dip(geoip:private) -> direct\n    domain(old.example) -> block\n    fallback: direct\n}\n"
         val candidate = "routing {\n    dip(geoip:private) -> direct\n    domain(geosite:cn) -> direct\n    domain(new.example) -> proxy\n    fallback: direct\n}\n"
-        val impact = rvTemplateImpact(RvRuleSource.File, "services", current, candidate, setOf("proxy"))
+        val diff = checkNotNull(nativeJson.decodeFromString(HonkValidation.serializer(), HonkFixtures.body("config-validate/diff")).diff)
+        val routing = HonkRuleChanges(
+            added = 2,
+            removed = 2,
+            orderChanged = false,
+            fallbackChanged = false,
+            changed = true,
+            truncated = false,
+            items = listOf(HonkRuleChange("removed", 0, null), HonkRuleChange("removed", 2, null), HonkRuleChange("added", null, 1), HonkRuleChange("added", null, 2)),
+        )
+        val changes = HonkConfigDiff(
+            diff.baseGenerationId,
+            diff.baseRevision,
+            true,
+            false,
+            diff.nodes,
+            diff.groups,
+            diff.providers,
+            diff.dnsUpstreams,
+            routing,
+            diff.dnsRequest,
+            diff.dnsResponse,
+            diff.global,
+            diff.datapath,
+            diff.assets,
+        )
+        val impact = rvTemplateImpact(RvRuleSource.File, "services", changes, current, candidate, setOf("proxy"))
         assertEquals(listOf(1, 1, 1, 2), listOf(impact.added, impact.changed, impact.removed, impact.kept))
         assertEquals(listOf(RvChange.Add, RvChange.Change, RvChange.Remove), impact.rules.map { it.change })
-        assertEquals(listOf("proxy" to RvChange.Keep, "auto" to RvChange.Add), impact.groups.take(2).map { (it.name as RvLabel.Text).text to it.change })
+        assertEquals(listOf("proxy" to RvChange.Keep), impact.groups.map { (it.name as RvLabel.Text).text to it.change })
     }
 
     @Test

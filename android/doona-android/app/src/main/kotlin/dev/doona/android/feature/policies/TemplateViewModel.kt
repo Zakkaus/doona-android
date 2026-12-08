@@ -14,6 +14,8 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvImpact
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.RvTemplate
+import dev.doona.android.honk.HonkConfig
+import dev.doona.android.honk.HonkConfigDiff
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
@@ -91,9 +93,9 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
 internal data class TemplateImpactUiState(val impact: RvImpact? = null, val failure: ErrorCode? = null, val edit: Pair<HonkSource, String>? = null, val diff: RvDiffFile? = null)
 
 /**
- * The review before the template [templateId] replaces the rules, and its 套用. honk has no preview call, so the review
- * is read from the text 套用 would write: the rules and groups it changes ([rvTemplateImpact]) and the file's line diff.
- * Applying uses the reviewed source hash; a conflict requires a fresh review.
+ * The review before the template [templateId] replaces the rules, and its 套用: what honk says the text 套用 would write
+ * changes ([rvTemplateImpact]) and the file's line diff, which stands alone when honk gives no comparison. Applying
+ * uses the reviewed source hash; a conflict requires a fresh review.
  */
 internal class TemplateImpactViewModel(
     private val api: NativeApi,
@@ -117,8 +119,11 @@ internal class TemplateImpactViewModel(
                     val routing = HonkRouting.of(config)
                     val existing = routing?.let { NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name } }.orEmpty()
                     val edit = routing?.let { it.source to it.withTemplate(templateId, existing) }
+                    val impact = edit?.let { (source, candidate) ->
+                        rvTemplateImpact(honkRuleSource(routing), templateId, compare(config, source, candidate), source.content, candidate, existing)
+                    }
                     TemplateImpactUiState(
-                        rvTemplateImpact(honkRuleSource(routing), templateId, edit?.first?.content, edit?.second, existing),
+                        impact ?: rvTemplateImpact(honkRuleSource(routing), templateId),
                         edit = edit,
                         diff = edit?.let { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
                     )
@@ -128,6 +133,17 @@ internal class TemplateImpactViewModel(
             } catch (error: Exception) {
                 state.update { it.copy(failure = error.errorCode()) }
             }
+        }
+    }
+
+    /** honk's check of [candidate] in [source]'s place against the running configuration, or null when it gives no diff. */
+    private fun compare(config: HonkConfig, source: HonkSource, candidate: String): HonkConfigDiff? {
+        val edited = source.path to candidate
+        val candidates = if (source.id == config.main.id) listOf(edited) else listOf(config.main.path to config.main.content, edited)
+        return try {
+            NativeConfig(api).validate(candidates, includeDiff = true).diff
+        } catch (error: EngineException) {
+            null
         }
     }
 
