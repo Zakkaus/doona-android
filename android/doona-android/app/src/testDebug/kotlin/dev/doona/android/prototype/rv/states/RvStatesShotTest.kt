@@ -178,7 +178,7 @@ class RvStatesShotTest {
         rvNoticeActivity(notice),
         onAction = {},
         onConnect = {},
-        banner = rvActivityBanner(notice, onAction),
+        banner = rvActivityBanner(notice, onAction = onAction),
         noSubscription = onAction.takeIf { notice == RvActivityNotice.NoSubscription },
         navFade = navFade,
     )

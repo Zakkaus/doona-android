@@ -122,7 +122,7 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
     val failure = ui.failure
     val banner = when {
         failure != null -> rvActivityFailureBanner(failure) { onAction(ActivityAction.Retry) }
-        ui.notice != null -> rvActivityBanner(ui.notice, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
+        ui.notice != null -> rvActivityBanner(ui.notice, status, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
         readError != null -> RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_failed_read_profile), stringResource(readError.readMessageRes()), stringResource(R.string.rv_retry), viewModel::load)
         else -> null
     }

@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.messageRes
 
 /**
@@ -18,12 +19,12 @@ import dev.doona.android.feature.messageRes
  * now, info.
  */
 @Composable
-internal fun rvActivityBanner(notice: RvActivityNotice, onAction: () -> Unit): RvNotice? {
+internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.Stopped, onAction: () -> Unit): RvNotice? {
     val (kind, title, reason, action) = when (notice) {
         RvActivityNotice.NoSubscription -> return null
         RvActivityNotice.NoNode -> Words(RvNoticeKind.Error, R.string.rv_latency_all_failed, R.string.rv_no_node_reason, R.string.rv_retest)
         RvActivityNotice.VpnTaken -> Words(RvNoticeKind.Warning, R.string.rv_vpn_taken, R.string.rv_vpn_taken_reason, R.string.rv_reconnect)
-        RvActivityNotice.Offline -> Words(RvNoticeKind.Warning, R.string.rv_offline, R.string.rv_offline_reason, R.string.rv_network_settings)
+        RvActivityNotice.Offline -> Words(RvNoticeKind.Warning, R.string.rv_offline, offlineReason(status), R.string.rv_network_settings)
         RvActivityNotice.CoreStopped -> Words(RvNoticeKind.Error, R.string.rv_core_stopped, R.string.rv_core_stopped_reason, R.string.rv_reconnect)
         RvActivityNotice.Crash -> Words(RvNoticeKind.Info, R.string.rv_crash, R.string.rv_crash_reason, R.string.rv_crash_export)
         RvActivityNotice.StartFailed -> started(R.string.vpn_failure_start_failed, R.string.rv_retry)
@@ -35,6 +36,11 @@ internal fun rvActivityBanner(notice: RvActivityNotice, onAction: () -> Unit): R
     }
     return RvNotice(kind, stringResource(title), stringResource(reason), stringResource(action), onAction)
 }
+
+/** A tunnel that is up or coming up stays so with no network, and carries traffic again once the network returns. */
+@StringRes
+private fun offlineReason(status: Status): Int =
+    if (status is Status.Running || status == Status.Starting) R.string.rv_offline_reason_connected else R.string.rv_offline_reason
 
 /** A failed start: 連線失敗 over the [reason] and the one [action] that can mend it. */
 private fun started(@StringRes reason: Int, @StringRes action: Int) = Words(RvNoticeKind.Error, R.string.vpn_status_failed, reason, action)

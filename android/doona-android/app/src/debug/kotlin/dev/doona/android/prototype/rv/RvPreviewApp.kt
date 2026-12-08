@@ -409,7 +409,7 @@ private fun NoticeActivity(notice: RvActivityNotice, routes: RvActivityRoutes, p
         else -> pages.pop
     }
     val empty = notice == RvActivityNotice.NoSubscription
-    RvActivityScreenSample(rvNoticeActivity(notice), onAction = {}, onConnect = {}, routes, banner = rvActivityBanner(notice, onNotice), noSubscription = if (empty) add else null)
+    RvActivityScreenSample(rvNoticeActivity(notice), onAction = {}, onConnect = {}, routes, banner = rvActivityBanner(notice, onAction = onNotice), noSubscription = if (empty) add else null)
 }
 
 /** A deep link's question over 活動 (`sub-import`): 加入 opens the add page, which imports it. */

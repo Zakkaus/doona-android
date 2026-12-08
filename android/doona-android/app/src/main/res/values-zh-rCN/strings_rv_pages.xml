@@ -38,6 +38,7 @@
     <string name="rv_edit_app_list">调整应用列表</string>
     <string name="rv_offline">没有网络连接</string>
     <string name="rv_offline_reason">连接网络后，doona 即可连接并更新订阅。</string>
+    <string name="rv_offline_reason_connected">网络恢复后，连接会自动继续。</string>
     <string name="rv_network_settings">打开网络设置</string>
     <string name="rv_vpn_taken">VPN 已由其他应用接管</string>
     <string name="rv_vpn_taken_reason">Android 一次只能运行一个 VPN，因此 doona 已断开连接。</string>
