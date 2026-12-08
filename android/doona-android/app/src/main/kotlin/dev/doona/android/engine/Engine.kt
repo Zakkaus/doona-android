@@ -59,7 +59,8 @@ interface Engine {
  * provider's new nodes but runs degraded. honk's own refusals: [InUse], a node a group or proxy chain still uses;
  * [SecretInContent], submitted text that holds honk's listener secret; [ListTooLarge], a node or provider list too large
  * for honk to send at all; [ReadFailed], a read honk could not take now, with no change in progress. [Offline]: doona's
- * own, for an action that needs the network while Android reports none.
+ * own, for an action that needs the network while Android reports none. [TunSetting]: a configuration with a TUN option
+ * honk cannot run inside Android's VPN.
  */
 enum class ErrorCode {
     Unsupported,
@@ -90,10 +91,14 @@ enum class ErrorCode {
     ListTooLarge,
     ReadFailed,
     Offline,
+    TunSetting,
 }
 
-/** [users]: for [ErrorCode.InUse], the IDs of the groups and proxy chains honk named as still using the node. */
-class EngineException(val code: ErrorCode, val users: List<String> = emptyList()) : Exception(code.name)
+/**
+ * [users]: for [ErrorCode.InUse], the IDs of the groups and proxy chains honk named as still using the node.
+ * [operationId]: for a refresh refused because one is running, the running operation, when honk names it.
+ */
+class EngineException(val code: ErrorCode, val users: List<String> = emptyList(), val operationId: String? = null) : Exception(code.name)
 
 /**
  * A policy that was stored, but the tunnel rebuilt with it failed to start for [reason], with the core's [code] when it

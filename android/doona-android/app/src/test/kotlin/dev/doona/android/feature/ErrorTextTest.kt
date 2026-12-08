@@ -52,6 +52,7 @@ class ErrorTextTest {
             ErrorCode.ListTooLarge to Triple(R.string.rv_reason_list_too_large, "清單太大，honk 無法傳送。", "列表太大，honk 无法发送。"),
             ErrorCode.ReadFailed to Triple(R.string.rv_reason_read_failed, "honk 暫時無法讀取。", "honk 暂时无法读取。"),
             ErrorCode.Offline to Triple(R.string.rv_reason_offline, "裝置沒有網路連線。", "设备没有网络连接。"),
+            ErrorCode.TunSetting to Triple(R.string.rv_reason_tun_setting, "設定檔含有手機版不支援的 TUN 選項。", "配置文件含有手机版不支持的 TUN 选项。"),
         )
         val english = mapOf(
             ErrorCode.InvalidArgument to "The value is not valid.",
@@ -82,6 +83,7 @@ class ErrorTextTest {
             ErrorCode.ListTooLarge to "The list is too large for honk to send.",
             ErrorCode.ReadFailed to "honk could not read it right now.",
             ErrorCode.Offline to "The device has no network.",
+            ErrorCode.TunSetting to "The configuration has TUN options the phone app does not support.",
         )
         assertEquals(ErrorCode.entries.toSet(), expected.keys)
         val (tw, cn, en) = listOf(Locale.TRADITIONAL_CHINESE, Locale.SIMPLIFIED_CHINESE, Locale.ENGLISH).map(::localized)

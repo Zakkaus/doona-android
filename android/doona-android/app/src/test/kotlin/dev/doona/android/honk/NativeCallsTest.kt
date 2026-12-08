@@ -28,6 +28,21 @@ class NativeCallsTest {
         assertEquals(ErrorCode.Busy to emptyList<String>(), failure("PUT", "/api/v1/groups/g1/selection"))
     }
 
+    @Test
+    fun aTunOptionARunningRefreshAndAHalfWrittenFileReadAsThemselves() {
+        val diagnostics = """{"diagnostics":[{"level":"error","source_id":"main","line":2,"column":3,"span":null,"code":"unsupported-embedded-tun-setting","message":"m"}]}"""
+        fake.on("PUT", "/api/v1/config/sources/main", 422, error("unsupported_value", diagnostics))
+        fake.on("PUT", "/api/v1/config/sources/nodes", 422, error("unsupported_value", diagnostics.replace("unsupported-embedded-tun-setting", "parse-error")))
+        fake.on("POST", "/api/v1/providers/s1/refresh", 409, error("state_conflict", """{"operation_id":"op-1"}"""))
+        fake.on("POST", "/api/v1/config/sources", 503, error("temporarily_unavailable", """{"stage":"partial_replace","written":true,"committed":false}"""))
+
+        assertEquals(ErrorCode.TunSetting to emptyList<String>(), failure("PUT", "/api/v1/config/sources/main"))
+        assertEquals(ErrorCode.InvalidArgument to emptyList<String>(), failure("PUT", "/api/v1/config/sources/nodes"))
+        val refresh = runCatching { fake.expect("POST", "/api/v1/providers/s1/refresh") }.exceptionOrNull() as EngineException
+        assertEquals(ErrorCode.Busy to "op-1", refresh.code to refresh.operationId)
+        assertEquals(ErrorCode.Unconfirmed to emptyList<String>(), failure("POST", "/api/v1/config/sources"))
+    }
+
     private fun failure(method: String, path: String): Pair<ErrorCode, List<String>> {
         val error = runCatching { fake.expect(method, path) }.exceptionOrNull() as EngineException
         return error.code to error.users

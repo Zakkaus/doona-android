@@ -34,6 +34,7 @@
     <string name="rv_reason_list_too_large">清單太大，honk 無法傳送。</string>
     <string name="rv_reason_read_failed">honk 暫時無法讀取。</string>
     <string name="rv_reason_offline">裝置沒有網路連線。</string>
+    <string name="rv_reason_tun_setting">設定檔含有手機版不支援的 TUN 選項。</string>
     <string name="rv_sentences">%1$s%2$s</string>
     <string name="rv_reason_no_share_link">這個節點的設定無法寫成分享連結。</string>
 </resources>

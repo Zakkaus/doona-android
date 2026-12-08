@@ -50,6 +50,7 @@
     <string name="error_source_limit">Too many or too large files</string>
     <string name="error_non_native_source">Not a honk configuration</string>
     <string name="error_activation_failed">The configuration could not be activated</string>
+    <string name="error_tun_setting">The configuration has TUN options the phone app does not support</string>
     <string name="local_network_denied_body">Allow local network access for doona in the app settings.</string>
     <!-- What a screen reader says where the screen shows only a triangle, an arrow or a bar. -->
     <string name="rv_a11y_faster">Faster by %1$s</string>

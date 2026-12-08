@@ -47,6 +47,7 @@
     <string name="error_source_limit">檔案過多或過大</string>
     <string name="error_non_native_source">不是 honk 設定檔</string>
     <string name="error_activation_failed">設定檔無法啟用</string>
+    <string name="error_tun_setting">設定檔含有手機版不支援的 TUN 選項</string>
     <string name="local_network_denied_body">請在 App 設定中允許 doona 存取區域網路。</string>
     <!-- What a screen reader says where the screen shows only a triangle, an arrow or a bar. -->
     <string name="rv_a11y_faster">變快 %1$s</string>

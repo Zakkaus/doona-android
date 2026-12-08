@@ -6,6 +6,8 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -45,8 +47,15 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     if (response.status == 409 && users.isNotEmpty()) throw EngineException(ErrorCode.InUse, users)
     // Text that holds honk's listener secret: sending it again cannot help.
     if (response.status == 403 && details?.get("reason")?.jsonPrimitive?.content == "listener_secret_in_content") throw EngineException(ErrorCode.SecretInContent)
-    throw EngineException(nativeErrorCode(response.status, error, details, method, path, conflict))
+    if (response.status == 422 && namesTunSetting(details)) throw EngineException(ErrorCode.TunSetting)
+    // A refresh refused for the one already running names it, so the caller can wait for that one.
+    val running = if (response.status == 409) (details?.get("operation_id") as? JsonPrimitive)?.contentOrNull else null
+    throw EngineException(nativeErrorCode(response.status, error, details, method, path, conflict), operationId = running)
 }
+
+/** Whether a refused configuration's diagnostics name a TUN option honk cannot run embedded. */
+private fun namesTunSetting(details: JsonObject?): Boolean =
+    (details?.get("diagnostics") as? JsonArray).orEmpty().any { ((it as? JsonObject)?.get("code") as? JsonPrimitive)?.contentOrNull == "unsupported-embedded-tun-setting" }
 
 /** The node and provider reads, which build their whole list before the first page. */
 private val LISTS = listOf("/api/v1/nodes", "/api/v1/providers")
