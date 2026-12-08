@@ -575,7 +575,7 @@ internal fun RvInline(@DrawableRes icon: Int, text: String, color: Color, style:
  * [RvSpace.noteApart] under it, its box [RvSpace.footnoteStart] in from the card's start edge and
  * [RvSpace.footnoteEnd] in from its end (LAYOUT-RULES.md R20, owner q-s1125c-footgap), three lines at most unless
  * [whole]: [inset] is where the cards' edge is, in from its parent, less whatever a column it sits in already insets
- * ([LocalRvColumnInset], which [RvSettingsColumn] sets), so a page passes none. A footnote that must never be cut (a
+ * ([LocalRvColumnInset], which [RvSettingsColumn] and [RvGutter] set), so a page passes none. A footnote that must never be cut (a
  * privacy statement) is [whole] and grows to every line it needs. 13/18 is for text inside a chart only (its legend,
  * [RvEmptyChartLine]); a line under a figure is the note role, as this is. Pages draw none (`RvFootnoteGateTest`).
  */
@@ -583,15 +583,6 @@ internal fun RvInline(@DrawableRes icon: Int, text: String, color: Color, style:
 internal fun RvFootnote(text: String, modifier: Modifier = Modifier, inset: Dp = RvSpace.gutter - LocalRvColumnInset.current, whole: Boolean = false) {
     val pad = Modifier.padding(start = inset + RvSpace.footnoteStart, top = RvSpace.noteApart, end = inset + RvSpace.footnoteEnd).fillMaxWidth().testTag(RvPart.FOOTER)
     RvText(text, Rv.type.rowSub, modifier.then(pad), color = Rv.colors.textSecondary, maxLines = if (whole) Int.MAX_VALUE else FOOTNOTE_LINES)
-}
-
-/** A page's body: its cards on the gutter, [RvSpace.cardGap] apart, under the page's [banner] in [RvBannerSlot]. */
-@Composable
-internal fun RvGutter(modifier: Modifier = Modifier, banner: RvNotice? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth()) {
-        RvBannerSlot(banner)
-        Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter), verticalArrangement = Arrangement.spacedBy(RvSpace.cardGap), content = content)
-    }
 }
 
 internal const val RV_NO_VALUE = "—"

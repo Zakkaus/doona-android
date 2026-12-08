@@ -1,7 +1,6 @@
 package dev.doona.android.feature.diagnostics
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,14 +12,13 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
-import dev.doona.android.designsystem.rv.RvFootnote
+import dev.doona.android.designsystem.rv.RvFootnoted
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsRow
-import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.SEPARATOR
@@ -129,15 +127,14 @@ internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: 
     ) {
         RvGutter(banner = banner) {
             if (events != null) {
-                Column {
+                val state = stringResource(if (connected) R.string.backend_connected else R.string.status_stopped)
+                RvFootnoted(stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT, state)) {
                     RvCard {
                         rvCollapsed(events.filter { picked == null || (it.kind as? RvLabel.Res)?.id == picked }).forEach { e ->
                             val kind = if (e.repeats > 1) stringResource(R.string.rv_diag_event_repeats, e.kind.text(), e.repeats) else e.kind.text()
                             RvRow(null, e.summary.text(), kind + SEPARATOR + format.clock(e.atEpochMs), titleKeepWords = false, subtitleKeepWords = false)
                         }
                     }
-                    val state = stringResource(if (connected) R.string.backend_connected else R.string.status_stopped)
-                    RvFootnote(stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT, state), inset = RvSpace.none)
                 }
             } else {
                 RvCard { RvRow(null, stringResource(R.string.rv_diag_stream_off), null) }

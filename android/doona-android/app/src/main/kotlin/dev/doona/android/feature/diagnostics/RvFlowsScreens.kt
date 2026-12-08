@@ -92,7 +92,7 @@ internal fun RvFlowsScreen(
             val composed = rememberRowsComposed(shown.size)
             Column {
                 if (shown.isEmpty() && flows.isNotEmpty()) RvNoMatches() else RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
-                RvFootnote(pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size), inset = RvSpace.none)
+                RvFootnote(pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size))
             }
         }
         RvDiagSection(stringResource(R.string.rv_diag_observation_coverage))

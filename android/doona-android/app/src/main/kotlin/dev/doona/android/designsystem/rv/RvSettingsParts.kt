@@ -42,7 +42,30 @@ internal fun RvSettingsColumn(
     }
 }
 
-/** How far the column a part sits in is already inset from the page's edge: [RvSettingsColumn]'s margin, else none. */
+/** A page's body: its cards on the gutter, [RvSpace.cardGap] apart, under the page's [banner] in [RvBannerSlot]. */
+@Composable
+internal fun RvGutter(modifier: Modifier = Modifier, banner: RvNotice? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        RvBannerSlot(banner)
+        CompositionLocalProvider(LocalRvColumnInset provides RvSpace.gutter) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter), verticalArrangement = Arrangement.spacedBy(RvSpace.cardGap), content = content)
+        }
+    }
+}
+
+/**
+ * A card with its [footnote] under it, inside [RvGutter] where another card follows: that card stands
+ * [RvSpace.sectionAbove] under the footnote, not [RvSpace.cardGap].
+ */
+@Composable
+internal fun RvFootnoted(footnote: String?, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.padding(bottom = if (footnote == null) RvSpace.none else RvSpace.sectionAbove - RvSpace.cardGap)) {
+        content()
+        footnote?.let { RvFootnote(it) }
+    }
+}
+
+/** How far the column a part sits in is already inset from the page's edge: [RvSettingsColumn]'s or [RvGutter]'s margin, else none. */
 internal val LocalRvColumnInset = staticCompositionLocalOf { RvSpace.none }
 
 /** A settings group card: the library's card, 20 dp round as every card (N-06), rows edge to edge, no divider or shadow. */

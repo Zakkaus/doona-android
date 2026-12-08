@@ -29,7 +29,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFieldStack
-import dev.doona.android.designsystem.rv.RvFootnote
+import dev.doona.android.designsystem.rv.RvFootnoted
 import dev.doona.android.designsystem.rv.RvGlass
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -44,7 +44,6 @@ import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
-import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
@@ -189,12 +188,11 @@ internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, bann
         field = rvDiagSearch(entries.isNotEmpty(), query, { query = it }, stringResource(R.string.rv_diag_match_names)),
     ) {
         RvGutter(banner = banner) {
-            Column {
+            RvFootnoted(pluralStringResource(R.plurals.rv_diag_cache_caption, total?.toInt() ?: 0, count)) {
                 RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { held ->
                     val shown = held.filter { (withExpired == true || !it.expired) && (type == null || it.type == type) && it.domain.contains(query.trim(), ignoreCase = true) }
                     if (shown.isEmpty() && held.isNotEmpty()) RvNoMatches() else CacheEntries(shown.take(composed()))
                 }
-                RvFootnote(pluralStringResource(R.plurals.rv_diag_cache_caption, total?.toInt() ?: 0, count), inset = RvSpace.none)
             }
             RvCard {
                 RvRow(
@@ -266,7 +264,7 @@ internal fun RvDnsLogScreen(
                 RvNoMatches()
             }
             if (!none || onOlder != null) {
-                Column {
+                RvFootnoted(stringResource(R.string.rv_diag_dns_log_caption, retained, loaded)) {
                     RvCard {
                         // Each page is one block: a page loaded later opens as a whole, not row by row.
                         RvItems(blocks, key = { it.index }) { block ->
@@ -276,7 +274,6 @@ internal fun RvDnsLogScreen(
                         }
                         RvSeeAll(stringResource(R.string.rv_diag_load_older_records), shown = onOlder != null) { onOlder?.invoke() }
                     }
-                    RvFootnote(stringResource(R.string.rv_diag_dns_log_caption, retained, loaded), inset = RvSpace.none)
                 }
             }
             RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_csv), onClick = null) }

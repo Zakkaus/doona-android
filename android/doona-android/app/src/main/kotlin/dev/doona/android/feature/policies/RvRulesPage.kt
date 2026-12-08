@@ -29,7 +29,7 @@ import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvFadeThrough
-import dev.doona.android.designsystem.rv.RvFootnote
+import dev.doona.android.designsystem.rv.RvFootnoted
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -153,13 +153,13 @@ internal fun RvRulesPage(
             val failed = banner != null && rules.isEmpty()
             RvSkeletonCards(loading && !failed, { RulesSkeleton() }) {
                 if (!failed) {
-                    Column {
+                    val since = stringResource(R.string.rv_rule_bytes_since)
+                    RvFootnoted(since.takeUnless { editing }) {
                         // Rules held for 套用 grow their card in over the rules with the gap under it, and shrink it out once applied.
                         RvItems(listOfNotNull(pending.takeIf { it.isNotEmpty() && !editing }), { PENDING }) { held ->
                             Column(Modifier.padding(bottom = RvSpace.cardGap)) { PendingCard(held, routes.discard.takeUnless { applying }) }
                         }
                         RulesCard(rules, routes, removable, drags.takeIf { editing })
-                        if (!editing) RvFootnote(stringResource(R.string.rv_rule_bytes_since), inset = RvSpace.none)
                     }
                     if (!editing) {
                         CountsCard(rules)
