@@ -48,11 +48,11 @@ internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onR
 /**
  * The review before [templateId] replaces the rules, and its 套用, on the app's [nativeApi]: on success [onApplied] (back
  * to 策略); a failure shows as the page's banner with 重試, which applies again. Until honk's config is read the page
- * waits as its skeleton.
+ * waits as its skeleton. 建立's review carries its [options].
  */
 @Composable
-internal fun TemplateImpactRoute(templateId: String, onBack: () -> Unit, onApplied: () -> Unit) {
-    TemplateImpactRoute(viewModel(factory = TemplateImpactViewModel.factory(nativeApi(), templateId)), onBack, onApplied)
+internal fun TemplateImpactRoute(templateId: String, options: TemplateOptions? = null, onBack: () -> Unit, onApplied: () -> Unit) {
+    TemplateImpactRoute(viewModel(factory = TemplateImpactViewModel.factory(nativeApi(), templateId, options)), onBack, onApplied)
 }
 
 /** The template review on a given [viewModel], for a caller (a test) that makes its own. */
@@ -73,7 +73,7 @@ internal fun TemplateImpactRoute(viewModel: TemplateImpactViewModel, onBack: () 
         val title = if (impact == null) R.string.rv_template_read_failed else R.string.rv_template_apply_failed
         RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(if (impact == null) it.readMessageRes() else it.messageRes()), stringResource(R.string.rv_retry), if (impact == null) viewModel::load else apply)
     }
-    RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.edit?.first?.writable == true }, banner) {
-        ui.diff?.let { RvGutter { RvSourceDiff(it, onOpen = null) } }
+    RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner) {
+        if (ui.diffs.isNotEmpty()) RvGutter { ui.diffs.forEach { RvSourceDiff(it, onOpen = null) } }
     }
 }

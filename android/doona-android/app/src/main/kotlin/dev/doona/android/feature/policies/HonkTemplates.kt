@@ -45,15 +45,16 @@ internal class HonkRouting(val source: HonkSource, val template: String?, val bl
 
     /**
      * The file with the template [id] in it, as doona web writes one: the template's routing in place of the file's,
-     * 阻擋 QUIC kept as it was, and each of the template's groups honk does not have yet ([existing], its group names)
-     * added to its groups. The file's own groups and DNS stay as they are.
+     * 阻擋 QUIC as [quic] says (as it was, unless given), and each of the template's groups honk does not have yet
+     * ([existing], its group names) added to its groups. The file's own groups and DNS stay as they are in [content],
+     * the file's text unless another edit of it came first.
      */
-    fun withTemplate(id: String, existing: Set<String>): String {
+    fun withTemplate(id: String, existing: Set<String>, quic: Boolean = blockQuic, content: String = source.content): String {
         val template = HonkTemplates.text(id)
         val templateLines = template.lines()
         val added = daeChildren(template, GROUP).filter { it.first !in existing }.flatMap { templateLines.slice(it.second) }
-        var lines = source.content.lines()
-        val routing = daeBlock(source.content, ROUTING) ?: throw EngineException(ErrorCode.Busy)
+        var lines = content.lines()
+        val routing = daeBlock(content, ROUTING) ?: throw EngineException(ErrorCode.Busy)
         lines = lines.take(routing.first) + templateLines.slice(checkNotNull(daeBlock(template, ROUTING))) + lines.drop(routing.last + 1)
         val groups = daeBlock(lines.joinToString("\n"), GROUP)
         lines = when {
@@ -62,7 +63,7 @@ internal class HonkRouting(val source: HonkSource, val template: String?, val bl
             else -> lines.take(groups.last + 1) + added + lines.drop(groups.last + 1)
         }
         val written = HonkRouting(HonkSource(source.id, source.path, source.kind, source.sha256, lines.joinToString("\n"), source.writable, lines.size, source.loadedAt), id, false)
-        return if (blockQuic) written.withBlockQuic(true) else written.source.content
+        return if (quic) written.withBlockQuic(true) else written.source.content
     }
 
     companion object {

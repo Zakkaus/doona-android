@@ -20,6 +20,7 @@ import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeConfig
+import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.geoData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -89,18 +90,33 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
     }
 }
 
-/** What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the edit with its diff. */
-internal data class TemplateImpactUiState(val impact: RvImpact? = null, val failure: ErrorCode? = null, val edit: Pair<HonkSource, String>? = null, val diff: RvDiffFile? = null)
+/** 建立's two options, as the new configuration has them. */
+internal data class TemplateOptions(val blockAds: Boolean, val blockQuic: Boolean)
+
+/**
+ * What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the files 套用
+ * writes (the routing's first) with their diffs.
+ */
+internal data class TemplateImpactUiState(
+    val impact: RvImpact? = null,
+    val failure: ErrorCode? = null,
+    val edits: List<Pair<HonkSource, String>> = emptyList(),
+    val diffs: List<RvDiffFile> = emptyList(),
+) {
+    val writable: Boolean get() = edits.isNotEmpty() && edits.all { it.first.writable }
+}
 
 /**
  * The review before the template [templateId] replaces the rules, and its 套用: what honk says the text 套用 would write
- * changes ([rvTemplateImpact]) and the file's line diff, which stands alone when honk gives no comparison. Applying
- * uses the reviewed source hash; a conflict requires a fresh review.
+ * changes ([rvTemplateImpact]) and the files' line diffs, which stand alone when honk gives no comparison. 建立 brings its
+ * [options]; without them 封鎖廣告 and 封鎖 QUIC stay as they are. Applying uses the reviewed source hashes; a conflict
+ * requires a fresh review.
  */
 internal class TemplateImpactViewModel(
     private val api: NativeApi,
     private val templateId: String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val options: TemplateOptions? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(TemplateImpactUiState())
     private var applying: Job? = null
@@ -118,14 +134,14 @@ internal class TemplateImpactViewModel(
                     val config = NativeConfig(api).config()
                     val routing = HonkRouting.of(config)
                     val existing = routing?.let { NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name } }.orEmpty()
-                    val edit = routing?.let { it.source to it.withTemplate(templateId, existing) }
-                    val impact = edit?.let { (source, candidate) ->
-                        rvTemplateImpact(honkRuleSource(routing), templateId, compare(config, source, candidate), source.content, candidate, existing)
+                    val edits = routing?.let { edits(config, it, existing) }.orEmpty()
+                    val impact = edits.firstOrNull()?.let { (source, candidate) ->
+                        rvTemplateImpact(honkRuleSource(routing), templateId, compare(config, edits), source.content, candidate, existing)
                     }
                     TemplateImpactUiState(
                         impact ?: rvTemplateImpact(honkRuleSource(routing), templateId),
-                        edit = edit,
-                        diff = edit?.let { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
+                        edits = edits,
+                        diffs = edits.mapNotNull { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -136,10 +152,23 @@ internal class TemplateImpactViewModel(
         }
     }
 
-    /** honk's check of [candidate] in [source]'s place against the running configuration, or null when it gives no diff. */
-    private fun compare(config: HonkConfig, source: HonkSource, candidate: String): HonkConfigDiff? {
-        val edited = source.path to candidate
-        val candidates = if (source.id == config.main.id) listOf(edited) else listOf(config.main.path to config.main.content, edited)
+    /**
+     * The files 套用 writes: the routing's with the template, and, when 建立's 封鎖廣告 changes a DNS rule kept in another
+     * file, that file too.
+     */
+    private fun edits(config: HonkConfig, routing: HonkRouting, existing: Set<String>): List<Pair<HonkSource, String>> {
+        val ads = options?.let { adsEdit(config, NativeRouting(api).dnsRules(), it.blockAds) }
+        val (same, other) = listOfNotNull(ads).partition { it.first.id == routing.source.id }
+        val content = same.singleOrNull()?.second ?: routing.source.content
+        val written = routing.withTemplate(templateId, existing, options?.blockQuic ?: routing.blockQuic, content)
+        return listOf(routing.source to written) + other
+    }
+
+    /** honk's check of [edits] in their files' places against the running configuration, or null when it gives no diff. */
+    private fun compare(config: HonkConfig, edits: List<Pair<HonkSource, String>>): HonkConfigDiff? {
+        val (main, others) = edits.partition { it.first.id == config.main.id }
+        val candidates = listOf(config.main.path to (main.singleOrNull()?.second ?: config.main.content)) +
+            others.map { (source, candidate) -> source.path to candidate }
         return try {
             NativeConfig(api).validate(candidates, includeDiff = true).diff
         } catch (error: EngineException) {
@@ -150,19 +179,19 @@ internal class TemplateImpactViewModel(
     /** 套用, once the review is read; a tap while one runs does nothing. */
     fun apply(onApplied: () -> Unit) {
         val review = state.value
-        val (source, candidate) = review.edit ?: return
-        if (!source.writable) return
+        if (!review.writable) return
         if (applying?.isActive == true) return
         applying = viewModelScope.launch {
             try {
                 val landed = withContext(io) {
                     val config = NativeConfig(api)
+                    var pending = review.edits
                     if (review.failure != null) {
-                        val current = config.config().sources.firstOrNull { it.id == source.id }
-                        if (current?.content == candidate) return@withContext true
-                        if (current?.sha256 != source.sha256) return@withContext false
+                        val current = config.config().sources.associateBy { it.id }
+                        pending = pending.filterNot { (source, candidate) -> current[source.id]?.content == candidate }
+                        if (pending.any { (source, _) -> current[source.id]?.sha256 != source.sha256 }) return@withContext false
                     }
-                    config.replace(source, candidate)
+                    pending.forEach { (source, candidate) -> config.replace(source, candidate) }
                     true
                 }
                 if (!landed) return@launch load()
@@ -177,8 +206,8 @@ internal class TemplateImpactViewModel(
     }
 
     companion object {
-        fun factory(api: NativeApi, templateId: String): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TemplateImpactViewModel(api, templateId) }
+        fun factory(api: NativeApi, templateId: String, options: TemplateOptions? = null): ViewModelProvider.Factory = viewModelFactory {
+            initializer { TemplateImpactViewModel(api, templateId, options = options) }
         }
     }
 }
