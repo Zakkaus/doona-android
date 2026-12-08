@@ -19,14 +19,14 @@ class RvModelCopyTest {
     @Test
     fun aDayKeepsTheHoursItWasGiven() {
         val down = mutableListOf(1L, 2L)
-        val connections = mutableListOf(3)
+        val connections = mutableListOf(3L)
         val day = RvDay(down, mutableListOf(4L, 5L), connections)
         down[0] = 100L
-        connections.add(9)
+        connections.add(9L)
         assertEquals(listOf(1L, 2L), day.down)
-        assertEquals(listOf(3), day.connections)
-        assertEquals(RvDay(listOf(1L, 2L), listOf(4L, 5L), listOf(3)), day)
-        assertNotEquals(RvDay(listOf(1L, 2L), listOf(4L, 6L), listOf(3)), day)
+        assertEquals(listOf(3L), day.connections)
+        assertEquals(RvDay(listOf(1L, 2L), listOf(4L, 5L), listOf(3L)), day)
+        assertNotEquals(RvDay(listOf(1L, 2L), listOf(4L, 6L), listOf(3L)), day)
     }
 
     @Test

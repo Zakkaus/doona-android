@@ -179,8 +179,7 @@ class AppRvStatsShotTest {
         assertTrue("下載 paged out: ${bounds(R.string.ui_download)}", bounds(R.string.ui_download).right <= 0f)
         val inCard = hasAnyAncestor(hasTestTag(text(R.string.rv_stats_connections)))
         compose.onNode(inCard and hasText(text(R.string.rv_stats_today)), useUnmergedTree = true).assertExists()
-        compose.onNode(inCard and hasText("—"), useUnmergedTree = true).assertExists()
-        compose.onNode(inCard and hasText("0"), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNode(inCard and hasText("1,458"), useUnmergedTree = true).assertExists()
     }) { Page(::scoring, RvStatsRange.Week) }
 
     /** Where each text [id] is laid out, unclipped: boundsInRoot stops at the window, so a caption half out of view would read as in it. */

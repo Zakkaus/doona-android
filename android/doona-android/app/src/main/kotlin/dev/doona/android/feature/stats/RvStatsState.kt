@@ -11,8 +11,8 @@ import dev.doona.android.feature.model.RvSubscription
 
 /**
  * What the 統計 page shows, and where it comes from ([rvStatsState] maps honk's reads):
- * - [today]: honk's bytes by the local hour so far, with no connections (honk counts none by the hour), or null while
- *   honk stores no usage or its read failed.
+ * - [today]: honk's bytes and opened connections by the local hour so far, or null while honk stores no usage or its
+ *   read failed. Its connections are null on a day with hours from before honk counted them.
  * - [yesterdaySoFar]: yesterday's bytes by the same time of day; null, because honk's hours do not split at that time,
  *   so the change would not be exact.
  * - [subscriptions]: the quota and expiry of honk's providers.

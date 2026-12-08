@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
  */
 @ConsistentCopyVisibility
 @Immutable
-internal data class RvDay private constructor(val down: List<Long>, val up: List<Long>, val connections: List<Int>?) {
+internal data class RvDay private constructor(val down: List<Long>, val up: List<Long>, val connections: List<Long>?) {
     val downTotal = down.sum()
     val upTotal = up.sum()
     val total = downTotal + upTotal
@@ -26,32 +26,42 @@ internal data class RvDay private constructor(val down: List<Long>, val up: List
     val quiet = total == 0L
 
     companion object {
-        operator fun invoke(down: List<Long>, up: List<Long>, connections: List<Int>?) = RvDay(down.toList(), up.toList(), connections?.toList())
+        operator fun invoke(down: List<Long>, up: List<Long>, connections: List<Long>?) = RvDay(down.toList(), up.toList(), connections?.toList())
     }
 }
 
 /**
  * honk's hour buckets ([usage]) as local days in [zone], each of [HOURS_PER_DAY] hours. A bucket goes wholly to the local
  * date and hour its start falls in, so a UTC hour that straddles a local half hour (+05:30) is not split, and the hour a
- * DST change repeats holds both. honk counts no connections by the hour, so the days have none.
+ * DST change repeats holds both. Hours honk stored before it counted connections read zero: those with bytes ahead of the
+ * first count are not zeros, so a day holding one has no connections.
  */
 internal fun rvUsageDays(usage: HonkUsage, zone: ZoneId): Map<LocalDate, RvDay> {
-    val days = HashMap<LocalDate, Pair<LongArray, LongArray>>()
+    val days = HashMap<LocalDate, Triple<LongArray, LongArray, LongArray>>()
+    val uncounted = HashSet<LocalDate>()
+    // The buckets are oldest first; once one has a count, a later zero is an hour that opened no connection.
+    var counting = false
     for (bucket in usage.buckets) {
         val start = OffsetDateTime.parse(bucket.bucketStart).atZoneSameInstant(zone)
-        val (down, up) = days.getOrPut(start.toLocalDate()) { LongArray(HOURS_PER_DAY) to LongArray(HOURS_PER_DAY) }
-        down[start.hour] += bucket.downloadBytes.toLong()
-        up[start.hour] += bucket.uploadBytes.toLong()
+        val date = start.toLocalDate()
+        val (down, up, connections) = days.getOrPut(date) { Triple(LongArray(HOURS_PER_DAY), LongArray(HOURS_PER_DAY), LongArray(HOURS_PER_DAY)) }
+        val received = bucket.downloadBytes.toLong()
+        val sent = bucket.uploadBytes.toLong()
+        down[start.hour] += received
+        up[start.hour] += sent
+        connections[start.hour] += bucket.connections
+        counting = counting || bucket.connections > 0
+        if (!counting && (received > 0 || sent > 0)) uncounted += date
     }
-    // honk-gap:daily-usage
-    return days.mapValues { (_, bytes) -> RvDay(bytes.first.asList(), bytes.second.asList(), null) }
+    return days.mapValues { (date, day) -> RvDay(day.first.asList(), day.second.asList(), day.third.asList().takeUnless { date in uncounted }) }
 }
 
 /** [now]'s day of [days] from midnight through its current hour, which is still filling; zero where honk stored nothing. */
 internal fun rvUsageToday(days: Map<LocalDate, RvDay>, now: ZonedDateTime): RvDay {
     val day = days[now.toLocalDate()]
     val hours = now.hour + 1
-    return RvDay(day?.down?.take(hours) ?: List(hours) { 0L }, day?.up?.take(hours) ?: List(hours) { 0L }, null)
+    val none = List(hours) { 0L }
+    return RvDay(day?.down?.take(hours) ?: none, day?.up?.take(hours) ?: none, if (day == null) none else day.connections?.take(hours))
 }
 
 /**

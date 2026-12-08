@@ -105,7 +105,7 @@ private const val PEAK_DOWN = 7_836_412f
 private const val PEAK_UP = 1_314_208f
 
 /** Connections opened each hour (a v0.2 figure); none while disconnected. */
-private val CONNECTIONS = listOf(96, 31, 0, 0, 0, 0, 0, 118, 142, 203, 84)
+private val CONNECTIONS = listOf<Long>(96, 31, 0, 0, 0, 0, 0, 118, 142, 203, 84)
 
 private const val PROXY_BYTES = 1_641_870_000L
 
