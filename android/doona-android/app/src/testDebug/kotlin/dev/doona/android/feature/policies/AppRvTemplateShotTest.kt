@@ -318,7 +318,7 @@ class AppRvTemplateShotTest {
         const val WHOLE_TEMPLATE_EN = "en-w412dp-h915dp-notnight-xhdpi"
         const val WHOLE_IMPACT_FS200 = "+h2564dp"
         const val WHOLE_IMPACT_EN = "en-w412dp-h1912dp-notnight-xhdpi"
-        const val WHOLE_EFFECTIVE_FS200 = "+h3646dp"
+        const val WHOLE_EFFECTIVE_FS200 = "+h3734dp"
         const val WHOLE_EFFECTIVE_EN = "en-w412dp-h2600dp-notnight-xhdpi"
         const val PERCENT = 100
     }

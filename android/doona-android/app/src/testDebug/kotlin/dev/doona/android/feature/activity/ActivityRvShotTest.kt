@@ -240,7 +240,7 @@ class ActivityRvShotTest {
         const val FULL_PAGE_FS200 = "+h3118dp"
 
         /** [RV_EN] as tall as the English page, whose longer words wrap to more lines than the Chinese ones. */
-        const val FULL_PAGE_EN = "en-w412dp-h2147dp-notnight-xhdpi"
+        const val FULL_PAGE_EN = "en-w412dp-h2152dp-notnight-xhdpi"
         val SHOTS: String = System.getProperty("doona.shots") ?: "src/test/screenshots"
     }
 }

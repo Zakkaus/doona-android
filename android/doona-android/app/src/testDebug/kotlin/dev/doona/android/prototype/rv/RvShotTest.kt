@@ -126,11 +126,11 @@ class RvShotTest {
         const val SCROLLED_DP = 400f
 
         /** A screen as tall as the whole 活動 page, for the full captures. */
-        const val FULL_PAGE = "+h2030dp"
+        const val FULL_PAGE = "+h2134dp"
 
         /** The same at 1.15× and 2.0×, where the page is taller. */
-        const val FULL_PAGE_FS115 = "+h2070dp"
-        const val FULL_PAGE_FS200 = "+h3217dp"
+        const val FULL_PAGE_FS115 = "+h2179dp"
+        const val FULL_PAGE_FS200 = "+h3233dp"
 
         /** The second the scrubbed golden holds a finger on: inside the sustained download. */
         const val SCRUB = 30

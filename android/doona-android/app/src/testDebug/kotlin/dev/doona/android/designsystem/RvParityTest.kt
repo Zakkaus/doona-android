@@ -1,16 +1,8 @@
 package dev.doona.android.designsystem
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import dev.doona.android.designsystem.rv.RvColors
-import dev.doona.android.designsystem.rv.RvInter
-import dev.doona.android.designsystem.rv.RvInterDisplay
-import dev.doona.android.designsystem.rv.RvType
 import dev.doona.android.designsystem.theme.DoonaColors
-import dev.doona.android.designsystem.theme.DoonaType
-import dev.doona.android.designsystem.tokens.Inter
-import dev.doona.android.designsystem.tokens.InterDisplay
 import dev.doona.android.testing.Seed
 import dev.doona.android.testing.seedColorScheme
 import org.junit.Assert.assertEquals
@@ -19,9 +11,9 @@ import org.junit.Test
 import java.lang.reflect.Method
 
 /**
- * The design system's roles are the RV sample's: every colour role of [RvColors] and every text style of [RvType] has a
- * production role of the same name in [DoonaColors] and [DoonaType] with exactly its value, for each wallpaper seed,
- * light and dark. The production theme adds roles of its own (the old components'); those are not compared.
+ * The design system's roles are the RV sample's: every colour role of [RvColors] has a production role of the same name
+ * in [DoonaColors] with exactly its value, for each wallpaper seed, light and dark. The production theme adds roles of
+ * its own (the old components'); those are not compared.
  */
 class RvParityTest {
     @Test
@@ -37,21 +29,6 @@ class RvParityTest {
                 assertTrue("$where: no production role for $missing", missing.isEmpty())
                 for ((name, value) in rv) assertEquals("$where: $name", value, doona[name])
             }
-        }
-    }
-
-    @Test
-    fun everyRvTextStyleIsTheDesignSystems() {
-        val rv = getters(RvType()).mapValues { it.value as TextStyle }
-        val doona = getters(DoonaType()).mapValues { it.value as TextStyle }
-        val families = mapOf<FontFamily?, FontFamily?>(RvInter to Inter, RvInterDisplay to InterDisplay)
-        assertTrue("the RV styles are read", rv.size > MIN_ROLES)
-        val missing = rv.keys - doona.keys
-        assertTrue("no production style for $missing", missing.isEmpty())
-        for ((name, style) in rv) {
-            val ours = doona.getValue(name)
-            assertEquals("$name's family", families[style.fontFamily], ours.fontFamily)
-            assertEquals(name, style.copy(fontFamily = null), ours.copy(fontFamily = null))
         }
     }
 

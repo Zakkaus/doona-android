@@ -125,7 +125,7 @@ class RvDataRealismShotTest {
     private companion object {
         /** The detail pages are taller than the phone: the windows of `proto-rv-sub-detail-*` and `-node-detail-*`. */
         const val WHOLE_SUB = "+h1181dp"
-        const val WHOLE_NODE = "+h1236dp"
+        const val WHOLE_NODE = "+h1241dp"
 
         val HARBOR = RvData.subscriptions.first()
 

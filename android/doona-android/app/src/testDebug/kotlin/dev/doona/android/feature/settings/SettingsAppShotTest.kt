@@ -502,11 +502,11 @@ private const val LONG_PAGE_FS115 = "+h2631dp"
 private const val LONG_PAGE_FS200 = "+h3329dp"
 
 private fun ComposeContentTestRule.openModes() {
-    onNodeWithContentDescription("模式").performClick()
+    onNodeWithText("模式").performClick()
 }
 
 private fun ComposeContentTestRule.openColors() {
-    onNodeWithContentDescription("主題").performClick()
+    onNodeWithText("主題").performClick()
 }
 
 /** Turns 實驗室's 效能模式, the page's one switch. */

@@ -19,18 +19,15 @@ import androidx.compose.ui.platform.LocalContext
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 
 @Immutable
-class DoonaTokens(val colors: DoonaColors, val type: DoonaType)
+class DoonaTokens(val colors: DoonaColors)
 
 private val LocalDoona = staticCompositionLocalOf<DoonaTokens> { error("DoonaTheme is not set") }
 
-/** The roles every component and screen reads: colours and type follow the theme, the rest is the same in both. */
+/** The roles every component and screen reads: colours follow the theme, the rest is the same in both. */
 object DoonaTheme {
     val colors: DoonaColors
         @Composable @ReadOnlyComposable
         get() = LocalDoona.current.colors
-    val type: DoonaType
-        @Composable @ReadOnlyComposable
-        get() = LocalDoona.current.type
     val spacing = DoonaSpacing
     val shape = DoonaShape
     val size = DoonaSize
@@ -57,7 +54,7 @@ object DoonaTheme {
 @Composable
 fun DoonaTheme(dark: Boolean = isSystemInDarkTheme(), scheme: ColorScheme = dynamicScheme(dark), content: @Composable () -> Unit) {
     // The roles are built once per scheme: a staticCompositionLocalOf recomposes everything under it when it changes.
-    val tokens = remember(scheme, dark) { DoonaTokens(DoonaColors(scheme, dark), DoonaType()) }
+    val tokens = remember(scheme, dark) { DoonaTokens(DoonaColors(scheme, dark)) }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalDoona provides tokens, LocalContentColor provides tokens.colors.text, content = content)
     }

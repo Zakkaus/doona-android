@@ -249,7 +249,7 @@ internal fun RvSegmented(options: List<String>, selected: Int, onSelect: (Int) -
     var width by remember { mutableIntStateOf(0) }
     val (style, weights, glyphed) = rvSegmentParts(options, glyphs.isNotEmpty(), width)
     val pick = rvPick(selected, onSelect)
-    Box(modifier.fillMaxWidth().height(rvSegmentHeight(Rv.type.segment)).onSizeChanged { width = it.width }.testTag(RvPart.SEGMENTED)) {
+    Box(modifier.fillMaxWidth().height(rvSegmentHeight(Rv.type.rowTitle)).onSizeChanged { width = it.width }.testTag(RvPart.SEGMENTED)) {
         Box(Modifier.matchParentSize().clip(CircleShape).background(colors.segmentTrack))
         slots.getOrNull(selected)?.let { slot ->
             // Its width moves with it, so between parts of unequal width its edges do not jump.
@@ -289,7 +289,7 @@ private data class RvSegmentLook(val style: TextStyle, val weights: List<Float>,
  */
 @Composable
 private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): RvSegmentLook {
-    val style = Rv.type.segment.rvChosen()
+    val style = Rv.type.rowTitle.rvChosen()
     val density = LocalDensity.current
     // Each part keeps a check's room, as the chosen one is set, so a choice never cuts or wraps its label.
     val bare = (RvChartSize.segmentInset + RvChartSize.rangePad) * 2 + rvCheckReserve
@@ -313,7 +313,7 @@ private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): R
 /**
  * The control's height for labels in [style]: [RvChartSize.segment], or the labels' line and the pill's inset above and
  * below it where that is more, as at font scale 2.0, so a label is never cut at the top or the bottom. [RvSegmented] and
- * its skeleton pass the full [Rv.type.segment], not the fitted size, which the skeleton cannot know without the labels:
+ * its skeleton pass the full [Rv.type.rowTitle], not the fitted size, which the skeleton cannot know without the labels:
  * Android scales fonts non-linearly, so at 2.0 the full line is 36.5 dp and the control 40.5 dp, against 40.0 where the
  * fitted labels were a step smaller (fs200 of 依 App, 策略's flow and the rule editor); at 1.0 and 1.15 it is 40.0.
  */
@@ -326,7 +326,7 @@ internal fun rvSegmentHeight(style: TextStyle): Dp {
 /** A segment's label in [style] (the bold one) and [color], after its [glyph] when it has one; [chosen], bold after a check. */
 @Composable
 private fun RvSegmentLabel(text: String, @DrawableRes glyph: Int?, chosen: Boolean, style: TextStyle, color: Color) {
-    RvChoiceLabel(text, chosen, style, Rv.type.segment, color, glyph = glyph)
+    RvChoiceLabel(text, chosen, style, Rv.type.rowTitle, color, glyph = glyph)
 }
 
 /** [onSelect] with the tab bar's tick when the choice changes ([RvNav]): a choice of [RvSegmented] or [RvRangeRow]. */

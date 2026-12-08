@@ -262,7 +262,7 @@ internal fun RvSkeletonStatRow(label: String, kind: RvSkeletonText = RvSkeletonT
         Modifier.fillMaxWidth().testTag(RvPart.STAT).heightIn(min = RvSize.rowOneLine).padding(horizontal = RvSpace.rowPadding, vertical = RvSpace.rowTextInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RvSkeletonLabel(label, Rv.type.statLabel, maxLines = RV_ROW_TITLE_LINES)
+        RvSkeletonLabel(label, Rv.type.cardTitle, maxLines = RV_ROW_TITLE_LINES)
         Spacer(Modifier.width(RvSpace.trailingGap))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             RvSkeletonLine(Rv.type.stat, RvSkeletonSize.STAT, kind = kind)
@@ -275,7 +275,7 @@ internal fun RvSkeletonStatRow(label: String, kind: RvSkeletonText = RvSkeletonT
 internal fun RvSkeletonControlCard(caption: String? = null) {
     RvSkeletonCard {
         Column(Modifier.padding(RvSpace.rowPadding)) {
-            RvSkeletonBlock(rvSegmentHeight(Rv.type.segment), shape = CircleShape)
+            RvSkeletonBlock(rvSegmentHeight(Rv.type.rowTitle), shape = CircleShape)
             Spacer(Modifier.height(RvSpace.noteApart))
             if (caption != null) RvSkeletonLabel(caption, Rv.type.rowSub) else RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION)
         }
@@ -313,7 +313,7 @@ internal fun RvSkeletonChips(labels: List<String>, selected: Int, modifier: Modi
 @Composable
 internal fun RvSkeletonStatRow(label: String, index: Int) {
     Row(Modifier.fillMaxWidth().testTag(RvPart.STAT).heightIn(min = RvSize.rowOneLine).padding(horizontal = RvSpace.rowPadding, vertical = RvSpace.rowTextInset), verticalAlignment = Alignment.CenterVertically) {
-        RvSkeletonLabel(label, Rv.type.statLabel, maxLines = RV_ROW_TITLE_LINES)
+        RvSkeletonLabel(label, Rv.type.cardTitle, maxLines = RV_ROW_TITLE_LINES)
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth(RvSkeletonSize.subtitles[index % RvSkeletonSize.subtitles.size]), contentAlignment = Alignment.CenterEnd) {
             RvSkeletonLine(Rv.type.stat, 1f, kind = RvSkeletonText.Figures)

@@ -177,7 +177,7 @@ private fun NodesSkeleton(onAllNodes: () -> Unit) {
     RvGutter {
         RvSkeletonCard {
             RvSkeletonHeader(stringResource(R.string.rv_nodes_fastest_card))
-            RvSkeletonBlock(rvSegmentHeight(Rv.type.segment), Modifier.padding(horizontal = RvSpace.rowPadding), CircleShape)
+            RvSkeletonBlock(rvSegmentHeight(Rv.type.rowTitle), Modifier.padding(horizontal = RvSpace.rowPadding), CircleShape)
             Spacer(Modifier.height(RvNodesSize.topRowGap))
             repeat(TOP_ROWS) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = RvSpace.rowPadding - RvSpace.tight)) {
@@ -190,7 +190,7 @@ private fun NodesSkeleton(onAllNodes: () -> Unit) {
             RvSkeletonHeader(stringResource(R.string.rv_nodes_spread))
             RvSkeletonWorldMap(Modifier.padding(horizontal = RvSpace.rowPadding))
             Spacer(Modifier.height(RvSpace.barGap))
-            RvSkeletonLine(Rv.type.rowTitle, RvSkeletonSize.CAPTION, Modifier.padding(horizontal = RvSpace.rowPadding), RvSkeletonText.Mixed)
+            RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.padding(horizontal = RvSpace.rowPadding), RvSkeletonText.Mixed)
             Spacer(Modifier.height(RvSpace.rowPadding))
         }
     }

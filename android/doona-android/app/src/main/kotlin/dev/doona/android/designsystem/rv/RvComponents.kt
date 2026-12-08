@@ -500,7 +500,7 @@ internal fun RvStatRow(label: String, value: String, valueKeepWords: Boolean = t
     var stacked by remember { mutableStateOf(false) }
     Layout(
         {
-            RvText(label, Rv.type.statLabel, color = Rv.colors.textSecondary, maxLines = RV_ROW_TITLE_LINES)
+            RvText(label, Rv.type.cardTitle, color = Rv.colors.textSecondary, maxLines = RV_ROW_TITLE_LINES)
             val align = if (stacked) TextAlign.Start else TextAlign.End
             if (fades) {
                 RvValueFade(value, if (stacked) Alignment.TopStart else Alignment.TopEnd) { RvText(it, Rv.type.stat, align = align, maxLines = Int.MAX_VALUE, keepWords = valueKeepWords) }
@@ -576,9 +576,8 @@ internal fun RvInline(@DrawableRes icon: Int, text: String, color: Color, style:
  * [RvSpace.footnoteEnd] in from its end (LAYOUT-RULES.md R20, owner q-s1125c-footgap), three lines at most unless
  * [whole]: [inset] is where the cards' edge is, in from its parent, less whatever a column it sits in already insets
  * ([LocalRvColumnInset], which [RvSettingsColumn] sets), so a page passes none. A footnote that must never be cut (a
- * privacy statement) is [whole] and grows to every line it needs. 13/18 is for text inside a chart only, its legend and
- * its empty line ([RvEmptyChartLine]); a line under a figure is the note role, as this is. Pages
- * draw no footnote of their own (`RvFootnoteGateTest`).
+ * privacy statement) is [whole] and grows to every line it needs. 13/18 is for text inside a chart only (its legend,
+ * [RvEmptyChartLine]); a line under a figure is the note role, as this is. Pages draw none (`RvFootnoteGateTest`).
  */
 @Composable
 internal fun RvFootnote(text: String, modifier: Modifier = Modifier, inset: Dp = RvSpace.gutter - LocalRvColumnInset.current, whole: Boolean = false) {

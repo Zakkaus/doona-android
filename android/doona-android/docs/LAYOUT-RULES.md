@@ -100,14 +100,22 @@ Font sizes are sp and scale with the font size; the line box of a row's text is 
 |---|---|---|---|---|
 | Row title | 19 sp, semibold, text | 23 | 2 (a revision's own name, a honk statement: all, see Exceptions) | ellipsis (middle for host:port); none for a text shown whole |
 | Row subtitle | 17 sp, regular, secondary | 20.5 | 3 (a revision's own name: all) | ellipsis; none for a revision's name |
-| Value (trailing) | 19 sp, semibold, text | 23 | 1 | ellipsis, never cuts the title |
-| Caption, action label | 17 sp, medium or semibold | 24 | 1 | no wrap |
-| Section header | 20 sp, bold, text | 24 | 1 | ellipsis |
+| Value (trailing; `RvEndValue`) | 19 sp, semibold, tabular, text (`error` for trouble) | 23 | 1 | ellipsis, never cuts the title |
+| Second value (trailing, on the subtitle's line; `RvEndSub`) | 17 sp, regular, secondary | 20.5 | 1 | ellipsis |
+| Card title (`RvCardHeader`) | 19 sp, medium, secondary | 23 | 1 (a name to find wraps) | ellipsis |
+| Stat row (`RvStatRow`) | label as the card title; value 19 sp, regular, tabular, text | 23 | label 2, value all | none |
+| Chart figure (`RvSteadyFigure`, `RvStatsFigure`) | card: 28 sp bold figure with 17 sp semibold unit, display cut; tile: 24 sp bold with 15 sp semibold; text | its token's | 1 | – |
+| Chart text, in-chart only (legend `RvLegendItem`, `RvEmptyChartLine`; `tileCaption`) | 13 sp, regular, secondary | 16 | 1 | – |
+| Pill text (chips, tags `RvTag`, status chip `RvStatusChip`, chart pills, axis labels; `pill`) | 15 sp, semibold, tabular, secondary (a status chip: its hue) | 18 | 1 | ellipsis; a node's name drops tabular (`pillName`) |
+| Nav label (`RvNav`; `navLabel`) | 15 sp, semibold, secondary | 18 | 1 | the labels shrink together |
+| Licence body (`RvLicensesScreen`) | the row subtitle's size (17 sp, regular) in text colour: it is body text, not a note | 20.5 | all | none |
+| Caption, action label (hero caption `caption`: medium; round action, range chip, `RvSecondaryButton`: `action`, semibold) | 17 sp, text | 24 | 1 | no wrap |
+| Section header (outside a card; `RvSectionTitle`) | 20 sp, bold, text | 24 | 1 | ellipsis |
 | Footnote | 17 sp, regular, secondary (the row subtitle's; the code never set 15) | 20.5 | 3 (`whole`: all) | – |
 | Hero line (`RvCaption` with `lines`, 歡迎 under its title) | 17 sp, regular, secondary, centred | 24 | all | none: it wraps, as a page header's caption (q-a11y-caption; s1125c: 歡迎 at 200% was cut at 3 lines) |
 | Segment label (`RvSegmented`) | the segment's step | its own | 1 | first the parts take the labels' widths (s1125c: 套用到's `TCP/UDP｜TCP｜UDP` shrank at 200%); then their glyphs go (2026-12-07, free-play L3: 策略's modes shrank at 200%); only labels that do not fit side by side even so shrink together |
 | Button | 22 sp, semibold | 28 | 1 | – |
-| Page title | 32 sp, bold | 38 | 2 | – |
+| Page title (`RvLargeTitle`, `RvPageHeader`) | 32 sp, bold, text | 38 | 2 | – |
 
 Page-header caption (2026-11-25 16:24 Melbourne, owner decision q-a11y-caption, `plans/v1/DECISIONS.md:10`): the caption under a page title or tab bar (`RvCaption`) is set in the row subtitle role and wraps onto as many lines as it needs, with no line limit and no ellipsis. The row "Caption, action label" above is the action label's role and keeps its one line; it is not the page-header caption. Checked by `RvCaptionTest` (a caption longer than its width wraps and shows all its text, at font scales 1.0 and 2.0; a planted one-line caption must fail the same reading).
 
@@ -128,6 +136,9 @@ Every small line that explains a part is one role, one colour and one of two gap
 | Help line at the top of a card body, under its header | `RvCardNote` | 0: the header's 58 row holds it |
 | Scope note closing a card body, under its rows | `RvCardNote` | 0 above; the card's `rowPadding` below |
 | A row's subtitle, a notice's reason, an in-card empty caption | `RvRow`, `RvBanner`, `RvEmptyCaption` | 2 (`titleToSubtitle`): a row's pair |
+| A row's second value, on its subtitle's line | `RvEndSub` | 0: it shares the subtitle's line |
+
+In-chart text (a legend, an empty chart's line) is not a note: it is `tileCaption`, 13 sp, and stays in the chart. A licence's text is body text in the text colour at the row subtitle's size.
 
 Line breaks: CJK text breaks only between words, never inside one (`rvKeepWords`, owner cjkbreak); names and identifiers (node names, app labels, packages) opt out. Revolut's own boxes are larger (title 26, subtitle 24, §7): we keep ours (latinrow) and the row height is governed by the 58 / 82 minimum.
 
@@ -242,3 +253,5 @@ An exception is added here with its date and review-page id when the owner decid
 |---|---|---|---|
 | q-s1125c-vname (owner, 2026-11-25 18:55: 「設定版本的自訂名稱整段顯示不截斷」) | A configuration revision's own name, the user's text, is shown whole: no line limit, no ellipsis, against R14's 2 title and 3 subtitle lines. At 200% a name takes 3 lines or more. | 版本紀錄's row title (`RvSettingsRow` `titleLines = Int.MAX_VALUE, titleWhole = RvWhole.RevisionName`) and the revision page's 名稱 row subtitle (`RvRow` `subtitleLines = Int.MAX_VALUE, subtitleWhole = RvWhole.RevisionName`); the library tags such a text `rv-whole:q-s1125c-vname` | gate R14 (a whole text breaks it when cut); goldens `proto-rv-config-history-longname-{light,fs200}`, `proto-rv-config-revision-longname-{light,fs200}` |
 | rev-pc-10 (decided 2026-12-02, rev-pc finding 10) | A honk statement's text, shown as a row's title, is shown whole as a revision's name is: the user looks for that text in their configuration. A real statement such as `qname(suffix: a.example, suffix: b.example, keyword: tracker) && qtype(aaaa)` takes 3 lines or more at 200%. | DNS 規則's statement rows and 略過's skipped lines (`RvSettingsNavRow` `titleLines = Int.MAX_VALUE, titleWhole = RvWhole.HonkText`); the library tags such a text `rv-whole:rev-pc-10` | gate R14 (a whole text breaks it when cut) |
+| type-conn-title (typography audit, 2026-12-09) | The title of a connection's detail is centred over the centred hero block, in `rowTitle` (19 sp), not a page title in `largeTitle` (32 sp) at the start edge. | `feature/connections/RvConnectionDetailScreen.kt:113` | none: no gate reads it |
+| type-mark-title (typography audit, 2026-12-09) | 設定's large title stands beside the duck mark and 歡迎's under it, centred with it, in `largeTitle`, not through `RvLargeTitle`. | `feature/settings/RvSettingsScreen.kt:147`, `feature/onboarding/RvWelcome.kt:57` | none: no gate reads it |

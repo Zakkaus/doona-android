@@ -20,13 +20,12 @@ internal object RvTypeScale {
     val caption = RvTypeStep(17, 24, FontWeight.Medium)
     val sub = RvTypeStep(17, 24, FontWeight.Normal)
 
-    /** A row's title and subtitle (measured §7: 19 sp semibold, 17 sp regular). */
+    /** A row's title, also a segment's label (measured §7: 19 sp semibold), and its subtitle (17 sp regular). */
     val rowTitle = RvTypeStep(19, 26, FontWeight.SemiBold)
     val rowSub = RvTypeStep(17, 24, FontWeight.Normal)
 
-    /** A round action's label and a range chip (measured §6, §8: 17 sp semibold); a segment (19 sp semibold). */
+    /** A round action's label and a range chip (measured §6, §8: 17 sp semibold). */
     val action = RvTypeStep(17, 24, FontWeight.SemiBold)
-    val segment = RvTypeStep(19, 26, FontWeight.SemiBold)
     val tileCaption = RvTypeStep(13, 18, FontWeight.Normal)
     val tileValue = RvTypeStep(24, 30, FontWeight.Bold, display = true)
     val tileUnit = RvTypeStep(15, 20, FontWeight.SemiBold, display = true)
@@ -44,8 +43,7 @@ internal object RvTypeScale {
     /** An outside section title (measured §7: 20 sp bold). */
     val section = RvTypeStep(20, 26, FontWeight.Bold, display = true)
 
-    /** A stat row (measured §11): the label 19 sp medium in secondary ink, the value 19 sp regular. */
-    val statLabel = RvTypeStep(19, 26, FontWeight.Medium)
+    /** A stat row's value (measured §11): 19 sp regular; its label is the card title's step. */
     val stat = RvTypeStep(19, 26, FontWeight.Normal)
 
     /** What a text field holds and its placeholder: the stat value's 19 sp regular (measured §11). */
