@@ -45,7 +45,6 @@ import dev.doona.android.designsystem.rv.RvSegmented
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonLine
 import dev.doona.android.designsystem.rv.RvSkeletonSize
-import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
@@ -163,7 +162,7 @@ internal fun RvGroupPage(
         // then fade in on the same page.
         val waiting = content == null
         RvPageHeader(name, titleBlock, insets, caption = {
-            RvSkeletonFade(waiting, { RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.rvShimmer(), RvSkeletonText.Mixed) }, alignment = Alignment.TopStart) {
+            RvSkeletonFade(waiting, { RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.rvShimmer()) }, alignment = Alignment.TopStart) {
                 if (content != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
                         Caption(content.group, content.score)
