@@ -137,6 +137,7 @@ Every small line that explains a part is one role, one colour and one of two gap
 | Scope note closing a card body, under its rows | `RvCardNote` | 0 above; the card's `rowPadding` below |
 | A row's subtitle, a notice's reason, an in-card empty caption | `RvRow`, `RvBanner`, `RvEmptyCaption` | 2 (`titleToSubtitle`): a row's pair |
 | A row's second value, on its subtitle's line | `RvEndSub` | 0: it shares the subtitle's line |
+| Figure line: the line directly under a chart figure | `RvText` (`rowSub`; `sub`, its tabular form, where figures change in place), or `RvStatsDelta` for a change | 0 |
 
 In-chart text (a legend, an empty chart's line) is not a note: it is `tileCaption`, 13 sp, and stays in the chart. A licence's text is body text in the text colour at the row subtitle's size.
 

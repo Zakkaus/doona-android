@@ -119,7 +119,6 @@ internal fun RvTrafficScreen(state: RvTrafficState, onRange: (Int) -> Unit, onBa
 private fun Hero(rate: RvAmount, at: String?, upload: Boolean) {
     val spoken = stringResource(direction(upload), rate.toString())
     RvSteadyCardFigure(rate, spoken)
-    Spacer(Modifier.height(RvSpace.subGap))
     RvText(at ?: stringResource(R.string.rv_now), Rv.type.sub, color = Rv.colors.textSecondary)
 }
 

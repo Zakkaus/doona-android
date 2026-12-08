@@ -77,7 +77,6 @@ internal fun RvSpentCard(state: RvStatsState) {
                 RvCardHeader(stringResource(R.string.rv_stats_used), tag = scope)
                 Column(Modifier.padding(horizontal = RvSpace.rowPadding)) {
                     RvStatsFigure(day?.let { format.bytes(it.total).figure() } ?: RvFigure(RV_NO_VALUE, ""))
-                    Spacer(Modifier.height(RvSpace.tight))
                     val before = if (period != null) period.before else state.yesterdaySoFar
                     val against = state.range.against
                     when {
