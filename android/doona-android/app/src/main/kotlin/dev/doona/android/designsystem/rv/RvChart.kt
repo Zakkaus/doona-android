@@ -158,7 +158,7 @@ internal fun RvSparkTile(
             }
             Spacer(Modifier.height(RvSpace.tight))
             RvSteadyTileFigure(figure, widest)
-            RvText(note, type.tileCaption, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
+            RvText(note, type.rowSub, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
             Spacer(Modifier.weight(1f))
             if (quiet) RvGhostBars(ghost) else RvSparkline(values, series.line)
         }

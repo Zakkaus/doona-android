@@ -58,9 +58,9 @@ internal fun RvMeter(
         Spacer(Modifier.width(RvSpace.trailingGap))
         val text = stringResource(R.string.rv_meter_value, if (known) valueLabel else RV_NO_VALUE, label)
         if (labelWidth == null) {
-            RvText(text, Rv.type.rowSub, Modifier.widthIn(min = RvStatsSize.ratingLabel), align = TextAlign.End)
+            RvText(text, Rv.type.rowSub, Modifier.widthIn(min = RvStatsSize.ratingLabel), color = Rv.colors.textSecondary, align = TextAlign.End)
         } else {
-            RvText(text, Rv.type.rowSub, Modifier.width(labelWidth), align = TextAlign.End, maxLines = Int.MAX_VALUE)
+            RvText(text, Rv.type.rowSub, Modifier.width(labelWidth), color = Rv.colors.textSecondary, align = TextAlign.End, maxLines = Int.MAX_VALUE)
         }
     }
 }

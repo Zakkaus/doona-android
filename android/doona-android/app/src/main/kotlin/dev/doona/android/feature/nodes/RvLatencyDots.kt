@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -32,15 +31,14 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvChartSize
+import dev.doona.android.designsystem.rv.RvEmptyChartLine
 import dev.doona.android.designsystem.rv.RvLatencyDotsSize
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvPillInk
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.latencyColor
 import dev.doona.android.designsystem.rv.rvChartMarker
 import dev.doona.android.designsystem.rv.rvLatencyAxisMiddle
@@ -68,8 +66,8 @@ internal fun rvLatencyDotsHeight(time: String): Dp {
  * [rvChartMarker], as 統計's latency chart marks the current node (S7-14, N03). A time the chip would reach is left out.
  * The dots are spread so the widest time's chip fits inside the plot, and a tap picks the nearest test; a single test
  * sits where the latest of many would, half its chip in from the plot's end, its axis chosen to put it on the middle line
- * ([rvLatencyAxisMiddle]), its value in the pill a median has, with no dotted line (the owner's B of item 9). With no test the plot keeps its grid and labels, and 尚無資料 sits at its centre, at the
- * size of an empty card's text, the middle hairline stopping [RvLatencyDotsSize.plotGap] short of it on either side.
+ * ([rvLatencyAxisMiddle]), its value in the pill a median has, with no dotted line (the owner's B of item 9). With no test the plot keeps its grid and labels, and 尚無資料 sits at its centre as every
+ * empty chart shows it ([RvEmptyChartLine]), the middle hairline stopping [RvLatencyDotsSize.plotGap] short of it on either side.
  * A screen reader hears the picked test as [spoken] and steps through the tests as through a slider's values.
  */
 @Composable
@@ -110,7 +108,7 @@ internal fun RvLatencyDots(
     val labelWidth = axis.maxOf { measurer.measure(scripted(it), look.label).size.width }.toFloat()
     val strip = maxOf(pillWidth, labelWidth) + with(density) { RvLatencyDotsSize.plotGap.toPx() }
     val empty = if (history.isEmpty()) stringResource(R.string.rv_stats_no_data) else null
-    val emptySize = empty?.let { measurer.measure(scripted(it), Rv.type.rowSub).size }
+    val emptySize = empty?.let { measurer.measure(scripted(it), Rv.type.tileCaption).size }
     val pick by rememberUpdatedState(onSelect)
     val steps = if (history.isEmpty()) {
         Modifier
@@ -145,9 +143,7 @@ internal fun RvLatencyDots(
         }
         // The plot's own box, the grid's width and height, so the line's centre is the plot's.
         if (empty != null) {
-            Box(Modifier.padding(top = RvLatencyDotsSize.head, end = with(density) { strip.toDp() }).fillMaxWidth().height(RvLatencyDotsSize.plot), Alignment.Center) {
-                RvText(empty, Rv.type.rowSub, color = colors.textSecondary, align = TextAlign.Center)
-            }
+            RvEmptyChartLine(empty, Modifier.padding(top = RvLatencyDotsSize.head, end = with(density) { strip.toDp() }).fillMaxWidth().height(RvLatencyDotsSize.plot))
         }
     }
 }

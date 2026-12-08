@@ -374,7 +374,7 @@ private fun SkeletonTile(caption: String?, modifier: Modifier) {
             }
             Spacer(Modifier.height(RvSpace.tight))
             RvSkeletonLine(Rv.type.tileValue, RvSkeletonSize.TILE_FIGURE, kind = RvSkeletonText.Figures)
-            RvSkeletonLine(Rv.type.tileCaption, RvSkeletonSize.TILE_NOTE)
+            RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.TILE_NOTE)
             Spacer(Modifier.weight(1f))
             RvSkeletonBlock(RvChartSize.spark)
         }

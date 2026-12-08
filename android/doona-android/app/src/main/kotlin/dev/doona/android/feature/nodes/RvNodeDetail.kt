@@ -164,7 +164,7 @@ private fun DetailSkeleton(insets: WindowInsets) {
                 RvSkeletonHeader(stringResource(R.string.rv_nodes_history))
                 Column(Modifier.padding(horizontal = RvSpace.rowPadding)) {
                     RvSkeletonLine(Rv.type.cardValue, RvSkeletonSize.TILE_FIGURE, kind = RvSkeletonText.Figures)
-                    RvSkeletonLine(Rv.type.tileCaption, RvSkeletonSize.CAPTION, kind = RvSkeletonText.Mixed)
+                    RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, kind = RvSkeletonText.Mixed)
                     Spacer(Modifier.height(RvSpace.barGap))
                     RvSkeletonBlock(rvLatencyDotsHeight(time))
                 }
@@ -241,7 +241,7 @@ private fun HistoryCard(node: RvNode, times: List<String>, picked: Int, onPick: 
         Column(Modifier.padding(horizontal = RvSpace.rowPadding)) {
             RvFigureText(rvLatencyFigure(node.history.getOrNull(picked)), Rv.type.cardValue, Rv.type.cardUnit)
             val median = stringResource(R.string.rv_nodes_median, latencyText(node.medianMs))
-            RvText(rvNodeLine(times.getOrNull(picked), median), Rv.type.tileCaption, color = Rv.colors.textSecondary)
+            RvText(rvNodeLine(times.getOrNull(picked), median), Rv.type.rowSub, color = Rv.colors.textSecondary)
             Spacer(Modifier.height(RvSpace.barGap))
             RvLatencyDots(node.history, node.medianMs, times, picked, onPick, rvNodeLine(latencyText(node.history.getOrNull(picked)), times.getOrNull(picked)))
         }

@@ -25,6 +25,7 @@ import dev.doona.android.designsystem.rv.RvBarChart
 import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvCardNote
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFigure
@@ -80,9 +81,9 @@ internal fun RvSpentCard(state: RvStatsState) {
                     val before = if (period != null) period.before else state.yesterdaySoFar
                     val against = state.range.against
                     when {
-                        day == null -> RvText(stringResource(R.string.rv_stats_no_data), Rv.type.tileCaption, color = Rv.colors.textSecondary)
+                        day == null -> RvText(stringResource(R.string.rv_stats_no_data), Rv.type.rowSub, color = Rv.colors.textSecondary)
 
-                        day.quiet -> RvText(stringResource(state.range.quiet), Rv.type.tileCaption, color = Rv.colors.textSecondary)
+                        day.quiet -> RvText(stringResource(state.range.quiet), Rv.type.rowSub, color = Rv.colors.textSecondary)
 
                         before != null && before > 0 && against != null -> {
                             val change = (day.total - before).toDouble() / before
@@ -211,13 +212,12 @@ internal fun RvNodeMapCard(state: RvStatsState) {
     val countries = nodes.mapNotNullTo(mutableSetOf()) { it.place.takeIf(RvPlace::mapped) }
     RvCard {
         RvCardHeader(stringResource(R.string.rv_stats_nodes))
-        Column(cardBody) {
-            RvWorldMap(countries)
-            Spacer(Modifier.height(RvStatsSpace.chartGap))
-            val countryCount = pluralStringResource(R.plurals.rv_stats_countries, countries.size, countries.size)
-            val nodeCount = pluralStringResource(R.plurals.rv_stats_node_count, nodes.size, nodes.size)
-            RvText(countryCount + SEPARATOR + nodeCount, Rv.type.rowTitle, maxLines = 2)
-        }
+        RvWorldMap(countries, Modifier.padding(horizontal = RvSpace.rowPadding))
+        Spacer(Modifier.height(RvStatsSpace.chartGap))
+        val countryCount = pluralStringResource(R.plurals.rv_stats_countries, countries.size, countries.size)
+        val nodeCount = pluralStringResource(R.plurals.rv_stats_node_count, nodes.size, nodes.size)
+        RvCardNote(countryCount + SEPARATOR + nodeCount)
+        Spacer(Modifier.height(RvSpace.rowPadding))
     }
 }
 

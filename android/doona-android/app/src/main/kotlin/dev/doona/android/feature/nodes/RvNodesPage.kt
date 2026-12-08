@@ -37,6 +37,7 @@ import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvCardNote
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvGutter
@@ -300,7 +301,7 @@ private fun MapCard(state: RvNodesPageState) {
         val countries = state.places.size
         val nodes = state.nodes.size
         val text = rvNodeLine(pluralStringResource(R.plurals.rv_nodes_countries, countries, countries), pluralStringResource(R.plurals.rv_nodes_nodes, nodes, nodes))
-        RvText(text, Rv.type.rowTitle, Modifier.padding(horizontal = RvSpace.rowPadding), maxLines = 2)
+        RvCardNote(text)
         Spacer(Modifier.height(RvSpace.rowPadding))
     }
 }

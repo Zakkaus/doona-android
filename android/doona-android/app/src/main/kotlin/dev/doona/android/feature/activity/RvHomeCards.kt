@@ -73,7 +73,7 @@ internal fun RvUsageCard(day: RvDay?, nowHour: Float, yesterdayByNow: Long?) {
                     }
                     if (change != null) {
                         val compare = if (change < 0) R.string.rv_less_than_yesterday else R.string.rv_more_than_yesterday
-                        RvText(stringResource(compare, format.bytes(abs(change)).toString()), type.tileCaption, color = colors.textSecondary, maxLines = Int.MAX_VALUE)
+                        RvText(stringResource(compare, format.bytes(abs(change)).toString()), type.rowSub, color = colors.textSecondary, maxLines = Int.MAX_VALUE)
                     }
                 }
                 RvUsageChart(day, nowHour, Modifier.padding(bottom = RvUsageSize.chartAboveLegend + legendLine))

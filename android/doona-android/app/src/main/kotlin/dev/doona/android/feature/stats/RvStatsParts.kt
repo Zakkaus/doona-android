@@ -53,6 +53,6 @@ internal fun RvStatsDelta(up: Boolean, change: String, against: RvStatsAgainst, 
             append(" ")
             append(scripted(line))
         }
-        RvSpanText(text, Rv.type.tileCaption.copy(color = Rv.colors.textSecondary), Modifier.semantics { contentDescription = spoken }, maxLines = 1)
+        RvSpanText(text, Rv.type.rowSub.copy(color = Rv.colors.textSecondary), Modifier.semantics { contentDescription = spoken }, maxLines = 1)
     }
 }
