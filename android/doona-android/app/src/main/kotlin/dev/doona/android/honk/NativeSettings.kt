@@ -1,5 +1,6 @@
 package dev.doona.android.honk
 
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvGeoInterval
 import dev.doona.android.feature.model.RvGeoUpdate
@@ -122,8 +123,25 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
     /** Turns honk's scheduled subscription fetches on or off; honk keeps the choice in its state database. */
     fun setSubscriptionAutoUpdate(on: Boolean) = patch(buildJsonObject { putJsonObject("subscriptions") { put("auto_update", on) } })
 
+    /** The level honk logs at and its override's version; null when honk reports no log settings. */
+    fun logSettings(): LogSettings? = api.read("GET", SETTINGS, RuntimeSettings.serializer()).log
+
     /** Sets the level honk logs at until it restarts or activates a configuration; the configuration file keeps its own. */
-    fun setLogLevel(level: RvLogLevel) = patch(buildJsonObject { putJsonObject("log") { put("level", level.name.lowercase()) } })
+    fun setLogLevel(level: RvLogLevel) {
+        val _ = overrideLogLevel(level)
+    }
+
+    /**
+     * [setLogLevel], returning the version honk gives the override. With [ifMatch], an earlier such version, honk changes
+     * the level only while that override still stands and otherwise fails with [ErrorCode.Conflict]: the level was set
+     * elsewhere, or a configuration was activated.
+     */
+    fun overrideLogLevel(level: RvLogLevel, ifMatch: String? = null): String? {
+        val body = buildJsonObject { putJsonObject("log") { put("level", level.name.lowercase()) } }.toString()
+        val headers = ifMatch?.let { mapOf("If-Match" to "\"$it\"") }.orEmpty()
+        val reply = api.expect("PATCH", SETTINGS, body, ErrorCode.Conflict, headers)
+        return nativeJson.decodeFromString(RuntimeSettings.serializer(), reply).log?.levelVersion
+    }
 
     private fun patch(body: JsonObject) {
         api.expect("PATCH", SETTINGS, body.toString())

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * honk's configuration files through its native API: the accepted sources with their text, and a source replaced, which
@@ -25,7 +26,11 @@ internal class NativeConfig(private val api: NativeApi) {
     /** What honk lets the app change in its files (`GET /capabilities`). */
     fun capabilities(): HonkConfigCapabilities {
         val caps = api.capabilities()
-        return HonkConfigCapabilities(caps.flag("config", "writable") && caps.flag("config", "create"), caps.flag("x-honk", "config_revision", "can_rename"))
+        return HonkConfigCapabilities(
+            create = caps.flag("config", "writable") && caps.flag("config", "create"),
+            rename = caps.flag("x-honk", "config_revision", "can_rename"),
+            includeIn = caps.flag("config", "x-honk", "create_include_in"),
+        )
     }
 
     /**
@@ -41,16 +46,21 @@ internal class NativeConfig(private val api: NativeApi) {
     }
 
     /**
-     * Adds the file at [path], relative to the entry's directory, with [content] and waits for honk's reload. honk takes it
-     * only where an include of the files already loads that path ([ErrorCode.InvalidArgument] otherwise), and never over a
-     * file that exists ([ErrorCode.Busy]).
+     * Adds the file at [path], relative to the entry's directory, with [content] and waits for honk's reload. Without
+     * [includeIn], honk takes it only where an include of the files already loads that path ([ErrorCode.InvalidArgument]
+     * otherwise), and never over a file that exists ([ErrorCode.Busy]). With [includeIn], the entry as it was read, honk
+     * also adds the include line there; an entry changed since, or a file that exists, is [ErrorCode.Conflict]. honk
+     * writing the file but not the entry's line is [ErrorCode.Unconfirmed].
      */
-    suspend fun create(path: String, content: String) {
+    suspend fun create(path: String, content: String, includeIn: HonkSource? = null) {
         val body = buildJsonObject {
             put("path", path)
             put("content", content)
+            includeIn?.let { entry -> putJsonObject("include_in") { put("source_id", entry.id) } }
         }.toString()
-        val accepted = api.expect("POST", "/api/v1/config/sources", body)
+        val headers = includeIn?.let { mapOf("If-Match" to "\"${it.sha256}\"") }.orEmpty()
+        val conflict = if (includeIn == null) ErrorCode.Busy else ErrorCode.Conflict
+        val accepted = api.expect("POST", "/api/v1/config/sources", body, conflict, headers)
         api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
     }
 
@@ -72,11 +82,13 @@ internal class NativeConfig(private val api: NativeApi) {
 
     /**
      * honk's full check of a candidate, nothing written: [candidates] are (path, text) pairs, the first the entry file,
-     * each laid over the accepted file at its path (`POST /config/validate`, mode `full`).
+     * each laid over the accepted file at its path (`POST /config/validate`, mode `full`). [includeDiff] asks for
+     * [HonkValidation.diff] too.
      */
-    fun validate(candidates: List<Pair<String, String>>): HonkValidation {
+    fun validate(candidates: List<Pair<String, String>>, includeDiff: Boolean = false): HonkValidation {
         val body = buildJsonObject {
             put("mode", "full")
+            if (includeDiff) put("include_diff", true)
             putJsonArray("sources") {
                 candidates.forEachIndexed { index, (path, content) ->
                     addJsonObject {
@@ -129,8 +141,8 @@ internal class HonkSource(
     @SerialName("parent_source_id") val parentId: String? = null,
 )
 
-/** [create]: a new include can be added; [rename]: a revision can be named. */
-internal data class HonkConfigCapabilities(val create: Boolean, val rename: Boolean)
+/** [create]: a new include can be added; [rename]: a revision can be named; [includeIn]: the entry can take its include line. */
+internal data class HonkConfigCapabilities(val create: Boolean, val rename: Boolean, val includeIn: Boolean = false)
 
 /** `GET /capabilities`: honk's observability [profiles] and, by resource, what it lets the app do. */
 @Serializable

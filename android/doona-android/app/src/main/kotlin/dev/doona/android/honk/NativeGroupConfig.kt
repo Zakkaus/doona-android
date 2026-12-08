@@ -1,5 +1,6 @@
 package dev.doona.android.honk
 
+import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -50,6 +51,15 @@ internal class NativeGroupConfig(private val api: NativeApi) {
         val reply = api.expect("PATCH", "/api/v1/groups/$id/config", patch.toString(), ErrorCode.Conflict, headers)
         val href = nativeJson.parseToJsonElement(reply).jsonObject["href"]?.jsonPrimitive?.content ?: return id
         return api.changed(href).result?.jsonObject?.get("group_id")?.jsonPrimitive?.content ?: id
+    }
+
+    /**
+     * Creates [group] and returns it as honk runs it, once activated. A group without members is refused here with
+     * [ErrorCode.InvalidArgument], as honk would; a name in use, or a change made meanwhile, is [ErrorCode.Conflict].
+     */
+    fun createGroup(group: HonkGroupCreate): Group {
+        if (group.memberIds.isEmpty()) throw EngineException(ErrorCode.InvalidArgument)
+        return api.read("POST", "/api/v1/groups", Group.serializer(), nativeJson.encodeToString(HonkGroupCreate.serializer(), group), ErrorCode.Conflict)
     }
 
     private fun ids(config: HonkGroupConfig): JsonElement = buildJsonArray { config.config.memberIds.forEach { add(JsonPrimitive(it)) } }

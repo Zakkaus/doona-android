@@ -32,6 +32,9 @@ internal class NativeRuntime(private val api: NativeApi) {
     /** The bytes honk stored per UTC hour, oldest first, over the days it keeps; a 404 when it stores none. */
     fun usage(): HonkUsage = api.read("GET", "/api/v1/x-honk/runtime/usage?granularity=hour", HonkUsage.serializer())
 
+    /** honk's DNS counters since it started counting. */
+    fun dnsStats(): HonkDnsStats = api.read("GET", "/api/v1/x-honk/dns/stats", HonkDnsStats.serializer())
+
     /** The mode honk runs and the target Global is pinned to; a 404 while honk has no runtime that publishes it. */
     fun mode(): HonkRuntimeMode = api.read("GET", MODE, HonkRuntimeMode.serializer())
 

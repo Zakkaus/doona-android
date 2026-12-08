@@ -87,6 +87,13 @@ internal class NativeCatalog(private val api: NativeApi) {
         api.read("GET", page("/api/v1/nodes", cursor), NodeList.serializer()).let { it.nodes to it.nextCursor }
     }
 
+    /** One node with each health row's [HealthObservation.history]; one honk does not have fails with [ErrorCode.NotFound]. */
+    fun node(id: String): Node = api.read("GET", "/api/v1/nodes/$id", Node.serializer())
+
+    /** How honk reads [text], share links one per line, without importing any: [text] holds credentials, never log or keep it. */
+    fun previewLinks(text: String): HonkNodeLinkPreview =
+        api.read("POST", "/api/v1/x-honk/nodes/preview", HonkNodeLinkPreview.serializer(), buildJsonObject { put("text", text) }.toString())
+
     /** Adds a static node from a share link; a link honk cannot use or a name in use fails with [ErrorCode.InvalidArgument]. */
     suspend fun addNode(name: String, link: String): Node {
         val body = buildJsonObject {
@@ -115,6 +122,9 @@ internal class NativeCatalog(private val api: NativeApi) {
      * [ErrorCode.InvalidArgument], one whose link would hold honk's listener secret with [ErrorCode.SecretInContent].
      */
     fun shareLink(id: String): String = api.read("GET", "/api/v1/x-honk/nodes/$id/share-link", NodeShareLink.serializer()).link
+
+    /** Whether honk takes a new group (`resources.groups.can_create`). */
+    fun canCreateGroups(): Boolean = api.capabilities().flag("groups", "can_create")
 
     fun summaries(): List<GroupSummary> = api.read("GET", "/api/v1/groups", ListSerializer(GroupSummary.serializer()))
 

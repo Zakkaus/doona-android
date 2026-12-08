@@ -105,6 +105,7 @@ class HonkFixtureContractTest {
         }
         val group = nativeJson.decodeFromString(Group.serializer(), HonkFixtures.body("groups/group-proxy"))
         val config = nativeJson.decodeFromString(HonkGroupConfig.serializer(), HonkFixtures.body("groups/group-proxy"))
+        val entry = nativeJson.decodeFromString(HonkConfig.serializer(), HonkFixtures.body("config/editable")).main
         val edited = config.copy(policy = HonkGroupPolicy("urltest", "min_moving_avg"), name = "proxy-2", config = config.config.copy(memberIds = listOf("group-jp"), exit = "hk-01"))
         val writes: List<suspend () -> Unit> = listOf(
             { NativeCatalog(api).addProvider("訂閱", "https://example.com/sub", null) },
@@ -128,6 +129,12 @@ class HonkFixtureContractTest {
             { NativeRevisions(api).rename(3, "回家前") },
             { NativeRevisions(api).rename(3, null) },
             { NativeConfig(api).create("rules/new.dae", "") },
+            { NativeConfig(api).create("rules/new.dae", "", includeIn = entry) },
+            { NativeConfig(api).validate(listOf("config.dae" to "global {}\n"), includeDiff = true) },
+            { NativeCatalog(api).previewLinks("ss://YWVzLTI1Ni1nY206cGFzcw@203.0.113.7:8388#hk\n") },
+            { val _ = NativeGroupConfig(api).createGroup(HonkGroupCreate("jp", HonkGroupPolicy("urltest", "urltest"), listOf("node-hk-01"))) },
+            { val _ = NativeGroupConfig(api).createGroup(HonkGroupCreate("pick", HonkGroupPolicy("selector", "selector"), listOf("node-hk-01"), "hk-01", "node-hk-01", "direct")) },
+            { val _ = NativeSettings(api).overrideLogLevel(RvLogLevel.Info, ifMatch = "6f1c2f4e-5b3a-4c1e-9a53-0d6f1f2b7a11") },
         )
         val problems = writes.flatMapIndexed { index, write ->
             val before = sent.size

@@ -12,6 +12,8 @@ internal class NativeRouting(private val api: NativeApi) {
 
     fun dnsRules(): HonkDnsRules = api.read("GET", "/api/v1/dns/rules", HonkDnsRules.serializer())
 
+    fun dnsUpstreams(): HonkDnsUpstreams = api.read("GET", "/api/v1/x-honk/dns/upstreams", HonkDnsUpstreams.serializer())
+
     /** How the running generation would route [input], simulated without dialing or resolving (`resolve: none`). */
     fun trace(input: HonkTraceInput): HonkTrace =
         api.read("POST", "/api/v1/routing/trace", HonkTrace.serializer(), nativeJson.encodeToString(HonkTraceRequest.serializer(), HonkTraceRequest(input)))
