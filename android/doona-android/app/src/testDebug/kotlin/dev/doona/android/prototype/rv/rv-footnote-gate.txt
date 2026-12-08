@@ -27,7 +27,6 @@ feature/nodes/RvNodePicker.kt	RvCaption(line)	a page header's caption (RvCaption
 prototype/rv/samples/RvGroupSamplePage.kt	RvCaption(stringResource(group.kind.label) + SEPARATOR + count, group.kind.glyph)	a sample page header's caption (RvCaption under the large title), not under a card
 feature/stats/RvStatsScoreCard.kt	RvText(stringResource(R.string.rv_stats_connections), Rv.type.rowSub, color = Rv.colors.textSecondary)	the Score card's label under its figure, inside the card
 feature/subscriptions/RvSubsPage.kt	RvText(used, Rv.type.rowSub, Modifier.weight(1f), color = Rv.colors.textSecondary)	a subscription card's usage and end date, inside the card
-feature/subscriptions/RvAddNode.kt	RvCaption(stringResource(R.string.rv_addnode_groups))	新增節點 sheet's 加入群組 header above its card (new UI, owner round s1126g), not under a card
 feature/settings/RvDnsRulesPage.kt	RvCaption(stringResource(R.string.rv_policy_rules_order))	a page header's caption (RvCaption under the large title), not under a card
 feature/diagnostics/RvDiagParts.kt	RvText(text, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)	a row's second value on its subtitle's line (RvEndSub), inside the card
 feature/diagnostics/RvDnsStatsScreen.kt	RvText(stringResource(R.string.rv_diag_from_the_cache), Rv.type.rowSub, color = Rv.colors.textSecondary)	回應結果's figure caption under the share, inside the card, as 分流比例's 經由代理

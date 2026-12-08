@@ -25,8 +25,8 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NODE_LINK_PLACEHOLDER
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBanner
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvFieldLabelRow
@@ -236,27 +236,23 @@ private val SHEET_BANNER = Any()
  */
 @Composable
 private fun GroupPicks(sheet: RvAddNodeSheet, pick: (String) -> Unit) {
-    Column(Modifier.padding(top = RvSpace.gutter)) {
-        // On the line 節點連結 starts on, the card's text (owner, q-group-heading 2026-11-26).
-        Box(Modifier.padding(horizontal = RvSpace.rowPadding)) { RvCaption(stringResource(R.string.rv_addnode_groups)) }
-        Spacer(Modifier.height(RvSpace.tight))
-        RvCard {
-            sheet.groups.forEach { group ->
-                val line = when {
-                    group.every -> stringResource(R.string.rv_addnode_group_every)
-                    !group.writable -> stringResource(R.string.rv_addnode_group_readonly)
-                    else -> null
-                }
-                RvCheckRow(
-                    { RvIconDisc(R.drawable.rv_sym_account_tree) },
-                    group.name,
-                    line,
-                    group.every || group.chosen,
-                    { pick(group.name) },
-                    enabled = group.enabled && !sheet.adding,
-                    titleKeepWords = false,
-                )
+    RvCard(Modifier.padding(top = RvSpace.cardGap)) {
+        RvCardHeader(stringResource(R.string.rv_addnode_groups))
+        sheet.groups.forEach { group ->
+            val line = when {
+                group.every -> stringResource(R.string.rv_addnode_group_every)
+                !group.writable -> stringResource(R.string.rv_addnode_group_readonly)
+                else -> null
             }
+            RvCheckRow(
+                { RvIconDisc(R.drawable.rv_sym_account_tree) },
+                group.name,
+                line,
+                group.every || group.chosen,
+                { pick(group.name) },
+                enabled = group.enabled && !sheet.adding,
+                titleKeepWords = false,
+            )
         }
     }
 }
