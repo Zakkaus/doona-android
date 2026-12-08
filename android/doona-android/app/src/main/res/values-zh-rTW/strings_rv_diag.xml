@@ -130,8 +130,9 @@
     <string name="rv_diag_expires">到期 %s</string>
     <string name="rv_diag_stale_until">逾期可用至 %s</string>
     <string name="rv_diag_dns_log_caption">已保留 %1$d 筆記錄 / 已載入 %2$d 筆</string>
-    <string name="rv_diag_stats_since">比率與回應結果自 %1$s 起</string>
-    <string name="rv_diag_stats_loaded">延遲與排行：已載入 %1$d 筆，共 %2$d 筆</string>
+    <string name="rv_diag_stats_since_label">統計起點</string>
+    <string name="rv_diag_stats_samples_label">延遲樣本</string>
+    <string name="rv_diag_stats_samples_value">%1$d / %2$d 筆</string>
     <string name="rv_diag_events_caption">最近 %1$d 筆，新事件在前 / %2$s / 可從上次位置續傳</string>
     <string name="rv_diag_event_stream_ready">串流就緒</string>
     <string name="rv_diag_event_engine_connected">已連上引擎事件</string>
@@ -203,7 +204,6 @@
     <string name="rv_diag_no_matches">沒有符合的記錄</string>
     <string name="rv_diag_no_matches_caption">請調整篩選條件。</string>
     <string name="rv_diag_dns_unrecorded">honk 尚未記錄 DNS 查詢</string>
-    <string name="rv_diag_dns_unrecorded_caption">honk 目前沒有保存解析記錄，所以沒有 DNS 日誌、延遲和排行。DNS 快取不受影響。</string>
     <string name="rv_diag_dns_no_records">尚無解析記錄</string>
     <string name="rv_diag_dns_no_records_caption">honk 記錄到 DNS 查詢後，會顯示在這裡。</string>
     <string name="rv_diag_event_flow_gap_evicted">移除舊記錄，累計捨棄 %1$s 筆</string>

@@ -297,12 +297,14 @@ private fun DnsLogRow(r: RvDnsLogRecord, onClick: () -> Unit) {
     )
 }
 
-/** What a DNS page says without a record: that there is none yet, or, [unrecorded], that honk records none. */
+/** What a DNS page says without a record: that there is none yet, or, [unrecorded], only that honk records none. */
 @Composable
-internal fun RvDnsLogEmpty(unrecorded: Boolean) = RvEmptyCaption(
-    stringResource(if (unrecorded) R.string.rv_diag_dns_unrecorded else R.string.rv_diag_dns_no_records),
-    stringResource(if (unrecorded) R.string.rv_diag_dns_unrecorded_caption else R.string.rv_diag_dns_no_records_caption),
-)
+internal fun RvDnsLogEmpty(unrecorded: Boolean) =
+    if (unrecorded) {
+        RvCard { RvRow(null, stringResource(R.string.rv_diag_dns_unrecorded), null) }
+    } else {
+        RvEmptyCaption(stringResource(R.string.rv_diag_dns_no_records), stringResource(R.string.rv_diag_dns_no_records_caption))
+    }
 
 /** DNS 記錄's filters over the [records] loaded: the chips, the bar's search, and whether a record passes them. */
 @Composable

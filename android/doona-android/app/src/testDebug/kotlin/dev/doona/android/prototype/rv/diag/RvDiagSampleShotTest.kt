@@ -178,19 +178,19 @@ class RvDiagSampleShotTest {
     fun dnsRecordFs200() = compose.rvShot("diag-dns-record", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsRecordSample() }
 
     @Test
-    @Config(qualifiers = "+h2239dp")
+    @Config(qualifiers = "+h2262dp")
     fun dnsStatsLight() = compose.rvShot("diag-dns-stats", dark = false, before = { assertWhole() }) { RvDnsStatsSample() }
 
     @Test
-    @Config(qualifiers = "+h2239dp")
+    @Config(qualifiers = "+h2262dp")
     fun dnsStatsDark() = compose.rvShot("diag-dns-stats", dark = true, before = { assertWhole() }) { RvDnsStatsSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h2272dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h2297dp-notnight-xhdpi")
     fun dnsStatsEn() = compose.rvShot("diag-dns-stats", dark = false, english = true, before = { assertWhole() }) { RvDnsStatsSample() }
 
     @Test
-    @Config(qualifiers = "+h3153dp")
+    @Config(qualifiers = "+h3173dp")
     fun dnsStatsFs200() = compose.rvShot("diag-dns-stats", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsStatsSample() }
 
     @Test
@@ -217,7 +217,7 @@ class RvDiagSampleShotTest {
     @Test
     fun dnsStatisticsUseTheLoadedRecords() {
         compose.rvContent(dark = false) { RvDnsStatsSample() }
-        compose.onNodeWithText("延遲與排行：已載入 8 筆，共 8 筆", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("延遲樣本") and hasText("8 / 8 筆")).assertExists()
         compose.onNode(hasText("快取命中率") and hasText("62%")).assertExists()
         compose.onNode(hasText("P95") and hasText("5,000 毫秒")).assertExists()
     }

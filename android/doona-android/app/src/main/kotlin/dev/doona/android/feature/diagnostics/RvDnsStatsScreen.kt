@@ -47,8 +47,8 @@ import kotlin.math.ceil
 /**
  * DNS 統計 (doona web's DNS › 統計, `features/dns/Analysis.tsx`): the rates and outcomes from honk's counters
  * ([totals], 「—」 without them), the latencies and rankings over the loaded pages of `GET /dns/log`, and the cache's
- * `usage` from `GET /dns/cache`. The caption says since when honk counts and how many of the [retained] records were
- * loaded. Then the web's
+ * `usage` from `GET /dns/cache`. The key-stats card's last two rows say since when honk counts and how many of the
+ * [retained] records were loaded. Then the web's
  * cards in the library's parts: its fact strip as key-stats rows (中位數, P95, 快取命中率, 失敗率 of the uncached);
  * 上游查詢的延遲, the web's beeswarm as the library's latency dots ([RvLatencySpread]) on the web's log axis, each lookup
  * that reached an upstream in its outcome's colour, the outcomes' key,
@@ -76,35 +76,36 @@ internal fun RvDnsStatsScreen(
     val upstream = samples.size
     val unit = stringResource(R.string.rv_stats_ms)
     val fmt = rememberRvFormat()
-    val since = totals?.let { stringResource(R.string.rv_diag_stats_since, "${fmt.date(it.sinceMs)} ${fmt.time(it.sinceMs)}") }
-    val loaded = if (records.isEmpty()) null else stringResource(R.string.rv_diag_stats_loaded, s.loaded, retained)
-    RvDiagPage(
-        stringResource(R.string.rv_diag_dns_statistics),
-        onBack,
-        caption = listOfNotNull(since, loaded).joinToString(" / ").ifEmpty { null },
-    ) {
+    val since = totals?.let { "${fmt.date(it.sinceMs)} ${fmt.time(it.sinceMs)}" } ?: RV_NO_VALUE
+    val loaded = if (records.isEmpty()) RV_NO_VALUE else stringResource(R.string.rv_diag_stats_samples_value, s.loaded, retained)
+    RvDiagPage(stringResource(R.string.rv_diag_dns_statistics), onBack) {
         // Without a record or a counter every figure would be 「—」: say why instead, and keep the cache's own state.
         if (records.isEmpty() && totals == null) {
             RvGutter { RvDnsLogEmpty(unrecorded) }
             Cache(cache, onViewCache)
             return@RvDiagPage
         }
-        RvGutter {
+        val keyStats: @Composable () -> Unit = {
             RvCard {
                 RvStatRow(stringResource(R.string.rv_diag_median), rvMs(median(all)))
                 RvStatRow(stringResource(R.string.rv_diag_p95), rvMs(all.getOrNull(ceil(all.size * P95).toInt() - 1)))
                 RvStatRow(stringResource(R.string.rv_diag_cache_hit_rate), percent(totals?.cached, totals?.lookups))
                 RvStatRow(stringResource(R.string.rv_diag_failure_rate), percent(totals?.failed, totals?.resolved))
+                RvStatRow(stringResource(R.string.rv_diag_stats_since_label), since)
+                RvStatRow(stringResource(R.string.rv_diag_stats_samples_label), loaded)
             }
         }
         if (records.isEmpty()) {
+            // One gutter, so the cards keep the page's gap between them.
             RvGutter {
+                keyStats()
                 Outcomes(totals)
                 RvDnsLogEmpty(unrecorded)
             }
             Cache(cache, onViewCache)
             return@RvDiagPage
         }
+        RvGutter { keyStats() }
         RvDiagSection(pluralStringResource(R.plurals.rv_diag_upstream_latency, upstream, upstream))
         RvGutter {
             RvCard {
