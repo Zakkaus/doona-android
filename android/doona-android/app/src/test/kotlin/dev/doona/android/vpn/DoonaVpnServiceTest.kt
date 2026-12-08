@@ -77,6 +77,7 @@ class DoonaVpnServiceTest {
     @Test
     fun theTunRoutesThePublicSpaceOnly() {
         val service = Robolectric.buildService(DoonaVpnService::class.java).get()
+
         // No package: the builder checks each one with a package manager Robolectric leaves out of VpnService.
         // The builder keeps its routes in a private field; the public API only hands them to the system.
         fun routes(ipv6Off: Boolean): List<String> {
