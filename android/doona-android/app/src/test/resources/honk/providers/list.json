@@ -20,6 +20,20 @@
       "download": {
         "route": "routing",
         "group_id": null
+      },
+      "update_interval": 86400,
+      "refreshing": false,
+      "refresh_operation_id": null,
+      "source": {
+        "source_id": "source-main",
+        "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+        "span": {
+          "start_line": 2,
+          "start_column": 5,
+          "end_line": 2,
+          "end_column": 73
+        },
+        "ua_span": null
       }
     }
   ],

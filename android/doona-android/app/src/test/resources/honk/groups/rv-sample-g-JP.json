@@ -109,5 +109,15 @@
       "tcp",
       "udp"
     ]
+  },
+  "source": {
+    "source_id": "source-main",
+    "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+    "span": {
+      "start_line": 42,
+      "start_column": 5,
+      "end_line": 46,
+      "end_column": 6
+    }
   }
 }

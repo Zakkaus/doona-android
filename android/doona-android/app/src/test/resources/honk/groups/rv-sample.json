@@ -13,6 +13,16 @@
     "selection": {
       "tcp_member_id": "n-0001938f00000000",
       "udp_member_id": "n-0001938f00000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 6,
+        "start_column": 5,
+        "end_line": 10,
+        "end_column": 6
+      }
     }
   },
   {
@@ -29,6 +39,16 @@
     "selection": {
       "tcp_member_id": "n-0001c21100000000",
       "udp_member_id": "n-0001c21100000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 12,
+        "start_column": 5,
+        "end_line": 16,
+        "end_column": 6
+      }
     }
   },
   {
@@ -45,6 +65,16 @@
     "selection": {
       "tcp_member_id": "n-0001c21100000000",
       "udp_member_id": "n-0001c21100000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 18,
+        "start_column": 5,
+        "end_line": 22,
+        "end_column": 6
+      }
     }
   },
   {
@@ -61,6 +91,16 @@
     "selection": {
       "tcp_member_id": "n-00019bac00000000",
       "udp_member_id": "n-00019bac00000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 24,
+        "start_column": 5,
+        "end_line": 28,
+        "end_column": 6
+      }
     }
   },
   {
@@ -77,6 +117,16 @@
     "selection": {
       "tcp_member_id": "n-0001938f00000000",
       "udp_member_id": "n-0001938f00000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 30,
+        "start_column": 5,
+        "end_line": 34,
+        "end_column": 6
+      }
     }
   },
   {
@@ -93,6 +143,16 @@
     "selection": {
       "tcp_member_id": "n-0001c21100000000",
       "udp_member_id": "n-0001c21100000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 36,
+        "start_column": 5,
+        "end_line": 40,
+        "end_column": 6
+      }
     }
   },
   {
@@ -109,6 +169,16 @@
     "selection": {
       "tcp_member_id": "n-00019bac00000000",
       "udp_member_id": "n-00019bac00000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 42,
+        "start_column": 5,
+        "end_line": 46,
+        "end_column": 6
+      }
     }
   },
   {
@@ -125,6 +195,16 @@
     "selection": {
       "tcp_member_id": "n-0001c55300000000",
       "udp_member_id": "n-0001c55300000000"
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 48,
+        "start_column": 5,
+        "end_line": 52,
+        "end_column": 6
+      }
     }
   }
 ]

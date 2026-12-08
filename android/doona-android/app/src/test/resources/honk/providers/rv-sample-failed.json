@@ -1,6 +1,6 @@
 {
   "providers": [
-    {"id":"inline","name":"inline","kind":"inline","format":null,"user_agent":null,"url_redacted":null,"node_count":0,"updated_at":null,"expires_at":null,"traffic":null,"status":"ok","last_error":null,"download":null},
+    {"id":"inline","name":"inline","kind":"inline","format":null,"user_agent":null,"url_redacted":null,"node_count":0,"updated_at":null,"expires_at":null,"traffic":null,"status":"ok","last_error":null,"download":null,"update_interval":null,"refreshing":false,"refresh_operation_id":null,"source":null},
     {
       "id": "s1",
       "name": "Harbor Cloud",
@@ -27,7 +27,11 @@
       "download": {
         "route": "routing",
         "group_id": null
-      }
+      },
+      "update_interval": 86400,
+      "refreshing": false,
+      "refresh_operation_id": null,
+      "source": {"source_id":"source-main","content_sha256":"6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51","span":{"start_line":87,"start_column":5,"end_line":87,"end_column":59},"ua_span":null}
     },
     {
       "id": "s2",
@@ -49,7 +53,11 @@
       "download": {
         "route": "routing",
         "group_id": null
-      }
+      },
+      "update_interval": 86400,
+      "refreshing": false,
+      "refresh_operation_id": null,
+      "source": {"source_id":"source-main","content_sha256":"6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51","span":{"start_line":88,"start_column":5,"end_line":88,"end_column":53},"ua_span":null}
     }
   ],
   "next_cursor": null

@@ -13,6 +13,16 @@
     "selection": {
       "tcp_member_id": "node-hk-01",
       "udp_member_id": null
+    },
+    "source": {
+      "source_id": "source-main",
+      "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+      "span": {
+        "start_line": 6,
+        "start_column": 5,
+        "end_line": 10,
+        "end_column": 6
+      }
     }
   }
 ]

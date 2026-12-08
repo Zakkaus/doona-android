@@ -28,7 +28,7 @@ import java.io.File
 
 /**
  * Every fixture under `src/test/resources/honk/` is a body honk's native API can send: it validates against the response
- * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk 245cbf786).
+ * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk be5883166).
  * [FIXTURES] names the operation of each file; a file it does not name fails, so a new fixture comes with its operation.
  * Every body the app's writers send validates against its operation's request schema.
  */

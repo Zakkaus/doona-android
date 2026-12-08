@@ -11,7 +11,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 78,
-        "column": 13
+        "column": 13,
+        "span": {
+          "start_line": 78,
+          "start_column": 13,
+          "end_line": 78,
+          "end_column": 54
+        },
+        "content_sha256": "6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51"
       },
       "kind": "rule"
     },
@@ -25,7 +32,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 80,
-        "column": 13
+        "column": 13,
+        "span": {
+          "start_line": 80,
+          "start_column": 13,
+          "end_line": 80,
+          "end_column": 40
+        },
+        "content_sha256": "6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51"
       },
       "kind": "rule"
     },
@@ -39,7 +53,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 81,
-        "column": 13
+        "column": 13,
+        "span": {
+          "start_line": 81,
+          "start_column": 13,
+          "end_line": 81,
+          "end_column": 33
+        },
+        "content_sha256": "6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51"
       },
       "kind": "fallback"
     }
@@ -54,5 +75,22 @@
       "source": null,
       "kind": "fallback"
     }
-  ]
+  ],
+  "request_fallback_anchor": {
+    "source_id": "source-main",
+    "content_sha256": "6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51",
+    "section_span": {
+      "start_line": 76,
+      "start_column": 9,
+      "end_line": 82,
+      "end_column": 10
+    },
+    "insert_at": {
+      "start_line": 82,
+      "start_column": 9,
+      "end_line": 82,
+      "end_column": 9
+    }
+  },
+  "response_fallback_anchor": null
 }

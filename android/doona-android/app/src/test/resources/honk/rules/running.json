@@ -11,7 +11,14 @@
         "file": "routing.dae",
         "source_id": "source-routing",
         "line": 12,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 12,
+          "start_column": 5,
+          "end_line": 12,
+          "end_column": 26
+        },
+        "content_sha256": "bec6ad9efa8d16448506708708e5ea77447137a1e72f530e5dc458590cd1ed60"
       },
       "kind": "rule",
       "upload_bytes": "8192",
@@ -27,7 +34,14 @@
         "file": "routing.dae",
         "source_id": "source-routing",
         "line": 13,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 13,
+          "start_column": 5,
+          "end_line": 13,
+          "end_column": 34
+        },
+        "content_sha256": "bec6ad9efa8d16448506708708e5ea77447137a1e72f530e5dc458590cd1ed60"
       },
       "kind": "rule",
       "upload_bytes": "1024",
@@ -48,5 +62,21 @@
   "fallback": {
     "outbound": "block",
     "source": null
+  },
+  "fallback_anchor": {
+    "source_id": "source-routing",
+    "content_sha256": "bec6ad9efa8d16448506708708e5ea77447137a1e72f530e5dc458590cd1ed60",
+    "section_span": {
+      "start_line": 11,
+      "start_column": 1,
+      "end_line": 14,
+      "end_column": 2
+    },
+    "insert_at": {
+      "start_line": 14,
+      "start_column": 1,
+      "end_line": 14,
+      "end_column": 1
+    }
   }
 }

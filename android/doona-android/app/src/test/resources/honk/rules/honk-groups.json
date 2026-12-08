@@ -11,7 +11,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 2,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 2,
+          "start_column": 5,
+          "end_line": 2,
+          "end_column": 40
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -27,7 +34,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 3,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 3,
+          "start_column": 5,
+          "end_line": 3,
+          "end_column": 185
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -43,7 +57,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 4,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 4,
+          "start_column": 5,
+          "end_line": 4,
+          "end_column": 103
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -59,7 +80,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 5,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 5,
+          "start_column": 5,
+          "end_line": 5,
+          "end_column": 28
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -75,7 +103,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 6,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 6,
+          "start_column": 5,
+          "end_line": 6,
+          "end_column": 33
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -91,7 +126,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 7,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 7,
+          "start_column": 5,
+          "end_line": 7,
+          "end_column": 41
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -107,7 +149,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 8,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 8,
+          "start_column": 5,
+          "end_line": 8,
+          "end_column": 39
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -123,7 +172,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 9,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 9,
+          "start_column": 5,
+          "end_line": 9,
+          "end_column": 32
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -139,7 +195,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 10,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 10,
+          "start_column": 5,
+          "end_line": 10,
+          "end_column": 33
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -155,7 +218,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 11,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 11,
+          "start_column": 5,
+          "end_line": 11,
+          "end_column": 36
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -171,7 +241,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 12,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 12,
+          "start_column": 5,
+          "end_line": 12,
+          "end_column": 40
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -187,7 +264,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 13,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 13,
+          "start_column": 5,
+          "end_line": 13,
+          "end_column": 46
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -203,7 +287,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 14,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 14,
+          "start_column": 5,
+          "end_line": 14,
+          "end_column": 39
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -219,7 +310,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 15,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 15,
+          "start_column": 5,
+          "end_line": 15,
+          "end_column": 38
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -235,7 +333,14 @@
         "file": "routing.dae",
         "source_id": "source-main",
         "line": 16,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 16,
+          "start_column": 5,
+          "end_line": 16,
+          "end_column": 20
+        },
+        "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
       },
       "kind": "fallback",
       "upload_bytes": "0",
@@ -248,7 +353,30 @@
       "file": "routing.dae",
       "source_id": "source-main",
       "line": 16,
-      "column": 5
+      "column": 5,
+      "span": {
+        "start_line": 16,
+        "start_column": 5,
+        "end_line": 16,
+        "end_column": 20
+      },
+      "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13"
+    }
+  },
+  "fallback_anchor": {
+    "source_id": "source-main",
+    "content_sha256": "170ad6f07a2274e640dfe750b72a543aa8b15f96904e57cf20072eda11975d13",
+    "section_span": {
+      "start_line": 1,
+      "start_column": 1,
+      "end_line": 17,
+      "end_column": 2
+    },
+    "insert_at": {
+      "start_line": 17,
+      "start_column": 1,
+      "end_line": 17,
+      "end_column": 1
     }
   }
 }

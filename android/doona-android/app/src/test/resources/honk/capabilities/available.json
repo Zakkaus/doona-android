@@ -82,7 +82,8 @@
       "available": true,
       "config_patch": true,
       "selection": true,
-      "max_patch_operations": 32
+      "max_patch_operations": 32,
+      "can_create": true
     },
     "probes": {
       "available": true,

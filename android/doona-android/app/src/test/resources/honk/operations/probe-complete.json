@@ -35,6 +35,7 @@
         "latency_ms": 45,
         "health_updated": true,
         "error": null,
+        "socket_error": null,
         "observed_at": "2026-08-15T10:00:00Z"
       },
       {
@@ -49,6 +50,7 @@
         "latency_ms": null,
         "health_updated": true,
         "error": "udp_probe_timeout",
+        "socket_error": null,
         "observed_at": "2026-08-15T10:00:00Z"
       }
     ]

@@ -11,7 +11,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 61,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 61,
+          "start_column": 5,
+          "end_line": 61,
+          "end_column": 136
+        },
+        "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -27,7 +34,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 63,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 63,
+          "start_column": 5,
+          "end_line": 63,
+          "end_column": 52
+        },
+        "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -43,7 +57,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 65,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 65,
+          "start_column": 5,
+          "end_line": 65,
+          "end_column": 33
+        },
+        "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -59,7 +80,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 66,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 66,
+          "start_column": 5,
+          "end_line": 66,
+          "end_column": 28
+        },
+        "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -75,7 +103,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 67,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 67,
+          "start_column": 5,
+          "end_line": 67,
+          "end_column": 43
+        },
+        "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
       },
       "kind": "rule",
       "upload_bytes": "0",
@@ -91,7 +126,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 68,
-        "column": 5
+        "column": 5,
+        "span": {
+          "start_line": 68,
+          "start_column": 5,
+          "end_line": 68,
+          "end_column": 20
+        },
+        "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
       },
       "kind": "fallback",
       "upload_bytes": "0",
@@ -104,7 +146,30 @@
       "file": "config.dae",
       "source_id": "source-main",
       "line": 68,
-      "column": 5
+      "column": 5,
+      "span": {
+        "start_line": 68,
+        "start_column": 5,
+        "end_line": 68,
+        "end_column": 20
+      },
+      "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52"
+    }
+  },
+  "fallback_anchor": {
+    "source_id": "source-main",
+    "content_sha256": "21901280884839c4b325cc745e8f85d57620841a3ccfb43395a62cf837135d52",
+    "section_span": {
+      "start_line": 59,
+      "start_column": 1,
+      "end_line": 69,
+      "end_column": 2
+    },
+    "insert_at": {
+      "start_line": 69,
+      "start_column": 1,
+      "end_line": 69,
+      "end_column": 1
     }
   }
 }

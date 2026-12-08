@@ -11,7 +11,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 40,
-        "column": 7
+        "column": 7,
+        "span": {
+          "start_line": 40,
+          "start_column": 7,
+          "end_line": 40,
+          "end_column": 34
+        },
+        "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0"
       },
       "kind": "rule"
     },
@@ -25,7 +32,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 41,
-        "column": 7
+        "column": 7,
+        "span": {
+          "start_line": 41,
+          "start_column": 7,
+          "end_line": 41,
+          "end_column": 28
+        },
+        "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0"
       },
       "kind": "rule"
     },
@@ -39,7 +53,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 42,
-        "column": 7
+        "column": 7,
+        "span": {
+          "start_line": 42,
+          "start_column": 7,
+          "end_line": 42,
+          "end_column": 26
+        },
+        "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0"
       },
       "kind": "fallback"
     }
@@ -55,7 +76,14 @@
         "file": "config.dae",
         "source_id": "source-main",
         "line": 45,
-        "column": 7
+        "column": 7,
+        "span": {
+          "start_line": 45,
+          "start_column": 7,
+          "end_line": 45,
+          "end_column": 57
+        },
+        "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0"
       },
       "kind": "rule"
     },
@@ -68,5 +96,37 @@
       "source": null,
       "kind": "fallback"
     }
-  ]
+  ],
+  "request_fallback_anchor": {
+    "source_id": "source-main",
+    "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+    "section_span": {
+      "start_line": 39,
+      "start_column": 5,
+      "end_line": 43,
+      "end_column": 6
+    },
+    "insert_at": {
+      "start_line": 43,
+      "start_column": 5,
+      "end_line": 43,
+      "end_column": 5
+    }
+  },
+  "response_fallback_anchor": {
+    "source_id": "source-main",
+    "content_sha256": "885c9c9502245d9b6b130e460a43e58d4b5bf5b5a8edf83b4e30916366b4b3a0",
+    "section_span": {
+      "start_line": 44,
+      "start_column": 5,
+      "end_line": 46,
+      "end_column": 6
+    },
+    "insert_at": {
+      "start_line": 46,
+      "start_column": 5,
+      "end_line": 46,
+      "end_column": 5
+    }
+  }
 }
