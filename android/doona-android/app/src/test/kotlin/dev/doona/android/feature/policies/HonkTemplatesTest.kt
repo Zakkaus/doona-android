@@ -6,8 +6,10 @@ import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
+import dev.doona.android.honk.HonkSpan
 import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeChildren
+import dev.doona.android.honk.daeEntries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -84,8 +86,9 @@ class HonkTemplatesTest {
     @Test
     fun firstDeclarationKeepsImplicitDnsAndUsesTheLastWritableBlock() {
         val empty = config("")
-        assertEquals(listOf("default", "new"), honkUpstreams(config(upstreamAdded(empty, "new", "udp://1").second)).map { it.name })
-        assertEquals(listOf("default"), honkUpstreams(config(upstreamAdded(empty, "default", "udp://2").second)).map { it.name })
+        fun declared(text: String) = daeEntries(text.lines().slice(daeBlock(text, "dns", "upstream")!!)).map { it.substringBefore(':') }
+        assertEquals(listOf("default", "new"), declared(upstreamAdded(empty, "new", "udp://1").second))
+        assertEquals(listOf("default"), declared(upstreamAdded(empty, "default", "udp://2").second))
         assertEquals("dns {\n    upstream {\n        new: 'udp://1'\n    }\n}", upstreamAdded(config("dns {\n    upstream {\n    }\n}"), "new", "udp://1").second)
         for (name in listOf("request", "response")) {
             assertEquals("dns {\n    routing {\n        $name {\n            match -> reject\n        }\n    }\n}\n", insertStatements(empty, null, listOf("match -> reject"), "dns", "routing", name).second)
@@ -98,6 +101,16 @@ class HonkTemplatesTest {
         assertEquals("routing {\n    domain(a) -> direct\n}\n", insertStatements(empty, null, listOf("domain(a) -> direct"), "routing").second)
         val locked = HonkSource("i", "i.dae", "include", "hash", "routing {\n}", false, 1, "now")
         assertThrows(EngineException::class.java) { insertStatements(HonkConfig(listOf(main, locked), "g"), null, listOf("domain(a) -> direct"), "routing") }
+    }
+
+    @Test
+    fun aRuleOverTwoLinesIsEditedWhole() {
+        val text = "routing {\n    domain(a.example) && # both\n        dport(443) -> proxy # web\n    fallback: direct\n}\n"
+        val rule = statementAt(config(text), HonkSourceAt("main.dae", "main", 2, 5, HonkSpan(2, 5, 3, 28), "0".repeat(64)))
+        assertEquals("domain(a.example) && dport(443) -> proxy", rule.code)
+        assertEquals("routing {\n    dip(1.1.1.1) -> direct # web\n    fallback: direct\n}\n", rule.replaced("dip(1.1.1.1) -> direct").second)
+        assertEquals("routing {\n    fallback: direct\n}\n", rule.removed().second)
+        assertEquals("routing {\n    # both\n    $PAUSED${rule.code} # web\n    fallback: direct\n}\n", rule.commented(PAUSED).second)
     }
 
     private fun config(text: String) = HonkConfig(listOf(source("main", text)), "g")

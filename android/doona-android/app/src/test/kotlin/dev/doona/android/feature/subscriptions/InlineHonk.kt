@@ -3,8 +3,10 @@ package dev.doona.android.feature.subscriptions
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
+import dev.doona.android.honk.daeBlock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.net.URLDecoder
 
 /**
@@ -164,7 +167,23 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
         return NativeResponse(200, """{"deleted":${if (removed) 1 else 0}}""")
     }
 
-    /** [body]'s group with the added nodes it takes appended to its members. */
+    /** Where [sources] hold group [name]'s block, as honk's span says. */
+    private fun declaration(name: String): JsonElement = sources.entries.firstNotNullOfOrNull { (id, content) ->
+        daeBlock(content, "group", name)?.let { block ->
+            buildJsonObject {
+                put("source_id", id)
+                put("content_sha256", content.hashCode().toString())
+                putJsonObject("span") {
+                    put("start_line", block.first)
+                    put("start_column", 5)
+                    put("end_line", block.last + 2)
+                    put("end_column", 6)
+                }
+            }
+        }
+    } ?: JsonNull
+
+    /** [body]'s group with the added nodes it takes appended to its members, declared where [sources] hold it. */
     private fun members(body: String, id: String): String {
         val group = Json.parseToJsonElement(body).jsonObject
         val taken = added.filter { node -> node.getValue("group_ids").jsonArray.any { it.jsonPrimitive.content == id } }.map { node ->
@@ -174,7 +193,8 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
                 put("kind", "node")
             }
         }
-        return JsonObject(group + ("members" to JsonArray(group.getValue("members").jsonArray + taken))).toString()
+        val source = declaration(group.getValue("name").jsonPrimitive.content)
+        return JsonObject(group + ("members" to JsonArray(group.getValue("members").jsonArray + taken)) + ("source" to source)).toString()
     }
 
     private companion object {

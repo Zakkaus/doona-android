@@ -471,7 +471,8 @@ class SubDetailViewModelTest {
     /** Harbor Cloud on a LAN address, fetched by [route], with [lastError] from its last fetch. */
     private fun lanProvider(route: String, lastError: String = "null") = """{"id":"s1","name":"Harbor Cloud","kind":"subscription","url_redacted":"http://192.168.1.20/sub",""" +
         """"node_count":32,"updated_at":null,"expires_at":null,"traffic":null,"status":"ok","last_error":$lastError,""" +
-        """"download":{"route":"$route","group_id":${if (route == "group") "\"g-Proxy\"" else "null"}}}"""
+        """"download":{"route":"$route","group_id":${if (route == "group") "\"g-Proxy\"" else "null"}},""" +
+        """"source":${Json.parseToJsonElement(HonkFixtures.body("providers/rv-sample")).jsonObject.getValue("providers").jsonArray[1].jsonObject.getValue("source")}}"""
 
     /** The text the last replacement of the configuration file sent. */
     private fun put(): String = Json.parseToJsonElement(honk.calls.last { it.method == "PUT" }.body!!).jsonObject.getValue("content").jsonPrimitive.content

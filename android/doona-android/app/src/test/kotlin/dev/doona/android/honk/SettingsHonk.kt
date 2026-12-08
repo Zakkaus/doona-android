@@ -39,6 +39,9 @@ internal class SettingsHonk(private val others: NativeApi? = null) : NativeApi {
     @Synchronized
     override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
         calls += Call(method, path, body)
+        // Unless set, honk's upstream list is what the configuration it serves declares.
+        val config = replies["GET /api/v1/config"]?.first()
+        if (path == UPSTREAMS_PATH && "$method $path" !in replies && config?.status == 200) return NativeResponse(200, declaredUpstreams(config.body))
         val queue = replies["$method $path"] ?: return others?.call(method, path, body, headers) ?: error("honk is not running")
         return if (queue.size > 1) queue.removeFirst() else queue.first()
     }

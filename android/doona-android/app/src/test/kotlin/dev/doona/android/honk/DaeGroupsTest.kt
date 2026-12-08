@@ -32,6 +32,11 @@ class DaeGroupsTest {
         |}
     """.trimMargin()
 
+    /** Where honk would declare group [name] of [text]: from its `name {` line to its closing brace. */
+    private fun span(text: String, name: String): HonkSpan? = daeBlock(text, "group", name)?.let { HonkSpan(it.first, 5, it.last + 2, 6) }
+
+    private fun daeGroup(text: String, name: String): DaeGroup? = span(text, name)?.let { daeGroup(text, it) }
+
     @Test
     fun aGroupWithNoFilterTakesEveryNode() {
         assertTrue(daeGroup(text, "all")!!.takesEvery)
@@ -66,12 +71,12 @@ class DaeGroupsTest {
     }
 
     @Test
-    fun joinsEditEveryGroupTheTextHoldsAndLeaveTheRest() {
-        val joined = daeJoined(text, mapOf("hk" to listOf("a"), "proxy" to listOf("b"), "jp" to listOf("c")))
-        val lines = joined.lines()
+    fun joinsEditEveryGroupDeclaredAndLeaveTheRest() {
+        val joins = listOf("hk" to "a", "proxy" to "b").map { (name, node) -> span(text, name)!! to listOf(node) }
+        val lines = daeJoined(text, joins).lines()
         assertEquals("        filter: name('a')", lines[4])
         assertEquals(listOf("        filter: group('hk')", "        filter: name('b')"), lines.subList(8, 10))
         assertEquals(text.lines().size + 2, lines.size)
-        assertEquals(text, daeJoined(text, mapOf("jp" to listOf("c"))))
+        assertEquals(text, daeJoined(text, emptyList()))
     }
 }

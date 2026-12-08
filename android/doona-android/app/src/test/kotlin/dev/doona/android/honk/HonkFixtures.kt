@@ -78,6 +78,11 @@ internal class FakeHonk : NativeApi {
             val provider = Json.parseToJsonElement(list.body).jsonObject.getValue("providers").jsonArray.firstOrNull { it.jsonObject.getValue("id").jsonPrimitive.content == path.substringAfterLast('/') }
             return if (provider == null) NativeResponse(404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""") else NativeResponse(200, provider.toString())
         }
+        // Unless set, honk's upstream list is what the configuration it serves declares.
+        if (method == "GET" && path == UPSTREAMS_PATH && "$method $path" !in replies) {
+            val config = checkNotNull(replies["GET /api/v1/config"]) { "no reply for $method $path" }
+            return if (config.status == 200) NativeResponse(200, declaredUpstreams(config.body)) else config
+        }
         return checkNotNull(replies["$method $path"]) { "no reply for $method $path" }
     }
 }

@@ -159,10 +159,9 @@ class PolicyHapticTest {
 
     /** 加入並套用 with Steam ticked, honk taking the write unless [refused]: the answers felt. */
     private fun servicesApplied(refused: Boolean): List<HapticFeedbackType> {
-        val honk = PolicyHonkFixtures.rvSample().apply {
-            on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
-            on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
-        }
+        // The write goes before the fallback at its span, so the rules are those of the file honk serves.
+        val rules = HonkFixtures.body("rules/rv-sample-hand").replace("\"outbound\": \"proxy\"", "\"outbound\": \"Proxy\"")
+        val honk = handWritten().apply { on("GET", "/api/v1/rules", 200, rules) }
         val vm = ServiceRulesViewModel(honk.refusing(refused), io = io)
         felt { ServiceRulesRoute(vm, onBack = {}) }
         compose.runOnIdle { vm.toggle(STEAM) }

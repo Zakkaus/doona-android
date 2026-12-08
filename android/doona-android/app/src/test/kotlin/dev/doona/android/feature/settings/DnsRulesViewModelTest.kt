@@ -54,7 +54,7 @@ class DnsRulesViewModelTest {
     }
 
     @Test
-    fun `a removal deletes the statement's line, and a line that moved is busy`() = runTest {
+    fun `a removal deletes the statement's line, and a file changed since is busy`() = runTest {
         val vm = DnsRulesViewModel(honk, io)
         vm.remove("Query:1")
         advanceUntilIdle()
@@ -63,7 +63,7 @@ class DnsRulesViewModelTest {
         val before = sources[0].jsonObject.getValue("content").jsonPrimitive.content
         assertEquals(before.lines().filterIndexed { i, _ -> i != 79 }, text.lines())
 
-        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("\"line\": 80", "\"line\": 79"))
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("\"content_sha256\": \"6", "\"content_sha256\": \"7"))
         vm.retry()
         advanceUntilIdle()
         vm.remove("Query:1")

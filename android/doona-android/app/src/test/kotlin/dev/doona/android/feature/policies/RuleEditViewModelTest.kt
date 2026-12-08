@@ -189,7 +189,9 @@ class RuleEditViewModelTest {
         val config = HonkFixtures.body("config/rv-sample-hand")
             .replace("    # AI services.\\n    domain(geosite:openai, geosite:anthropic) -> ai", "    domain(geosite:openai,\\n        geosite:anthropic) -> ai")
         honk.on("GET", "/api/v1/config", 200, config)
-        honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand").replace("\"line\": 63", "\"line\": 62"))
+        val rules = HonkFixtures.body("rules/rv-sample-hand").replace("\"line\": 63", "\"line\": 62")
+            .replace("\"start_line\": 63", "\"start_line\": 62").replace("\"end_column\": 52", "\"end_column\": 33")
+        honk.on("GET", "/api/v1/rules", 200, rules)
         val vm = RuleEditViewModel(honk, "traffic:1", io = io)
         val at = checkNotNull(vm.uiState.value.at)
         assertTrue(at.sourceOnly)
@@ -202,8 +204,8 @@ class RuleEditViewModelTest {
     }
 
     @Test
-    fun `a line that no longer holds the rule is busy and nothing is written`() = runTest {
-        honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand").replace("\"line\": 67", "\"line\": 66"))
+    fun `a file changed since honk read the rule is busy and nothing is written`() = runTest {
+        honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand").replace("\"content_sha256\": \"2", "\"content_sha256\": \"3"))
         val vm = RuleEditViewModel(honk, "traffic:4", io = io)
         vm.apply()
         advanceUntilIdle()
