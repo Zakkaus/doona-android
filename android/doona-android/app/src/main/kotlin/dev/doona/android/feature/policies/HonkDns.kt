@@ -2,6 +2,7 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsUpstreams
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
@@ -12,22 +13,31 @@ import java.net.URI
 
 internal fun readDns(api: NativeApi, config: HonkConfig = NativeConfig(api).config()): HonkUpstream? {
     val dns = NativeRouting(api).dnsRules()
-    return if (config.generationId == dns.generationId) fallbackUpstream(honkUpstreams(config), dns) else null
+    return if (config.generationId == dns.generationId) fallbackUpstream(readUpstreams(api, config), dns) else null
 }
 
 /**
- * A DNS server a honk file declares in `dns { upstream { name: 'address' [-> via] } }`; with no [via] it goes direct.
- * It is written on [line] (0-based) of [source].
+ * A DNS server a honk file declares as `name: 'address' [-> via]`; with no [via] it goes direct. The declaration is
+ * characters [start] to [end] of [source].
  */
-internal class HonkUpstream(val name: String, val address: String, val via: String?, val source: HonkSource, val line: Int)
+internal class HonkUpstream(val name: String, val address: String, val via: String?, val source: HonkSource, val start: Int, val end: Int)
 
-/** The DNS servers [config]'s main and included files declare, in file order. */
-internal fun honkUpstreams(config: HonkConfig): List<HonkUpstream> = upstreamFiles(config).flatMap { source ->
-    val lines = source.content.lines()
-    daeBlock(source.content, "dns", "upstream")?.mapNotNull { index ->
-        UPSTREAM.matchEntire(daeCode(lines[index]))?.let { HonkUpstream(it.groupValues[1], it.groupValues[3], it.groupValues[4].ifEmpty { null }, source, index) }
-    }.orEmpty()
-}
+/** The DNS servers honk lists as declared, each with what [config]'s file writes for it ([honkUpstreams]). */
+internal fun readUpstreams(api: NativeApi, config: HonkConfig): List<HonkUpstream> = honkUpstreams(config, NativeRouting(api).dnsUpstreams())
+
+/**
+ * The declared servers of [read] in file order: honk leaves their addresses out, so each is read from [config] at its
+ * span, whose file must be the bytes honk read ([ErrorCode.Busy] else). honk's built-in server, which no file declares,
+ * is not one.
+ */
+internal fun honkUpstreams(config: HonkConfig, read: HonkDnsUpstreams): List<HonkUpstream> = read.upstreams.mapNotNull { upstream ->
+    val at = upstream.source ?: return@mapNotNull null
+    val source = config.spanned(at.sourceId, at.sha256)
+    val (start, end) = at.span.chars(source.content)
+    DECLARATION.matchEntire(daeCode(source.content.substring(start, end)))?.let {
+        HonkUpstream(upstream.name, it.groupValues[2], it.groupValues[3].ifEmpty { null }, source, start, end)
+    }
+}.sortedWith(compareBy<HonkUpstream> { config.sources.indexOf(it.source) }.thenBy { it.start })
 
 /** The server most queries go to: the one the running request fallback names. */
 internal fun fallbackUpstream(upstreams: List<HonkUpstream>, dns: HonkDnsRules): HonkUpstream? =
@@ -39,27 +49,26 @@ internal fun dnsShown(address: String): String = runCatching { URI(address).auth
 /** How many of the running DNS rules, fallbacks included, send to the server named [name]. */
 internal fun dnsRulesNaming(dns: HonkDnsRules, name: String): Int = (dns.request + dns.response).count { it.upstream == name }
 
-/** [upstream]'s file with the server at [address] instead, its name, route and indentation kept. */
-internal fun upstreamReaddressed(upstream: HonkUpstream, address: String): String = upstream.source.content.lines().toMutableList().apply {
-    val line = this[upstream.line]
-    val indent = line.takeWhile(Char::isWhitespace)
-    this[upstream.line] = indent + upstreamLine(upstream.name, address, upstream.via)
-}.joinToString("\n")
+/** [upstream]'s file with the server at [address] instead, its name, route and comment kept. */
+internal fun upstreamReaddressed(upstream: HonkUpstream, address: String): String = redeclared(upstream, upstream.name, address)
+
+private fun redeclared(upstream: HonkUpstream, name: String, address: String) =
+    upstream.source.content.replaceRange(upstream.start, upstream.end, upstreamLine(name, address, upstream.via))
 
 /**
- * [upstream]'s file with the server at [address] under [name] (or [name] and a number when another server has it), and
- * the DNS rules of that file that send to it or test it following; null when another file's DNS rules name it, since one
- * write changes one file.
+ * [upstream]'s file with the server at [address] under [name] (or [name] and a number when another server of [names] has
+ * it), and the DNS rules of that file that send to it or test it following; null when another file's DNS rules name it,
+ * since one write changes one file.
  */
-internal fun upstreamRenamed(config: HonkConfig, upstream: HonkUpstream, name: String, address: String): String? {
+internal fun upstreamRenamed(config: HonkConfig, names: Set<String>, upstream: HonkUpstream, name: String, address: String): String? {
     val old = upstream.name
     val elsewhere = upstreamFiles(config).filter { it.id != upstream.source.id }
     if (elsewhere.any { file -> dnsRoutingLines(file.content).any { (_, line) -> renamedReference(line, old, "$old-") != line } }) return null
-    val taken = honkUpstreams(config).map { it.name }.toSet() - old
+    val taken = names - old
     val unique = generateSequence(1) { it + 1 }.map { if (it == 1) name else "$name$it" }.first { it !in taken }
-    val lines = upstream.source.content.lines().toMutableList()
-    lines[upstream.line] = lines[upstream.line].takeWhile(Char::isWhitespace) + upstreamLine(unique, address, upstream.via)
-    dnsRoutingLines(upstream.source.content).forEach { (index, line) -> lines[index] = renamedReference(line, old, unique) }
+    val renamed = redeclared(upstream, unique, address)
+    val lines = renamed.lines().toMutableList()
+    dnsRoutingLines(renamed).forEach { (index, line) -> lines[index] = renamedReference(line, old, unique) }
     return lines.joinToString("\n")
 }
 
@@ -83,9 +92,8 @@ private fun renamedReference(line: String, old: String, new: String): String {
     return line.replaceRange(at, at + code.length, renamed)
 }
 
-/** [upstream]'s file without the line that declares it. */
-internal fun upstreamRemoved(upstream: HonkUpstream): String =
-    upstream.source.content.lines().filterIndexed { index, _ -> index != upstream.line }.joinToString("\n")
+/** [upstream]'s file without its declaration. */
+internal fun upstreamRemoved(upstream: HonkUpstream): String = HonkStatementAt(upstream.source, upstream.start, upstream.end).removed().second
 
 /**
  * The file and its new text with a server [name] at [address], going direct, added last to the last `dns.upstream`
@@ -104,4 +112,4 @@ private fun upstreamFiles(config: HonkConfig) = config.sources.filter { it.kind 
 
 private fun upstreamLine(name: String, address: String, via: String?) = "$name: '$address'" + (via?.let { " -> $it" } ?: "")
 
-private val UPSTREAM = Regex("""^([^:\s]+)\s*:\s*(['"])(.*)\2\s*(?:->\s*(\S+))?$""")
+private val DECLARATION = Regex("""^[^:\s]+\s*:\s*(['"])(.*)\1\s*(?:->\s*(\S+))?$""")

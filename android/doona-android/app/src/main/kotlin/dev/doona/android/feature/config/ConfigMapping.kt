@@ -4,7 +4,6 @@ import dev.doona.android.designsystem.rv.RvDiffFile
 import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.policies.HonkPolicyRead
-import dev.doona.android.feature.policies.honkUpstreams
 import dev.doona.android.feature.policies.pausedRules
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
@@ -27,11 +26,11 @@ internal fun userNodes(nodes: List<Node>): List<Node> = nodes.filterNot { it.pro
 
 /**
  * The overview of honk's accepted [config], loaded when its entry was: its files, what honk runs ([policies], the DNS
- * servers of the files, the DNS rules [dns]), and the omissions honk explicitly reports: DNS rules, node and
+ * [dnsUpstreams] servers the files declare, the DNS rules [dns]), and the omissions honk explicitly reports: DNS rules, node and
  * subscription entries, group filters and unknown statements, each in its file even when honk gives no line. Nodes
  * are the user's ([userNodes]); rules count as 策略 counts them: every rule honk runs, the fallback too, and the paused.
  */
-internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: HonkDnsRules, nowEpochMs: Long): RvConfigState = RvConfigState(
+internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: HonkDnsRules, dnsUpstreams: Int, nowEpochMs: Long): RvConfigState = RvConfigState(
     rev = config.revision,
     appliedAtEpochMs = epochMs(config.main.loadedAt),
     files = rvConfigFiles(config),
@@ -40,7 +39,7 @@ internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: Ho
         nodes = userNodes(policies.nodes).size,
         groups = policies.groups.size,
         trafficRules = policies.rules.rules.size + pausedRules(config).size,
-        dnsUpstreams = honkUpstreams(config).size,
+        dnsUpstreams = dnsUpstreams,
         dnsRequestRules = dns.request.size,
         dnsResponseRules = dns.response.size,
     ),

@@ -16,6 +16,7 @@ import dev.doona.android.feature.policies.upstreamReaddressed
 import dev.doona.android.feature.policies.upstreamRenamed
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
+import dev.doona.android.honk.NativeRouting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +99,10 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         val upstream = fallback ?: throw EngineException(ErrorCode.InvalidArgument)
         withContext(io) {
             val config = NativeConfig(api)
-            val text = name?.let { upstreamRenamed(config.config(), upstream, it, address) } ?: upstreamReaddressed(upstream, address)
+            val text = name?.let {
+                val names = NativeRouting(api).dnsUpstreams().upstreams.mapTo(HashSet()) { server -> server.name }
+                upstreamRenamed(config.config(), names, upstream, it, address)
+            } ?: upstreamReaddressed(upstream, address)
             config.replace(upstream.source, text)
         }
     }

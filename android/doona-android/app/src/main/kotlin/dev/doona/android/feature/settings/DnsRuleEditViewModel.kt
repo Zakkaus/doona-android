@@ -33,7 +33,7 @@ import dev.doona.android.feature.policies.RvNativeRuleAt
 import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.feature.policies.builtInUpstream
 import dev.doona.android.feature.policies.formMatch
-import dev.doona.android.feature.policies.honkUpstreams
+import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.insertStatements
 import dev.doona.android.feature.policies.place
 import dev.doona.android.feature.policies.matchText
@@ -161,10 +161,13 @@ internal class DnsRuleEditViewModel(
 
     private suspend fun load() {
         try {
-            val (dns, config) = withContext(io) { NativeRouting(api).dnsRules() to NativeConfig(api).config() }
-            if (config.generationId != dns.generationId) throw EngineException(ErrorCode.Busy)
-            val upstreams = honkUpstreams(config).map { RvDnsServer(it.name, it.address) }
-                .ifEmpty { listOfNotNull(builtInUpstream(config)?.let { RvDnsServer(it.first, it.second) }) }
+            val (dns, upstreams) = withContext(io) {
+                val dns = NativeRouting(api).dnsRules()
+                val config = NativeConfig(api).config()
+                if (config.generationId != dns.generationId) throw EngineException(ErrorCode.Busy)
+                val declared = readUpstreams(api, config).map { RvDnsServer(it.name, it.address) }
+                dns to declared.ifEmpty { listOfNotNull(builtInUpstream(config)?.let { RvDnsServer(it.first, it.second) }) }
+            }
             val rule = ruleId?.let { rule(dns) ?: throw EngineException(ErrorCode.NotFound) }
             val rules = statements(dns).filterNot { it.isFallback }
             read = dns

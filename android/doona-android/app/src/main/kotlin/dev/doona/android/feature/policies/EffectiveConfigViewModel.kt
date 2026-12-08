@@ -27,6 +27,7 @@ import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.NativeRuntime
+import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.OutputStream
 
 /**
  * The active mode, configuration cards and last read failure.
@@ -143,7 +143,8 @@ internal class EffectiveConfigViewModel(
             mode.value = withContext(io) { runCatching { NativeRuntime(api).mode().engineMode?.let(::rvRouteMode) }.getOrNull() }
             try {
                 read.value = withContext(io) {
-                    rvEffectiveConfig(HonkPolicyRead.read(api), NativeConfig(api).config(), NativeRouting(api).dnsRules(), places, now())
+                    val config = NativeConfig(api).config()
+                    rvEffectiveConfig(HonkPolicyRead.read(api), config, NativeRouting(api).dnsRules(), readUpstreams(api, config), places, now())
                 }
                 failure.value = null
             } catch (cancelled: CancellationException) {
@@ -166,10 +167,9 @@ internal class EffectiveConfigViewModel(
  * the routing is, the subscriptions, the DNS servers' addresses and what the request fallback's server goes through (the
  * main group is 主節點).
  */
-private fun rvEffectiveConfig(policies: HonkPolicyRead, config: HonkConfig, dns: HonkDnsRules, places: NodePlaces, nowEpochMs: Long): RvEffectiveConfig {
+private fun rvEffectiveConfig(policies: HonkPolicyRead, config: HonkConfig, dns: HonkDnsRules, upstreams: List<HonkUpstream>, places: NodePlaces, nowEpochMs: Long): RvEffectiveConfig {
     val groups = policies.policyGroups(policies.nodes(places))
     val main = policies.mainGroupId?.let(groups::get)
-    val upstreams = honkUpstreams(config)
     val via = fallbackUpstream(upstreams, dns)?.via
     val mainName = policies.groups.firstOrNull { it.id == main?.id }?.name
     return RvEffectiveConfig(

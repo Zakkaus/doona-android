@@ -20,7 +20,7 @@ import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvDnsServer
 import dev.doona.android.feature.policies.builtInUpstream
 import dev.doona.android.feature.policies.dnsRulesNaming
-import dev.doona.android.feature.policies.honkUpstreams
+import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.upstreamAdded
 import dev.doona.android.feature.policies.upstreamRemoved
 import dev.doona.android.feature.readMessageRes
@@ -88,7 +88,7 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
 
     fun remove(name: String) = change(DnsServersFailure.Remove(name, ErrorCode.Internal)) {
         val config = NativeConfig(api).config()
-        val upstream = honkUpstreams(config).firstOrNull { it.name == name } ?: return@change
+        val upstream = readUpstreams(api, config).firstOrNull { it.name == name } ?: return@change
         val rules = dnsRulesNaming(NativeRouting(api).dnsRules(), name)
         if (rules > 0) {
             state.update { it.copy(failure = DnsServersFailure.Refused(name, rules)) }
@@ -124,7 +124,7 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
         try {
             val (servers, builtIn) = withContext(io) {
                 val config = NativeConfig(api).config()
-                val servers = honkUpstreams(config).map { RvDnsServer(it.name, it.address) }
+                val servers = readUpstreams(api, config).map { RvDnsServer(it.name, it.address) }
                 servers to builtInUpstream(config)?.takeIf { servers.isEmpty() }?.let { RvDnsServer(it.first, it.second) }
             }
             state.update { it.copy(servers = servers.ifEmpty { listOfNotNull(builtIn) }, builtIn = builtIn != null, readFailure = null) }

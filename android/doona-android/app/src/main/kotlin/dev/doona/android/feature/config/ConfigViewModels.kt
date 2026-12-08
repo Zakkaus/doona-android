@@ -78,7 +78,9 @@ internal class ConfigOverviewViewModel(
 
     override suspend fun load(): RvConfigState {
         val native = NativeConfig(api)
-        val read = rvConfigState(native.config(), HonkPolicyRead.read(api), NativeRouting(api).dnsRules(), now())
+        val routing = NativeRouting(api)
+        val declared = routing.dnsUpstreams().upstreams.count { it.source != null }
+        val read = rvConfigState(native.config(), HonkPolicyRead.read(api), routing.dnsRules(), declared, now())
         val capabilities = native.capabilities()
         return read.copy(canCreate = capabilities.create, canInclude = capabilities.includeIn)
     }
