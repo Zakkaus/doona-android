@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvChoiceLine
+import dev.doona.android.designsystem.rv.RvControlLine
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
@@ -99,9 +99,8 @@ private fun ActionField(draft: RvDnsRuleDraft, onAction: (RvDnsAction) -> Unit) 
     val actions = draft.list.actions
     Column(Modifier.padding(horizontal = RvSpace.gutter)) {
         RvSegmented(actions.map { stringResource(rvDnsActionLabel(draft.list, it)) }, actions.indexOf(draft.action), { onAction(actions[it]) })
-        Spacer(Modifier.height(RvSpace.controlToControl))
         val line = stringResource(line(draft.list, draft.action))
-        RvChoiceLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
+        RvControlLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
     }
 }
 
