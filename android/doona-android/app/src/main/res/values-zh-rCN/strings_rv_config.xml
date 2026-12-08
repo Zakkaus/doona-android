@@ -9,7 +9,7 @@
     <string name="rv_config_unknown_group">找不到策略组 %1$s</string>
     <string name="rv_config_invalid_here">这段配置无效</string>
     <string name="rv_config_title">配置文件</string>
-    <string name="rv_config_applied">第 %1$s 版 / %2$s 生效</string>
+    <string name="rv_config_applied_at">生效时间</string>
     <string name="rv_config_files">文件</string>
     <string name="rv_config_entry">主配置文件</string>
     <string name="rv_config_included_by">由 %1$s 引入</string>
@@ -48,7 +48,6 @@
     <string name="rv_config_discard_title">舍弃更改？</string>
     <string name="rv_config_discard_body">此文件尚未应用的更改不会保留。</string>
     <string name="rv_config_discard">舍弃</string>
-    <string name="rv_config_draft_base">草稿 / 基于第 %1$s 版</string>
     <string name="rv_config_based_on">基于第 %1$s 版</string>
     <string name="rv_config_stale_title">配置文件已更新</string>
     <string name="rv_config_stale_reason">草稿基于第 %1$s 版，已应用第 %2$s 版。</string>
@@ -64,10 +63,9 @@
     <string name="rv_config_import_done_reason">所选文件已替换主配置文件，honk 已重载。</string>
     <string name="rv_config_import_rejected_reason">honk 未接受此文件，没有任何改动。</string>
     <plurals name="rv_config_import_limit">
-        <item quantity="other">每次导入最多 %1$d 个文件，共 %2$s。</item>
+        <item quantity="other">每次导入最多 %1$d 个文件，共 %2$s。第 %3$s 版仍在使用。</item>
     </plurals>
     <string name="rv_config_pick_again">选择其他文件</string>
-    <string name="rv_config_still_in_use">第 %1$s 版仍在使用。</string>
     <string name="rv_config_escape_title">引入的文件在导入范围外</string>
     <string name="rv_config_edit_source">编辑源码</string>
     <string name="rv_template_global">全局代理</string>
@@ -85,7 +83,8 @@
     <string name="rv_config_create">新建配置文件</string>
     <string name="rv_config_kind_note">%1$s：%2$s</string>
     <string name="rv_config_read_failed">无法读取配置文件</string>
-    <string name="rv_config_diff_limit">改动过多，无法预览。请返回编辑器，分次应用。</string>
+    <string name="rv_config_diff_limit_title">改动过多，无法预览</string>
+    <string name="rv_config_diff_limit">请返回编辑器，分次应用。</string>
     <string name="rv_config_no_changes">没有更改</string>
     <string name="rv_config_same_as_head">与使用中的版本相同</string>
     <string name="rv_config_restore_failed">无法恢复版本</string>

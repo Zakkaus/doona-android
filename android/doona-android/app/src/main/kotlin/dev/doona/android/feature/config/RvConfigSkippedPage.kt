@@ -13,11 +13,11 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
@@ -28,8 +28,8 @@ import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.rvConfigLine
 
 /**
- * 已略過 (config plan, "follow a skip to its reason"; `effectiveConfig`'s support records), from 設定檔's 相容性: the
- * count under the large title, then one card per file in load order, each record a plain navigation row: the
+ * 已略過 (config plan, "follow a skip to its reason"; `effectiveConfig`'s support records), from 設定檔's 相容性: one
+ * card per file in load order under the large title, then the count; each record a plain navigation row: the
  * declaration or rule as the file spells it, over its line and every reason. A row opens the file at that line.
  * Before the first read ([state] null) the page is its title over the read's failure ([banner]); the cards fade in
  * under the same title once read, and a read again that failed is the [banner] above them.
@@ -40,7 +40,7 @@ internal fun RvConfigSkippedPage(state: RvConfigState?, onBack: () -> Unit, bann
     val title = stringResource(R.string.rv_rules_skipped)
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         val count = state?.skipped?.size ?: 0
-        RvPageHeader(title, titleBlock, insets, caption = if (state == null) null else ({ RvCaption(pluralStringResource(R.plurals.rv_config_items, count, count)) }))
+        RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner, RvSpace.none)
         RvSkeletonFade(state == null && banner == null, {}) {
             Column(Modifier.fillMaxWidth()) {
@@ -50,6 +50,7 @@ internal fun RvConfigSkippedPage(state: RvConfigState?, onBack: () -> Unit, bann
                     RvSectionTitle(path ?: RV_NO_VALUE, Modifier.padding(horizontal = RvSpace.gutter), first = i == 0 && banner == null)
                     RvGutter { RvCard { records.forEach { SkippedRow(it, onOpen) } } }
                 }
+                if (state != null) RvFootnote(pluralStringResource(R.plurals.rv_config_items, count, count))
             }
         }
     }

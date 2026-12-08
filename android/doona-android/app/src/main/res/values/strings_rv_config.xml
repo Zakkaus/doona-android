@@ -10,7 +10,7 @@
     <string name="rv_config_unknown_group">No group named %1$s</string>
     <string name="rv_config_invalid_here">This part is not valid</string>
     <string name="rv_config_title">Configuration</string>
-    <string name="rv_config_applied">Revision %1$s / applied %2$s</string>
+    <string name="rv_config_applied_at">Applied</string>
     <string name="rv_config_files">Files</string>
     <string name="rv_config_entry">Entry file</string>
     <string name="rv_config_included_by">Included by %1$s</string>
@@ -53,7 +53,6 @@
     <string name="rv_config_discard_title">Discard your changes?</string>
     <string name="rv_config_discard_body">Unapplied changes to this file are not kept.</string>
     <string name="rv_config_discard">Discard</string>
-    <string name="rv_config_draft_base">Draft / based on revision %1$s</string>
     <string name="rv_config_based_on">Against revision %1$s</string>
     <string name="rv_config_stale_title">The configuration changed</string>
     <string name="rv_config_stale_reason">This draft is based on revision %1$s; revision %2$s is now applied.</string>
@@ -69,11 +68,10 @@
     <string name="rv_config_import_done_reason">The picked file replaced the entry file, and honk reloaded it.</string>
     <string name="rv_config_import_rejected_reason">honk did not accept this file. Nothing was changed.</string>
     <plurals name="rv_config_import_limit">
-        <item quantity="one">An import holds at most %1$d file, %2$s in all.</item>
-        <item quantity="other">An import holds at most %1$d files, %2$s in all.</item>
+        <item quantity="one">An import holds at most %1$d file, %2$s in all. Revision %3$s is still in use.</item>
+        <item quantity="other">An import holds at most %1$d files, %2$s in all. Revision %3$s is still in use.</item>
     </plurals>
     <string name="rv_config_pick_again">Choose another file</string>
-    <string name="rv_config_still_in_use">Revision %1$s is still in use.</string>
     <string name="rv_config_escape_title">An included file is outside the import</string>
     <string name="rv_config_edit_source">Edit source</string>
     <string name="rv_template_global">Global proxy</string>
@@ -94,7 +92,8 @@
     <string name="rv_template_group_openai" translatable="false">OpenAI</string>
     <string name="rv_template_group_netflix" translatable="false">Netflix</string>
     <string name="rv_config_read_failed">Couldn’t read the configuration</string>
-    <string name="rv_config_diff_limit">Too many changes to preview. Go back and apply fewer changes at a time.</string>
+    <string name="rv_config_diff_limit_title">Too many changes to preview</string>
+    <string name="rv_config_diff_limit">Go back and apply fewer changes at a time.</string>
     <string name="rv_config_no_changes">No changes</string>
     <string name="rv_config_same_as_head">Same as the revision in use</string>
     <string name="rv_config_restore_failed">Couldn’t restore the revision</string>

@@ -1,7 +1,6 @@
 package dev.doona.android.feature.config
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +18,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -28,7 +26,6 @@ import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRowRemove
 import dev.doona.android.designsystem.rv.RvScrollPage
@@ -50,8 +47,8 @@ import java.time.ZoneId
 
 /**
  * 設定檔, under 策略 and linked from 設定, in node detail's grammar:
- * the large title over the applied revision; 檔案, the entry and each include as a plain navigation row naming the file
- * that includes it, its lines and what was skipped in it; 內容, the summary's counts, ending in 檢視生效設定 (the running
+ * the large title; 檔案, the applied revision and when, then the entry and each include as a plain navigation row naming
+ * the file that includes it, its lines and what was skipped in it; 內容, the summary's counts, ending in 檢視生效設定 (the running
  * projection); 相容性, the skipped and partly applied records with the way into their list; 版本, history and import.
  * With [edit] each include ends with the remove control (the entry keeps its place empty: it cannot go) and 新增檔案
  * ends the files' card; a removal is a draft, shown as its change before it applies. [addFile] is the new file's sheet while it is open;
@@ -77,9 +74,7 @@ internal fun RvConfigOverviewPage(
     val title = stringResource(R.string.rv_config_title)
     val template: @Composable () -> Unit = { RvSettingsNavRow(stringResource(R.string.rv_policy_template), R.drawable.rv_sym_rule, onTemplate) }
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
-        val applied = if (state == null) "" else rvConfigWhen(state.appliedAtEpochMs, state.nowEpochMs)
-        val caption: (@Composable ColumnScope.() -> Unit)? = if (state == null) null else ({ RvCaption(stringResource(R.string.rv_config_applied, state.rev ?: RV_NO_VALUE, applied)) })
-        RvPageHeader(title, titleBlock, insets, caption = caption)
+        RvLargeTitle(title, titleBlock, insets)
         // A refused edit's [banner] heads the sections; the files' title then keeps its gap above.
         RvBannerSlot(banner, if (state == null) RvSpace.cardGap else RvSpace.none)
         // Until the first read only 範本 stands under the title; the sections then fade in over it.
@@ -163,6 +158,8 @@ internal fun RvConfigSection(title: Int, content: @Composable () -> Unit) {
 private fun FilesCard(state: RvConfigState, onFile: (String) -> Unit, editing: RvListEdit?) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     RvCard {
+        RvStatRow(stringResource(R.string.rv_settings_version), state.rev?.toString() ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_config_applied_at), rvConfigWhen(state.appliedAtEpochMs, state.nowEpochMs))
         // A file added or removed comes or goes as a row, known by its path.
         RvItems(state.files, { it.path }) { file ->
             val remove = editing?.let { RvRowRemove(if (file.parent == null) null else ({ deleting = file.path })) }

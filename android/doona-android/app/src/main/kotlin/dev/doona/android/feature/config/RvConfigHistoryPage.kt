@@ -13,7 +13,6 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvLongPressMenu
@@ -115,7 +114,7 @@ private fun RevisionRow(revision: RvRevision, head: Boolean, nowEpochMs: Long, o
 
 /**
  * 匯入設定檔 after the picker (config plan, import boundary): the picked file under the large title. Refused at the
- * budget, a banner says so with the limit and offers another file, and a footnote says the head is still in use.
+ * budget, a banner says so with the limit and that the head is still in use, and offers another file.
  * Staged with an include outside the picked file's directory, the draft's files follow a banner naming the line and the
  * path, which offers the source; 檢視變更 waits until the include is fixed.
  */
@@ -138,14 +137,13 @@ internal fun RvConfigImportPage(
                     RvNoticeKind.Error,
                     stringResource(R.string.rv_config_import_refused),
                     rvKeepTail(
-                        rvKeepRuns(pluralStringResource(R.plurals.rv_config_import_limit, RvConfigLimits.FILES, RvConfigLimits.FILES, RvConfigLimits.SIZE)),
+                        rvKeepRuns(pluralStringResource(R.plurals.rv_config_import_limit, RvConfigLimits.FILES, RvConfigLimits.FILES, RvConfigLimits.SIZE, state.headRev ?: RV_NO_VALUE)),
                     ),
                     stringResource(R.string.rv_config_pick_again),
                     onPickAgain,
                 ),
                 gapBelow = RvSpace.none,
             )
-            RvFootnote(stringResource(R.string.rv_config_still_in_use, state.headRev ?: RV_NO_VALUE))
         } else {
             RvBannerSlot(
                 RvNotice(

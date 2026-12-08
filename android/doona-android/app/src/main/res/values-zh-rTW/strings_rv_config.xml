@@ -9,7 +9,7 @@
     <string name="rv_config_unknown_group">找不到策略群組 %1$s</string>
     <string name="rv_config_invalid_here">這段設定無效</string>
     <string name="rv_config_title">設定檔</string>
-    <string name="rv_config_applied">第 %1$s 版 / %2$s 套用</string>
+    <string name="rv_config_applied_at">套用時間</string>
     <string name="rv_config_files">檔案</string>
     <string name="rv_config_entry">主設定檔</string>
     <string name="rv_config_included_by">由 %1$s 引入</string>
@@ -48,7 +48,6 @@
     <string name="rv_config_discard_title">捨棄變更？</string>
     <string name="rv_config_discard_body">這個檔案尚未套用的變更不會保留。</string>
     <string name="rv_config_discard">捨棄</string>
-    <string name="rv_config_draft_base">草稿 / 依據第 %1$s 版</string>
     <string name="rv_config_based_on">依據第 %1$s 版</string>
     <string name="rv_config_stale_title">設定檔已更新</string>
     <string name="rv_config_stale_reason">草稿依據第 %1$s 版，已套用第 %2$s 版。</string>
@@ -64,10 +63,9 @@
     <string name="rv_config_import_done_reason">選取的檔案已取代主設定檔，honk 已重載。</string>
     <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，沒有任何變更。</string>
     <plurals name="rv_config_import_limit">
-        <item quantity="other">每次匯入最多 %1$d 個檔案，共 %2$s。</item>
+        <item quantity="other">每次匯入最多 %1$d 個檔案，共 %2$s。第 %3$s 版仍在使用。</item>
     </plurals>
     <string name="rv_config_pick_again">選擇其他檔案</string>
-    <string name="rv_config_still_in_use">第 %1$s 版仍在使用。</string>
     <string name="rv_config_escape_title">引入的檔案在匯入範圍外</string>
     <string name="rv_config_edit_source">編輯原始碼</string>
     <string name="rv_template_global">全域代理</string>
@@ -85,7 +83,8 @@
     <string name="rv_config_create">新增設定檔</string>
     <string name="rv_config_kind_note">%1$s：%2$s</string>
     <string name="rv_config_read_failed">無法讀取設定檔</string>
-    <string name="rv_config_diff_limit">變更太多，無法預覽。請返回編輯器，分次套用。</string>
+    <string name="rv_config_diff_limit_title">變更太多，無法預覽</string>
+    <string name="rv_config_diff_limit">請返回編輯器，分次套用。</string>
     <string name="rv_config_no_changes">沒有變更</string>
     <string name="rv_config_same_as_head">與使用中的版本相同</string>
     <string name="rv_config_restore_failed">無法復原版本</string>

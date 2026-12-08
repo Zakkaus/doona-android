@@ -1,7 +1,6 @@
 package dev.doona.android.feature.config
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBars
@@ -12,7 +11,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
@@ -20,13 +18,14 @@ import dev.doona.android.designsystem.rv.RvDiffFile
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
+import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSourceDiff
+import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.rememberRvLast
@@ -34,8 +33,8 @@ import dev.doona.android.honk.revisionNameAccepted
 
 /**
  * One revision, opened from its 版本紀錄 row: its number as the
- * large title over when it was applied and how, a caption line each, then its 名稱 row (the name, or 未命名), which opens the rename sheet
- * as 訂閱's name row does, so naming needs no long press. Under 檔案, what restoring it changes against the head, one
+ * large title, then its 名稱 row (the name, or 未命名), which opens the rename sheet as 訂閱's name row does, so naming
+ * needs no long press, over when it was applied and how. Under 檔案, what restoring it changes against the head, one
  * [RvSourceDiff] per file; 還原 applies it as a new revision. The head, or a
  * revision whose files match the head's, has nothing to restore: 檔案 says it matches the revision in use, and there is
  * no 還原. Before the first read ([revision]
@@ -57,21 +56,11 @@ internal fun RvConfigRevisionPage(
     val title = revision?.let { stringResource(R.string.rv_config_revision, it.rev) } ?: stringResource(R.string.rv_config_history)
     val restore: (@Composable () -> Unit)? = if (onRestore == null || revision == null) null else ({ RvPrimaryButton(stringResource(R.string.rv_config_restore), onRestore) })
     RvScrollPage(title, insets, onBack = onBack, bottomAction = restore) { titleBlock ->
-        // Two caption lines, as a group's page has: one line cut 還原自第 6 版 short at a large font size.
-        val origin = revision?.let { rvRevisionOrigin(it) }.orEmpty()
-        val caption: (@Composable ColumnScope.() -> Unit)? = if (revision == null) {
-            null
-        } else {
-            {
-                RvCaption(rvConfigWhen(revision.appliedAtEpochMs, nowEpochMs))
-                RvCaption(origin)
-            }
-        }
-        RvPageHeader(title, titleBlock, insets, caption = caption)
+        RvLargeTitle(title, titleBlock, insets)
         // Before the first read the title stands over the read's failure; the revision fades in under it once read.
         if (revision == null) RvBannerSlot(banner)
         RvSkeletonFade(revision == null && banner == null, {}) {
-            Column(Modifier.fillMaxWidth()) { if (revision != null) RevisionBody(revision, files, onRename, banner) }
+            Column(Modifier.fillMaxWidth()) { if (revision != null) RevisionBody(revision, files, nowEpochMs, onRename, banner) }
         }
     }
     RvRevisionRenameSheet(rename, onRename, onSaveName)
@@ -79,7 +68,7 @@ internal fun RvConfigRevisionPage(
 
 /** A read revision under its title: its name under [banner], then the files it changes against the head, or that it has none. */
 @Composable
-private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, onRename: ((RvRevisionRename?) -> Unit)?, banner: RvNotice?) {
+private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, nowEpochMs: Long, onRename: ((RvRevisionRename?) -> Unit)?, banner: RvNotice?) {
     RvGutter(banner = banner) {
         RvCard {
             RvRow(
@@ -93,6 +82,8 @@ private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, onRenam
                 subtitleWhole = RvWhole.RevisionName,
                 trailing = if (onRename == null) null else ({ RvChevron() }),
             )
+            RvStatRow(stringResource(R.string.rv_diag_time), rvConfigWhen(revision.appliedAtEpochMs, nowEpochMs))
+            RvStatRow(stringResource(R.string.rv_effective_source), rvRevisionOrigin(revision))
         }
     }
     RvConfigSection(R.string.rv_config_files) {

@@ -8,13 +8,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvDiffAt
+import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFilterChip
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPageHeader
@@ -29,8 +30,8 @@ import dev.doona.android.designsystem.rv.rvKeepRuns
 import dev.doona.android.designsystem.rv.rvKeepTail
 
 /**
- * 原始碼: the large title over the draft and its base revision, the file as a filter chip that picks the entry or an
- * include, then the file in [RvSourceField]. The caller owns the text ([value]); [draft] is the text honk last
+ * 原始碼: the large title, the file as a filter chip that picks the entry or an include, then the file in
+ * [RvSourceField] over the revision the draft is based on. The caller owns the text ([value]); [draft] is the text honk last
  * validated, and its diagnostic is marked on its span only while [value] is still that text: an edit moves the spans,
  * so after one the mark goes and 檢視變更 validates the text again as it is. 搜尋 sits in the bar; 檢視變更 floats at
  * the foot and validates, then shows the diff; it waits while the diagnostic stands. Before the first read ([draft]
@@ -66,7 +67,6 @@ internal fun RvConfigSourcePage(
             title,
             titleBlock,
             insets,
-            caption = if (draft == null) null else ({ RvCaption(stringResource(R.string.rv_config_draft_base, draft.baseRev ?: RV_NO_VALUE)) }),
             control = draft?.let { { RvFilterChip(it.path, onPickFile) } },
         )
         RvGutter(banner = failure) {
@@ -74,12 +74,13 @@ internal fun RvConfigSourcePage(
                 if (draft != null) RvSourceField(value, onValueChange, draft.path, marks = marks, revealRequest = searchRequest)
             }
         }
+        if (draft != null) RvFootnote(stringResource(R.string.rv_config_based_on, draft.baseRev ?: RV_NO_VALUE))
     }
 }
 
 /**
- * 檢視變更 before 套用: the base revision under the large title, one [RvSourceDiff] card per changed file, a tap
- * opening the file at that line, and the line that only new connections follow it. When another apply made a newer head, the draft is stale: a
+ * 檢視變更 before 套用: one [RvSourceDiff] card per changed file under the large title, a tap opening the file at that
+ * line, then the base revision and the line that only new connections follow it. When another apply made a newer head, the draft is stale: a
  * banner says which revisions, offers 重新載入, and 套用 waits; another failed 套用 shows [failure] there. A draft
  * that changes nothing shows 沒有變更 in place of the cards, and 套用 waits.
  */
@@ -100,7 +101,7 @@ internal fun RvConfigDiffPage(
         onBack = onBack,
         bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && !diff.files.isNullOrEmpty()) },
     ) { titleBlock ->
-        RvPageHeader(title, titleBlock, insets, caption = { RvCaption(stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE)) })
+        RvLargeTitle(title, titleBlock, insets)
         val stale = if (diff.stale) {
             RvNotice(
                 RvNoticeKind.Error,
@@ -115,8 +116,9 @@ internal fun RvConfigDiffPage(
         RvGutter(banner = stale ?: failure) {
             if (diff.files?.isEmpty() == true) RvCard { RvRow(null, stringResource(R.string.rv_config_no_changes), null) }
             diff.files?.forEach { file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }) }
+            if (diff.files == null) RvEmptyCaption(stringResource(R.string.rv_config_diff_limit_title), stringResource(R.string.rv_config_diff_limit))
         }
-        if (diff.files == null) RvFootnote(stringResource(R.string.rv_config_diff_limit))
+        RvFootnote(stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE))
         if (diff.files?.isEmpty() != true) RvFootnote(stringResource(R.string.rv_template_new_flows))
     }
 }
