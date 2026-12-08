@@ -164,12 +164,11 @@ class RvSettingsTileTest {
 
     private companion object {
         /**
-         * 設定's whole page with the row, at each font size, as tall as the page, a whole dp rounded up, so the last card
-         * ends 28 dp above the nav (28.5 where the page ends on a half dp).
+         * 設定's whole page with the row, at each font size, a little taller than the page.
          */
-        const val LONG_PAGE = "+h1932dp"
-        const val TILE_PAGE = "+h2496dp"
-        const val TILE_PAGE_FS115 = "+h2548dp"
-        const val TILE_PAGE_FS200 = "+h3222dp"
+        const val LONG_PAGE = "+h2108dp"
+        const val TILE_PAGE = "+h2672dp"
+        const val TILE_PAGE_FS115 = "+h2740dp"
+        const val TILE_PAGE_FS200 = "+h3478dp"
     }
 }
