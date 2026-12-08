@@ -49,19 +49,19 @@ class RvDiagSampleShotTest {
     val utc = Utc()
 
     @Test
-    @Config(qualifiers = "+h1819dp")
+    @Config(qualifiers = "+h1821dp")
     fun flowsLight() = compose.rvShot("diag-flows", dark = false, before = { assertWhole() }) { RvFlowsSample() }
 
     @Test
-    @Config(qualifiers = "+h1819dp")
+    @Config(qualifiers = "+h1821dp")
     fun flowsDark() = compose.rvShot("diag-flows", dark = true, before = { assertWhole() }) { RvFlowsSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1813dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1815dp-notnight-xhdpi")
     fun flowsEn() = compose.rvShot("diag-flows", dark = false, english = true, before = { assertWhole() }) { RvFlowsSample() }
 
     @Test
-    @Config(qualifiers = "+h2740dp")
+    @Config(qualifiers = "+h2742dp")
     fun flowsFs200() = compose.rvShot("diag-flows", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvFlowsSample() }
 
     @Test
@@ -81,19 +81,19 @@ class RvDiagSampleShotTest {
     fun flowFs200() = compose.rvShot("diag-flow", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvFlowDetailSample() }
 
     @Test
-    @Config(qualifiers = "+h1749dp")
+    @Config(qualifiers = "+h1782dp")
     fun flowsMapLight() = compose.rvShot("diag-flows-map", dark = false, before = { assertWhole() }) { RvFlowMapSample() }
 
     @Test
-    @Config(qualifiers = "+h1749dp")
+    @Config(qualifiers = "+h1782dp")
     fun flowsMapDark() = compose.rvShot("diag-flows-map", dark = true, before = { assertWhole() }) { RvFlowMapSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1793dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1826dp-notnight-xhdpi")
     fun flowsMapEn() = compose.rvShot("diag-flows-map", dark = false, english = true, before = { assertWhole() }) { RvFlowMapSample() }
 
     @Test
-    @Config(qualifiers = "+h2544dp")
+    @Config(qualifiers = "+h2575dp")
     fun flowsMapFs200() = compose.rvShot("diag-flows-map", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvFlowMapSample() }
 
     @Test
@@ -113,31 +113,31 @@ class RvDiagSampleShotTest {
     fun dnsQueryFs200() = compose.rvShot("diag-dns-query", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsQuerySample() }
 
     @Test
-    @Config(qualifiers = "+h1055dp")
+    @Config(qualifiers = "+h1063dp")
     fun dnsCacheLight() = compose.rvShot("diag-dns-cache", dark = false, before = { assertWhole() }) { RvDnsCacheSample() }
 
     @Test
-    @Config(qualifiers = "+h1055dp")
+    @Config(qualifiers = "+h1063dp")
     fun dnsCacheDark() = compose.rvShot("diag-dns-cache", dark = true, before = { assertWhole() }) { RvDnsCacheSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1049dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1057dp-notnight-xhdpi")
     fun dnsCacheEn() = compose.rvShot("diag-dns-cache", dark = false, english = true, before = { assertWhole() }) { RvDnsCacheSample() }
 
     @Test
-    @Config(qualifiers = "+h1978dp")
+    @Config(qualifiers = "+h1986dp")
     fun dnsCacheFs200() = compose.rvShot("diag-dns-cache", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsCacheSample() }
 
     @Test
-    @Config(qualifiers = "+h1123dp")
+    @Config(qualifiers = "+h1133dp")
     fun dnsLogLight() = compose.rvShot("diag-dns-log", dark = false, before = { assertWhole() }) { RvDnsLogSample() }
 
     @Test
-    @Config(qualifiers = "+h1123dp")
+    @Config(qualifiers = "+h1133dp")
     fun dnsLogDark() = compose.rvShot("diag-dns-log", dark = true, before = { assertWhole() }) { RvDnsLogSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1113dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1121dp-notnight-xhdpi")
     fun dnsLogEn() = compose.rvShot("diag-dns-log", dark = false, english = true, before = { assertWhole() }) { RvDnsLogSample() }
 
     /** DNS 記錄 read again while honk is busy: the records read before stay under the read's failure and 重試 (first screen). */
@@ -154,7 +154,7 @@ class RvDiagSampleShotTest {
         compose.rvShot("diag-dns-stats-unrecorded", dark = false, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
 
     @Test
-    @Config(qualifiers = "+h2055dp")
+    @Config(qualifiers = "+h2065dp")
     fun dnsLogFs200() = compose.rvShot("diag-dns-log", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsLogSample() }
 
     @Test
@@ -280,22 +280,22 @@ class RvDiagSampleShotTest {
     fun eventsEn() = compose.rvShot("diag-events", dark = false, english = true, before = { assertWhole() }) { RvEventsSample() }
 
     @Test
-    @Config(qualifiers = "+h1211dp")
+    @Config(qualifiers = "+h1219dp")
     fun eventsFs200() = compose.rvShot("diag-events", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvEventsSample() }
 
     @Test
-    @Config(qualifiers = "+h3542dp")
+    @Config(qualifiers = "+h3561dp")
     fun overviewLight() = compose.rvShot("diag-overview", dark = false, before = { assertWhole() }) { RvOverviewSample() }
 
     @Test
-    @Config(qualifiers = "+h3542dp")
+    @Config(qualifiers = "+h3561dp")
     fun overviewDark() = compose.rvShot("diag-overview", dark = true, before = { assertWhole() }) { RvOverviewSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h3529dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h3557dp-notnight-xhdpi")
     fun overviewEn() = compose.rvShot("diag-overview", dark = false, english = true, before = { assertWhole() }) { RvOverviewSample() }
 
     @Test
-    @Config(qualifiers = "+h4481dp")
+    @Config(qualifiers = "+h4495dp")
     fun overviewFs200() = compose.rvShot("diag-overview", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvOverviewSample() }
 }

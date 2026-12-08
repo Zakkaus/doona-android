@@ -88,7 +88,7 @@ class RvEditListShotTest {
     }
 
     private companion object {
-        const val WHOLE_RULES = "+h1277dp"
-        const val WHOLE_RULES_FAILED = "+h1402dp"
+        const val WHOLE_RULES = "+h1285dp"
+        const val WHOLE_RULES_FAILED = "+h1410dp"
     }
 }
