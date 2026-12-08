@@ -406,7 +406,7 @@ class RvSkeletonBoundsTest {
             (RvSkeletonPages.PER_APP to RV_FS200) to setOf(3, 4, 5),
             (RvSkeletonPages.PER_APP_V1 to RV_FS200) to setOf(3, 4, 5),
             (RvSkeletonPages.TEMPLATE_IMPACT to RV_FS200) to setOf(0, 6),
-            (RvSkeletonPages.NODE to RV_FS200) to setOf(1),
+            (RvSkeletonPages.NODE to RV_FS200) to setOf(2),
         )
 
         /**
