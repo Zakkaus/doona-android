@@ -11,6 +11,7 @@
     <string name="rv_config_title">配置文件</string>
     <string name="rv_config_applied_at">生效时间</string>
     <string name="rv_config_files">文件</string>
+    <string name="rv_config_file">文件</string>
     <string name="rv_config_entry">主配置文件</string>
     <string name="rv_config_included_by">由 %1$s 引入</string>
     <plurals name="rv_config_lines">

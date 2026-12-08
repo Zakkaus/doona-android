@@ -11,7 +11,6 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvLargeTitle
@@ -20,13 +19,13 @@ import dev.doona.android.designsystem.rv.RvMenuItem
 import dev.doona.android.designsystem.rv.RvNavEnd
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
-import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSkeletonCards
 import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvStatusChip
 import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.rvConfigLine
@@ -113,8 +112,8 @@ private fun RevisionRow(revision: RvRevision, head: Boolean, nowEpochMs: Long, o
 }
 
 /**
- * 匯入設定檔 after the picker (config plan, import boundary): the picked file under the large title. Refused at the
- * budget, a banner says so with the limit and that the head is still in use, and offers another file.
+ * 匯入設定檔 after the picker (config plan, import boundary). Refused at the budget, a banner says so with the limit and
+ * that the head is still in use, offers another file, and a card names the picked one.
  * Staged with an include outside the picked file's directory, the draft's files follow a banner naming the line and the
  * path, which offers the source; 檢視變更 waits until the include is fixed.
  */
@@ -130,20 +129,19 @@ internal fun RvConfigImportPage(
     val title = stringResource(R.string.rv_config_import)
     val review: (@Composable () -> Unit)? = if (state.refusedAtLimit) null else ({ RvPrimaryButton(stringResource(R.string.rv_template_review), {}, enabled = false) })
     RvScrollPage(title, insets, onBack = onBack, bottomAction = review) { titleBlock ->
-        RvPageHeader(title, titleBlock, insets, caption = { RvCaption(state.name) })
+        RvLargeTitle(title, titleBlock, insets)
         if (state.refusedAtLimit) {
-            RvBannerSlot(
-                RvNotice(
-                    RvNoticeKind.Error,
-                    stringResource(R.string.rv_config_import_refused),
-                    rvKeepTail(
-                        rvKeepRuns(pluralStringResource(R.plurals.rv_config_import_limit, RvConfigLimits.FILES, RvConfigLimits.FILES, RvConfigLimits.SIZE, state.headRev ?: RV_NO_VALUE)),
-                    ),
-                    stringResource(R.string.rv_config_pick_again),
-                    onPickAgain,
+            val refused = RvNotice(
+                RvNoticeKind.Error,
+                stringResource(R.string.rv_config_import_refused),
+                rvKeepTail(
+                    rvKeepRuns(pluralStringResource(R.plurals.rv_config_import_limit, RvConfigLimits.FILES, RvConfigLimits.FILES, RvConfigLimits.SIZE, state.headRev ?: RV_NO_VALUE)),
                 ),
-                gapBelow = RvSpace.none,
+                stringResource(R.string.rv_config_pick_again),
+                onPickAgain,
             )
+            // No file list when refused: the picked file has its own row. A staged draft lists it first in 檔案.
+            RvGutter(banner = refused) { RvCard { RvStatRow(stringResource(R.string.rv_config_file), state.name, valueKeepWords = false) } }
         } else {
             RvBannerSlot(
                 RvNotice(

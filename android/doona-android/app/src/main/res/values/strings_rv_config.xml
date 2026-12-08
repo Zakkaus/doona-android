@@ -12,6 +12,7 @@
     <string name="rv_config_title">Configuration</string>
     <string name="rv_config_applied_at">Applied</string>
     <string name="rv_config_files">Files</string>
+    <string name="rv_config_file">File</string>
     <string name="rv_config_entry">Entry file</string>
     <string name="rv_config_included_by">Included by %1$s</string>
     <plurals name="rv_config_lines">

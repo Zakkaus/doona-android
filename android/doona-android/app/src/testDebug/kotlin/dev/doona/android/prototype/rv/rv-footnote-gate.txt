@@ -11,7 +11,6 @@ feature/stats/RvStatsCards.kt	RvText(stringResource(if (split != null) R.string.
 feature/stats/RvStatsCards.kt	RvText(stringResource(R.string.rv_stats_no_data), Rv.type.rowSub, color = Rv.colors.textSecondary)	a stat card's own line, inside the card
 feature/stats/RvStatsCards.kt	RvText(stringResource(state.range.quiet), Rv.type.rowSub, color = Rv.colors.textSecondary)	a stat card's own line, inside the card
 feature/subscriptions/RvSubsPage.kt	RvText(ends, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)	a subscription card's usage and end date, inside the card
-feature/config/RvConfigHistoryPage.kt	RvCaption(state.name)	a page header's caption (RvCaption under the large title), not under a card
 prototype/rv/config/RvConfigTemplatePage.kt	RvCaption(stringResource(R.string.rv_config_based_on, apply.baseRev))	a page header's caption (RvCaption under the large title), not under a card
 prototype/rv/connections/RvConnectionsPage.kt	RvCaption(pluralStringResource(R.plurals.rv_conn_matches, shown.size, shown.size))	a page header's caption (RvCaption under the large title), not under a card
 feature/connections/RvConnectionsScreen.kt	RvCaption(pluralStringResource(R.plurals.rv_conn_matches, matches, matches))	a page header's caption (RvCaption under the large title), not under a card

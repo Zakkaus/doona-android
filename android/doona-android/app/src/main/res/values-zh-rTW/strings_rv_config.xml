@@ -11,6 +11,7 @@
     <string name="rv_config_title">設定檔</string>
     <string name="rv_config_applied_at">套用時間</string>
     <string name="rv_config_files">檔案</string>
+    <string name="rv_config_file">檔案</string>
     <string name="rv_config_entry">主設定檔</string>
     <string name="rv_config_included_by">由 %1$s 引入</string>
     <plurals name="rv_config_lines">
