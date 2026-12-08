@@ -414,6 +414,23 @@ class SubDetailViewModelTest {
     }
 
     @Test
+    fun `a failed fetch whose socket error honk reports is judged by it, not by the link's host`() = runTest {
+        honk.on("POST", "/api/v1/providers/s1/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-failed"))
+        val access = LocalNetworkAccess { false }
+        val vm = SubDetailViewModel(honk, "s1", io = UnconfinedTestDispatcher(testScheduler), localNetwork = access).also { vm ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        }
+        for ((osError, prompt) in listOf("network_unreachable" to null, "permission_denied" to LocalNetworkPrompt.Ask)) {
+            val details = """{"stage":"connection_failed","socket_error":{"dialed_ip":"192.168.1.20","os_error":"$osError"}}"""
+            honk.on("GET", "/api/v1/providers/s1", 200, lanProvider("routing", """{"code":"fetch_failed","message":"The subscription could not be fetched.","details":$details}"""))
+            vm.update()
+            advanceUntilIdle()
+            assertEquals(osError, prompt, access.prompt.value)
+        }
+    }
+
+    @Test
     fun `a subscription fetched through a group is honk's to dial, with nothing asked`() = runTest {
         honk.on("GET", "/api/v1/providers/s1", 200, lanProvider("group"))
         honk.on("POST", "/api/v1/providers/s1/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))

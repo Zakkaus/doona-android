@@ -1,10 +1,12 @@
 package dev.doona.android.feature.localnetwork
 
 import dev.doona.android.honk.HealthState
+import dev.doona.android.honk.HonkSocketError
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeProbes
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.ProbeResultItem
+import dev.doona.android.honk.SocketOsError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -41,6 +43,9 @@ internal fun localHost(host: String, resolve: (String) -> Array<InetAddress> = I
     return addresses.any(::localAddress)
 }
 
+/** Whether the failure honk reports for its dial is Android's refusal: permission denied, to an address on the local network. */
+internal fun HonkSocketError.refused(): Boolean = osError == SocketOsError.PermissionDenied && localHost(dialedIp) { emptyArray() }
+
 /** The server a connection through this node dials first: its own, or the first hop's of a chain. */
 internal fun Node.entry(byName: Map<String, Node>): String? = server ?: hops?.firstOrNull()?.let { byName[it]?.server }
 
@@ -48,10 +53,10 @@ internal fun Node.entry(byName: Map<String, Node>): String? = server ?: hops?.fi
 internal class Probed(val results: List<ProbeResultItem>, val refused: Boolean)
 
 /**
- * Judges test [results] on Android's local network refusal (ARCH D26). Android drops a refused TCP connection without
- * an answer, so honk sees the probe fail or time out, and honk does not say where it dialled: while access is not
- * allowed, a node whose every result failed so and whose first server ([entry]) is on the local network ([localHost])
- * counts as refused. When any does, asks ([LocalNetworkAccess.allowed]); allowed, those nodes alone are tested again,
+ * Judges test [results] on Android's local network refusal (ARCH D26), while access is not allowed, for the nodes with
+ * no healthy result. A result's [ProbeResultItem.socketError] decides it ([refused]). Without one: Android drops a
+ * refused TCP connection without an answer, so honk sees the probe fail or time out and does not say where it dialled;
+ * such a node counts as refused when its first server ([entry]) is on the local network ([localHost]). When any does, asks ([LocalNetworkAccess.allowed]); allowed, those nodes alone are tested again,
  * one by one, and their results replace the failed ones; otherwise the results stand, [Probed.refused].
  */
 internal suspend fun LocalNetworkAccess.retested(results: List<ProbeResultItem>, catalog: NativeCatalog, probes: NativeProbes, io: CoroutineDispatcher): Probed {
@@ -65,13 +70,14 @@ internal suspend fun LocalNetworkAccess.retested(results: List<ProbeResultItem>,
 
 /** The nodes of [results] whose failure is a refused connection to the local network; names are looked up together. */
 private suspend fun NativeCatalog.refusedNodes(results: List<ProbeResultItem>): Set<String> {
-    val byLeaf = results.groupBy { it.leafNodeId ?: it.memberId }
-    val failed = byLeaf.filterValues { items -> items.none { it.state == HealthState.Healthy } && items.any { it.error in UNANSWERED } }.keys
-    if (failed.isEmpty()) return emptySet()
+    val failed = results.groupBy { it.leafNodeId ?: it.memberId }.filterValues { items -> items.none { it.state == HealthState.Healthy } }
+    val reported = failed.filterValues { items -> items.any { it.socketError?.refused() == true } }.keys
+    val silent = failed.filterValues { items -> items.any { it.socketError == null && it.error in UNANSWERED } }.keys - reported
+    if (silent.isEmpty()) return reported
     val nodes = nodes()
     val byName = nodes.associateBy { it.name }
-    val local = coroutineScope { nodes.filter { it.id in failed }.map { node -> async { node.id.takeIf { node.entry(byName)?.let { localHost(it) } == true } } }.awaitAll() }
-    return local.filterNotNullTo(HashSet())
+    val local = coroutineScope { nodes.filter { it.id in silent }.map { node -> async { node.id.takeIf { node.entry(byName)?.let { localHost(it) } == true } } }.awaitAll() }
+    return reported + local.filterNotNull()
 }
 
 /** A probe's errors for a dial that got no answer, or none in time: what a refused connection looks like. */

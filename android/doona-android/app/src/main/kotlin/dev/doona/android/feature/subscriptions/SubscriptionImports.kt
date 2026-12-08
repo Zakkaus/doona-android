@@ -10,11 +10,14 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.entry
 import dev.doona.android.feature.localnetwork.localHost
+import dev.doona.android.feature.localnetwork.refused
 import dev.doona.android.feature.model.RvSubscription
+import dev.doona.android.honk.HonkSocketError
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
+import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -208,22 +212,28 @@ internal suspend fun NativeCatalog.refreshRetrying(id: String, localNetwork: Loc
 }
 
 /**
- * Whether provider [id]'s last fetch failed as Android's refusal looks: Android drops a refused TCP connection without
- * an answer, so honk could not connect or timed out, and honk does not say where it dialled. The phone dialled the
- * node the fetch went through (a chain's first hop), or the link's own host when it went straight out; on the local
- * network ([localHost]), the fetch counts as refused. False when honk cannot be read now. Blocking.
+ * Whether provider [id]'s last fetch failed for Android's refusal. A `socket_error` in its details decides it
+ * ([refused]). Without one: Android drops a refused TCP connection without an answer, so honk could not connect or timed
+ * out, and does not say where it dialled. The phone dialled the node the fetch went through (a chain's first hop), or
+ * the link's own host when it went straight out; on the local network ([localHost]), the fetch counts as refused.
+ * False when honk cannot be read now. Blocking.
  */
 private fun NativeCatalog.refusedFetch(id: String): Boolean = try {
     val provider = provider(id)
     val details = provider.lastError?.takeIf { it.code == "fetch_failed" }?.details
-    val stage = (details?.get("stage") as? JsonPrimitive)?.contentOrNull
-    val node = (details?.get("node") as? JsonPrimitive)?.contentOrNull
-    val host = when {
-        stage !in UNREACHED -> null
-        node == null -> subscriptionHost(provider.urlRedacted.orEmpty())
-        else -> nodes().associateBy { it.name }.let { byName -> byName[node]?.entry(byName) }
+    val socketError = details?.get("socket_error") as? JsonObject
+    if (socketError != null) {
+        nativeJson.decodeFromJsonElement(HonkSocketError.serializer(), socketError).refused()
+    } else {
+        val stage = (details?.get("stage") as? JsonPrimitive)?.contentOrNull
+        val node = (details?.get("node") as? JsonPrimitive)?.contentOrNull
+        val host = when {
+            stage !in UNREACHED -> null
+            node == null -> subscriptionHost(provider.urlRedacted.orEmpty())
+            else -> nodes().associateBy { it.name }.let { byName -> byName[node]?.entry(byName) }
+        }
+        host != null && localHost(host)
     }
-    host != null && localHost(host)
 } catch (_: EngineException) {
     false
 }
