@@ -34,19 +34,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What 範本 shows: where the rules come from now ([source]) and doona's templates ([templates]), both null until honk's
- * config and geodata are read, and the reason they could not be read ([failure]).
+ * What 範本 shows: where the rules come from now ([source]) and doona's templates ([templates]), and where 建立's two
+ * switches start ([options], as 策略 shows them), all null until honk is read, and the reason it could not be ([failure]).
  */
 @Immutable
 internal data class TemplateUiState(
     val source: RvRuleSource? = null,
     val templates: List<RvTemplate>? = null,
     val failure: ErrorCode? = null,
+    val options: TemplateOptions? = null,
 )
 
 /**
  * 範本: doona's templates, the one honk's routing is, and which need the GeoSite file honk has not loaded, read from
- * honk's config and geodata on [io] at start and on 重試. A failed read keeps the list shown and says so with 重試.
+ * honk's config, geodata and DNS rules on [io] at start and on 重試. A failed read keeps the list shown and says so with 重試.
  */
 internal class TemplateViewModel(private val api: NativeApi, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
     private val state = MutableStateFlow(TemplateUiState())
@@ -65,8 +66,11 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
         reading?.cancel()
         reading = viewModelScope.launch {
             try {
-                val (config, geosite) = withContext(io) { NativeConfig(api).config() to loadsGeosite() }
-                state.value = TemplateUiState(honkRuleSource(HonkRouting.of(config)), HonkTemplates.listed(geosite))
+                state.value = withContext(io) {
+                    val routing = HonkRouting.of(NativeConfig(api).config())
+                    val options = TemplateOptions(blocksAds(NativeRouting(api).dnsRules()), routing?.blockQuic ?: false)
+                    TemplateUiState(honkRuleSource(routing), HonkTemplates.listed(loadsGeosite()), options = options)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

@@ -98,7 +98,7 @@ class AppRvConfigShotTest {
         compose.waitUntil(5_000) { compose.onAllNodes(gfw).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(gfw).performScrollTo().performClick()
         compose.onNodeWithText("Create configuration").assertIsEnabled().performClick()
-        assertEquals(listOf("gfw" to TemplateOptions(blockAds = false, blockQuic = true)), reviews)
+        assertEquals(listOf("gfw" to TemplateOptions(blockAds = true, blockQuic = false)), reviews)
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Template").assertExists()
     }

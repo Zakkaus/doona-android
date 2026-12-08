@@ -74,7 +74,7 @@ internal class ConfigRoutes(
 
 /**
  * 設定檔's 範本: 建立 opens the template review ([onReview]) on the chosen template and the two options, once a template
- * doona can write is chosen; the one honk's routing is starts chosen.
+ * doona can write is chosen; the one honk's routing is starts chosen, and the options start as the configuration has them.
  */
 @Composable
 internal fun ConfigTemplateRoute(api: NativeApi, onReview: (String, TemplateOptions) -> Unit, onBack: () -> Unit) {
@@ -82,8 +82,9 @@ internal fun ConfigTemplateRoute(api: NativeApi, onReview: (String, TemplateOpti
     val state by vm.uiState.collectAsStateWithLifecycle()
     val current = (state.source as? RvRuleSource.Template)?.template?.id
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var ads by rememberSaveable { mutableStateOf(false) }
-    var quic by rememberSaveable { mutableStateOf(true) }
+    var ads by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var quic by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val options = state.options?.let { TemplateOptions(blockAds = ads ?: it.blockAds, blockQuic = quic ?: it.blockQuic) }
     // A template is a choice among rows: it ticks as a segment does when the choice moves.
     val haptic = LocalHapticFeedback.current
     val rows: @Composable (List<String>) -> Unit = { ids ->
@@ -102,14 +103,14 @@ internal fun ConfigTemplateRoute(api: NativeApi, onReview: (String, TemplateOpti
     RvConfigTemplateForm(
         onBack,
         R.string.rv_config_create,
-        onNext = chosen?.let { { onReview(it.id, TemplateOptions(blockAds = ads, blockQuic = quic)) } },
+        onNext = options?.let { set -> chosen?.let { { onReview(it.id, set) } } },
         primary = {
             RvBannerSlot(readFailed(state.failure, vm::retry))
             rows(PRIMARY_TEMPLATE_IDS)
         },
         more = { rows(MORE_TEMPLATE_IDS) },
-        ads = ads,
-        quic = quic,
+        ads = options?.blockAds ?: false,
+        quic = options?.blockQuic ?: false,
         onAds = { ads = it },
         onQuic = { quic = it },
     ) {
