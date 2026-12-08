@@ -34,7 +34,7 @@ class DaeSubscriptionsTest {
     /** The entry tagged [name], or the tagless one on host [name], read at its line as honk's span names it. */
     private fun daeSubscription(text: String, name: String): DaeSubscription? {
         val line = text.split("\n").map(::daeCode).indexOfFirst { code ->
-            listOf("$name:", "'$name':").any(code::startsWith) || (code.startsWith("'https://$name/") && code.endsWith("'"))
+            listOf("$name:", "'$name':").any { code.startsWith(it) } || (code.startsWith("'https://$name/") && code.endsWith("'"))
         }
         return if (line < 0) null else daeSubscription(text, line + 1)
     }
