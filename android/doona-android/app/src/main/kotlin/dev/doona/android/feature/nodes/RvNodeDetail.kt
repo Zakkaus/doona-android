@@ -25,7 +25,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvFigureText
@@ -66,8 +65,8 @@ import dev.doona.android.feature.nodes.ui.rvNodeLine
 
 /**
  * A node's page in the language of Revolut's stock page: the flag over its name as the large title, which collapses into
- * the bar beside the back disc on scroll, its protocol and country under it, and the status chips that apply; 延遲紀錄 as the EPS dot chart of its last tests, the picked one's figure over
- * it; its share link's details as a Key stats card; and 設為目前節點 floating at the bottom as 'Get started', with a
+ * the bar beside the back disc on scroll, and the status chips that apply under it; 延遲紀錄 as the EPS dot chart of its last tests, the picked one's figure over
+ * it; its share link's details, protocol and region first, as a Key stats card; and 設為目前節點 floating at the bottom as 'Get started', with a
  * round 測試延遲 beside it. A [banner] (a test that failed) sits over 延遲紀錄 in [RvGutter]'s slot. Without [canUse] (a
  * profile with no main group, or a node no member of it carries) the main action is disabled; [reason], the pickers'
  * caption for a profile with no main group, says why under the last card (x-fix).
@@ -140,7 +139,7 @@ private fun Detail(node: RvNode, current: Boolean, testedAtEpochMs: List<Long>, 
 }
 
 /**
- * The node's page before the catalog is read: the head's flag, name and `協定 / 地區` as bars, 延遲紀錄's figure, time
+ * The node's page before the catalog is read: the head's flag and name as bars, 延遲紀錄's figure, time
  * and chart, then 詳細資料's labels over their values' bars, each in the bounds of what replaces it (decision 2026-11-24
  * 15:17). The status chips and the floating actions come with the node.
  */
@@ -148,6 +147,7 @@ private fun Detail(node: RvNode, current: Boolean, testedAtEpochMs: List<Long>, 
 private fun DetailSkeleton(insets: WindowInsets) {
     val labels = listOf(
         stringResource(R.string.rv_nodes_protocol),
+        stringResource(R.string.rv_nodes_sort_region),
         stringResource(R.string.rv_nodes_server),
         stringResource(R.string.rv_nodes_port),
         stringResource(R.string.rv_nodes_transport),
@@ -158,7 +158,7 @@ private fun DetailSkeleton(insets: WindowInsets) {
     )
     val time = rememberRvFormat().time(0L)
     Column(Modifier.fillMaxWidth()) {
-        RvSkeletonPageHeader(insets, mark = RvSize.headerDisc, title = RvSkeletonText.Figures, caption = RvSkeletonText.Mixed)
+        RvSkeletonPageHeader(insets, mark = RvSize.headerDisc, title = RvSkeletonText.Figures, caption = null)
         RvGutter {
             RvSkeletonCard {
                 RvSkeletonHeader(stringResource(R.string.rv_nodes_history))
@@ -177,7 +177,7 @@ private fun DetailSkeleton(insets: WindowInsets) {
 }
 
 /**
- * The flag over the name, `協定 / 地區`, and the chips that apply: in use, a Score group's choice ([scoreMark], the same
+ * The flag over the name and the chips that apply: in use, a Score group's choice ([scoreMark], the same
  * chip in the same green), and a latency over the good range. The chips' row stands where the header's control row
  * would, in its gaps, and folds in and out with them as rows do, so the cards under it move rather than jump; while it
  * stands, a chip that comes fades in where it lands and the others move aside ([Chips]).
@@ -192,7 +192,6 @@ private fun Header(node: RvNode, current: Boolean, titleBlock: Modifier, insets:
         insets,
         // The flag of the row this page was opened from grows into this one (rule 4).
         mark = { RvFlag(node.place.flag, RvSize.headerDisc, Modifier.rvSharedFlag(node.id)) },
-        caption = { RvCaption(rvNodeLine(node.protocol, stringResource(node.place.label))) },
     )
     // The header's gap without a control row is the control row's upper gap, so only the row and its lower gap fold.
     RvItems(if (chips.any) listOf(chips) else emptyList(), { CHIPS }) { shown ->
@@ -250,7 +249,7 @@ private fun HistoryCard(node: RvNode, times: List<String>, picked: Int, onPick: 
 }
 
 /**
- * Key stats: the node's protocol, endpoint and transport, a chain's hops from entry to exit, the subscription it came from
+ * Key stats: the node's protocol, region, endpoint and transport, a chain's hops from entry to exit, the subscription it came from
  * (組態內 for a node the profile lists itself, decision q-s5-inline-name) and when it was last tested. Each fact honk did
  * not send is a dash, never a port 0 or TLS off it was not told.
  */
@@ -258,6 +257,7 @@ private fun HistoryCard(node: RvNode, times: List<String>, picked: Int, onPick: 
 private fun StatsCard(node: RvNode, lastTest: String) {
     RvCard {
         RvStatRow(stringResource(R.string.rv_nodes_protocol), node.protocol.ifEmpty { RV_NO_VALUE }, valueKeepWords = false)
+        RvStatRow(stringResource(R.string.rv_nodes_sort_region), stringResource(node.place.label))
         RvStatRow(stringResource(R.string.rv_nodes_server), node.host ?: RV_NO_VALUE, valueKeepWords = false)
         RvStatRow(stringResource(R.string.rv_nodes_port), node.port?.toString() ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_nodes_transport), node.transport.ifEmpty { RV_NO_VALUE }, valueKeepWords = false)

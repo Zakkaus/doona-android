@@ -83,6 +83,6 @@ class RvNodesShotTest {
         const val WHOLE_HIDING = "+h3027dp"
 
         /** A window as tall as the whole node page, so one capture holds every stat above the floating actions. */
-        const val WHOLE_DETAIL = "+h1301dp"
+        const val WHOLE_DETAIL = "+h1359dp"
     }
 }
