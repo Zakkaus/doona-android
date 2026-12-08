@@ -39,6 +39,7 @@ import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEmptyCaption
+import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvGlass
@@ -154,8 +155,8 @@ internal fun RvConnectionsPage(
         }
         // One item always, so the banner's slot grows and shrinks it as it comes and goes.
         item(key = BANNER) { RvGutter(banner = banner) {} }
-        if (connected && loaded && truncatedTotal != null) item(key = SCOPE) { RvGutter(rvItem()) { RvCaption(stringResource(R.string.rv_conn_loaded_scope, connections.size, truncatedTotal), lines = Int.MAX_VALUE) } }
         states(shown, query, connected, loaded, banner, nowEpochMs, routes.open)
+        if (connected && loaded && truncatedTotal != null) item(key = SCOPE) { RvFootnote(stringResource(R.string.rv_conn_loaded_scope, connections.size, truncatedTotal), rvItem(), whole = true) }
     }
     CloseAllSheet(asked, { asked = null }, routes.closeAll)
 }
