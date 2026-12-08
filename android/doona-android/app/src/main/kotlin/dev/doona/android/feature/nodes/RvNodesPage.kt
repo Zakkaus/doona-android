@@ -190,7 +190,7 @@ private fun NodesSkeleton(onAllNodes: () -> Unit) {
         RvSkeletonCard {
             RvSkeletonHeader(stringResource(R.string.rv_nodes_spread))
             RvSkeletonWorldMap(Modifier.padding(horizontal = RvSpace.rowPadding))
-            Spacer(Modifier.height(RvSpace.barGap))
+            Spacer(Modifier.height(RvStatsSpace.chartGap))
             RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.padding(horizontal = RvSpace.rowPadding), RvSkeletonText.Mixed)
             Spacer(Modifier.height(RvSpace.rowPadding))
         }
