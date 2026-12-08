@@ -6,10 +6,10 @@
     <string name="rv_settings_check_update_short">Updates</string>
 
     <string name="rv_settings_group_connection">Connection</string>
-    <string name="rv_settings_close_on_switch">Close old connections after a switch</string>
+    <string name="rv_settings_close_on_switch">Drop old connections</string>
     <string name="rv_settings_ipv6_off">Turn off IPv6</string>
-    <string name="rv_settings_ipv6_off_sub">Apps through the VPN use IPv4 only</string>
-    <string name="rv_settings_notify_drop">Notify when disconnected</string>
+    <string name="rv_settings_ipv6_off_sub">VPN apps use IPv4 only</string>
+    <string name="rv_settings_notify_drop">Notify on disconnect</string>
     <string name="rv_settings_per_app">Per-app</string>
     <plurals name="rv_settings_per_app_value">
         <item quantity="one">Proxies %1$d app</item>

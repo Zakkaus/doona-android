@@ -50,7 +50,7 @@ internal val RV_CATALOGUE_ZH = RvCatalogueWords(
 )
 
 internal val RV_CATALOGUE_EN = RvCatalogueWords(
-    "Notify when disconnected", "Per-app", "Only 12 apps are proxied", "Only the selected apps use the proxy; other apps and local network addresses connect directly, and the log never leaves this phone.",
+    "Notify on disconnect", "Per-app", "Only 12 apps are proxied", "Only the selected apps use the proxy; other apps and local network addresses connect directly, and the log never leaves this phone.",
     "Always-on VPN settings and other long titles that need to wrap onto a second line", "Always-on VPN 永久連線", "Hong Kong 02 IPLC · 48 ms", "48 ms", "Update", "Connection", "Only the selected apps use the proxy.",
 )
 
