@@ -3,7 +3,10 @@ package dev.doona.android.data.settings
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.settings.RvLogLevel
+import dev.doona.android.honk.NativeSettings
 import dev.doona.android.report.AppEvents
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -14,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /** Where 除錯's end outlives the process: a wall-clock time in milliseconds, null when no capture runs. */
@@ -23,18 +27,60 @@ interface DebugCaptureStore {
     suspend fun setDebugUntil(wallMs: Long?)
 }
 
+/** honk's log level, whose override has a version. */
+interface HonkLogLevel {
+    /**
+     * Sets [level]; success carries the override's version. With [ifMatch], honk changes the level only while that
+     * override still stands, and otherwise fails with [ErrorCode.Conflict].
+     */
+    suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?>
+
+    /** The level honk logs at now. */
+    suspend fun level(): Result<RvLogLevel>
+}
+
+/** [HonkLogLevel] over the native API, off the caller's thread. */
+internal class NativeLogLevel(private val settings: NativeSettings, private val io: CoroutineDispatcher) : HonkLogLevel {
+    override suspend fun set(level: RvLogLevel, ifMatch: String?) = call { settings.overrideLogLevel(level, ifMatch) }
+
+    // `trace` is a level the page has no name for; Debug is the nearest. No log settings reads as honk's default.
+    override suspend fun level() = call {
+        val now = settings.logSettings()?.level
+        RvLogLevel.entries.firstOrNull { it.name.lowercase() == now } ?: if (now == "trace") RvLogLevel.Debug else RvLogLevel.Info
+    }
+
+    private suspend fun <T> call(request: () -> T): Result<T> = try {
+        Result.success(withContext(io) { request() })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+}
+
 /**
  * The level honk logs at. A fresh honk starts at Info; Debug's end is kept in [saved], so a new process puts an unexpired
- * Debug back ([restore]) and still ends it on time, on the [wall] clock since [clock] may restart.
+ * Debug back ([restore]) and still ends it on time, on the [wall] clock since [clock] may restart. Debug's end resets only
+ * its own override: a level set elsewhere, or by a configuration activation, stays and is shown instead.
  */
 class LogLevelController(
-    private val applyLevel: suspend (RvLogLevel) -> Result<Unit>,
+    private val honk: HonkLogLevel,
     private val scope: CoroutineScope,
     private val saved: DebugCaptureStore? = null,
     private val wall: () -> Long = System::currentTimeMillis,
     private val clock: () -> Long,
 ) {
+    /** A level with no override versions: Debug's end then resets unconditionally. */
+    constructor(
+        applyLevel: suspend (RvLogLevel) -> Result<Unit>,
+        scope: CoroutineScope,
+        saved: DebugCaptureStore? = null,
+        wall: () -> Long = System::currentTimeMillis,
+        clock: () -> Long,
+    ) : this(unversioned(applyLevel), scope, saved, wall, clock)
+
     private val edits = Mutex()
+    private var version: String? = null // Guarded by edits; the override the running capture set.
     private var expiry: Job? = null
     private var resetStarted = false // Guarded by edits; prevents another reset while the retry is pending.
     private val current = MutableStateFlow(RvLogLevel.Info)
@@ -50,7 +96,7 @@ class LogLevelController(
     // The core can commit even if the caller leaves; the process scope then publishes the result and owns the timer.
     suspend fun set(level: RvLogLevel): Result<Unit> = scope.async {
         edits.withLock {
-            applyLevel(level).onSuccess { started(level, DEBUG_CAPTURE_MS) }
+            honk.set(level, null).map { started(level, DEBUG_CAPTURE_MS, it) }
         }
     }.await()
 
@@ -61,14 +107,15 @@ class LogLevelController(
             val left = until - wall()
             when {
                 current.value == RvLogLevel.Debug -> Unit
-                left in 1..DEBUG_CAPTURE_MS -> applyLevel(RvLogLevel.Debug).onSuccess { started(RvLogLevel.Debug, left) }
+                left in 1..DEBUG_CAPTURE_MS -> honk.set(RvLogLevel.Debug, null).onSuccess { started(RvLogLevel.Debug, left, it) }
                 else -> save(null)
             }
         }
     }
 
-    /** The caller holds [edits]; honk took [level], and a Debug one runs for [forMs]. */
-    private suspend fun started(level: RvLogLevel, forMs: Long) {
+    /** The caller holds [edits]; honk took [level] as [override], and a Debug one runs for [forMs]. */
+    private suspend fun started(level: RvLogLevel, forMs: Long, override: String?) {
+        version = override
         val debug = level == RvLogLevel.Debug
         expiry?.cancel()
         resetStarted = false
@@ -111,7 +158,7 @@ class LogLevelController(
     private fun due(): Boolean = deadline.value?.let { clock() >= it } == true
 
     private suspend fun reset() {
-        if (current.value != RvLogLevel.Debug || resetStarted) return
+        if (deadline.value == null || resetStarted) return
         resetStarted = true
         expiry?.cancel()
         expiry = null
@@ -128,14 +175,30 @@ class LogLevelController(
         }
     }
 
-    private suspend fun applyReset(): Result<Unit> = applyLevel(RvLogLevel.Info).onSuccess {
-        deadline.value = null
-        current.value = RvLogLevel.Info
-        save(null)
+    /**
+     * Returns to Info while the capture's override stands. Once honk's level has moved on, the capture is over and the
+     * level honk has now is shown; a failed read of it counts as a failed reset, which asks again.
+     */
+    private suspend fun applyReset(): Result<Unit> {
+        val set = honk.set(RvLogLevel.Info, version)
+        val moved = (set.exceptionOrNull() as? EngineException)?.code == ErrorCode.Conflict
+        val now = if (moved) honk.level() else set.map { RvLogLevel.Info }
+        return now.map {
+            version = null
+            deadline.value = null
+            current.value = it
+            save(null)
+        }
     }
 
     companion object {
         private const val DEBUG_CAPTURE_MS = 60 * 60 * 1_000L
         private const val RESET_RETRY_MS = 1_000L
+
+        private fun unversioned(applyLevel: suspend (RvLogLevel) -> Result<Unit>) = object : HonkLogLevel {
+            override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> = applyLevel(level).map { null }
+
+            override suspend fun level() = Result.success(RvLogLevel.Info)
+        }
     }
 }

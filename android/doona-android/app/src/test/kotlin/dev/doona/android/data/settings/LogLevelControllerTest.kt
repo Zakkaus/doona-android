@@ -90,6 +90,32 @@ class LogLevelControllerTest {
         assertNull(store.debugUntil())
     }
 
+    @Test
+    fun `Debug's end leaves a level set after it and shows that level`() = runTest {
+        var written = 0
+        val engine = object : HonkLogLevel {
+            var level = RvLogLevel.Info
+
+            override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> {
+                if (ifMatch != null && ifMatch != "v$written") return Result.failure(EngineException(ErrorCode.Conflict))
+                this.level = level
+                return Result.success("v${++written}")
+            }
+
+            override suspend fun level() = Result.success(level)
+        }
+        val levels = LogLevelController(engine, backgroundScope) { testScheduler.currentTime }
+        levels.set(RvLogLevel.Debug).getOrThrow()
+        engine.set(RvLogLevel.Warn, null).getOrThrow()
+        advanceTimeBy(3_600_000)
+        runCurrent()
+
+        assertEquals(RvLogLevel.Warn, engine.level)
+        assertEquals(RvLogLevel.Warn, levels.level.value)
+        assertNull(levels.debugDeadlineMs.value)
+        assertEquals(2, written)
+    }
+
     private fun TestScope.levels(engine: Honk) = LogLevelController(engine::set, backgroundScope) { testScheduler.currentTime }
 
     /** The level honk logs at, as the controller's patches leave it. */
