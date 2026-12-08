@@ -43,8 +43,6 @@ These items have no client marker.
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
 | effective-export | — | honk will not add a credential-free export: `GET /x-honk/config/export` masks only the listener secret. 生效設定's 複製 and 匯出 warn that the text holds node passwords, keys and subscription URLs, then give it. |
-| statement-span | — | Wave 3, a statement `span`. |
-| dns-upstreams | — | Wave 3, `dns/upstreams`. |
 | exit-ip | — | Not in honk's reply; still open. |
 
 Geo status and the update schedule are available whenever the embedded management API is ready, including in Standby. Only a running VPN arms the Android update timer.
