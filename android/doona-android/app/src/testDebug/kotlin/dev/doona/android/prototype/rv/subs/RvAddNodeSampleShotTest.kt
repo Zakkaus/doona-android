@@ -1,7 +1,6 @@
 package dev.doona.android.prototype.rv.subs
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,8 +14,8 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NODE_LINK_PLACEHOLDER
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBanner
-import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvDelta
@@ -213,17 +212,14 @@ class RvAddNodeSampleShotTest {
         }
     }
 
-    /** 加入策略群組 as the sheet has it today (GroupPicks): a gutter under what it follows, its caption a tight gap over the card. */
+    /** 加入策略群組 as the sheet has it today (GroupPicks): a card gap under what it follows, its title the card's header. */
     @Composable
     private fun Groups() {
-        Column(Modifier.padding(top = RvSpace.gutter)) {
-            Box(Modifier.padding(horizontal = RvSpace.rowPadding)) { RvCaption(stringResource(R.string.rv_addnode_groups)) }
-            Spacer(Modifier.height(RvSpace.tight))
-            RvCard {
-                GROUPS.forEach { group ->
-                    val line = if (group.every) stringResource(R.string.rv_addnode_group_every) else null
-                    RvCheckRow({ RvIconDisc(R.drawable.rv_sym_account_tree) }, group.name, line, group.every, {}, enabled = group.enabled, titleKeepWords = false)
-                }
+        RvCard(Modifier.padding(top = RvSpace.cardGap)) {
+            RvCardHeader(stringResource(R.string.rv_addnode_groups))
+            GROUPS.forEach { group ->
+                val line = if (group.every) stringResource(R.string.rv_addnode_group_every) else null
+                RvCheckRow({ RvIconDisc(R.drawable.rv_sym_account_tree) }, group.name, line, group.every, {}, enabled = group.enabled, titleKeepWords = false)
             }
         }
     }
