@@ -22,6 +22,7 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvCardNote
+import dev.doona.android.designsystem.rv.RvControlLine
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFigure
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -234,7 +235,7 @@ private fun Cache(cache: RvDnsCacheUsage?, onViewCache: () -> Unit) {
                 cache?.let { c -> c.capacity?.let { RvProgress(c.entries.toFloat() / it, Modifier.padding(horizontal = RvSpace.rowPadding)) } }
                 // The line says what honk reports on a phone; another scope has no line yet.
                 if (cache != null && cache.positive && cache.negative && !cache.persistent) {
-                    RvCardNote(stringResource(R.string.rv_diag_caches_positive_answers_negative_answers), Modifier.padding(top = RvSpace.barGap))
+                    RvControlLine(stringResource(R.string.rv_diag_caches_positive_answers_negative_answers), Modifier.padding(horizontal = RvSpace.rowPadding))
                 }
             }
             RvSeeAll(stringResource(R.string.rv_diag_view_cache), onClick = onViewCache)
