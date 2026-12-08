@@ -4,8 +4,6 @@ Keep the control or field in place until the client can populate it. Each row li
 
 ## Release blockers
 
-`tun-reload` has no client marker: honk can refuse a reload under TUN. A generic apply or refresh failure does not identify that cause. honk (2026-12-07): wave 1, a synchronous 422.
-
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
 
