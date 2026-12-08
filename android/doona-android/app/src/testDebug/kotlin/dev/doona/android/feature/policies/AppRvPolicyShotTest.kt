@@ -7,12 +7,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
@@ -108,14 +112,18 @@ class AppRvPolicyShotTest {
         compose.onAllNodes(hasText(text(R.string.rv_failed_switch_mode)), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(0, it.size) }
     }
 
+    /** 新增群組 filled in with a name and a member: 建立 is on. */
     @Test
     fun addGroupOpensTheFormWithRealMembers() {
         compose.rvContent(dark = false) { Page(PolicyHonkFixtures::rvSample) }
         compose.onNode(hasText(text(R.string.rv_group_new)), useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("travel")
         compose.onNode(hasText(text(R.string.rv_group_edit_add_member)), useUnmergedTree = true).performScrollTo().performClick()
         compose.onNode(hasText("Proxy"), useUnmergedTree = true).performScrollTo().performClick()
         compose.onNode(hasText("Proxy"), useUnmergedTree = true).assertExists()
         compose.onNode(hasText(text(R.string.rv_group_edit_options)), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText(text(R.string.rv_list_create)) and hasClickAction()).assertIsEnabled()
+        capture("app-rv-group-new-light")
     }
 
     /** The empty state's 新增訂閱 is the route's way to the subscriptions. */
@@ -132,13 +140,16 @@ class AppRvPolicyShotTest {
     private fun shot(screen: String, dark: Boolean, fontScale: Float = 1f, whole: Boolean = false, content: @Composable () -> Unit) {
         compose.rvContent(dark, fontScale, content = content)
         if (whole) compose.assertWhole()
-        compose.drawFully()
         val variant = when {
             fontScale != 1f -> "fs${(fontScale * PERCENT).toInt()}"
             dark -> "dark"
             else -> "light"
         }
-        val name = "app-rv-$screen-$variant"
+        capture("app-rv-$screen-$variant")
+    }
+
+    private fun capture(name: String) {
+        compose.drawFully()
         compose.rvRowRules(name)
         compose.onRoot().captureToImage().asAndroidBitmap().captureRoboImage("$SHOTS/$name.png")
     }
@@ -150,12 +161,13 @@ class AppRvPolicyShotTest {
         onOpenSubscriptions: () -> Unit = {},
         io: CoroutineDispatcher = Dispatchers.Unconfined,
     ) {
-        val vm = remember { PoliciesViewModel(honk(), clock = { SAMPLE_NOW }, io = io) }
+        val api = remember { honk() }
+        val vm = remember { PoliciesViewModel(api, clock = { SAMPLE_NOW }, io = io) }
         // 新增群組 and its 新增成員 are pages of their own over 策略, on its ViewModels, as the app pushes them.
         var page by remember { mutableIntStateOf(0) }
         when (page) {
             0 -> PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onOpenSubscriptions = onOpenSubscriptions, onNewGroup = { page = 1 })
-            1 -> GroupNewRoute(vm, onBack = { page = 0 }, onPick = {}, onAddMember = { page = 2 }, onConfig = {})
+            1 -> GroupNewRoute(vm, api, onBack = { page = 0 }, onPick = {}, onAddMember = { page = 2 }, onConfig = {}, io = io)
             else -> GroupMembersRoute(null, vm, onBack = { page = 1 })
         }
     }

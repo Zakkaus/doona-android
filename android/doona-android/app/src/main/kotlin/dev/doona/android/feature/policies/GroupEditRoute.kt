@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,14 +19,28 @@ import dev.doona.android.R
 import dev.doona.android.app.afterSwitch
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
+import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.text
+import dev.doona.android.feature.rereads
 import dev.doona.android.feature.settings.changeBanner
 import dev.doona.android.feature.settings.readBanner
+import dev.doona.android.honk.GroupCapabilities
 import dev.doona.android.honk.HonkGroupConfig
+import dev.doona.android.honk.HonkGroupCreate
 import dev.doona.android.honk.HonkGroupOptions
 import dev.doona.android.honk.HonkGroupPolicy
+import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeCatalog
+import dev.doona.android.honk.NativeGroupConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The group editor in the app, on honk's group [groupId]: it leaves ([onDone] with the group's id, new after a rename)
@@ -90,21 +105,50 @@ internal fun GroupEditRoute(
 
 /**
  * 新增群組, from 策略's 新增: the editor on [NewGroupViewModel]'s draft, with 策略's profile for what it can hold. Its
- * pickers are [GroupMembersRoute] and [GroupOptionRoute] with no group id; [onConfig] opens 設定檔.
+ * pickers are [GroupMembersRoute] and [GroupOptionRoute] with no group id; [onConfig] opens 設定檔. It leaves ([onBack])
+ * once honk took the new group, which 策略 reads as it comes back.
  */
 @Composable
 internal fun GroupNewRoute(onBack: () -> Unit, onPick: (RvGroupOption) -> Unit, onAddMember: () -> Unit, onConfig: () -> Unit) =
-    GroupNewRoute(policies(), onBack, onPick, onAddMember, onConfig)
+    GroupNewRoute(policies(), nativeApi(), onBack, onPick, onAddMember, onConfig)
 
-/** 新增群組 on a given 策略 [policies], for a caller (a test) that makes its own. */
+/** 新增群組 on a given 策略 [policies] and honk [api] (called on [io]), for a caller (a test) that makes its own. */
 @Composable
-internal fun GroupNewRoute(policies: PoliciesViewModel, onBack: () -> Unit, onPick: (RvGroupOption) -> Unit, onAddMember: () -> Unit, onConfig: () -> Unit) {
+internal fun GroupNewRoute(
+    policies: PoliciesViewModel,
+    api: NativeApi,
+    onBack: () -> Unit,
+    onPick: (RvGroupOption) -> Unit,
+    onAddMember: () -> Unit,
+    onConfig: () -> Unit,
+    io: CoroutineDispatcher = Dispatchers.IO,
+) {
+    val model: NewGroupViewModel = viewModel()
+    LaunchedEffect(Unit) { model.readCapability(api, io) }
+    LaunchedEffect(model.done) { if (model.done) onBack() }
+    // As 儲存: felt once honk took the group; a refused one rejects.
+    RvActionHaptic(model.done) { _, now -> HapticFeedbackType.Confirm.takeIf { now } }
+    RvRejectHaptic(model.failure)
     // Until 策略's profile is read, the page is its title alone; the form then fades in under it.
     val new = newGroup(policies)
+    val create: () -> Unit = { new?.let { model.create(api, it.request(), io) } }
+    // A change honk may have taken, or that met one made elsewhere, reads 策略 again before another try.
+    val retry = {
+        if (model.failure?.rereads == true) {
+            model.failure = null
+            policies.load()
+        } else {
+            create()
+        }
+    }
     RvGroupEditPage(
-        new?.name.orEmpty(), new?.members.orEmpty(), new?.draft, new?.draft, new?.onChange ?: {}, onBack, {}, onConfig, onPick,
+        new?.name.orEmpty(), new?.members.orEmpty(), new?.draft, new?.draft, new?.onChange ?: {}, onBack,
+        onApply = create,
+        onOpenSource = onConfig, onPick = onPick,
+        banner = model.failure?.let { changeBanner(stringResource(R.string.rv_group_create_failed), it, retry) },
         onName = new?.onName, nameError = if (new?.taken == true) stringResource(R.string.rv_group_name_taken) else null,
         available = new?.available.orEmpty(), onMembers = new?.onMembers, onAddMember = onAddMember, creating = true,
+        canCreate = model.canCreate && !model.creating,
     )
 }
 
@@ -144,6 +188,7 @@ private fun policies(): PoliciesViewModel = viewModel(factory = PoliciesViewMode
 /**
  * 新增群組's draft, kept among 策略's ViewModels so 新增群組 and its pickers, each a page of its own, change one draft;
  * 策略's 新增 starts it afresh ([reset]). In [saved], so a process that dies on 新增群組 brings the draft back with it.
+ * 建立 sends it ([create]) once honk says it takes new groups ([canCreate]).
  */
 @OptIn(SavedStateHandleSaveableApi::class)
 internal class NewGroupViewModel(saved: SavedStateHandle) : ViewModel() {
@@ -152,20 +197,59 @@ internal class NewGroupViewModel(saved: SavedStateHandle) : ViewModel() {
     var kind by saved.saveable { mutableStateOf(RvGroupPolicyKind.Selector.kind) }
     var default by saved.saveable { mutableStateOf<String?>(null) }
     var final by saved.saveable { mutableStateOf<String?>(null) }
+    var exit by saved.saveable { mutableStateOf<String?>(null) }
+
+    var canCreate by mutableStateOf(false)
+        private set
+    var creating by mutableStateOf(false)
+        private set
+    var done by mutableStateOf(false)
+        private set
+
+    /** Why honk did not take the group last sent. */
+    var failure by mutableStateOf<ErrorCode?>(null)
+    private var sending: Job? = null
+
+    /** Asks honk whether it takes a new group; no while it does not answer. */
+    suspend fun readCapability(api: NativeApi, io: CoroutineDispatcher) {
+        canCreate = withContext(io) { runCatching { NativeCatalog(api).canCreateGroups() }.getOrDefault(false) }
+    }
+
+    fun create(api: NativeApi, group: HonkGroupCreate, io: CoroutineDispatcher) {
+        if (creating) return
+        creating = true
+        failure = null
+        sending = viewModelScope.launch {
+            try {
+                withContext(io) { NativeGroupConfig(api).createGroup(group) }
+                // [creating] stays on while the page leaves, so one draft is sent once.
+                done = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failure = error.errorCode()
+                creating = false
+            }
+        }
+    }
 
     fun reset() {
+        sending?.cancel()
+        creating = false
+        done = false
+        failure = null
         name = ""
         ids = emptyList()
         kind = RvGroupPolicyKind.Selector.kind
         default = null
         final = null
+        exit = null
     }
 }
 
 /**
  * What an editor and its pickers work on: its [members], what can be [available] to add, the [draft], how a change of
- * it and of the members lands, and the [outbounds] 全部不可用時 lists. [exits] are 出口節點's choices, or null where the
- * option pickers all offer the members and [outbounds] (新增群組).
+ * it and of the members lands, the [outbounds] 全部不可用時 lists and [exits], 出口節點's choices.
  */
 private class RvGroupDraft(
     val members: List<RvGroupMember>,
@@ -174,11 +258,14 @@ private class RvGroupDraft(
     val onChange: (HonkGroupConfig) -> Unit,
     val onMembers: (List<String>) -> Unit,
     val outbounds: List<String>,
-    val exits: List<RvGroupMember>?,
+    val exits: List<RvGroupMember>,
     val name: String = "",
     val onName: ((String) -> Unit)? = null,
     val taken: Boolean = false,
-)
+) {
+    /** 新增群組's draft as the group honk is to create. */
+    fun request() = HonkGroupCreate(name.trim(), draft.policy, draft.config.memberIds, draft.config.exit, draft.config.defaultMemberId, draft.config.finalOutbound)
+}
 
 /** [editor]'s draft, or else 新增群組's on [policies]; null until it is read. */
 @Composable
@@ -200,22 +287,27 @@ private fun newGroup(policies: PoliciesViewModel): RvGroupDraft? {
     val groups = listOfNotNull(profile.main) + profile.groups
     val all = groups.map { RvGroupMember(it.id, it.name.text(), true) } + profile.nodes.map { RvGroupMember(it.id, it.name, false, it.place.flag) }
     val byId = all.associateBy { it.id }
-    val draft = HonkGroupConfig(HonkGroupPolicy(new.kind, new.kind), HonkGroupOptions(new.default, new.final))
+    val members = new.ids.mapNotNull(byId::get)
+    val options = HonkGroupOptions(new.default, new.final, members.map { it.id }, new.exit)
+    // 出口節點 is open where honk takes the group at all.
+    val writes = GroupCapabilities(canSelect = false, canOverride = false, mutableConfig = if (new.canCreate) listOf("exit") else emptyList())
+    val draft = HonkGroupConfig(HonkGroupPolicy(new.kind, new.kind), options, capabilities = writes)
     return RvGroupDraft(
-        new.ids.mapNotNull(byId::get),
+        members,
         all,
         draft,
         onChange = {
             new.kind = it.policy.kind
             new.default = it.config.defaultMemberId
             new.final = it.config.finalOutbound
+            new.exit = it.config.exit
         },
         onMembers = { selected ->
             new.ids = selected
             new.default = new.default?.takeIf { it in selected }
         },
         outbounds = all.map { it.name },
-        exits = null,
+        exits = all.filterNot { it.group },
         name = new.name,
         onName = { new.name = it },
         taken = groups.any { it.name.text() == new.name.trim() },

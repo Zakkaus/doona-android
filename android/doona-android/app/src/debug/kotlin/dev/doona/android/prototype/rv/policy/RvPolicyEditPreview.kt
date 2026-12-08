@@ -117,6 +117,7 @@ private fun GroupEditor(route: String, state: RvPolicyPreviewState, available: L
         onMembers = { change(draft.withMembers(it)) },
         onAddMember = { open(RvPolicyEditRoutes.GROUP_MEMBERS) },
         creating = creating,
+        canCreate = true,
     )
 }
 
@@ -161,5 +162,9 @@ private fun HonkGroupConfig.withMembers(ids: List<String>) = copy(config = confi
 
 private val RV_GROUP_WRITES = listOf("name", "member_ids", "exit")
 
-/** 新增群組's draft before anything is typed: a selector with no members, not yet written. */
-private val RV_NEW_GROUP = HonkGroupConfig(HonkGroupPolicy(RvGroupPolicyKind.Selector.kind, RvGroupPolicyKind.Selector.kind), HonkGroupOptions(null, null))
+/** 新增群組's draft before anything is typed: a selector with no members, not yet written, its exit honk's to take. */
+private val RV_NEW_GROUP = HonkGroupConfig(
+    HonkGroupPolicy(RvGroupPolicyKind.Selector.kind, RvGroupPolicyKind.Selector.kind),
+    HonkGroupOptions(null, null),
+    capabilities = GroupCapabilities(false, false, listOf("exit")),
+)

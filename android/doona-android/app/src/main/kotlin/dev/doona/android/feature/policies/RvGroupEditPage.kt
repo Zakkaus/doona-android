@@ -65,9 +65,9 @@ internal enum class RvGroupOption { Default, Final, Exit }
  * policies as radio rows, 新增成員 opening its page ([onAddMember]); 選項 with 預設, 全部不可用時 and 出口節點, each opening its
  * picker ([onPick]); and 套用 at the
  * bottom, on once something changed, asking first when the members change. A [banner] (a write honk did not take, a
- * failed read) heads the page. A [read] with no revision is a group not yet written: 新增群組, which cannot be created
- * yet. Before the first read ([read] and [draft] null; [creating] says which title) the page is its title, under it a
- * failed read's [banner] alone, and the form fades in under the same title once read.
+ * failed read) heads the page. A [read] with no revision is a group not yet written: 新增群組, whose 建立 is on with a name
+ * and a member while [canCreate]. Before the first read ([read] and [draft] null; [creating] says which title) the page
+ * is its title, under it a failed read's [banner] alone, and the form fades in under the same title once read.
  */
 @Composable
 internal fun RvGroupEditPage(
@@ -87,6 +87,7 @@ internal fun RvGroupEditPage(
     onMembers: ((List<String>) -> Unit)? = null,
     onAddMember: () -> Unit = {},
     creating: Boolean = read != null && read.revision == null,
+    canCreate: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(if (creating) R.string.rv_group_new else R.string.rv_group_edit_title)
@@ -95,8 +96,7 @@ internal fun RvGroupEditPage(
         title,
         insets,
         onBack = onBack,
-        // honk-gap:group-create — there is no source writer for a new group and its options.
-        bottomAction = if (read == null || draft == null) null else ({ ApplyButton(read, draft, name, members, nameError, creating, { replacing = true }, onApply) }),
+        bottomAction = if (read == null || draft == null) null else ({ ApplyButton(read, draft, name, members, nameError, creating, canCreate, { replacing = true }, onApply) }),
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner, RvSpace.none)
@@ -131,8 +131,9 @@ internal fun RvGroupEditPage(
 }
 
 /**
- * 套用 (建立 for a new group, which cannot be created yet), on once [draft] differs from [read] with a name and no name
- * error; a change of the members asks first ([onReplace]) and needs a member left.
+ * 套用, on once [draft] differs from [read] with a name and no name error; a change of the members asks first
+ * ([onReplace]) and needs a member left. A new group's is 建立, on with a name, no name error and a member while
+ * [canCreate].
  */
 @Composable
 private fun ApplyButton(
@@ -142,11 +143,13 @@ private fun ApplyButton(
     members: List<RvGroupMember>,
     nameError: String?,
     creating: Boolean,
+    canCreate: Boolean,
     onReplace: () -> Unit,
     onApply: () -> Unit,
 ) {
     val replaces = draft.config.memberIds != read.config.memberIds
-    val ready = !creating && draft != read && name.isNotBlank() && nameError == null && (members.isNotEmpty() || !replaces)
+    val changed = if (creating) canCreate && members.isNotEmpty() else draft != read && (members.isNotEmpty() || !replaces)
+    val ready = changed && name.isNotBlank() && nameError == null
     RvPrimaryButton(stringResource(if (creating) R.string.rv_list_create else R.string.rv_policy_apply), if (replaces) onReplace else onApply, enabled = ready)
 }
 
@@ -266,9 +269,9 @@ private fun OptionsCard(members: List<RvGroupMember>, read: HonkGroupConfig, dra
         val default = members.firstOrNull { it.id == draft.config.defaultMemberId }?.name
         RvRow({ RvIconDisc(R.drawable.rv_sym_check) }, stringResource(R.string.rv_group_edit_default), default ?: stringResource(R.string.rv_group_edit_unset), onClick = { onPick(RvGroupOption.Default) }) { RvChevron() }
         RvRow({ RvIconDisc(R.drawable.rv_sym_directions) }, stringResource(R.string.rv_group_edit_final), outboundName(draft.config.finalOutbound), onClick = { onPick(RvGroupOption.Final) }) { RvChevron() }
-        // A group not yet written (no revision) has no exit to show.
-        val exit = if (read.revision == null) RV_NO_VALUE else draft.config.exit ?: stringResource(R.string.rv_group_edit_unset)
         val pickExit = { onPick(RvGroupOption.Exit) }.takeIf { read.writes("exit") }
+        // A group not yet written (no revision) has no exit to show until honk takes one.
+        val exit = if (read.revision == null && pickExit == null) RV_NO_VALUE else draft.config.exit ?: stringResource(R.string.rv_group_edit_unset)
         RvRow({ RvIconDisc(R.drawable.rv_sym_vpn_lock) }, stringResource(R.string.rv_group_edit_exit), exit, onClick = pickExit) { if (pickExit != null) RvChevron() }
     }
 }
