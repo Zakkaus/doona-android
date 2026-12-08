@@ -68,6 +68,7 @@ import dev.doona.android.designsystem.rv.RvSkeletonSize
 import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSkeletonWorldMap
 import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.RvStatsSpace
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvWorldMap
 import dev.doona.android.designsystem.rv.latencyColor
@@ -297,7 +298,7 @@ private fun MapCard(state: RvNodesPageState) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_nodes_spread))
         RvWorldMap(state.places, Modifier.padding(horizontal = RvSpace.rowPadding))
-        Spacer(Modifier.height(RvSpace.barGap))
+        Spacer(Modifier.height(RvStatsSpace.chartGap))
         val countries = state.places.size
         val nodes = state.nodes.size
         val text = rvNodeLine(pluralStringResource(R.plurals.rv_nodes_countries, countries, countries), pluralStringResource(R.plurals.rv_nodes_nodes, nodes, nodes))
