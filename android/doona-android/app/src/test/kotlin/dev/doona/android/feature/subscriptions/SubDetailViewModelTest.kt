@@ -5,6 +5,7 @@ import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -106,12 +107,18 @@ class SubDetailViewModelTest {
 
     @Test
     fun `a rename rewrites the entry's tag, and the page follows the provider by its new name`() = runTest {
-        val vm = detail()
+        // honk serves the new name only once the file is written.
+        val renaming = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) = honk.call(method, path, body, headers).also {
+                // honk forgets the last fetch with any change to the entry; the page keeps what it showed.
+                if (method == "PUT") honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"Harbor Cloud\"", "\"Harbor 2\"").replace("\"2026-11-22T06:00:00Z\"", "null").replace("\"clash\"", "null") })
+            }
+        }
+        val vm = SubDetailViewModel(renaming, "s1", io = UnconfinedTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val before = vm.uiState.value.sub!!
         vm.rename("Harbor Cloud")
         assertTrue("the same name writes nothing", honk.calls.none { it.method == "PUT" })
-        // honk forgets the last fetch with any change to the entry; the page keeps what it showed.
-        honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"Harbor Cloud\"", "\"Harbor 2\"").replace("\"2026-11-22T06:00:00Z\"", "null").replace("\"clash\"", "null") })
         vm.rename("Harbor 2")
         advanceUntilIdle()
         assertEquals(config { it.replace("'Harbor Cloud':", "'Harbor 2':") }.let(::content), put())
