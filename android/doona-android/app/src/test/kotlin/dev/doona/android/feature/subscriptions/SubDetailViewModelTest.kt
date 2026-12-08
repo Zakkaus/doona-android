@@ -177,7 +177,7 @@ class SubDetailViewModelTest {
     }
 
     @Test
-    fun `the interval shown is the entry's, else honk's default, and a change rewrites the entry`() = runTest {
+    fun `the interval shown is the one honk reports, and a change rewrites the entry`() = runTest {
         val vm = detail()
         assertEquals(86400, vm.uiState.value.interval)
 
@@ -186,7 +186,7 @@ class SubDetailViewModelTest {
         assertEquals(content(config()).replace(ENTRY, "$ENTRY {\n        interval: 21600s\n    }"), put())
         assertEquals(21600, vm.uiState.value.interval)
 
-        honk.on("GET", "/api/v1/config", 200, config { it.replace(ENTRY, "$ENTRY {\n        interval: 30m\n    }") })
+        honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"update_interval\": 86400", "\"update_interval\": 1800") })
         assertEquals(1800, detail().uiState.value.interval)
     }
 
@@ -435,6 +435,18 @@ class SubDetailViewModelTest {
         detail("inline").copyLink(copied::add)
         assertEquals(listOf(link), copied)
         assertFalse(vm.uiState.value.toString().contains(link))
+    }
+
+    @Test
+    fun `an update refused for a refresh already running waits for that one`() = runTest {
+        honk.on("POST", "/api/v1/providers/s1/refresh", 409, """{"error":{"code":"state_conflict","message":"","details":{"operation_id":"op-refresh"}}}""")
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-s1"))
+        val vm = detail()
+        var done = false
+        vm.update { done = true }
+        advanceUntilIdle()
+        assertTrue(done)
+        assertNull(vm.uiState.value.sheet.failed)
     }
 
     private fun refreshes() = honk.calls.count { it.method == "POST" && it.path == "/api/v1/providers/s1/refresh" }

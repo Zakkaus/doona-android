@@ -9,15 +9,16 @@ import dev.doona.android.feature.attempt
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.model.RvSubscription
-import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 import dev.doona.android.honk.DaeSubscription
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeConfig
+import dev.doona.android.honk.Provider
 import dev.doona.android.honk.daeSubscription
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,10 +35,10 @@ import kotlinx.serialization.json.put
  * A subscription's page as it is drawn: the subscription and the sheet open on it. Once a
  * read finds no such provider (removed here or elsewhere, or before a back stack restored after process death) [gone]
  * is set and the page leaves; [sub] then stays the last one read, so the page is still drawn while it leaves. Before
- * the first read the page draws nothing and stays. While the page's own update runs, [updating] is set and 立即更新 waits;
- * one another page started is honk's to refuse ([ErrorCode.Busy]). [editable] while honk edits the subscription itself,
+ * the first read the page draws nothing and stays. While the page's own update runs, or honk reports one, [updating]
+ * is set and 立即更新 waits. [editable] while honk edits the subscription itself,
  * to change it there; [cleared] after an edit for which honk dropped the nodes, until the next read. [interval] is how
- * often it refreshes, in seconds (0: never by itself), null when unknown. [route] is the download route the subscription itself is fetched by, null when unknown, and [routeGroups] the groups
+ * often it refreshes, in seconds (0: never by itself), as honk reports it, null for an inline provider. [route] is the download route the subscription itself is fetched by, null when unknown, and [routeGroups] the groups
  * honk lists for one; [entryEditable] while honk edits the subscription or its entry is in a file doona can rewrite,
  * which the download route and the update interval need.
  */
@@ -68,6 +69,7 @@ private data class SubRead(
     val groups: List<String> = emptyList(),
     val entryEditable: Boolean = false,
     val interval: Int? = null,
+    val refreshing: Boolean = false,
 )
 
 /**
@@ -76,12 +78,11 @@ private data class SubRead(
  * declared in its main file itself (`PATCH /x-honk/providers/{id}`) and answers with it, its id new when its
  * User-Agent changed; one declared in an included file is renamed or given a User-Agent by rewriting its entry in the
  * `subscription {}` block, as doona web does, and honk reloads, after which the page follows it by its name. The
- * download route and the update interval go the same two ways; honk reports no interval, so it is read from the
- * entry, an entry that sets none taking honk's default. A call that fails leaves the subscription
+ * download route and the update interval go the same two ways. A call that fails leaves the subscription
  * as honk has it and says why: a rename under its field, the others in the page's banner.
  */
 internal class SubDetailViewModel(
-    api: NativeApi,
+    private val api: NativeApi,
     private var id: String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
@@ -92,6 +93,7 @@ internal class SubDetailViewModel(
     private val sheet = MutableStateFlow(RvSubDetailState())
     private val updating = MutableStateFlow(false)
     private var reading: Job? = null
+    private var watching: Job? = null
     private var intervalOpen = false
 
     /** The link honk gave with the last read, kept for [copyLink] alone: never in the page's state, never logged. */
@@ -101,7 +103,7 @@ internal class SubDetailViewModel(
     private var renamedFrom: RvSubscription? = null
 
     val uiState: StateFlow<SubDetailUiState> =
-        combine(read, sheet, updating) { read, sheet, updating -> SubDetailUiState(read.sub, sheet, read.gone, read.error, updating, read.editable, read.cleared, read.route, read.groups, read.entryEditable, read.interval) }
+        combine(read, sheet, updating) { read, sheet, updating -> SubDetailUiState(read.sub, sheet, read.gone, read.error, updating || read.refreshing, read.editable, read.cleared, read.route, read.groups, read.entryEditable, read.interval) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), SubDetailUiState(null))
 
     init {
@@ -128,7 +130,6 @@ internal class SubDetailViewModel(
             val editable = declared != null && declared.id == files.main.id && withCatalog { canEditProviders() }.getOrDefault(false)
             val groups = withCatalog { summaries() }.getOrDefault(emptyList())
             val entry = declared?.let { daeSubscription(it.content, provider.name) }
-            val interval = entry?.let { it.updateInterval ?: withCatalog { createInterval() }.getOrNull() ?: DAE_DEFAULT_INTERVAL }
             // The entry's own route names a group; honk's names it by id, and says what applies when the entry sets none.
             val route = entry?.route ?: when (provider.download?.route) {
                 ROUTE_DIRECT -> ROUTE_DIRECT
@@ -142,7 +143,18 @@ internal class SubDetailViewModel(
             }
             id = provider.id
             link = provider.urlRedacted
-            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, entryEditable = editable || declared?.writable == true, interval = interval)
+            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, entryEditable = editable || declared?.writable == true, interval = provider.updateInterval, refreshing = provider.refreshing)
+            watch(provider)
+        }
+    }
+
+    /** While honk reports [provider] refreshing, reads the page again each second until it does not. */
+    private fun watch(provider: Provider) {
+        watching?.cancel()
+        if (!provider.refreshing) return
+        watching = viewModelScope.launch {
+            delay(REFRESH_POLL_MS)
+            load()
         }
     }
 
@@ -155,7 +167,6 @@ internal class SubDetailViewModel(
 
     /** Updates through honk (重試 on the banner, again), then runs [done]; a refusal shows the banner, saying why. */
     fun update(done: () -> Unit = {}) {
-        // honk-gap:sub-refresh-state
         if (!updating.compareAndSet(expect = false, update = true)) return
         call({ code ->
             if (code == ErrorCode.FetchFailed || code == ErrorCode.ParseFailed || code == ErrorCode.TooLarge || code == ErrorCode.PublicationDegraded) load()
@@ -163,7 +174,7 @@ internal class SubDetailViewModel(
         }) {
             withCatalog {
                 try {
-                    refreshAsking(id, localNetwork)
+                    refreshOrJoin(api, id, localNetwork)
                 } finally {
                     updating.value = false
                 }
@@ -252,7 +263,8 @@ internal class SubDetailViewModel(
         reading?.cancel()
         id = edit.provider.id
         link = edit.provider.urlRedacted
-        read.value = SubRead(fetched(rvSubscription(edit.provider)), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, entryEditable = read.value.entryEditable, interval = read.value.interval)
+        read.value = SubRead(fetched(rvSubscription(edit.provider)), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, entryEditable = read.value.entryEditable, interval = edit.provider.updateInterval, refreshing = edit.provider.refreshing)
+        watch(edit.provider)
     }
 
     /**

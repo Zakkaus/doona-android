@@ -3,6 +3,7 @@ package dev.doona.android.feature.subscriptions
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.attempt
 import dev.doona.android.feature.errorCode
@@ -10,11 +11,15 @@ import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.Provider
+import dev.doona.android.honk.OperationStatus
 import dev.doona.android.honk.ProviderKind
 import dev.doona.android.honk.errorCode
+import dev.doona.android.honk.finished
+import dev.doona.android.honk.unconfirmed
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,13 +47,14 @@ internal data class SubsLocal(
 
 /**
  * 訂閱: honk's subscription providers mapped to the page ([listed] null until the first read ends), with the updates
- * the user started, the banner of the last one that failed (or of a provider whose last fetch failed, by honk's
+ * the user started or honk reports running, the banner of the last one that failed (or of a provider whose last fetch failed, by honk's
  * `last_error`), the delete question, and the banner of a delete honk refused.
  */
 internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: Long): SubsUiState {
     val providers = listed.orEmpty().filter { it.kind == ProviderKind.Subscription }
     val ids = providers.map { it.id }.toSet()
-    val reported = providers.firstNotNullOfOrNull { p -> p.lastError?.takeIf { p.id !in local.updating }?.let { RvSubFailure(p.id, it.errorCode()) } }
+    val updating = (local.updating intersect ids) + providers.filter { it.refreshing }.map { it.id }
+    val reported = providers.firstNotNullOfOrNull { p -> p.lastError?.takeIf { p.id !in updating }?.let { RvSubFailure(p.id, it.errorCode()) } }
     val failed = local.failed?.takeIf { it.id in ids } ?: reported
     return SubsUiState(
         page = RvSubsState(
@@ -58,7 +64,7 @@ internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: 
             local.deletingId?.takeIf { it in ids },
             local.deleteFailed?.takeIf { it.id in ids },
         ),
-        updating = local.updating intersect ids,
+        updating = updating,
         loading = listed == null && local.readError == null,
         readError = local.readError,
     )
@@ -66,10 +72,11 @@ internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: 
 
 /**
  * The subscriptions page's state holder (plan §2.2): reads honk's providers on [io] at start and after each update or
- * delete, and updates and removes them. honk pushes nothing, so the list is as last read.
+ * delete, and updates and removes them. honk pushes nothing, so the list is as last read, and read again each second
+ * while it reports a refresh running.
  */
 internal class SubscriptionsViewModel(
-    api: NativeApi,
+    private val api: NativeApi,
     private val clock: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
@@ -90,6 +97,10 @@ internal class SubscriptionsViewModel(
             val read = withCatalog { providers() }
             read.onSuccess { providers.value = it }
             local.update { it.copy(readError = read.exceptionOrNull()?.errorCode()) }
+            if (read.getOrNull()?.any { it.refreshing } == true) {
+                delay(REFRESH_POLL_MS)
+                load()
+            }
         }
     }
 
@@ -105,7 +116,7 @@ internal class SubscriptionsViewModel(
         }
         if (!started) return
         viewModelScope.launch {
-            val failure = withCatalog { refreshAsking(id, localNetwork) }.exceptionOrNull()
+            val failure = withCatalog { refreshOrJoin(api, id, localNetwork) }.exceptionOrNull()
             local.update { it.failed(id, failure) }
             answered(failure == null)
             load()
@@ -119,7 +130,7 @@ internal class SubscriptionsViewModel(
         local.update { it.copy(updating = it.updating + ids, failed = null) }
         viewModelScope.launch {
             val took = ids.map { id ->
-                val failure = withCatalog { refreshAsking(id, localNetwork) }.exceptionOrNull()
+                val failure = withCatalog { refreshOrJoin(api, id, localNetwork) }.exceptionOrNull()
                 local.update { it.failed(id, failure) }
                 failure == null
             }
@@ -146,6 +157,27 @@ internal class SubscriptionsViewModel(
 
     /** [action] on honk's catalog on [io], through [attempt]. */
     private suspend fun <T> withCatalog(action: suspend NativeCatalog.() -> T): Result<T> = attempt { withContext(io) { catalog.action() } }
+}
+
+/** How often a refresh honk reports running is read again, as honk asks of its operations. */
+internal const val REFRESH_POLL_MS = 1_000L
+
+/**
+ * [refreshAsking], except that a refresh honk refuses because one is running, and names, waits for that one and takes
+ * its outcome.
+ */
+internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, localNetwork: LocalNetworkAccess) {
+    try {
+        refreshAsking(id, localNetwork)
+    } catch (busy: EngineException) {
+        val running = busy.operationId ?: throw busy
+        val operation = unconfirmed { api.finished("/api/v1/operations/$running") }
+        if (operation.status != OperationStatus.Failed) return
+        val failure = checkNotNull(operation.error)
+        // A failed fetch names its stage only in the provider's last_error.
+        val stage = runCatching { provider(id).lastError }.getOrNull()?.takeIf { it.code == failure.code }
+        throw EngineException((stage ?: failure).errorCode())
+    }
 }
 
 /** [id]'s update ended: a [failure] shows the banner with its code, until the next update starts. */
