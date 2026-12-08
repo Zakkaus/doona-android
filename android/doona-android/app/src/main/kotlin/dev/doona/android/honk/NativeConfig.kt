@@ -114,11 +114,11 @@ internal class HonkConfig(val sources: List<HonkSource>, @SerialName("generation
 
     val revision: Long? get() = honk?.store?.revision
 
-    /**
-     * The source [id] names whose bytes hash to [sha256], the ones a span counts in. None means the file changed since
-     * that read: [ErrorCode.Busy].
-     */
-    fun spanned(id: String, sha256: String?): HonkSource = sources.firstOrNull { it.id == id && it.sha256 == sha256 } ?: throw EngineException(ErrorCode.Busy)
+    /** The source [id] names, when its bytes still hash to [sha256], the ones a span counts in. */
+    fun source(id: String, sha256: String?): HonkSource? = sources.firstOrNull { it.id == id && it.sha256 == sha256 }
+
+    /** [source]; none means the file changed since the span was read: [ErrorCode.Busy]. */
+    fun spanned(id: String, sha256: String?): HonkSource = source(id, sha256) ?: throw EngineException(ErrorCode.Busy)
 }
 
 private const val MAIN = "main"

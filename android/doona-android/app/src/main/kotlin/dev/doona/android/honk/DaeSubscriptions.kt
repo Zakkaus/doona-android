@@ -5,23 +5,15 @@ import dev.doona.android.engine.ErrorCode
 import kotlin.math.ceil
 
 /**
- * Subscription [name]'s entry in the `subscription {}` block of honk's configuration [text], or null when the block has
- * no entry of that name. An entry is `tag: 'url'`, the same with a block of options after the URL (`tag: 'url' {`, one
- * key per line, `ua: '...'` among them), or the legacy `'url'(UA)` suffix; a tagless entry is named by its URL's host
- * (honk's `subscription.md`). An entry this does not read, such as a bare URL, is skipped.
+ * The subscription entry honk declares from line [line] (1-based) of its configuration [text], or null when this does not
+ * read it, such as a bare URL. An entry is `tag: 'url'`, the same with a block of options after the URL (`tag: 'url' {`,
+ * one key per line, `ua: '...'` among them), or the legacy `'url'(UA)` suffix (honk's `subscription.md`).
  */
-internal fun daeSubscription(text: String, name: String): DaeSubscription? {
+internal fun daeSubscription(text: String, line: Int): DaeSubscription? {
     val lines = text.split("\n")
-    val body = daeBlock(text, "subscription") ?: return null
-    var index = body.first
-    while (index <= body.last) {
-        val code = daeCode(lines[index])
-        val close = if (daeOpens(code)) daeClosing(lines, index) else index
-        val entry = daeEntry(code)
-        if (entry != null && entry.name == name) return DaeSubscription(lines, index, entry, close.takeIf { entry.opens })
-        index = close + 1
-    }
-    return null
+    val index = line - 1
+    val entry = daeEntry(daeCode(lines[index])) ?: return null
+    return DaeSubscription(lines, index, entry, if (entry.opens) daeClosing(lines, index) else null)
 }
 
 /** One subscription entry on [lines][index], with its block's closing line [close] when it has one. */
@@ -89,7 +81,7 @@ internal class DaeSubscription internal constructor(
      * [withUserAgent], a one-line entry gains a block, its legacy suffix moved into it, and a block left with no option goes.
      */
     fun withRoute(route: String?): String {
-        if (route != null && entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), entry.name)).withRoute(route)
+        if (route != null && entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), index + 1)).withRoute(route)
         val out = lines.toMutableList()
         var head = out[index]
         // The index of the block's closing line in [out], as lines are taken out above it.
@@ -130,7 +122,7 @@ internal class DaeSubscription internal constructor(
 
     /** The whole text with the entry's `interval` set to [seconds], as honk writes it; a one-line entry gains a block. */
     fun withInterval(seconds: Int): String {
-        if (entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), entry.name)).withInterval(seconds)
+        if (entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), index + 1)).withInterval(seconds)
         val out = lines.toMutableList()
         val value = "interval: ${seconds}s"
         val line = optionLine("interval")
@@ -176,26 +168,21 @@ internal class DaeSubscription internal constructor(
  * An entry line's code, as positions in it: [tag] and [suffix] (its parentheses included) when present, the [url], and
  * whether a block of options [opens] after it.
  */
-internal class DaeEntry(val tag: IntRange?, val tagText: String?, val url: String, val suffix: IntRange?, val opens: Boolean) {
-    val name: String get() = tagText ?: url.substringAfter("://").substringBefore('/').substringAfterLast('@').substringBefore(':')
-}
+internal class DaeEntry(val tag: IntRange?, val url: String, val suffix: IntRange?, val opens: Boolean)
 
 /** [code] read as a subscription entry; null when it is none this reads. */
 internal fun daeEntry(code: String): DaeEntry? {
     var at = 0
     var tag: IntRange? = null
-    var tagText: String? = null
     if (code.firstOrNull() !in QUOTES) {
         val colon = code.indexOf(':').takeIf { it > 0 } ?: return null
         tag = 0 until colon
-        tagText = code.substring(0, colon).trim()
         at = colon + 1
     } else {
         val end = code.indexOf(code[0], 1).takeIf { it > 0 } ?: return null
         val after = code.substring(end + 1).trimStart()
         if (after.startsWith(":")) {
             tag = 0..end
-            tagText = code.substring(1, end)
             at = code.indexOf(':', end) + 1
         }
     }
@@ -208,8 +195,8 @@ internal fun daeEntry(code: String): DaeEntry? {
     val suffix = if (code.getOrNull(rest) == '(') (rest..(daeParenEnd(code, rest) ?: return null)) else null
     if (suffix != null) rest = suffix.last + 1
     return when (code.substring(rest).trim()) {
-        "" -> DaeEntry(tag, tagText, url, suffix, opens = false)
-        "{" -> DaeEntry(tag, tagText, url, suffix, opens = true)
+        "" -> DaeEntry(tag, url, suffix, opens = false)
+        "{" -> DaeEntry(tag, url, suffix, opens = true)
         else -> null
     }
 }

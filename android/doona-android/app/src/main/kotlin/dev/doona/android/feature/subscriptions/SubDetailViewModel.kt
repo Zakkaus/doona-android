@@ -125,11 +125,14 @@ internal class SubDetailViewModel(
                 return@launch
             }
             val files = withCatalog { config.config() }.getOrNull()
-            val declared = files?.sources?.firstOrNull { daeSubscription(it.content, provider.name) != null }
+            // The entry and its file, where honk says the provider is declared.
+            val declared = provider.source?.let { at ->
+                files?.source(at.sourceId, at.sha256)?.let { file -> daeSubscription(file.content, at.span.startLine)?.let { file to it } }
+            }
             // Unknown, the page keeps to rewriting the entry, which works wherever it is declared.
-            val editable = declared != null && declared.id == files.main.id && withCatalog { canEditProviders() }.getOrDefault(false)
+            val editable = declared != null && declared.first.id == files?.main?.id && withCatalog { canEditProviders() }.getOrDefault(false)
             val groups = withCatalog { summaries() }.getOrDefault(emptyList())
-            val entry = declared?.let { daeSubscription(it.content, provider.name) }
+            val entry = declared?.second
             // The entry's own route names a group; honk's names it by id, and says what applies when the entry sets none.
             val route = entry?.route ?: when (provider.download?.route) {
                 ROUTE_DIRECT -> ROUTE_DIRECT
@@ -143,7 +146,7 @@ internal class SubDetailViewModel(
             }
             id = provider.id
             link = provider.urlRedacted
-            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, entryEditable = editable || declared?.writable == true, interval = provider.updateInterval, refreshing = provider.refreshing)
+            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, entryEditable = editable || declared?.first?.writable == true, interval = provider.updateInterval, refreshing = provider.refreshing)
             watch(provider)
         }
     }
@@ -248,9 +251,6 @@ internal class SubDetailViewModel(
         RvSubDetailFailure.Delete(code)
     }) { withCatalog { removeProvider(id) }.onSuccess { read.update { it.copy(gone = true) } } }
 
-    /** The provider [name]'s entry and the configuration file that holds it; null when no file has one. */
-    private fun entry(name: String) = config.config().sources.firstNotNullOfOrNull { source -> daeSubscription(source.content, name)?.let { source to it } }
-
     /**
      * [fields] through honk's edit when it makes one, else [source] of the provider's entry and a read by its name
      * after the change, [follow] for a rename.
@@ -288,9 +288,11 @@ internal class SubDetailViewModel(
     }
 
     /** Replaces the file holding the provider's entry with [change] of it, and waits for honk's reload; the provider's name. */
-    private suspend fun edit(change: (DaeSubscription) -> String): String {
+    private suspend fun NativeCatalog.edit(change: (DaeSubscription) -> String): String {
         val name = checkNotNull(read.value.sub) { "a change before the first read" }.name
-        val (source, entry) = entry(name) ?: throw EngineException(ErrorCode.NotFound)
+        val at = providers().firstOrNull { it.name == name }?.source ?: throw EngineException(ErrorCode.NotFound)
+        val source = config.config().spanned(at.sourceId, at.sha256)
+        val entry = daeSubscription(source.content, at.span.startLine) ?: throw EngineException(ErrorCode.NotFound)
         config.replace(source, change(entry))
         return name
     }

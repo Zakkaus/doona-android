@@ -6,7 +6,7 @@ import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.isInline
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HonkNodeLinkPreview
-import dev.doona.android.honk.HonkSource
+import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.daeGroup
 import java.net.URI
@@ -174,9 +174,9 @@ internal data class RvGroupPick(val name: String, val every: Boolean, val writab
     val enabled: Boolean get() = writable && !every
 }
 
-/** honk's [groups] in its order, each read from the configuration [sources] that holds its block. */
-internal fun groupPicks(groups: List<Group>, sources: List<HonkSource>): List<RvGroupPick> = groups.map { group ->
-    val held = sources.firstNotNullOfOrNull { source -> daeGroup(source.content, group.name)?.let { source to it } }
+/** honk's [groups] in its order, each read from the [config] file honk says declares its block. */
+internal fun groupPicks(groups: List<Group>, config: HonkConfig): List<RvGroupPick> = groups.map { group ->
+    val held = group.source?.let { at -> config.source(at.sourceId, at.sha256)?.let { file -> daeGroup(file.content, at.span)?.let { file to it } } }
     RvGroupPick(group.name, every = held?.second?.takesEvery == true, writable = held?.first?.writable == true)
 }
 

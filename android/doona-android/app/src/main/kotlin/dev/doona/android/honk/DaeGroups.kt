@@ -1,17 +1,16 @@
 package dev.doona.android.honk
 
 /**
- * Group [name]'s block in the `group {}` block of honk's configuration [text], or null when the text has none (honk's
- * `groups.md`: each group is a named subsection, `name { ... }`, of `group { ... }`).
+ * The group block honk declares at [span] of its configuration [text] (`groups.md`: `name { ... }` in `group { ... }`),
+ * from the line that opens it to the one that closes it; null for one written on a single line.
  */
-internal fun daeGroup(text: String, name: String): DaeGroup? = daeBlock(text, "group", name)?.let { DaeGroup(text.split("\n"), it) }
+internal fun daeGroup(text: String, span: HonkSpan): DaeGroup? =
+    if (span.endLine > span.startLine) DaeGroup(text.split("\n"), span.startLine..span.endLine - 2) else null
 
-/**
- * [text] with each group of [joins] that it holds taking the node names listed for it, a `filter: name('…')` line each;
- * groups the text does not hold are left to the text that does.
- */
-internal fun daeJoined(text: String, joins: Map<String, List<String>>): String =
-    joins.entries.fold(text) { current, (group, names) -> daeGroup(current, group)?.withNodes(names) ?: current }
+/** [text] with each group declared at a span of [joins] taking the node names listed for it, a `filter: name('…')` line each. */
+internal fun daeJoined(text: String, joins: List<Pair<HonkSpan, List<String>>>): String =
+    // From the bottom up: each adds lines, which would move the spans below it.
+    joins.sortedByDescending { it.first.startLine }.fold(text) { current, (span, names) -> daeGroup(current, span)?.withNodes(names) ?: current }
 
 /** One group's block: its body's [lines][body], between the line that opens it and the one that closes it. */
 internal class DaeGroup internal constructor(private val lines: List<String>, private val body: IntRange) {

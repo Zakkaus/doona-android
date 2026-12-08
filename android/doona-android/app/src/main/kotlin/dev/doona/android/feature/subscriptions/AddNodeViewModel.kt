@@ -102,7 +102,7 @@ internal class AddNodeViewModel(
     fun loadGroups() {
         val mine = opened
         viewModelScope.launch {
-            val picks = withCatalog { groupPicks(groups(), config.config().sources) }
+            val picks = withCatalog { groupPicks(groups(), config.config()) }
             local.update { state ->
                 val sheet = state.sheet ?: return@update state
                 if (opened != mine) return@update state
@@ -321,11 +321,15 @@ internal class AddNodeViewModel(
      * one replace of each configuration file that changes, waiting for honk's reload.
      */
     private suspend fun join(chosen: List<String>, added: List<Node>) {
-        val held = catalog.groups().associate { group -> group.name to group.members.mapTo(HashSet()) { it.id } }
-        val joins = chosen.associateWith { group -> added.filter { it.id !in held[group].orEmpty() }.map { it.name } }.filterValues { it.isNotEmpty() }
+        val joins = catalog.groups().filter { it.name in chosen }.mapNotNull { group ->
+            val held = group.members.mapTo(HashSet()) { it.id }
+            val names = added.filter { it.id !in held }.map { it.name }
+            group.source?.takeIf { names.isNotEmpty() }?.let { it to names }
+        }
         if (joins.isEmpty()) return
-        config.config().sources.filter { it.writable }.forEach { source ->
-            val content = daeJoined(source.content, joins)
+        val current = config.config()
+        joins.groupBy { (at, _) -> current.spanned(at.sourceId, at.sha256) }.filterKeys { it.writable }.forEach { (source, declared) ->
+            val content = daeJoined(source.content, declared.map { (at, names) -> at.span to names })
             if (content != source.content) config.replace(source, content)
         }
     }

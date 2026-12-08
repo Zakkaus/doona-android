@@ -113,7 +113,7 @@ internal fun statementAt(config: HonkConfig, at: HonkSourceAt?): HonkStatementAt
 internal fun statementLines(config: HonkConfig, rule: HonkRule): List<Pair<Int, String>>? {
     val at = rule.source ?: return null
     val span = at.span?.takeIf { it.endLine > it.startLine } ?: return null
-    val lines = config.sources.firstOrNull { it.id == at.sourceId && it.sha256 == at.sha256 }?.content?.lines() ?: return null
+    val lines = config.source(at.sourceId, at.sha256)?.content?.lines() ?: return null
     return (span.startLine..span.endLine).map { it to lines[it - 1].trimEnd() }
 }
 
