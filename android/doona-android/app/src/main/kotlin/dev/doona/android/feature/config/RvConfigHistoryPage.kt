@@ -85,7 +85,6 @@ internal fun RvConfigHistoryPage(
 /** Where [revision] came from; a restore names the revision it restored when that is known, and is 復原 alone when not. */
 @Composable
 internal fun rvRevisionOrigin(revision: RvRevision): String {
-    // honk-gap:rev-restored-from
     val restored = revision.restored ?: return stringResource(revision.origin.label)
     return stringResource(R.string.rv_config_origin_restore, restored.toString())
 }

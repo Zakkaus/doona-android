@@ -2,7 +2,6 @@ package dev.doona.android.feature.config
 
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
-import dev.doona.android.honk.HonkRevision
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.revisionNameAccepted
@@ -40,17 +39,8 @@ class ConfigHistoryViewModelTest {
         assertEquals((RvSampleConfig.HEAD.toLong() downTo 1).toList(), history.revisions.map { it.rev })
         assertEquals(RvSampleConfig.appliedTimes, history.revisions.map { it.appliedAtEpochMs })
         assertEquals(RvRevisionOrigin.Restore, history.revisions[1].origin)
+        assertEquals(6L, history.revisions[1].restored)
         assertEquals(RvRevisionOrigin.Import, history.revisions.last().origin)
-    }
-
-    @Test
-    fun aRestoreNamesItsNotedSourceElseTheOneOlderRevisionWithItsContent() {
-        fun row(rev: Long, origin: String, sha256: String) = HonkRevision(rev, rev - 1, "2026-12-07T00:00:00Z", "native-api", origin, sha256, 0, emptyList())
-        val revisions = listOf(row(6, "activate", "a"), row(5, "activate", "b"), row(4, "activate", "a"), row(3, "write", "b"), row(2, "write", "a"), row(1, "import", "a"))
-        assertEquals(listOf(null, 3L, null, null, null, null), rvRevisions(revisions, emptyMap()).map { it.restored })
-        // A note wins over the content; one naming a revision with other content, or a newer one, is not taken.
-        val noted = rvRevisions(revisions, mapOf(6L to 1L, 4L to 3L, 5L to 7L))
-        assertEquals(listOf(1L, 3L, null, null, null, null), noted.map { it.restored })
     }
 
     @Test

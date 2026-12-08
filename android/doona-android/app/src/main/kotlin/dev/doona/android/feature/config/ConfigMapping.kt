@@ -70,7 +70,7 @@ private val GROUP_FILTER_IGNORED = setOf(
     "honk could not parse this filter; ignored",
 )
 
-/** A revision of honk's configuration db: `import`, `activate` (a restore) or `write` (an edit), and its name. */
+/** A revision of honk's configuration db: `import`, `activate` (a restore) or `write` (an edit), what it restored and its name. */
 internal fun rvRevision(revision: HonkRevision): RvRevision = RvRevision(
     rev = revision.revision,
     appliedAtEpochMs = epochMs(revision.createdAt),
@@ -79,23 +79,9 @@ internal fun rvRevision(revision: HonkRevision): RvRevision = RvRevision(
         "activate" -> RvRevisionOrigin.Restore
         else -> RvRevisionOrigin.Edit
     },
+    restored = revision.restoredFrom,
     name = revision.name,
 )
-
-/**
- * [revisions] as 版本紀錄 lists them. honk does not record which revision a restore activated: a restore names the
- * source [restores] noted when doona made it, else the one older revision with its content hash, and none when several
- * have it.
- */
-internal fun rvRevisions(revisions: List<HonkRevision>, restores: Map<Long, Long>): List<RvRevision> = revisions.map { revision ->
-    val row = rvRevision(revision)
-    if (row.origin != RvRevisionOrigin.Restore) return@map row
-    val older = revisions.filter { it.revision < revision.revision }
-    // A noted source honk still holds has the restore's content; one honk dropped since is taken as noted.
-    val noted = restores[revision.revision]?.takeIf { source -> source < revision.revision && older.none { it.revision == source && it.sha256 != revision.sha256 } }
-    // honk-gap:rev-restored-from
-    row.copy(restored = noted ?: older.singleOrNull { it.sha256 == revision.sha256 }?.revision)
-}
 
 /**
  * What restoring [target] changes against the [head]'s stored files, one diff per file that differs, the head's files

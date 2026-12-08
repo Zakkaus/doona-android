@@ -16,7 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "zh-rTW")
@@ -37,22 +36,10 @@ class NativeRevisionsTest {
     }
 
     @Test
-    fun restoringActivatesTheOfferedTargetAndNotesItAsTheNewHeadsSource() = runTest {
-        val notes = File.createTempFile("restored-revisions", null)
-        RestoredRevisions.install { notes }
-        try {
-            // The head honk lists after the reload is the restore's own revision.
-            honk.on("GET", REVISIONS, 200, HonkFixtures.body("revisions/list").replaceFirst("\"origin\": \"write\"", "\"origin\": \"activate\""))
-            assertEquals(RestoreOutcome.Restored, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
-            assertEquals("{}", honk.calls.single { it.method == "POST" }.body)
-            assertEquals(
-                listOf("POST $REVISIONS/2/activate", "GET /api/v1/operations/op-config-01", "GET $REVISIONS"),
-                honk.calls.drop(1).map { "${it.method} ${it.path}" },
-            )
-            assertEquals(mapOf(3L to 2L), RestoredRevisions.sources())
-        } finally {
-            notes.delete()
-        }
+    fun restoringActivatesTheOfferedTarget() = runTest {
+        assertEquals(RestoreOutcome.Restored, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
+        assertEquals("{}", honk.calls.single { it.method == "POST" }.body)
+        assertEquals(listOf("POST $REVISIONS/2/activate", "GET /api/v1/operations/op-config-01"), honk.calls.drop(1).map { "${it.method} ${it.path}" })
     }
 
     /** honk answering the activation of each revision in [answers] with its status. */
