@@ -112,10 +112,11 @@ class AppRvPolicyShotTest {
         compose.onAllNodes(hasText(text(R.string.rv_failed_switch_mode)), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(0, it.size) }
     }
 
-    /** 新增群組 filled in with a name and a member: 建立 is on. */
+    /** 新增群組 filled in with a name and a member: 建立 is on, as honk's capabilities (`groups.can_create`) allow it. */
     @Test
     fun addGroupOpensTheFormWithRealMembers() {
-        compose.rvContent(dark = false) { Page(PolicyHonkFixtures::rvSample) }
+        val honk = PolicyHonkFixtures.rvSample().apply { on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available")) }
+        compose.rvContent(dark = false) { Page({ honk }) }
         compose.onNode(hasText(text(R.string.rv_group_new)), useUnmergedTree = true).performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("travel")
         compose.onNode(hasText(text(R.string.rv_group_edit_add_member)), useUnmergedTree = true).performScrollTo().performClick()
