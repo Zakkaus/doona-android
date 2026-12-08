@@ -25,9 +25,9 @@ internal fun rvConfigFiles(config: HonkConfig): List<RvConfigFile> {
 internal fun userNodes(nodes: List<Node>): List<Node> = nodes.filterNot { it.providerId == null && (it.name == RV_DIRECT || it.name == RV_BLOCK) }
 
 /**
- * The overview of honk's accepted [config], loaded when its entry was: its files, what honk runs ([policies], the DNS
- * [dnsUpstreams] servers the files declare, the DNS rules [dns]), and the omissions honk explicitly reports: DNS rules, node and
- * subscription entries, group filters and unknown statements, each in its file even when honk gives no line. Nodes
+ * The overview of honk's accepted [config], loaded when its entry was: its files, what honk runs ([policies], the
+ * [dnsUpstreams] DNS servers the files declare, the DNS rules [dns]), and the omissions honk explicitly reports: DNS rules,
+ * node and subscription entries, group filters and unknown statements, each in its file even when honk gives no line. Nodes
  * are the user's ([userNodes]); rules count as 策略 counts them: every rule honk runs, the fallback too, and the paused.
  */
 internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: HonkDnsRules, dnsUpstreams: Int, nowEpochMs: Long): RvConfigState = RvConfigState(

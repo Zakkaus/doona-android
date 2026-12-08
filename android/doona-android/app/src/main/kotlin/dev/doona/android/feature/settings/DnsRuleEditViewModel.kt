@@ -33,10 +33,10 @@ import dev.doona.android.feature.policies.RvNativeRuleAt
 import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.feature.policies.builtInUpstream
 import dev.doona.android.feature.policies.formMatch
-import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.insertStatements
-import dev.doona.android.feature.policies.place
 import dev.doona.android.feature.policies.matchText
+import dev.doona.android.feature.policies.place
+import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.ruleCondition
 import dev.doona.android.feature.policies.statementAt
 import dev.doona.android.honk.HonkConfig
