@@ -276,7 +276,7 @@ class RvDiagSampleShotTest {
     fun eventsDark() = compose.rvShot("diag-events", dark = true, before = { assertWhole() }) { RvEventsSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h915dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h923dp-notnight-xhdpi")
     fun eventsEn() = compose.rvShot("diag-events", dark = false, english = true, before = { assertWhole() }) { RvEventsSample() }
 
     @Test
