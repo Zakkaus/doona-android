@@ -5,7 +5,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
-import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.report.AppEvents
@@ -571,7 +570,7 @@ class TunnelControllerTest {
 
         override fun bootstrapDns() = network
 
-        override fun establish(routing: AppRouting, ipv6Use: Ipv6Use, mtu: Int): Tun {
+        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int): Tun {
             establishError?.let { throw it }
             routings += routing
             mtus += mtu

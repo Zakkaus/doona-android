@@ -22,7 +22,6 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.rvSystemSchemes
 import dev.doona.android.engine.BuildInfo
 import dev.doona.android.engine.Engine
-import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.feature.diagnostics.DiagFlowMapRoute
 import dev.doona.android.feature.diagnostics.DiagFlowRoute
 import dev.doona.android.feature.diagnostics.DiagNav
@@ -106,9 +105,9 @@ internal class AppSettingsStore(
 
     override fun setCloseOnSwitch(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setCloseOnSwitch(enabled) }
 
-    override val ipv6Use: Flow<Ipv6Use> = settings.ipv6Use
+    override val ipv6Off: Flow<Boolean> = settings.ipv6Off
 
-    override fun setIpv6Use(use: Ipv6Use, saved: (Boolean) -> Unit) = write(saved) { settings.setIpv6Use(use) }
+    override fun setIpv6Off(off: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setIpv6Off(off) }
 
     override val performanceMode: Flow<Boolean> = settings.performanceMode
 

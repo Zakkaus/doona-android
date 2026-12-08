@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
-import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvAppearance
@@ -103,13 +102,13 @@ internal class SettingsViewModel(
             )
         }.combine(levels.level) { state, level -> state.copy(logLevel = level) }
             .combine(store.subscriptionInterval) { state, interval -> state.copy(settings = state.settings?.copy(subscriptionInterval = interval)) }
-            .combine(store.ipv6Use) { state, use -> state.copy(settings = state.settings?.copy(ipv6Off = use == Ipv6Use.Off)) }
+            .combine(store.ipv6Off) { state, off -> state.copy(settings = state.settings?.copy(ipv6Off = off)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState())
 
     val failedNotification = MutableStateFlow<Boolean?>(null)
     val failedReminders = MutableStateFlow<Boolean?>(null)
     val failedCloseOnSwitch = MutableStateFlow<Boolean?>(null)
-    val failedIpv6Use = MutableStateFlow<Ipv6Use?>(null)
+    val failedIpv6Off = MutableStateFlow<Boolean?>(null)
 
     init {
         // A read made before honk opened, or while it was in recovery, failed: read again once it answers.
@@ -122,7 +121,7 @@ internal class SettingsViewModel(
 
     fun setCloseOnSwitch(value: Boolean) = store.setCloseOnSwitch(value) { saved -> failedCloseOnSwitch.value = value.takeUnless { saved } }
 
-    fun setIpv6Use(value: Ipv6Use) = store.setIpv6Use(value) { saved -> failedIpv6Use.value = value.takeUnless { saved } }
+    fun setIpv6Off(value: Boolean) = store.setIpv6Off(value) { saved -> failedIpv6Off.value = value.takeUnless { saved } }
 
     /**
      * The page's switches and the manual tile sheet: the field the user turned on the page [drawn] ([changed] differs
@@ -133,15 +132,9 @@ internal class SettingsViewModel(
         if (changed.notifyOnDrop != drawn.notifyOnDrop) setNotification(changed.notifyOnDrop)
         if (changed.subscriptionReminders != drawn.subscriptionReminders) setReminders(changed.subscriptionReminders)
         if (changed.closeOnSwitch != drawn.closeOnSwitch) setCloseOnSwitch(changed.closeOnSwitch)
-        ipv6Use(drawn, changed)?.let(::setIpv6Use)
+        if (changed.ipv6Off != drawn.ipv6Off) setIpv6Off(changed.ipv6Off)
         if (changed.tileSheet != drawn.tileSheet) local.update { it.copy(tileSheet = changed.tileSheet) }
         changed.subscriptionAutoUpdate?.takeIf { it != drawn.subscriptionAutoUpdate }?.let(::setSubscriptionAutoUpdate)
-    }
-
-    /** The one stored value behind 關閉 IPv6, when the page turned it. */
-    private fun ipv6Use(drawn: RvSettingsState, changed: RvSettingsState): Ipv6Use? = when {
-        changed.ipv6Off != drawn.ipv6Off -> if (changed.ipv6Off) Ipv6Use.Off else Ipv6Use.Fallback
-        else -> null
     }
 
     /**

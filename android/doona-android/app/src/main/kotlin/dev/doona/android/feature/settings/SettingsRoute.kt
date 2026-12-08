@@ -90,7 +90,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     RvRejectHaptic(failedReminders)
     val failedClose = viewModel.failedCloseOnSwitch.collectAsStateWithLifecycle().value
     RvRejectHaptic(failedClose)
-    val failedIpv6 = viewModel.failedIpv6Use.collectAsStateWithLifecycle().value
+    val failedIpv6 = viewModel.failedIpv6Off.collectAsStateWithLifecycle().value
     RvRejectHaptic(failedIpv6)
     val saveFailed = stringResource(R.string.rv_save_failed)
     // 更新, 檢查更新 and 加到快速設定 are felt when honk, GitHub or Android answers.
@@ -116,7 +116,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
         saveFailure = failedNotification?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setNotification(it) } }
             ?: failedReminders?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setReminders(it) } }
             ?: failedClose?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setCloseOnSwitch(it) } }
-            ?: failedIpv6?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setIpv6Use(it) } },
+            ?: failedIpv6?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setIpv6Off(it) } },
     )
 }
 

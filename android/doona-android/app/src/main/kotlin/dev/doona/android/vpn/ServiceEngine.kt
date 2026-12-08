@@ -320,10 +320,10 @@ class ServiceEngine internal constructor(
                 killProcess = { Process.killProcess(Process.myPid()) },
                 endDebugCapture = endDebugCapture,
                 expireDebugCapture = expireDebugCapture,
-                ipv6Use = { settings.ipv6Use.first() },
+                ipv6Off = { settings.ipv6Off.first() },
             )
             // A new IPv6 choice rebuilds a running tunnel, as a new per-app policy does.
-            scope.launch { settings.ipv6Use.drop(1).collect { controller.rebuild() } }
+            scope.launch { settings.ipv6Off.drop(1).collect { controller.rebuild() } }
             val engine = ServiceEngine(
                 core,
                 opener,

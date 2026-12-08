@@ -1,6 +1,5 @@
 package dev.doona.android.feature.settings
 
-import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,10 +55,10 @@ internal class FakeSettingsStore(
         saved(true)
     }
 
-    override val ipv6Use = MutableStateFlow(Ipv6Use.Fallback)
+    override val ipv6Off = MutableStateFlow(false)
 
-    override fun setIpv6Use(use: Ipv6Use, saved: (Boolean) -> Unit) {
-        ipv6Use.value = use
+    override fun setIpv6Off(off: Boolean, saved: (Boolean) -> Unit) {
+        ipv6Off.value = off
         saved(true)
     }
 
