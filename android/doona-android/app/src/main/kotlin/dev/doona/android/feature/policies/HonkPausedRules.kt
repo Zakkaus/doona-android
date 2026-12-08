@@ -1,11 +1,11 @@
 package dev.doona.android.feature.policies
 
-import dev.doona.android.engine.EngineException
-import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkRule
+import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
+import dev.doona.android.honk.HonkSpan
 import dev.doona.android.honk.daeCode
 
 /**
@@ -48,7 +48,7 @@ internal fun pausedRules(config: HonkConfig): List<HonkPausedRule> = config.file
         val code = daeCode(line)
         if (routing && depth == 1 && code.isEmpty()) {
             val raw = line.trim()
-            if (raw.startsWith(PAUSED)) found += HonkPausedRule(HonkSourceAt(source.path, source.id, i + 1, null), raw.substring(PAUSED.length))
+            if (raw.startsWith(PAUSED)) found += HonkPausedRule(pausedAt(source, i + 1, line), raw.substring(PAUSED.length))
         }
         if (depth == 0 && ROUTING_OPEN.matches(code)) routing = true
         depth += braces(code)
@@ -77,11 +77,11 @@ internal fun withPaused(rules: List<HonkRule>, paused: List<HonkPausedRule>): Li
     return entries
 }
 
-/** Where [rule] is paused in [config]; the line must still be its comment, else the file changed: [ErrorCode.Busy]. */
-internal fun pausedAt(config: HonkConfig, rule: HonkPausedRule): HonkStatementAt {
-    val statement = statementAt(config, rule.source, null)
-    if (statement.text.trim() != PAUSED + rule.expression) throw EngineException(ErrorCode.Busy)
-    return statement
+/** Where [line], line [number] of [source], writes its comment, as honk places a statement: byte columns. */
+private fun pausedAt(source: HonkSource, number: Int, line: String): HonkSourceAt {
+    val start = line.takeWhile(Char::isWhitespace).encodeToByteArray().size + 1
+    val span = HonkSpan(number, start, number, line.trimEnd().encodeToByteArray().size + 1)
+    return HonkSourceAt(source.path, source.id, number, null, span, source.sha256)
 }
 
 /** How much [code] opens braces, outside quotes. */

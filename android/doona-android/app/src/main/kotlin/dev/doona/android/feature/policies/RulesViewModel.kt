@@ -144,7 +144,7 @@ internal class RulesViewModel(
         val lines = held
         state.update { it.copy(applying = true) }
         write(generation, heldEdit, landed = { discard() }) { config ->
-            insertStatements(config, read.rules.rules.lastOrNull { it.isFallback }?.source ?: read.rules.fallback.source, lines, "routing").also { heldEdit = it }
+            insertStatements(config, read.rules.fallbackPlace, lines, "routing").also { heldEdit = it }
         }
     }
 
@@ -164,8 +164,8 @@ internal class RulesViewModel(
     }
 
     private fun statement(config: dev.doona.android.honk.HonkConfig, entry: HonkRuleEntry) = when (entry) {
-        is HonkRuleEntry.Loaded -> Statement(statementAt(config, entry.rule), null)
-        is HonkRuleEntry.Paused -> Statement(pausedAt(config, entry.rule), entry.rule.expression)
+        is HonkRuleEntry.Loaded -> Statement(statementAt(config, entry.rule.source), null)
+        is HonkRuleEntry.Paused -> Statement(statementAt(config, entry.rule.source), entry.rule.expression)
     }
 
     private fun write(generation: String, prepared: Pair<HonkSource, String>? = null, landed: () -> Unit = {}, candidate: (dev.doona.android.honk.HonkConfig) -> Pair<HonkSource, String>) {
@@ -225,7 +225,7 @@ internal class RulesViewModel(
     private class Statement(val at: HonkStatementAt, val paused: String?) {
         fun removed() = at.removed()
 
-        fun toggled() = at.replaced(paused ?: PAUSED + at.code)
+        fun toggled() = paused?.let(at::replaced) ?: at.commented(PAUSED)
     }
 
     companion object {

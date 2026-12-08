@@ -78,7 +78,7 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
                 withContext(io) {
                     val config = NativeConfig(api).config()
                     if (config.generationId != dns.generationId) throw EngineException(ErrorCode.Busy)
-                    val (source, text) = statementAt(config, rule.source, rule.expression).removed()
+                    val (source, text) = statementAt(config, rule.source).removed()
                     NativeConfig(api).replace(source, text)
                 }
             } catch (cancelled: CancellationException) {

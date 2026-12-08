@@ -113,6 +113,12 @@ internal class HonkConfig(val sources: List<HonkSource>, @SerialName("generation
     val files: List<HonkSource> get() = sources.filter { it.kind == MAIN || it.kind == INCLUDE }
 
     val revision: Long? get() = honk?.store?.revision
+
+    /**
+     * The source [id] names whose bytes hash to [sha256], the ones a span counts in. None means the file changed since
+     * that read: [ErrorCode.Busy].
+     */
+    fun spanned(id: String, sha256: String?): HonkSource = sources.firstOrNull { it.id == id && it.sha256 == sha256 } ?: throw EngineException(ErrorCode.Busy)
 }
 
 private const val MAIN = "main"
@@ -230,6 +236,13 @@ internal class HonkSpan(
     fun bytes(text: String): Pair<Int, Int> {
         val lines = text.encodeToByteArray().let { bytes -> listOf(0) + bytes.indices.filter { bytes[it] == NEWLINE }.map { it + 1 } }
         return lines[startLine - 1] + startColumn - 1 to lines[endLine - 1] + endColumn - 1
+    }
+
+    /** The character offsets `[start, end)` of this span in [text]. */
+    fun chars(text: String): Pair<Int, Int> {
+        val (start, end) = bytes(text)
+        val encoded = text.encodeToByteArray()
+        return encoded.decodeToString(0, start).length to encoded.decodeToString(0, end).length
     }
 }
 

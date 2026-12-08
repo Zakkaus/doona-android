@@ -24,7 +24,6 @@ import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
-import dev.doona.android.honk.daeCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -87,10 +86,9 @@ internal class RuleEditViewModel(
         write { config, read ->
             val rule = rule(read)
             if (rule == null) {
-                val fallback = read.rules.rules.lastOrNull { it.isFallback }
-                insertStatements(config, fallback?.source ?: read.rules.fallback.source, listOf(paused(draft, ruleText(draft, null, read))), "routing")
+                insertStatements(config, read.rules.fallbackPlace, listOf(paused(draft, ruleText(draft, null, read))), "routing")
             } else {
-                val line = statementAt(config, rule)
+                val line = statementAt(config, rule.source)
                 line.replaced(paused(draft, ruleText(draft, state.value.at?.statement?.let { ruleCondition(line.code) }, read)))
             }
         }
@@ -101,7 +99,7 @@ internal class RuleEditViewModel(
         if (ruleId == null) return state.update { it.copy(done = true) }
         write { config, read ->
             val rule = rule(read) ?: throw EngineException(ErrorCode.NotFound)
-            statementAt(config, rule).removed()
+            statementAt(config, rule.source).removed()
         }
     }
 
@@ -112,7 +110,7 @@ internal class RuleEditViewModel(
         // honk numbers rules by place, so the moved rule takes the id of the one it changed places with.
         write(landed = { ruleId = other.id }) { config, current ->
             val rule = rule(current) ?: throw EngineException(ErrorCode.NotFound)
-            statementAt(config, rule).swapped(statementAt(config, other))
+            statementAt(config, rule.source).swapped(statementAt(config, other.source))
         }
     }
 
@@ -224,7 +222,7 @@ private fun ruleAt(rule: HonkRule, read: HonkPolicyRead, config: HonkConfig?): R
     }
     val statement = rule.source?.takeIf { formMatch(ruleCondition(rule.expression)) == null }?.let {
         // honk's expression is the condition alone; the line shows the statement as written.
-        val text = config?.sources?.firstOrNull { source -> source.id == it.sourceId }?.content?.lines()?.getOrNull(it.line - 1)?.let(::daeCode)
+        val text = config?.let { read -> runCatching { statementAt(read, it).code }.getOrNull() }
         RvDiffFile(it.file, listOf(listOf(RvDiffLine(RvDiffKind.Same, it.line, text ?: rule.expression))))
     }
     return RvNativeRuleAt(rules.indexOf(rule) + 1, rules.size, statement)

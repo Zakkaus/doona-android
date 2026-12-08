@@ -3,135 +3,132 @@ package dev.doona.android.feature.policies
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.honk.HonkConfig
+import dev.doona.android.honk.HonkFallbackAnchor
 import dev.doona.android.honk.HonkRule
+import dev.doona.android.honk.HonkRules
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeCode
 
 /**
- * A statement honk reports (a routing or DNS rule) on its line of its file: the edits the rule pages write, each the
- * file and its new text, which honk checks before it takes it. Each keeps the line's indent.
+ * A statement honk reports (a routing or DNS rule) at its span of its file, characters [start] to [end] over one line or
+ * several: the edits the rule pages write, each the file and its new text, which honk checks before it takes it.
  */
-internal class HonkStatementAt(val source: HonkSource, val line: Int) {
-    private val lines = source.content.split('\n')
-    private val ending = if (lines[line - 1].endsWith('\r')) "\r" else ""
-    private val indent = lines[line - 1].takeWhile(Char::isWhitespace)
+internal class HonkStatementAt(val source: HonkSource, private val start: Int, private val end: Int) {
+    private val content = source.content
+    private val lineStart = content.lastIndexOf('\n', start - 1) + 1
 
-    /** The line as written. */
-    val text: String get() = lines[line - 1]
+    /** Where the statement's last line ends, before its `\n` or `\r\n`. */
+    private val lineEnd = content.indexOf('\n', end).let { if (it < 0) content.length else it }.let { if (it > end && content[it - 1] == '\r') it - 1 else it }
+    private val ending = if (content.startsWith("\r", lineEnd)) "\r" else ""
+    private val indent = content.substring(lineStart, start).takeWhile(Char::isWhitespace)
 
-    /** The statement as written, its comment dropped. */
-    val code: String get() = daeCode(lines[line - 1])
+    /** Whether the statement starts its first line, and whether only a comment follows it on its last. */
+    private val leads = content.substring(lineStart, start).isBlank()
+    private val trails = daeCode(content.substring(end, lineEnd)).isEmpty()
 
-    /** The line after its indent, its comment included. */
-    private val body: String get() = text.removeSuffix("\r").drop(indent.length)
+    /** The statement with the comment after it. */
+    private val text = content.substring(start, if (trails) lineEnd else end)
 
-    /** The file with [text] in place of the statement, the line's comment kept after it. */
-    fun replaced(text: String): Pair<HonkSource, String> {
-        val comment = if (code.isEmpty()) "" else body.drop(code.length)
-        return source to lines.mapIndexed { i, it -> if (i == line - 1) indent + text + comment + ending else it }.joinToString("\n")
+    /** The statement as written, on one line, its comments dropped. */
+    val code: String get() = content.substring(start, end).lines().map(::daeCode).filter(String::isNotEmpty).joinToString(" ")
+
+    /** The file with [text] in place of the statement, the comment after it kept. */
+    fun replaced(text: String): Pair<HonkSource, String> = source to content.replaceRange(start, end, text)
+
+    /** The file with the statement as one [marker] comment line, the comments inside it on lines of their own above. */
+    fun commented(marker: String): Pair<HonkSource, String> {
+        val inner = content.substring(start, end).lines().mapNotNull { it.trim().removePrefix(daeCode(it)).trim().ifEmpty { null } }
+        return replaced(inner.joinToString("") { "$it$ending\n$indent" } + marker + code)
     }
 
-    /** The file without the statement's line. */
-    fun removed(): Pair<HonkSource, String> = source to lines.filterIndexed { i, _ -> i != line - 1 }.joinToString("\n")
+    /** The file without the statement, its lines too when it has them to itself. */
+    fun removed(): Pair<HonkSource, String> {
+        if (!leads || !trails) return source to content.removeRange(start, end)
+        val next = content.indexOf('\n', end)
+        return source to if (next < 0) content.substring(0, (lineStart - 1).coerceAtLeast(0)) else content.removeRange(lineStart, next + 1)
+    }
 
     /** The file with each of [texts] on a line of its own before the statement, in order. */
-    fun before(texts: List<String>): Pair<HonkSource, String> = source to (lines.take(line - 1) + texts.map { indent + it + ending } + lines.drop(line - 1)).joinToString("\n")
+    fun before(texts: List<String>): Pair<HonkSource, String> {
+        // A zero-width span is a section's anchor, before its closing brace: the statements go one level inside it.
+        val inner = if (start == end) "$indent    " else indent
+        return source to if (leads) {
+            content.replaceRange(lineStart, lineStart, texts.joinToString("") { "$inner$it$ending\n" })
+        } else {
+            content.replaceRange(start, start, texts.joinToString("") { "$ending\n$inner$it" } + "$ending\n$indent")
+        }
+    }
 
     /**
-     * The file with this statement and [other] (on another line of the same file) in each other's place, each with its
+     * The file with this statement and [other] (elsewhere in the same file) in each other's place, each with its
      * comment: a comment describes its statement.
      */
     fun swapped(other: HonkStatementAt): Pair<HonkSource, String> {
         if (other.source.id != source.id) throw EngineException(ErrorCode.InvalidArgument)
-        return source to lines.mapIndexed { i, it ->
-            when (i) {
-                line - 1 -> indent + other.body + ending
-                other.line - 1 -> other.indent + body + other.ending
-                else -> it
-            }
-        }.joinToString("\n")
+        val (first, second) = listOf(this, other).sortedBy { it.start }
+        return source to content.substring(0, first.start) + second.text + content.substring(first.start + first.text.length, second.start) +
+            first.text + content.substring(second.start + second.text.length)
     }
 
     /**
-     * The file with this statement moved past [other] (on another line of the same file): to just after it when it is
-     * below, or just before it when above. Each goes with the comment lines directly above it, up to a blank line or a
-     * line of [rules] (the 1-based lines of the file's rules, a paused rule's comment among them), as 策略's groups move.
+     * The file with this statement moved past [other] (elsewhere in the same file): to just after it when it is below,
+     * or just before it when above. Each goes with the comment lines directly above it, up to a blank line or a line of
+     * [rules] (the 1-based first lines of the file's rules, a paused rule's comment among them), as 策略's groups move.
      */
     fun movedPast(other: HonkStatementAt, rules: Set<Int>): Pair<HonkSource, String> {
         if (other.source.id != source.id) throw EngineException(ErrorCode.InvalidArgument)
-        val block = withComments(rules)
-        val anchor = other.withComments(rules)
+        val lines = content.split('\n')
+        val block = withComments(lines, rules)
+        val anchor = other.withComments(lines, rules)
         val rest = lines.filterIndexed { i, _ -> i !in block }
         val insert = if (anchor.first > block.last) anchor.last + 1 - block.count() else anchor.first
         return source to (rest.take(insert) + lines.slice(block) + rest.drop(insert)).joinToString("\n")
     }
 
-    /** The statement's 0-based line with the comment lines directly above it, up to a blank line or a line of [rules]. */
-    private fun withComments(rules: Set<Int>): IntRange {
-        var first = line - 1
+    /** The statement's 0-based [lines] with the comment lines directly above, up to a blank line or a line of [rules]. */
+    private fun withComments(lines: List<String>, rules: Set<Int>): IntRange {
+        var first = content.take(start).count { it == '\n' }
         while (first > 0 && lines[first - 1].isNotBlank() && daeCode(lines[first - 1]).isEmpty() && first !in rules) first--
-        return first..line - 1
+        return first..content.take(end).count { it == '\n' }
     }
 }
 
 /**
- * Where [at] says honk read [expression] in [config]. The line must still hold it (spaces aside, each side as [shown]),
- * else the file changed since honk loaded it: [ErrorCode.Busy]. A null [expression] takes the line as it is.
+ * The statement [at] names in [config]. Its file must still be the bytes [at] was read from, else the file changed:
+ * [ErrorCode.Busy].
  */
-internal fun statementAt(config: HonkConfig, at: HonkSourceAt?, expression: String?, shown: (String) -> String = { it }): HonkStatementAt {
-    at ?: throw EngineException(ErrorCode.InvalidArgument)
-    val source = config.sources.firstOrNull { it.id == at.sourceId } ?: throw EngineException(ErrorCode.Busy)
-    if (at.line !in 1..source.content.lines().size) throw EngineException(ErrorCode.Busy)
-    val statement = HonkStatementAt(source, at.line)
-    if (expression != null && unspaced(shown(statement.code)) != unspaced(shown(expression))) throw EngineException(ErrorCode.Busy)
-    return statement
+internal fun statementAt(config: HonkConfig, at: HonkSourceAt?): HonkStatementAt {
+    val span = at?.span ?: throw EngineException(ErrorCode.InvalidArgument)
+    val source = config.spanned(at.sourceId, at.sha256)
+    val (start, end) = span.chars(source.content)
+    return HonkStatementAt(source, start, end)
 }
 
 /**
- * Where honk read routing [rule] in [config]. honk shows a rule's condition alone, without `-> outbound` (a fallback
- * whole), so the line's condition must still hold it.
- */
-internal fun statementAt(config: HonkConfig, rule: HonkRule): HonkStatementAt = statementAt(config, rule.source, rule.expression, ::ruleCondition)
-
-/** [text] without the whitespace outside quotes: honk's display text may space a statement unlike its source. */
-private fun unspaced(text: String): String {
-    var quote: Char? = null
-    return text.filter { char ->
-        when {
-            quote != null -> true.also { if (char == quote) quote = null }
-            char == '\'' || char == '"' -> true.also { quote = char }
-            else -> !char.isWhitespace()
-        }
-    }
-}
-
-/**
- * The lines routing [rule] spans when written over several, from its line on: (line number, text) up to the line that
- * gives its outbound, while the condition of those lines, spaces aside, makes up the rule's. Null for a rule on one
- * line, or when the lines no longer hold it.
+ * The lines routing [rule] spans when written over several, as (line number, text). Null for a rule on one line, or when
+ * its file changed since honk read it.
  */
 internal fun statementLines(config: HonkConfig, rule: HonkRule): List<Pair<Int, String>>? {
     val at = rule.source ?: return null
-    val lines = config.sources.firstOrNull { it.id == at.sourceId }?.content?.lines() ?: return null
-    val want = ruleCondition(rule.expression).filterNot(Char::isWhitespace)
-    var got = ""
-    for (i in at.line - 1 until lines.size) {
-        got += daeCode(lines[i]).filterNot(Char::isWhitespace)
-        val (condition, outbound) = topLevel(got, "->", limit = 2).let { it.first() to it.getOrNull(1) }
-        if (!want.startsWith(condition) || (outbound != null && condition != want)) return null
-        if (!outbound.isNullOrEmpty()) return if (i == at.line - 1) null else (at.line - 1..i).map { it + 1 to lines[it].trimEnd() }
-    }
-    return null
+    val span = at.span?.takeIf { it.endLine > it.startLine } ?: return null
+    val lines = config.sources.firstOrNull { it.id == at.sourceId && it.sha256 == at.sha256 }?.content?.lines() ?: return null
+    return (span.startLine..span.endLine).map { it to lines[it - 1].trimEnd() }
 }
 
+/** Where a new routing rule goes: before the explicit fallback, else at the section's anchor; null with no section. */
+internal val HonkRules.fallbackPlace: HonkSourceAt? get() = rules.lastOrNull { it.isFallback }?.source ?: fallback.source ?: fallbackAnchor?.place
+
+/** A section's [HonkFallbackAnchor] as the place [insertStatements] writes before. */
+internal val HonkFallbackAnchor.place: HonkSourceAt get() = HonkSourceAt("", sourceId, insertAt.startLine, null, insertAt, sha256)
+
 /**
- * The file with [texts] as new statements of the block at [path]: before the explicit [fallback], else last in the last
- * file's block, made with whatever levels are missing at the end of the entry file when no file has one.
+ * The file with [texts] as new statements of the block at [path]: before [fallback] (the explicit fallback, or the
+ * section's anchor), else last in the last file's block, made with whatever levels are missing at the end of the entry file when no file has one.
  */
 internal fun insertStatements(config: HonkConfig, fallback: HonkSourceAt?, texts: List<String>, vararg path: String): Pair<HonkSource, String> {
-    val (source, text) = if (fallback != null) statementAt(config, fallback, null).before(texts) else appended(config, texts, path)
+    val (source, text) = if (fallback != null) statementAt(config, fallback).before(texts) else appended(config, texts, path)
     if (!source.writable) throw EngineException(ErrorCode.NonNativeSource)
     return source to text
 }

@@ -35,6 +35,7 @@ import dev.doona.android.feature.policies.builtInUpstream
 import dev.doona.android.feature.policies.formMatch
 import dev.doona.android.feature.policies.honkUpstreams
 import dev.doona.android.feature.policies.insertStatements
+import dev.doona.android.feature.policies.place
 import dev.doona.android.feature.policies.matchText
 import dev.doona.android.feature.policies.ruleCondition
 import dev.doona.android.feature.policies.statementAt
@@ -100,10 +101,11 @@ internal class DnsRuleEditViewModel(
         write(::apply) { config, dns ->
             val rule = rule(dns)
             if (rule == null) {
-                val fallback = statements(dns).lastOrNull { it.isFallback }?.source
+                val anchor = if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor
+                val fallback = statements(dns).lastOrNull { it.isFallback }?.source ?: anchor?.place
                 insertStatements(config, fallback, listOf(dnsRuleText(draft, null)), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
             } else {
-                val line = statementAt(config, rule.source, rule.expression)
+                val line = statementAt(config, rule.source)
                 val condition = state.value.at?.statement?.let { ruleCondition(line.code) }
                 line.replaced(dnsRuleText(draft, condition))
             }
@@ -114,7 +116,7 @@ internal class DnsRuleEditViewModel(
         if (ruleId == null) return state.update { it.copy(done = true) }
         write(::delete) { config, dns ->
             val rule = rule(dns) ?: throw EngineException(ErrorCode.NotFound)
-            statementAt(config, rule.source, rule.expression).removed()
+            statementAt(config, rule.source).removed()
         }
     }
 
@@ -123,7 +125,7 @@ internal class DnsRuleEditViewModel(
         val other = read?.let(::statements)?.filterNot { it.isFallback }?.getOrNull(index - 1) ?: return
         write({ move(index) }, landed = { ruleId = other.id }) { config, dns ->
             val rule = rule(dns) ?: throw EngineException(ErrorCode.NotFound)
-            statementAt(config, rule.source, rule.expression).swapped(statementAt(config, other.source, other.expression))
+            statementAt(config, rule.source).swapped(statementAt(config, other.source))
         }
     }
 
