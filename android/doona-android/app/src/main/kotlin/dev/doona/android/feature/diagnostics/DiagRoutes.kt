@@ -238,13 +238,13 @@ internal fun DnsRecordRoute(api: NativeApi, index: Int, nav: DiagNav, onBack: ()
 @Composable
 private fun dnsLogRead(api: NativeApi) = diagRead { listOf(api.dnsLogHead()) }
 
-/** DNS 統計 over the retained log's newest [STATS_PAGES] pages and the cache's usage. */
+/** DNS 統計 over honk's counters, the retained log's newest [STATS_PAGES] pages and the cache's usage. */
 @Composable
 private fun DnsStatsRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
-    // honk-gap:dns-stats: honk keeps no DNS statistics, so the counts cover the pages read.
-    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, diagRead { api.dnsLogHead(STATS_PAGES) to runCatching { api.dnsCacheUsage() }.getOrNull() }) { (log, usage), _, _ ->
+    val read = diagRead { Triple(api.dnsLogHead(STATS_PAGES), runCatching { api.dnsCacheUsage() }.getOrNull(), runCatching { api.dnsTotals() }.getOrNull()) }
+    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, read) { (log, usage, totals), _, _ ->
         var byDomain by rememberSaveable { mutableStateOf(true) }
-        RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) }, unrecorded = log.unrecorded)
+        RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) }, unrecorded = log.unrecorded, totals = totals)
     }
 }
 

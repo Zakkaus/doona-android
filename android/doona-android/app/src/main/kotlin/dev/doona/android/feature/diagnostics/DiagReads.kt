@@ -10,6 +10,7 @@ import dev.doona.android.feature.policies.isFallbackRule
 import dev.doona.android.honk.HonkRevisions
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
+import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.capabilities
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.expect
@@ -93,7 +94,7 @@ internal fun NativeApi.dnsLog(cursor: String? = null): RvDnsLogPage {
 }
 
 /**
- * DNS 統計's records: honk keeps no statistics, so up to [pages] pages of `GET /dns/log` from the newest, as one page
+ * DNS 統計's records, for its latencies and rankings: up to [pages] pages of `GET /dns/log` from the newest, as one page
  * whose [RvDnsLogPage.retained] says how many honk keeps.
  */
 internal fun NativeApi.dnsLogPages(pages: Int): RvDnsLogPage {
@@ -132,6 +133,20 @@ internal fun NativeApi.dnsCache(now: Long = System.currentTimeMillis()): RvDnsCa
 }
 
 private const val CACHE = "/api/v1/dns/cache?limit=1000&include_expired=true"
+
+/** DNS 統計's counters. */
+internal fun NativeApi.dnsTotals(): RvDnsTotals {
+    val stats = NativeRuntime(this).dnsStats()
+    fun sum(vararg names: String) = names.sumOf { stats.counters.getValue(it) }
+    return RvDnsTotals(
+        epochMs(stats.counterSince),
+        cached = sum("cache_hit", "cache_stale"),
+        missed = sum("cache_miss"),
+        answered = sum("outcome_positive", "outcome_nodata"),
+        nxdomain = sum("outcome_nxdomain"),
+        failed = sum("outcome_servfail", "outcome_rejected", "outcome_error"),
+    )
+}
 
 /** The cache's usage alone, from a page of one entry: honk puts the same usage on every page. */
 internal fun NativeApi.dnsCacheUsage(): RvDnsCacheUsage? = read("GET", "/api/v1/dns/cache?limit=1", DnsCacheDto.serializer()).usage()

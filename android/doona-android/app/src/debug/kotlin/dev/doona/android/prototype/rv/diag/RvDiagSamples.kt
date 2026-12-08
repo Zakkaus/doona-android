@@ -10,6 +10,7 @@ import dev.doona.android.feature.diagnostics.RvDnsQueryScreen
 import dev.doona.android.feature.diagnostics.RvDnsRecordScreen
 import dev.doona.android.feature.diagnostics.RvDnsResult
 import dev.doona.android.feature.diagnostics.RvDnsStatsScreen
+import dev.doona.android.feature.diagnostics.RvDnsTotals
 import dev.doona.android.feature.diagnostics.RvEvent
 import dev.doona.android.feature.diagnostics.RvEventsScreen
 import dev.doona.android.feature.diagnostics.RvFlow
@@ -52,7 +53,12 @@ internal fun RvDnsLogUnrecordedSample() = RvDnsLogScreen(listOf(emptyList()), re
 internal fun RvDnsRecordSample(record: RvDnsLogRecord = RvDiagData.dnsLog.first()) = RvDnsRecordScreen(record, onBack = {}, onAddRule = {})
 
 @Composable
-internal fun RvDnsStatsSample(byDomain: Boolean = true, records: List<RvDnsLogRecord> = RvDiagData.dnsLog, unrecorded: Boolean = false) = RvDnsStatsScreen(
+internal fun RvDnsStatsSample(
+    byDomain: Boolean = true,
+    records: List<RvDnsLogRecord> = RvDiagData.dnsLog,
+    unrecorded: Boolean = false,
+    totals: RvDnsTotals? = RvDiagData.dnsTotals,
+) = RvDnsStatsScreen(
     records,
     records.size,
     RvDnsCacheUsage(RvDiagData.CACHE_ENTRIES.toLong(), RvDiagData.CACHE_CAPACITY.toLong(), positive = true, negative = true, persistent = false),
@@ -62,6 +68,7 @@ internal fun RvDnsStatsSample(byDomain: Boolean = true, records: List<RvDnsLogRe
     onDnsConfig = {},
     onViewCache = {},
     unrecorded = unrecorded,
+    totals = totals,
 )
 
 @Composable

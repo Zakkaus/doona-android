@@ -9,6 +9,7 @@ import dev.doona.android.feature.diagnostics.RvDnsAnswer
 import dev.doona.android.feature.diagnostics.RvDnsCacheEntry
 import dev.doona.android.feature.diagnostics.RvDnsLogRecord
 import dev.doona.android.feature.diagnostics.RvDnsResult
+import dev.doona.android.feature.diagnostics.RvDnsTotals
 import dev.doona.android.feature.diagnostics.RvEvent
 import dev.doona.android.feature.diagnostics.RvFact
 import dev.doona.android.feature.diagnostics.RvFlow
@@ -186,6 +187,9 @@ internal object RvDiagData {
     /** Total usage is independent of the unexpired entries returned on this page. */
     const val CACHE_ENTRIES = 1_284
     const val CACHE_CAPACITY = 4_096
+
+    /** honk's DNS counters, counting for three hours. */
+    val dnsTotals = RvDnsTotals(RV_NOW - 3 * 3_600_000L, cached = 1_240, missed = 760, answered = 690, nxdomain = 48, failed = 22)
     val cache = listOf(
         RvDnsCacheEntry("www.youtube.com.", "A", "NOERROR", RV_NOW + 5 * MINUTE, RV_NOW + 10 * MINUTE),
         RvDnsCacheEntry("www.youtube.com.", "AAAA", "NOERROR", RV_NOW + 5 * MINUTE, RV_NOW + 10 * MINUTE),

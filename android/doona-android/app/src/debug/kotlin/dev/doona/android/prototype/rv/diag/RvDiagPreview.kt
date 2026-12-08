@@ -111,7 +111,7 @@ private fun DiagPage(kind: RvDiagPageKind, nav: DiagNav, pop: () -> Unit) {
             var byDomain by rememberSaveable { mutableStateOf(true) }
             val usage = RvDnsCacheUsage(RvDiagData.CACHE_ENTRIES.toLong(), RvDiagData.CACHE_CAPACITY.toLong(), positive = true, negative = true, persistent = false)
             val log = RvDiagData.dnsLog
-            RvDnsStatsScreen(log, log.size, usage, byDomain, { byDomain = it }, pop, nav::dnsConfig, onViewCache = { nav.page(RvDiagPageKind.DnsCache) })
+            RvDnsStatsScreen(log, log.size, usage, byDomain, { byDomain = it }, pop, nav::dnsConfig, onViewCache = { nav.page(RvDiagPageKind.DnsCache) }, totals = RvDiagData.dnsTotals)
         }
 
         RvDiagPageKind.Logs -> RvLogsScreen(null, pop)

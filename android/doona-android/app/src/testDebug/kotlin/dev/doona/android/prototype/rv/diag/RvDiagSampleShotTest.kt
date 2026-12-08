@@ -149,6 +149,7 @@ class RvDiagSampleShotTest {
     fun dnsLogUnrecordedLight() = compose.rvShot("diag-dns-log-unrecorded", dark = false, before = { assertWhole() }) { RvDnsLogUnrecordedSample() }
 
     @Test
+    @Config(qualifiers = "+h1300dp")
     fun dnsStatsUnrecordedLight() =
         compose.rvShot("diag-dns-stats-unrecorded", dark = false, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
 
@@ -216,7 +217,8 @@ class RvDiagSampleShotTest {
     @Test
     fun dnsStatisticsUseTheLoadedRecords() {
         compose.rvContent(dark = false) { RvDnsStatsSample() }
-        compose.onNodeWithText("已載入 8 筆，共 8 筆 / 未命中快取 6 筆 / 上游查詢 6 筆", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("延遲與排行：已載入 8 筆，共 8 筆", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("快取命中率") and hasText("62%")).assertExists()
         compose.onNode(hasText("P95") and hasText("5,000 毫秒")).assertExists()
     }
 
