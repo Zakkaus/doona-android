@@ -188,20 +188,17 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
     )
 }
 
-/** 新增檔案 refused because no include loads [path]: the include to add to [entry], and 開啟設定檔 on it ([onOpen]). */
+/** 新增檔案 left [path] with no include loading it: the include to add to [entry], and 開啟設定檔 on it ([onOpen]). */
 @Composable
-private fun notIncludedBanner(path: String, entry: String, onOpen: () -> Unit): RvNotice {
-    // honk-gap:config-create-include — honk adds no file together with its include.
-    return RvNotice(
-        RvNoticeKind.Error,
-        stringResource(R.string.rv_list_create_failed_title, path),
-        stringResource(R.string.rv_config_file_not_included, entry, path),
-        stringResource(R.string.rv_config_open),
-        onOpen,
-        titleKeepWords = false,
-        reasonKeepWords = false,
-    )
-}
+private fun notIncludedBanner(path: String, entry: String, onOpen: () -> Unit) = RvNotice(
+    RvNoticeKind.Error,
+    stringResource(R.string.rv_list_create_failed_title, path),
+    stringResource(R.string.rv_config_file_not_included, entry, path),
+    stringResource(R.string.rv_config_open),
+    onOpen,
+    titleKeepWords = false,
+    reasonKeepWords = false,
+)
 
 /** How 匯入 ended: done (read, it closes), or rejected or failed with 選擇其他檔案. */
 @Composable

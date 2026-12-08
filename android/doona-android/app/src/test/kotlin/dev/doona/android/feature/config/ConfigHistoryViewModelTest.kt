@@ -206,6 +206,25 @@ class ConfigHistoryViewModelTest {
         assertNull(vm.writeFailure.value)
         vm.notIncludedSeen()
         assertNull(vm.notIncluded.value)
+
+        // honk that adds the include line: the entry is named in the call, and a conflict is tried once more.
+        val capabilities = dev.doona.android.honk.HonkFixtures.body("capabilities/db-store").replace(""""create": true,""", """"create": true, "x-honk": {"create_include_in": true},""")
+        honk.on("GET", "/api/v1/capabilities", 200, capabilities)
+        honk.on("POST", "/api/v1/config/sources", 412, """{"error":{"code":"stale_revision","message":"m","details":null},"request_id":"r1"}""")
+        val before = honk.calls.count { it.method == "POST" }
+        vm.createFile("other/new.dae")
+        advanceUntilIdle()
+        val posts = honk.calls.filter { it.method == "POST" }.drop(before)
+        assertEquals(2, posts.size)
+        assertTrue(posts.all { """"include_in":{"source_id":""" in checkNotNull(it.body) })
+        assertEquals(ErrorCode.Conflict, vm.writeFailure.value)
+        // The file written without the entry's line is not written again, and its include is asked for.
+        honk.on("POST", "/api/v1/config/sources", 503, """{"error":{"code":"temporarily_unavailable","message":"m","details":{"stage":"partial_replace","written":true,"committed":false}},"request_id":"r1"}""")
+        vm.createFile("other/new.dae")
+        advanceUntilIdle()
+        assertEquals(before + 3, honk.calls.count { it.method == "POST" })
+        assertEquals("other/new.dae", vm.notIncluded.value)
+        assertNull(vm.writeFailure.value)
     }
 
     @Test

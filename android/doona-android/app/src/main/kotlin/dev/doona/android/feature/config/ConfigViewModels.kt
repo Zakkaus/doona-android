@@ -78,7 +78,9 @@ internal class ConfigOverviewViewModel(
 
     override suspend fun load(): RvConfigState {
         val native = NativeConfig(api)
-        return rvConfigState(native.config(), HonkPolicyRead.read(api), NativeRouting(api).dnsRules(), now()).copy(canCreate = native.capabilities().create)
+        val read = rvConfigState(native.config(), HonkPolicyRead.read(api), NativeRouting(api).dnsRules(), now())
+        val capabilities = native.capabilities()
+        return read.copy(canCreate = capabilities.create, canInclude = capabilities.includeIn)
     }
 
     /**
@@ -148,26 +150,57 @@ internal class ConfigOverviewViewModel(
 
     private val _notIncluded = MutableStateFlow<String?>(null)
 
-    /** The path the last 新增檔案 asked for when honk refused it because no include loads it, until its banner is read. */
+    /** The path the last 新增檔案 asked for that no include loads, until its banner is read. */
     val notIncluded: StateFlow<String?> = _notIncluded.asStateFlow()
 
     /**
-     * 新增檔案: honk adds the empty file at [path] where an include of the files already loads it, and reloads; the page
-     * then reads again. honk refuses any other path as an invalid argument ([notIncluded]).
+     * 新增檔案: honk adds the empty file at [path] and, where it can, its include line to the entry in the same write,
+     * then reloads; the page reads again. Where it cannot, it takes only a path an include already loads and refuses any
+     * other as an invalid argument ([notIncluded]).
      */
     fun createFile(path: String) {
         _writeFailure.value = null
         _notIncluded.value = null
         viewModelScope.launch(reads) {
+            val native = NativeConfig(api)
+            var includes = false
             try {
-                NativeConfig(api).create(path, "")
+                includes = native.capabilities().includeIn
+                if (includes) createIncluded(native, path) else native.create(path, "")
                 retry()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 val code = error.errorCode()
-                if (code == ErrorCode.InvalidArgument) _notIncluded.value = path else _writeFailure.value = code
+                when {
+                    !includes && code == ErrorCode.InvalidArgument -> _notIncluded.value = path
+                    includes && code == ErrorCode.Unconfirmed -> unconfirmedCreate(native, path)
+                    else -> _writeFailure.value = code
+                }
             }
+        }
+    }
+
+    /** The file and its include line in one write; on a conflict the entry is read again and the write tried once more. */
+    private suspend fun createIncluded(native: NativeConfig, path: String) {
+        try {
+            native.create(path, "", native.config().main)
+        } catch (error: EngineException) {
+            if (error.code != ErrorCode.Conflict) throw error
+            native.create(path, "", native.config().main)
+        }
+    }
+
+    /**
+     * honk may have written the file and not the entry's line, so it is not written again: a path the configuration does
+     * not load is [notIncluded].
+     */
+    private fun unconfirmedCreate(native: NativeConfig, path: String) {
+        try {
+            if (native.config().files.none { it.path == path }) _notIncluded.value = path
+            retry()
+        } catch (_: Exception) {
+            _writeFailure.value = ErrorCode.Unconfirmed
         }
     }
 

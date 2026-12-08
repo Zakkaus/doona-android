@@ -208,9 +208,11 @@ private fun FilesCard(state: RvConfigState, onFile: (String) -> Unit, editing: R
 }
 
 /**
- * The new file's sheet (新增檔案): its [path] relative to the entry, which loads only where a file already includes that
- * path. [onPath] types into it and with null closes it; [onCreate] takes a path that is relative, names a `.dae` file and
- * is not in the tree yet; null while honk takes no new file.
+ * The new file's sheet (新增檔案): its [path] relative to the entry, which the entry then includes where honk adds that
+ * line ([RvConfigState.canInclude]; honk takes it in no other file), else it loads only where a file already includes
+ * that path. [onPath] types into it and with null closes it; [onCreate] takes a path that is relative, names a `.dae`
+ * file, is not in the tree yet and, for an include line, has no [NOT_LITERAL] character; null while honk takes no new
+ * file.
  */
 @Immutable
 internal class RvConfigAddFile(val path: String, val onPath: (String?) -> Unit, val onCreate: ((String) -> Unit)?)
@@ -220,11 +222,13 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
     // The sheet keeps drawing its last form while it falls; visible reads [add] itself.
     val form = rememberRvLast(add)
     val path = form?.path?.trim().orEmpty()
-    val valid = path.endsWith(DAE) && !path.startsWith("/") && ".." !in path.split('/') && state?.files.orEmpty().none { it.path == path }
+    val entry = state?.takeIf { it.canInclude }?.files?.firstOrNull { it.parent == null }?.path
+    val literal = entry == null || path.none { it.isWhitespace() || it in NOT_LITERAL }
+    val valid = literal && path.endsWith(DAE) && !path.startsWith("/") && ".." !in path.split('/') && state?.files.orEmpty().none { it.path == path }
     RvConfirmSheet(
         visible = add != null,
         title = stringResource(R.string.rv_config_file_new),
-        body = stringResource(R.string.rv_config_file_new_body),
+        body = if (entry == null) stringResource(R.string.rv_config_file_new_body) else stringResource(R.string.rv_config_file_new_include_body, entry),
         confirm = stringResource(R.string.rv_list_create),
         dismiss = stringResource(R.string.rv_cancel),
         onConfirm = {
@@ -243,6 +247,9 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
 }
 
 private const val DAE = ".dae"
+
+/** What honk refuses in the path of an include line it writes. */
+private const val NOT_LITERAL = "*?[]{}'\"#\\"
 
 /** The summary's counts, DNS request and response rules apart; then the running projection. */
 @Composable
