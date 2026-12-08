@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.feature.model.NodeListChoice
 import dev.doona.android.feature.model.NodeListSettings
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,9 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     /** Whether a switch of node, group or mode closes the connections it leaves on their old route. */
     val closeOnSwitch = preference { it[CLOSE_ON_SWITCH] ?: true }
 
+    /** 關閉 IPv6 as one stored value; the tun reads it at each start. */
+    val ipv6Use = preference { prefs -> Ipv6Use.entries.firstOrNull { it.name == prefs[IPV6_USE] } ?: Ipv6Use.Fallback }
+
     private fun <T> preference(read: (Preferences) -> T): Flow<T> = store.data.map(read).distinctUntilChanged()
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
@@ -87,6 +91,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     }
 
     suspend fun setCloseOnSwitch(enabled: Boolean) = set(CLOSE_ON_SWITCH, enabled)
+
+    suspend fun setIpv6Use(use: Ipv6Use) = set(IPV6_USE, use.name)
 
     suspend fun setPerformanceMode(enabled: Boolean) = set(PERFORMANCE_MODE, enabled)
 
@@ -119,6 +125,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val REMINDED = stringSetPreferencesKey("subscription_reminded")
         private val NODE_SORT = stringPreferencesKey("node_sort")
         private val HIDE_FAILED_NODES = booleanPreferencesKey("hide_failed_nodes")
+        private val IPV6_USE = stringPreferencesKey("ipv6_use")
 
         private var instance: AppSettings? = null
         private var owner: Context? = null

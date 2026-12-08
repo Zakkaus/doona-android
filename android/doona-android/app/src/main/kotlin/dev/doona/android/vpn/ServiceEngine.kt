@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
@@ -319,7 +320,10 @@ class ServiceEngine internal constructor(
                 killProcess = { Process.killProcess(Process.myPid()) },
                 endDebugCapture = endDebugCapture,
                 expireDebugCapture = expireDebugCapture,
+                ipv6Use = { settings.ipv6Use.first() },
             )
+            // A new IPv6 choice rebuilds a running tunnel, as a new per-app policy does.
+            scope.launch { settings.ipv6Use.drop(1).collect { controller.rebuild() } }
             val engine = ServiceEngine(
                 core,
                 opener,

@@ -203,4 +203,7 @@ data class PerApp(val policy: AppPolicy = AppPolicy.All, val packages: Set<Strin
 
 enum class AppPolicy { All, OnlyListed, ExceptListed }
 
+/** IPv6 for the apps in the tunnel (設定 › 連線's 關閉 IPv6): [Off] gives the tun no IPv6 address or route. */
+enum class Ipv6Use { Off, Fallback }
+
 data class Settings(val perApp: PerApp = PerApp())

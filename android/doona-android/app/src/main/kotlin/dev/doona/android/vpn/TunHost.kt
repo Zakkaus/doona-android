@@ -1,6 +1,7 @@
 package dev.doona.android.vpn
 
 import dev.doona.android.data.network.BootstrapDns
+import dev.doona.android.engine.Ipv6Use
 import java.io.Closeable
 
 /** A tun descriptor the controller lends to honk and closes once `startTunnel` returns. */
@@ -31,6 +32,6 @@ internal interface TunHost {
     /** The app behind each of the tunnel's connections; the controller hands it to honk with the tun. */
     val owners: ConnectionOwners
 
-    /** Null when the service is not in the foreground or VPN consent is missing. */
-    fun establish(routing: AppRouting, mtu: Int): Tun?
+    /** Null when the service is not in the foreground or VPN consent is missing; [ipv6Use] is 設定's choice at this start. */
+    fun establish(routing: AppRouting, ipv6Use: Ipv6Use, mtu: Int): Tun?
 }

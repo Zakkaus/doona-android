@@ -20,6 +20,7 @@ import dev.doona.android.app.DoonaApplication
 import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.data.network.activeBootstrapDns
 import dev.doona.android.data.settings.AppSettings
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
@@ -239,24 +240,27 @@ internal class DoonaVpnService :
         }
     }
 
-    override fun establish(routing: AppRouting, mtu: Int): Tun? {
+    override fun establish(routing: AppRouting, ipv6Use: Ipv6Use, mtu: Int): Tun? {
         if (!foreground) return null
-        return tunBuilder(routing, mtu).establish()?.let(::ParcelTun)
+        return tunBuilder(routing, ipv6Use, mtu).establish()?.let(::ParcelTun)
     }
 
     /** The tun's configuration, apart from [establish] so that a test can read what the builder receives. */
-    internal fun tunBuilder(routing: AppRouting, mtu: Int): Builder {
+    internal fun tunBuilder(routing: AppRouting, ipv6Use: Ipv6Use, mtu: Int): Builder {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(mtu)
             .addAddress(ipv4(TunRoutes.ADDRESS), TunRoutes.PREFIX)
-            .addAddress(ipv6(TunRoutes.ADDRESS6), TunRoutes.PREFIX6)
             .addDnsServer(ipv4(TunRoutes.DNS))
             // Since API 29 a VPN counts as metered unless told otherwise; this makes it follow the underlying network.
             .setMetered(false)
         // LAN, link-local, loopback and multicast stay outside the tunnel (Android 17 local-network permission).
         TunRoutes.IPV4.forEach { builder.addRoute(it.inetAddress, it.length) }
-        TunRoutes.IPV6.forEach { builder.addRoute(it.inetAddress, it.length) }
+        // With no IPv6 address or route Android blocks IPv6 for the apps in the tunnel, so none goes around it.
+        if (ipv6Use != Ipv6Use.Off) {
+            builder.addAddress(ipv6(TunRoutes.ADDRESS6), TunRoutes.PREFIX6)
+            TunRoutes.IPV6.forEach { builder.addRoute(it.inetAddress, it.length) }
+        }
         when (routing) {
             is AppRouting.Exclude -> routing.packages.forEach { builder.addDisallowedApplication(it) }
             is AppRouting.Allow -> routing.packages.forEach { builder.addAllowedApplication(it) }

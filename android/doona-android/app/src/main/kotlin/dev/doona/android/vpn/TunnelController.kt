@@ -4,6 +4,7 @@ import android.os.SystemClock
 import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.honk.nativeJson
@@ -64,6 +65,8 @@ internal class TunnelController(
     private val startBoundMs: Long = START_BOUND_MS,
     private val stopDeadlineMs: Long = STOP_DEADLINE_MS,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
+    /** 設定's IPv6 choice, read at each start as [perApp] is. */
+    private val ipv6Use: suspend () -> Ipv6Use = { Ipv6Use.Fallback },
 ) {
     private val _status = MutableStateFlow<Status>(Status.Stopped)
     val status: StateFlow<Status> = _status.asStateFlow()
@@ -206,7 +209,7 @@ internal class TunnelController(
         if (generation == 0L) show(generation, Status.Failed(reason))
     }
 
-    /** Builds the session's tunnel again with the current per-app policy; a start not yet taken reads it anyway. */
+    /** Builds the session's tunnel again with the current per-app policy and IPv6 choice; a start not yet taken reads them anyway. */
     fun rebuild() = submit(Status.Starting, accept = { it.active && host != null }) { g -> Command.Open(g, checkNotNull(host)) }
 
     /** Only the observed generation may fail; two generations may have the same running timestamp. */
@@ -371,16 +374,17 @@ internal class TunnelController(
         if (opened is CoreState.Failed) return StartFailure(opened.reason)
         val routing = AppRouting.resolve(perApp(), host.selfPackage, host::installed) ?: return StartFailure(FailureReason.NoAllowedApps)
         val mtu = host.mtu
+        val ipv6 = ipv6Use()
         expireDebugCapture()?.join()
         if (!isCurrent(g)) return null
         // With no resolvers to read now, the last ones reported let honk resolve until the network reports again.
         val snapshot = host.bootstrapDns().takeIf { it.servers.isNotEmpty() } ?: pendingDns ?: dns ?: BootstrapDns(null, emptyList())
-        return startWithTun(g, host, routing, mtu, snapshot)
+        return startWithTun(g, host, routing, ipv6, mtu, snapshot)
     }
 
-    private fun startWithTun(g: Long, host: TunHost, routing: AppRouting, mtu: Int, snapshot: BootstrapDns): StartFailure? {
+    private fun startWithTun(g: Long, host: TunHost, routing: AppRouting, ipv6: Ipv6Use, mtu: Int, snapshot: BootstrapDns): StartFailure? {
         if (!isCurrent(g)) return null
-        val tun = host.establish(routing, mtu) ?: return StartFailure(FailureReason.VpnNotEstablished)
+        val tun = host.establish(routing, ipv6, mtu) ?: return StartFailure(FailureReason.VpnNotEstablished)
         // honk may hold a duplicate of the fd from here: a start that throws is stopped before it is reported failed.
         coreRunning = true
         // The core duplicates the borrowed fd; ours is closed whether start returns or throws.

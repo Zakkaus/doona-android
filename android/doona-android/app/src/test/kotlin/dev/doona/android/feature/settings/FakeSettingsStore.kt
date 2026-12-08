@@ -1,5 +1,6 @@
 package dev.doona.android.feature.settings
 
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,6 +53,13 @@ internal class FakeSettingsStore(
 
     override fun setCloseOnSwitch(enabled: Boolean, saved: (Boolean) -> Unit) {
         closeOnSwitch.value = enabled
+        saved(true)
+    }
+
+    override val ipv6Use = MutableStateFlow(Ipv6Use.Fallback)
+
+    override fun setIpv6Use(use: Ipv6Use, saved: (Boolean) -> Unit) {
+        ipv6Use.value = use
         saved(true)
     }
 

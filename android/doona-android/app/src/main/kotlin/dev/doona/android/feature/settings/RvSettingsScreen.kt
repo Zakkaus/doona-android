@@ -222,7 +222,7 @@ internal class RvSettingsRoutes(
  * 連線: always-on as a row that opens the system's VPN settings, since Android, not the app, turns it on; until the
  * quick settings tile is added, 加到快速設定 under it, the other row that hands over to the system, with 活動's power
  * glyph since the tile connects and disconnects as that action does; the apps that use the tunnel, which opens 依 App;
- * then 切換後中斷舊連線 and the drop notice, last as the card's one-line rows (rows with a second line first, owner, 2026-12-01). The LAN always
+ * 關閉 IPv6, which rebuilds a running tunnel; then 切換後中斷舊連線 and the drop notice, last as the card's one-line rows (rows with a second line first, owner, 2026-12-01). The LAN always
  * stays outside the tunnel (D25), so there is no switch for it; the footnote says so.
  */
 @Composable
@@ -245,6 +245,13 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
             )
         }
         RvSettingsNavRow(stringResource(R.string.rv_settings_per_app), R.drawable.rv_sym_apps, routes.perApp, perAppValue(state.perApp).takeIf { perAppLoaded })
+        RvSwitchRow(
+            R.drawable.rv_sym_link_off,
+            stringResource(R.string.rv_settings_ipv6_off),
+            state.ipv6Off,
+            subtitle = stringResource(R.string.rv_settings_ipv6_off_sub),
+            onChange = { onChange(state.copy(ipv6Off = it)) },
+        )
         RvSwitchRow(R.drawable.rv_sym_link, stringResource(R.string.rv_settings_close_on_switch), state.closeOnSwitch, onChange = { onChange(state.copy(closeOnSwitch = it)) })
         if (state.notificationsBlocked) {
             NotificationsBlockedRow(stringResource(R.string.rv_settings_notify_drop), routes.notifySettings)

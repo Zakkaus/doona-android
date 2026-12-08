@@ -6,6 +6,8 @@
 
     <string name="rv_settings_group_connection">连接</string>
     <string name="rv_settings_close_on_switch">切换后断开旧连接</string>
+    <string name="rv_settings_ipv6_off">关闭 IPv6</string>
+    <string name="rv_settings_ipv6_off_sub">经 VPN 的应用只用 IPv4</string>
     <string name="rv_settings_notify_drop">断开连接时通知</string>
     <string name="rv_settings_per_app">按应用</string>
     <plurals name="rv_settings_per_app_value">

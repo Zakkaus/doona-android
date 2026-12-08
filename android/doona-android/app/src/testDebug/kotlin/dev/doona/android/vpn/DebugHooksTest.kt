@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.engine.Ipv6Use
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +33,7 @@ class DebugHooksTest {
         setMtu(1400)
         val service = Robolectric.buildService(DoonaVpnService::class.java).get()
         assertEquals(1400, service.mtu)
-        val builder = service.tunBuilder(AppRouting.Allow(emptySet()), service.mtu)
+        val builder = service.tunBuilder(AppRouting.Allow(emptySet()), Ipv6Use.Fallback, service.mtu)
         // The builder keeps the MTU in its private VpnConfig; the public API only hands it to the system.
         val config = builder.javaClass.getDeclaredField("mConfig").apply { isAccessible = true }.get(builder)
         assertEquals(1400, config.javaClass.getField("mtu").getInt(config))

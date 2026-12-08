@@ -24,6 +24,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.PerAppSettings
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.engine.NetworkState
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
@@ -78,11 +79,15 @@ class DoonaVpnServiceTest {
     fun theTunRoutesThePublicSpaceOnly() {
         val service = Robolectric.buildService(DoonaVpnService::class.java).get()
         // No package: the builder checks each one with a package manager Robolectric leaves out of VpnService.
-        val builder = service.tunBuilder(AppRouting.Allow(emptySet()), TunRoutes.MTU)
         // The builder keeps its routes in a private field; the public API only hands them to the system.
-        val field = builder.javaClass.getDeclaredField("mRoutes").apply { isAccessible = true }
-        val routes = (field.get(builder) as List<*>).map { (it as RouteInfo).destination.toString() }
-        assertEquals(TunRoutes.IPV4.map(Ipv4Prefix::toString) + TunRoutes.IPV6.map(Ipv6Prefix::toString), routes)
+        fun routes(ipv6Use: Ipv6Use): List<String> {
+            val builder = service.tunBuilder(AppRouting.Allow(emptySet()), ipv6Use, TunRoutes.MTU)
+            val field = builder.javaClass.getDeclaredField("mRoutes").apply { isAccessible = true }
+            return (field.get(builder) as List<*>).map { (it as RouteInfo).destination.toString() }
+        }
+        assertEquals(TunRoutes.IPV4.map(Ipv4Prefix::toString) + TunRoutes.IPV6.map(Ipv6Prefix::toString), routes(Ipv6Use.Fallback))
+        // 關閉 IPv6: no IPv6 route, so Android blocks IPv6 for the apps in the tunnel.
+        assertEquals(TunRoutes.IPV4.map(Ipv4Prefix::toString), routes(Ipv6Use.Off))
     }
 
     @Test

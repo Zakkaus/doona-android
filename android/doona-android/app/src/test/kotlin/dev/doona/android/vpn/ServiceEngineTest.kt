@@ -9,6 +9,7 @@ import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.data.settings.PerAppSettings
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.engine.NetworkState
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
@@ -452,7 +453,7 @@ class ServiceEngineTest {
 
         override val owners = ConnectionOwners { _, _, _ -> -1 }
 
-        override fun establish(routing: AppRouting, mtu: Int): Tun = object : Tun {
+        override fun establish(routing: AppRouting, ipv6Use: Ipv6Use, mtu: Int): Tun = object : Tun {
             override val fd = 3
 
             override fun close() = Unit
@@ -470,7 +471,7 @@ class ServiceEngineTest {
 
         override val owners get() = error("unused")
 
-        override fun establish(routing: AppRouting, mtu: Int) = error("unused")
+        override fun establish(routing: AppRouting, ipv6Use: Ipv6Use, mtu: Int) = error("unused")
     }
 
     private companion object {

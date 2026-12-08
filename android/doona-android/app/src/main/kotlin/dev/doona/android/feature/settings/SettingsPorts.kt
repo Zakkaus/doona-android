@@ -1,5 +1,6 @@
 package dev.doona.android.feature.settings
 
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.feature.model.RvAppearance
 import kotlinx.coroutines.flow.Flow
 
@@ -48,6 +49,11 @@ internal interface SettingsStore {
     val closeOnSwitch: Flow<Boolean>
 
     fun setCloseOnSwitch(enabled: Boolean, saved: (Boolean) -> Unit = {})
+
+    /** 關閉 IPv6 as stored; a running tunnel is rebuilt when it changes. */
+    val ipv6Use: Flow<Ipv6Use>
+
+    fun setIpv6Use(use: Ipv6Use, saved: (Boolean) -> Unit = {})
 
     /** 實驗室's 效能模式 as stored, which the core reads only when it starts. */
     val performanceMode: Flow<Boolean>

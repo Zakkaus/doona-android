@@ -10,6 +10,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.ThemeAccent
 import dev.doona.android.data.settings.ThemeAppearance
 import dev.doona.android.data.settings.ThemeMode
+import dev.doona.android.engine.Ipv6Use
 import dev.doona.android.feature.model.RV_DEFAULT_APPEARANCE
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvThemeMode
@@ -95,12 +96,14 @@ class AppSettingsStoreTest {
     }
 
     @Test
-    fun `the notification and performance switches are stored`() {
+    fun `the notification, performance and IPv6 switches are stored`() {
         store.setNotifyOnDrop(false)
         store.setPerformanceMode(true)
+        store.setIpv6Use(Ipv6Use.Off)
 
         assertEquals(false, settings.notifyOnDrop.reaches(false))
         assertEquals(true, settings.performanceMode.reaches(true))
+        assertEquals(Ipv6Use.Off, settings.ipv6Use.reaches(Ipv6Use.Off))
     }
 
     @Test
