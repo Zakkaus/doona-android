@@ -222,6 +222,7 @@ class TunnelRebuildFailureTest {
         val first = refuseRebuild()
         val held = host.tuns.last()
         host.establishError = IllegalStateException("establish")
+        host.network = BootstrapDns(null, emptyList()) // The active network is the VPN; only the callback sees the underlying link.
         controller.refreshBootstrapDns(6, emptyList(), "fd00:64::/96")
         val missingRoute = await { it.generation > first.generation && it.status.trafficHeld }
         assertFalse(missingRoute.status.vpnTrafficPaused)
@@ -233,6 +234,57 @@ class TunnelRebuildFailureTest {
         await { it.generation > missingRoute.generation && it.status.vpnTrafficPaused }
         assertEquals(Ipv6Prefix.parse("fd00:64::/96"), host.lastNat64)
         assertEquals(listOf(1, 1, 0), host.tuns.map { it.closeCount })
+    }
+
+    @Test
+    fun retrySeesTheLiveNat64PrefixBeforeTheLinkCallbackArrives() = runBlocking {
+        controller.refreshBootstrapDns(host.network.network, host.network.servers)
+        startRunning()
+        val held = refuseRebuild()
+        host.network = BootstrapDns(6, emptyList(), "fd00:64::/96")
+        host.establishAllowed = false
+        controller.retryHeld(held.status as Status.Failed)
+        val missed = await { it.generation > held.generation && it.status.trafficHeld }
+        assertFalse(missed.status.vpnTrafficPaused)
+        host.establishAllowed = true
+        controller.retryHeld(missed.status as Status.Failed)
+        val replaced = await { it.generation > missed.generation && it.status.trafficHeld }
+        assertEquals(Ipv6Prefix.parse("fd00:64::/96"), host.lastNat64)
+        assertTrue(replaced.status.vpnTrafficPaused)
+    }
+
+    @Test
+    fun systemRecoveryRetriesAfterATemporaryNativeStartFailure() = runBlocking {
+        assertTrue(controller.startSystem(host) != null)
+        val running = await { it.status is Status.Running }
+        core.startError = """{"kind":"tunnel_io"}"""
+        controller.coreStopped(running)
+        val failedRetry = await { (it.status as? Status.Failed)?.reason == FailureReason.StartFailed }
+        assertTrue(failedRetry.recovering)
+        assertFalse(failedRetry.status.trafficHeld)
+        core.startError = null
+        await { it.status is Status.Running }
+        assertEquals(listOf(1, 1, 1), host.tuns.map { it.closeCount })
+    }
+
+    @Test
+    fun revokeWithoutTakeoverDuringDisconnectEndsAsStopped() = runBlocking {
+        startRunning()
+        val stopping = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        core.beforeWatcherExit = {
+            stopping.countDown()
+            assertTrue(release.await(5, TimeUnit.SECONDS))
+        }
+        controller.stop()
+        try {
+            assertTrue(stopping.await(5, TimeUnit.SECONDS))
+            controller.revoke(host) { false }
+        } finally {
+            release.countDown()
+        }
+        assertEquals(Status.Stopped, await { it.status.ended }.status)
+        assertEquals(listOf("start", "stop"), core.events)
     }
 
     @Test
@@ -324,6 +376,8 @@ internal class FakeTun(override val fd: Int) : Tun {
 }
 
 internal class FakeHost : TunHost {
+    override fun cancelRestart() = Unit
+
     override val selfPackage = SELF
     override var mtu = TunRoutes.MTU
     override val protector = SocketProtector { true }

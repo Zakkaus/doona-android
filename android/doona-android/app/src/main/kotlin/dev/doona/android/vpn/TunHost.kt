@@ -12,6 +12,9 @@ internal interface Tun : Closeable {
 internal interface TunHost {
     val selfPackage: String
 
+    /** Cancels Android's restart of this service before a user-requested native stop can block. */
+    fun cancelRestart()
+
     /** The tun's MTU, which honk's start repeats; only a debug build may set another than the default. */
     val mtu: Int get() = TunRoutes.MTU
 

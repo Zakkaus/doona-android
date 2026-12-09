@@ -458,6 +458,8 @@ class ServiceEngineTest {
 
     /** A host that builds a tun for any routing; [installed] are the packages the device has. */
     internal class StartHost(private val installed: Set<String>) : TunHost {
+        override fun cancelRestart() = Unit
+
         override val selfPackage = "dev.doona.android"
 
         override fun installed(packages: Set<String>) = packages intersect installed
@@ -476,6 +478,8 @@ class ServiceEngineTest {
     }
 
     private object NoHost : TunHost {
+        override fun cancelRestart() = error("unused")
+
         override val selfPackage = "dev.doona.android"
 
         override fun installed(packages: Set<String>) = error("unused")

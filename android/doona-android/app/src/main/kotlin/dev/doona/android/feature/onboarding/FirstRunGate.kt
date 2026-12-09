@@ -22,7 +22,6 @@ import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.ProviderKind
-import dev.doona.android.vpn.ended
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

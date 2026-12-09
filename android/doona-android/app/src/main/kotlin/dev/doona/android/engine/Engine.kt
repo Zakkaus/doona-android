@@ -109,6 +109,9 @@ class EngineException(val code: ErrorCode, val users: List<String> = emptyList()
 class RebuildFailedException(val reason: FailureReason, val code: ErrorCode? = null) : Exception(reason.name)
 
 sealed interface Status {
+    /** No capture or teardown remains for the caller to disconnect. */
+    val ended: Boolean get() = this is Stopped || (this is Failed && !trafficHeld)
+
     data object Stopped : Status
 
     data object Starting : Status

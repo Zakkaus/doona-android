@@ -125,6 +125,19 @@ class ActivityRvShotTest {
 
     @Test fun failedStartLight() = shot("activity-failed-start") { stop(Status.Failed(FailureReason.StartFailed)) }
 
+    @Test fun heldLight() = held()
+
+    @Test fun heldDark() = held(dark = true)
+
+    @Test fun heldFs200() = held(fontScale = RV_FS200)
+
+    @Test
+    @Config(qualifiers = RV_EN)
+    fun heldEn() = held("activity-held-en")
+
+    private fun held(screen: String = "activity-held", dark: Boolean = false, fontScale: Float = 1f) =
+        shot(screen, dark, fontScale) { stop(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = 1)) }
+
     @Test fun failedNoAppsLight() = shot("activity-failed-no-apps") { stop(Status.Failed(FailureReason.NoAllowedApps)) }
 
     @Test fun failedIncompatibleLight() = shot("activity-failed-incompatible") { stop(Status.Failed(FailureReason.IncompatibleCore)) }

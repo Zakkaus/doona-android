@@ -49,6 +49,8 @@ internal class DoonaVpnService :
 
     @Volatile
     private var foreground = false
+
+    @Volatile
     private var lastStartId = 0
 
     /**
@@ -162,6 +164,11 @@ internal class DoonaVpnService :
         return null
     }
 
+    override fun cancelRestart() {
+        notifications.markSession(open = false)
+        stopSelfResult(lastStartId)
+    }
+
     private suspend fun held(failed: Session?) {
         if (failed != null && notifications.showConfigRepair(failed, engine::restoreOffer) { engine.controller.session.value == failed }) return
         notifications.cancelDrop()
@@ -203,6 +210,7 @@ internal class DoonaVpnService :
 
     override fun onDestroy() {
         scope.cancel()
+        if (session.open) notifications.cancelDrop()
         letGo()
         // Only the session this instance took: a start requested after this instance stopped itself is not its own.
         if (engine.controller.release(this)) notifications.markSession(open = false)

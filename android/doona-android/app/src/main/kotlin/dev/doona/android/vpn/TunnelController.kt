@@ -70,12 +70,9 @@ internal class TunnelController(
     private var capturedAtMs: Long? = null // Touched only by run(): when the capture honk runs started.
     private var captureFailed = false // Guarded by lock: honk reported that capture dead.
     private var tunRoutes6 = emptyList<Ipv6Prefix>() // Guarded by lock; empty when IPv6 is blocked.
-    private var nat64Route: Ipv6Prefix? = null // Guarded by lock; the current network, even if the lane is busy.
-    private var hasNetworkReport = false // Guarded by lock; bootstrap reads only seed the route before the first report.
-    private var lastReportedNat64: String? = null // Guarded by lock.
+    private var network: BootstrapDns? = null // Guarded by lock: latest underlying network observed by callback or start.
     private val opening = MutableStateFlow(false) // Set by run() while a start waits in opener.open(), which nothing bounds.
     private var dns: BootstrapDns? = null // Touched only by run(), like coreRunning: what the running tunnel has.
-    private var pendingDns: BootstrapDns? = null // Touched only by run(): the latest report, not yet given to honk.
 
     private var handled = 0L // Guarded by lock; written only by run(): the generation of the last command it finished.
 
@@ -90,10 +87,7 @@ internal class TunnelController(
     private suspend fun runCommands() {
         for (command in commands) {
             when (command) {
-                is Command.RefreshDns -> {
-                    pendingDns = command.dns
-                    applyPendingDns()
-                }
+                is Command.RefreshDns -> applyNetworkReport(command.dns)
 
                 is Command.Open -> {
                     if (isCurrent(command.generation)) open(command)
@@ -153,7 +147,7 @@ internal class TunnelController(
     }
 
     private fun enqueueStart(g: Long, host: TunHost, startBlock: VpnStartBlock? = null) {
-        if (this.host == null) runningSinceMs = null
+        runningSinceMs = null
         this.host = host
         show(g, Status.Starting)
         commands.trySend(Command.Open(g, host, startBlock))
@@ -163,9 +157,7 @@ internal class TunnelController(
     fun refreshBootstrapDns(network: Long?, servers: List<String>, nat64: String? = null) {
         synchronized(lock) {
             val next = BootstrapDns(network, servers, nat64)
-            if (!hasNetworkReport || nat64 != lastReportedNat64) nat64Route = TunRoutes.nat64Route(nat64)
-            hasNetworkReport = true
-            lastReportedNat64 = nat64
+            this.network = next
             val held = _status.value as? Status.Failed
             if (held?.trafficHeld == true) {
                 val covered = coversNat64()
@@ -179,7 +171,9 @@ internal class TunnelController(
     fun stop() {
         close(accept = {
             request = 0
-            canStop(it)
+            if (!canStop(it)) return@close false
+            host?.cancelRestart()
+            true
         }, terminal = Status.Stopped)
     }
 
@@ -188,9 +182,8 @@ internal class TunnelController(
             if (this.host !== host || revoking) return
             revoking = true
             request = 0
-            // An in-flight stop already owns teardown. Override its outcome instead of queueing another stop.
-            systemOwned = false
-            if (_status.value != Status.Stopping) close({ true }, Status.Stopped, awaitTakeover = awaitTakeover)
+            // Supersede even an in-flight close: only this probe can classify a takeover.
+            close({ true }, REVOKED, awaitTakeover = awaitTakeover)
         }
     }
 
@@ -248,7 +241,7 @@ internal class TunnelController(
             delay(bound)
             // Under the lock, so the stop cannot publish its status between this check and the kill.
             synchronized(lock) {
-                if (handled < g) {
+                if (generation == g && handled < g) {
                     VpnLog.action("stop", "deadline", "failed", ErrorCode.Internal.name, bound)
                     killProcess()
                 }
@@ -258,6 +251,7 @@ internal class TunnelController(
     }
 
     private suspend fun runClose(command: Command.Close) {
+        if (!isCurrent(command.generation)) return
         // Keep the capture until takeover is decided. Disconnect is already fenced by Stopping.
         val taken = command.awaitTakeover?.let { withTimeoutOrNull(TAKEOVER_WAIT_MS) { it() } == true }
         stopCapture()
@@ -266,7 +260,7 @@ internal class TunnelController(
                 if (command.recover && systemOwned) {
                     scheduleRecovery(command.generation, command.terminal)
                 } else {
-                    val terminal = if (revoking && taken != false) REVOKED else command.terminal
+                    val terminal = if (taken == false) Status.Stopped else command.terminal
                     host = null
                     revoking = false
                     show(command.generation, terminal)
@@ -427,18 +421,17 @@ internal class TunnelController(
         val noIpv6 = ipv6Off()
         expireDebugCapture()?.join()
         if (!isCurrent(g)) return null
-        // With no resolvers to read now, the last ones reported let honk resolve until the network reports again.
-        val live = host.bootstrapDns()
-        val snapshot = live.takeIf { it.servers.isNotEmpty() } ?: pendingDns ?: dns ?: live
-        val nat64 = synchronized(lock) {
-            if (!hasNetworkReport) nat64Route = TunRoutes.nat64Route(live.nat64)
-            nat64Route
+        // The active network can be the VPN itself. Only then fall back to the last underlying network.
+        val snapshot = synchronized(lock) {
+            val live = host.bootstrapDns()
+            (live.takeIf { it.network != null } ?: network ?: live).also { network = it }
         }
-        return startWithTun(g, host, routing, noIpv6, mtu, snapshot, nat64)
+        return startWithTun(g, host, routing, noIpv6, mtu, snapshot)
     }
 
-    private suspend fun startWithTun(g: Long, host: TunHost, routing: AppRouting, noIpv6: Boolean, mtu: Int, snapshot: BootstrapDns, nat64: Ipv6Prefix?): StartFailure? {
+    private suspend fun startWithTun(g: Long, host: TunHost, routing: AppRouting, noIpv6: Boolean, mtu: Int, snapshot: BootstrapDns): StartFailure? {
         if (!isCurrent(g)) return null
+        val nat64 = TunRoutes.nat64Route(snapshot.nat64)
         val tun = host.establish(routing, noIpv6, mtu, nat64) ?: return StartFailure(FailureReason.VpnNotEstablished)
         val previous = laneTun
         laneTun = tun
@@ -461,16 +454,13 @@ internal class TunnelController(
         capturedAtMs = System.currentTimeMillis()
         // Reports queued during the start come next and are compared with the network the start read.
         dns = snapshot
-        pendingDns = null
         return null
     }
 
-    private fun applyPendingDns() {
-        val next = checkNotNull(pendingDns)
+    private fun applyNetworkReport(next: BootstrapDns) {
         if (coreRunning) updateDns(next)
         if (coreRunning || laneTun != null) {
             synchronized(lock) { if (!coversNat64()) rebuild() }
-            if (coreRunning) pendingDns = null
         }
     }
 
@@ -490,7 +480,7 @@ internal class TunnelController(
         }
     }
 
-    private fun coversNat64() = tunRoutes6.isEmpty() || nat64Route?.let { prefix -> tunRoutes6.any { prefix in it } } != false
+    private fun coversNat64() = tunRoutes6.isEmpty() || TunRoutes.nat64Route(network?.nat64)?.let { prefix -> tunRoutes6.any { prefix in it } } != false
 
     /** Follows the running capture until it ends. A rebuild that keeps it hands it to a later session. */
     private fun watch() {

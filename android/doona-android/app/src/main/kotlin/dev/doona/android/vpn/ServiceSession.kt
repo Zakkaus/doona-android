@@ -8,9 +8,6 @@ import kotlinx.coroutines.flow.collectLatest
 /** A session that can be disconnected. */
 internal val Status.active: Boolean get() = this is Status.Starting || this is Status.Running || trafficHeld
 
-/** Stopped or failed without a capture to release. */
-internal val Status.ended: Boolean get() = this is Status.Stopped || (this is Status.Failed && !trafficHeld)
-
 /**
  * A status and the generation that set it: a later session that repeats a status is still a new value. [startError] is
  * honk's `EmbedStartError` JSON when honk refused the start. [request] names the last session requested, or 0 after

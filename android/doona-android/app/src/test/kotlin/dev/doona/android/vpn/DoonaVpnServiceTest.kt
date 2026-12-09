@@ -29,6 +29,7 @@ import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.honk.FakeHonk
+import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.testing.runBlockingWithMainLooper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,22 @@ class DoonaVpnServiceTest {
         assertEquals(1, shadowOf(service).stopSelfResultId)
     }
 
+    @Test
+    fun disconnectCancelsSystemRedeliveryBeforeNativeStopReturns() = withService { service, app, engine ->
+        assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 7))
+        engine.awaitSession { it.status is Status.Running }
+        val release = CountDownLatch(1)
+        app.core.stopGate = release
+        try {
+            engine.disconnect()
+            assertEquals(Status.Stopping, engine.status.value)
+            assertEquals(7, shadowOf(service).stopSelfResultId)
+        } finally {
+            release.countDown()
+        }
+        engine.awaitSession { it.status == Status.Stopped }
+    }
+
     /** A stop the user asked for ends as [Status.Stopped] (above); another VPN taking over is a failure the UI explains. */
     @Test
     fun aRevokeForAnotherVpnEndsTheSessionAsRevoked() = withService { service, app, engine ->
@@ -164,6 +181,30 @@ class DoonaVpnServiceTest {
         }
         engine.awaitSession { it.status == Status.Stopped }
         assertFalse(held.fileDescriptor.valid())
+    }
+
+    @Test
+    fun destroyingTheServiceRemovesItsHeldRestoreAction() {
+        val app = ApplicationProvider.getApplicationContext<LifecycleApplication>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        app.honk.on("GET", "/api/v1/x-honk/config/revisions", 200, HonkFixtures.body("revisions/list"))
+        val engine = app.container.engine as ServiceEngine
+        val manager = app.getSystemService(NotificationManager::class.java)
+        fun offersRestore() = manager.activeNotifications.any { notice ->
+            notice.notification.actions.orEmpty().any { it.title == app.getString(R.string.vpn_action_restore) }
+        }
+        val lifecycle = Robolectric.buildService(DoonaVpnService::class.java).create()
+        try {
+            lifecycle.get().onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+            engine.awaitSession { it.status is Status.Running }
+            app.core.startError = """{"kind":"config_invalid","diagnostics":[]}"""
+            engine.controller.rebuild()
+            runBlockingWithMainLooper { withTimeout(5_000) { while (!offersRestore()) delay(10) } }
+        } finally {
+            lifecycle.destroy()
+        }
+        engine.awaitSession { it.status == Status.Stopped }
+        assertFalse(offersRestore())
     }
 
     @Test
@@ -407,6 +448,7 @@ class DoonaVpnServiceTest {
     class LifecycleApplication : DoonaTestApplication() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         internal val core = FakeCore()
+        internal val honk = FakeHonk()
         val lane = Dispatchers.IO.limitedParallelism(1)
         var establishCalls = 0
         var lastTun: ParcelFileDescriptor? = null
@@ -416,7 +458,7 @@ class DoonaVpnServiceTest {
             val opener = CoreOpener(core, { noBackupFilesDir }, io, testHonkFiles())
             val perApp = PerAppSettings.create(this)
             val controller = TunnelController(core, opener, { perApp.perApp.first() }, scope, killProcess = {}, endDebugCapture = {}, expireDebugCapture = { null })
-            return ServiceEngine(core, opener, controller, perApp, MutableStateFlow(NetworkState()), { DoonaVpnService.start(this, it) }, { FakeHonk() }, { NoNotices }, io, scope, foreground = MutableStateFlow(false), hasConsent = { VpnService.prepare(this) == null })
+            return ServiceEngine(core, opener, controller, perApp, MutableStateFlow(NetworkState()), { DoonaVpnService.start(this, it) }, { honk }, { NoNotices }, io, scope, foreground = MutableStateFlow(false), hasConsent = { VpnService.prepare(this) == null })
                 .also { it.launch(lane, getSystemService(ConnectivityManager::class.java)) }
         }
     }
