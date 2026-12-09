@@ -172,6 +172,7 @@ class ServiceEngineTest {
         flow {
             when (++reads) {
                 1 -> throw IOException()
+
                 2, 3 -> {
                     emit(true)
                     throw IOException()
