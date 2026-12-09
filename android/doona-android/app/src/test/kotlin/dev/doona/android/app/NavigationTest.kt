@@ -297,9 +297,12 @@ class NavigationTest {
         shadowOf(resolver).registerInputStreamSupplier(uri) { throw IllegalArgumentException() }
         assertNull(incomingImport(intent, resolver))
 
-        shadowOf(resolver).registerInputStream(uri, object : InputStream() {
-            override fun read(): Int = throw IllegalArgumentException()
-        })
+        shadowOf(resolver).registerInputStream(
+            uri,
+            object : InputStream() {
+                override fun read(): Int = throw IllegalArgumentException()
+            },
+        )
         assertNull(incomingImport(intent, resolver))
     }
 

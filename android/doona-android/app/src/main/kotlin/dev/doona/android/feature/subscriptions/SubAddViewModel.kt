@@ -147,8 +147,11 @@ internal class SubAddViewModel(
     fun prefill(incoming: IncomingImport) {
         val (link, name) = when (incoming) {
             is IncomingImport.Subscription -> incoming.url to incoming.name.orEmpty()
+
             is IncomingImport.Invalid -> incoming.text to ""
+
             is IncomingImport.Nodes -> return
+
             is IncomingImport.SharedFileTooLarge -> {
                 local.update { it.copy(sharedFileLimitKiB = incoming.limitKiB) }
                 return

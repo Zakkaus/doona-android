@@ -26,6 +26,7 @@ internal fun requestedPage(intent: Intent): AppKey? = when (intent.action) {
 /** Classifies a link or shared text. Reads only granted `content://` streams, off the main thread. */
 internal fun incomingImport(intent: Intent, resolver: ContentResolver): IncomingImport? = when (intent.action) {
     Intent.ACTION_VIEW -> intent.dataString?.let(::classifyIncoming)
+
     Intent.ACTION_SEND -> {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
         if (text != null) {
