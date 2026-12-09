@@ -1,8 +1,7 @@
 #!/bin/bash
 # Builds the honk-netstack criterion bench and the tcp_bulk example for aarch64-linux-android, and
 # tcp_bulk natively for a sanity run, in the honk checkout at $HONK_DIR (required; it must carry the
-# tcp_bulk example). Cargo must write to $HONK_DIR/target, so leave CARGO_TARGET_DIR unset or point
-# it there. Outputs land in $OUT (default android/scripts/out/): tcp_bulk, tcp_bulk-native,
+# tcp_bulk example). Outputs land in $OUT (default android/scripts/out/): tcp_bulk, tcp_bulk-native,
 # netstack-criterion and honk-commit (the revision they were built from).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -14,17 +13,19 @@ out="${OUT:-$here/out}"
 mkdir -p "$out"
 cd "$repo"
 target=aarch64-linux-android
-cargo build --release -p honk-netstack --example tcp_bulk --target "$target"
-cargo build --release -p honk-netstack --example tcp_bulk
-bench_json="$(cargo bench -p honk-netstack --bench stack --no-run --target "$target" \
-    --message-format=json 2>/dev/null)"
-bench_exe="$(printf '%s\n' "$bench_json" \
-    | grep '"executable":"[^"]*/stack-[0-9a-f]*"' \
-    | sed 's/.*"executable":"\([^"]*\)".*/\1/' | tail -1)"
-[ -n "$bench_exe" ] || { echo "criterion bench executable not found" >&2; exit 1; }
+artifact() {
+    local name=$1
+    shift
+    cargo "$@" --message-format=json | jq -ner --arg name "$name" '
+        [ inputs | select(.reason == "compiler-artifact" and .target.name == $name) | .executable | strings ]
+        | if length == 1 then .[0] else error("expected one executable for " + $name) end'
+}
 
-cp "$repo/target/$target/release/examples/tcp_bulk" "$out/tcp_bulk"
-cp "$repo/target/release/examples/tcp_bulk" "$out/tcp_bulk-native"
+android_exe=$(artifact tcp_bulk build --release -p honk-netstack --example tcp_bulk --target "$target")
+native_exe=$(artifact tcp_bulk build --release -p honk-netstack --example tcp_bulk)
+bench_exe=$(artifact stack bench -p honk-netstack --bench stack --no-run --target "$target")
+cp "$android_exe" "$out/tcp_bulk"
+cp "$native_exe" "$out/tcp_bulk-native"
 cp "$bench_exe" "$out/netstack-criterion"
 git -C "$repo" rev-parse HEAD > "$out/honk-commit"
 file "$out/tcp_bulk" "$out/netstack-criterion"

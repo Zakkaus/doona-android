@@ -38,6 +38,8 @@ class DnsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun page() = DnsViewModel(honk, io).apply { refresh() }
+
     private val DnsViewModel.state: DnsUiState get() = checkNotNull(uiState.value) { "honk has not answered" }
 
     /** The lines of the file honk was last handed, trimmed. */
@@ -49,9 +51,9 @@ class DnsViewModelTest {
 
     @Test
     fun `the page shows the fallback's server, and a preset becomes its address and name`() = runTest {
-        val vm = DnsViewModel(honk, io)
-        assertEquals(listOf("1.1.1.1:53"), vm.state.servers)
-        assertEquals(RvDnsUpstream.Cloudflare, rvDnsUpstream(vm.state.servers.single()))
+        val vm = page()
+        assertEquals("udp://1.1.1.1:53", vm.state.upstream?.address)
+        assertNull(rvDnsUpstream(vm.state.upstream?.address))
 
         vm.select(RvDnsUpstream.Quad9)
 
@@ -63,7 +65,7 @@ class DnsViewModelTest {
 
     @Test
     fun `a preset whose name another server has takes a number, and that server's rules stay`() = runTest {
-        val vm = DnsViewModel(honk, io)
+        val vm = page()
 
         vm.select(RvDnsUpstream.AliDns)
 
@@ -76,7 +78,7 @@ class DnsViewModelTest {
 
     @Test
     fun `a rejected preset retries against the newly read source`() = runTest {
-        val vm = DnsViewModel(honk, io)
+        val vm = page()
         val source = "/api/v1/config/sources/source-main"
         val fresh = "b".repeat(64)
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace(honkSha(), fresh))
@@ -94,7 +96,7 @@ class DnsViewModelTest {
 
     @Test
     fun `自訂 opens on the server as typed and writes a typed address as plain DNS`() = runTest {
-        val vm = DnsViewModel(honk, io)
+        val vm = page()
         vm.openCustom()
         assertTrue(vm.state.customOpen)
         assertEquals("1.1.1.1", vm.state.customText)
@@ -114,7 +116,7 @@ class DnsViewModelTest {
 
     @Test
     fun `what is not one address keeps the sheet open with why, and typing clears it`() = runTest {
-        val vm = DnsViewModel(honk, io)
+        val vm = page()
         vm.openCustom()
         for (typed in listOf("dns.example", "fe80::1", "1.1.1.1, 8.8.8.8", "300.1.1.1", "1.1.1.1:70000")) {
             vm.editCustom(typed)

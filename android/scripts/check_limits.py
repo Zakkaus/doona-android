@@ -2,7 +2,7 @@
 
 Limits: a file over 600 lines, a function over 80 non-blank, non-comment lines (NLOC) or over a
 cyclomatic complexity of 15. Sources: the TunBench and doona apps' Kotlin and Java, and
-crates/honk-android's Rust, tests included. App source directories must not be named util,
+the honk-android and doona-core crates' Rust, tests included. App source directories must not be named util,
 common, helper or misc.
 
 Existing violations are listed by name in limits-ratchet.txt with exactly their measured value: an
@@ -37,7 +37,7 @@ GROUPS = {
         [f"*/{d}/**/*.{e}" for d in ("java", "kotlin") for e in ("kt", "java")],
     ),
     "rust": ("crates/honk-android", ["src/**/*.rs", "tests/**/*.rs"]),
-    "doona-core": ("crates/doona-core/src", ["**/*.rs"]),
+    "doona-core": ("crates/doona-core", ["src/**/*.rs", "tests/**/*.rs"]),
 }
 BANNED_DIRS = {"util", "common", "helper", "misc"}
 RATCHET = "android/scripts/limits-ratchet.txt"

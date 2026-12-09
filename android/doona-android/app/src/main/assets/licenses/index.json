@@ -5587,25 +5587,6 @@
     },
     {
       "kind": "maven",
-      "name": "androidx.compose.ui:ui-tooling-preview-android",
-      "version": "1.13.1",
-      "license": "Apache-2.0",
-      "bodies": [
-        "Apache-2.0"
-      ],
-      "source": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
-      "attribution": [],
-      "notice": "",
-      "extras": [
-        {
-          "file": "META-INF/androidx/compose/ui/ui-tooling-preview/LICENSE.txt",
-          "text": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
-          "comment": "Upstream omits the end of the SPDX Apache-2.0 text."
-        }
-      ]
-    },
-    {
-      "kind": "maven",
       "name": "androidx.compose.ui:ui-unit-android",
       "version": "1.13.1",
       "license": "Apache-2.0",

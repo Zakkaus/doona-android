@@ -14,7 +14,6 @@ import dev.doona.android.feature.model.RvGeoInterval
 import dev.doona.android.feature.model.RvGeoUpdate
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.model.RvSettingsState
-import dev.doona.android.feature.policies.dnsShown
 import dev.doona.android.feature.policies.readDns
 import dev.doona.android.feature.rereads
 import dev.doona.android.honk.NativeConfig
@@ -205,7 +204,7 @@ internal class SettingsViewModel(
             val (dns, revision) = withContext(io) {
                 val config = runCatching { NativeConfig(honk.api).config() }.getOrNull()
                 val upstream = config?.let { runCatching { readDns(honk.api, it) }.getOrNull() }
-                upstream?.let { dnsShown(it.address) } to config?.revision
+                upstream?.address to config?.revision
             }
             local.update { it.copy(dnsServer = dns, configRev = revision) }
         }

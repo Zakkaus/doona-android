@@ -163,7 +163,8 @@ class SettingsViewModelTest {
 
     @Test
     fun `the DNS row reads the servers the core reports, and again when the page shows again`() = runTest {
-        val honk = SettingsHonk.running().now("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample"))
+        val config = HonkFixtures.body("config/rv-sample").replace("udp://1.1.1.1:53", RvDnsUpstream.Cloudflare.endpoint)
+        val honk = SettingsHonk.running().now("GET", "/api/v1/config", 200, config)
             .now("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample"))
         val vm = vm(honk = honk)
         assertTrue(vm.uiState.value.dnsLoaded)
@@ -172,7 +173,7 @@ class SettingsViewModelTest {
         honk.now("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("cloudflare", "alidns"))
         assertEquals(RvDnsUpstream.Cloudflare, vm.settings.dns)
         vm.onResume()
-        assertEquals(RvDnsUpstream.Google, vm.settings.dns)
+        assertNull("plain DNS at Google's address is custom", vm.settings.dns)
 
         honk.now("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("8.8.8.8", "10.0.0.1"))
         vm.onResume()
@@ -195,12 +196,12 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the DNS row's preset is the first server's, on port 53`() {
-        assertEquals(RvDnsUpstream.Cloudflare, rvDnsUpstream("1.1.1.1:53"))
-        assertEquals(RvDnsUpstream.Google, rvDnsUpstream("8.8.8.8:53"))
-        assertEquals(RvDnsUpstream.AliDns, rvDnsUpstream("223.5.5.5"))
-        assertNull(rvDnsUpstream("1.1.1.1:5353"))
-        assertNull(rvDnsUpstream("[2606:4700:4700::1111]:53"))
+    fun `a DNS preset requires its complete endpoint`() {
+        val endpoint = "https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com"
+        assertEquals(RvDnsUpstream.Cloudflare, rvDnsUpstream(endpoint))
+        for (address in listOf("udp://1.1.1.1:53", endpoint.replace("1.1.1.1", "1.1.1.1:8443"), endpoint.replace("dns-query", "dns"), endpoint.substringBefore('?'), endpoint.replace("cloudflare-dns.com", "example.org"))) {
+            assertNull(address, rvDnsUpstream(address))
+        }
         assertNull(rvDnsUpstream(null))
     }
 
@@ -224,9 +225,16 @@ class SettingsViewModelTest {
     fun `the update check finds a newer release by its version number`() {
         assertEquals(RvUpdate.Available("0.2.0"), rvUpdate("0.1.0", "v0.2.0"))
         assertEquals(RvUpdate.Available("0.1.10"), rvUpdate("0.1.9", "0.1.10"))
-        assertEquals(RvUpdate.Available("1.0"), rvUpdate("0.9.3-debug", "1.0"))
+        assertEquals(RvUpdate.Available("0.1.0"), rvUpdate("0.1.0-alpha.1", "v0.1.0"))
+        val ordered = listOf("alpha", "alpha.1", "alpha.2", "alpha.10", "alpha.beta", "beta", "rc.1")
+        for ((a, b) in ordered.zipWithNext()) {
+            assertEquals(RvUpdate.Available("0.1.0-$b"), rvUpdate("0.1.0-$a", "v0.1.0-$b"))
+            assertEquals(RvUpdate.Latest, rvUpdate("0.1.0-$b", "v0.1.0-$a"))
+        }
+        assertEquals(RvUpdate.Latest, rvUpdate("0.1.0-alpha+local", "v0.1.0-alpha+ci"))
+        assertEquals(RvUpdate.Failed, rvUpdate("0.1.0", "v1.0.0-alpha.01"))
         assertEquals(RvUpdate.Latest, rvUpdate("0.2.0", "v0.2.0"))
-        assertEquals(RvUpdate.Latest, rvUpdate("0.2.0", "v0.2"))
+        assertEquals(RvUpdate.Failed, rvUpdate("0.2.0", "v0.2"))
         assertEquals("an older release on GitHub", RvUpdate.Latest, rvUpdate("0.3.0", "v0.2.9"))
         assertEquals("nothing published yet", RvUpdate.Latest, rvUpdate("0.1.0", null))
         assertEquals("a tag with no version", RvUpdate.Failed, rvUpdate("0.1.0", "nightly"))

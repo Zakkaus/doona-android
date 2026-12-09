@@ -2212,13 +2212,6 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [lint.jar!/META-INF/androidx/compose/ui/ui-text-lint/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.compose.ui:ui-tooling-preview-android 1.13.1
-
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)
-
-
-- [META-INF/androidx/compose/ui/ui-tooling-preview/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
-
 ### androidx.compose.ui:ui-unit-android 1.13.1
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1)

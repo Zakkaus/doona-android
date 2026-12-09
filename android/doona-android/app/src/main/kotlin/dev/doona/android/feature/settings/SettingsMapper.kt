@@ -34,45 +34,45 @@ private fun releaseDate(date: String): LocalDate? = try {
     null
 }
 
-/**
- * The preset the core's DNS [servers] are (`effectiveConfig`'s `dnsUpstreams`: `ip:port`, IPv6 as `[addr]:port`, in
- * the order the core asks them): the first server, on port 53, at a preset's address. Null, which the row shows as
- * 自訂, for any other server, another port, or no server.
- */
-internal fun rvDnsUpstream(address: String?): RvDnsUpstream? {
-    val host = address?.removeSuffix(":$DNS_PORT")?.removeSurrounding("[", "]") ?: return null
-    return RvDnsUpstream.entries.firstOrNull { it.address == host }
-}
+internal fun rvDnsUpstream(address: String?): RvDnsUpstream? = RvDnsUpstream.entries.firstOrNull { it.endpoint == address }
 
-/** The port a preset's servers answer on, which `dnsUpstreams` writes after each address. */
-internal const val DNS_PORT = 53
-
-/** The server `setDnsUpstreams` saves for this preset: its address on [DNS_PORT]. */
-internal val RvDnsUpstream.server: String get() = "$address:$DNS_PORT"
-
-/**
- * What 檢查更新 found for the app's [current] version and the [latest] release tag (null: none published yet, so
- * nothing is newer): [RvUpdate.Available] for a higher version number, [RvUpdate.Latest] otherwise. Each is read up
- * to its first non-numeric part after an optional `v` (`v1.2.3`, `1.2.3-beta` and `1.2` all compare); one that does not
- * start with a number cannot be compared and is [RvUpdate.Failed].
- */
+/** Compare SemVer precedence; the Git tag may start with `v`. Build metadata does not affect precedence. */
 internal fun rvUpdate(current: String, latest: String?): RvUpdate {
     if (latest == null) return RvUpdate.Latest
-    val have = versionNumbers(current)
-    val newest = versionNumbers(latest)
-    if (have == null || newest == null) return RvUpdate.Failed
-    return if (compareVersions(newest, have) > 0) RvUpdate.Available(latest.trim().removePrefix("v")) else RvUpdate.Latest
+    val tag = latest.trim().removePrefix("v")
+    val have = semVer(current.trim().removePrefix("v")) ?: return RvUpdate.Failed
+    val newest = semVer(tag) ?: return RvUpdate.Failed
+    return if (newest > have) RvUpdate.Available(tag) else RvUpdate.Latest
 }
 
-private val VERSION_NUMBERS = Regex("""^v?(\d+(?:\.\d+)*)""")
+private const val NUMBER = "(?:0|[1-9][0-9]*)"
+private const val PRE_ID = "(?:$NUMBER|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)"
+private val SEM_VER = Regex("""($NUMBER\.$NUMBER\.$NUMBER)(?:-($PRE_ID(?:\.$PRE_ID)*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?""")
 
-private fun versionNumbers(version: String): List<Long>? =
-    VERSION_NUMBERS.find(version.trim())?.groupValues?.get(1)?.split('.')?.map { part -> part.toLongOrNull() ?: return null }
+private fun semVer(value: String): SemVer? = SEM_VER.matchEntire(value)?.let {
+    SemVer(it.groupValues[1].split('.'), it.groups[2]?.value?.split('.').orEmpty())
+}
 
-private fun compareVersions(a: List<Long>, b: List<Long>): Int {
-    for (i in 0 until maxOf(a.size, b.size)) {
-        val order = a.getOrElse(i) { 0 }.compareTo(b.getOrElse(i) { 0 })
-        if (order != 0) return order
+private class SemVer(val core: List<String>, val pre: List<String>) : Comparable<SemVer> {
+    override fun compareTo(other: SemVer): Int {
+        for (i in core.indices) {
+            compareNumber(core[i], other.core[i]).takeIf { it != 0 }?.let { return it }
+        }
+        if (pre.isEmpty() || other.pre.isEmpty()) return pre.isEmpty().compareTo(other.pre.isEmpty())
+        for (i in 0 until minOf(pre.size, other.pre.size)) {
+            val a = pre[i]
+            val b = other.pre[i]
+            val numericA = a.all(Char::isDigit)
+            val numericB = b.all(Char::isDigit)
+            val order = when {
+                numericA != numericB -> numericB.compareTo(numericA)
+                numericA -> compareNumber(a, b)
+                else -> a.compareTo(b)
+            }
+            if (order != 0) return order
+        }
+        return pre.size.compareTo(other.pre.size)
     }
-    return 0
+
+    private fun compareNumber(a: String, b: String) = if (a.length == b.length) a.compareTo(b) else a.length.compareTo(b.length)
 }

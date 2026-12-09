@@ -59,8 +59,7 @@ before running it.
 `build-netstack-bench.sh` builds in the honk checkout named by `HONK_DIR` and fails when
 `HONK_DIR` is unset. The checkout must contain the `tcp_bulk` example; the known-good revision is
 [Glassyiris/honk](https://github.com/Glassyiris/honk) `5d0a900d` (branch `feat/android-bench`).
-Leave `CARGO_TARGET_DIR` unset or set it to `$HONK_DIR/target`, because the script copies the
-binaries from there.
+The script uses `jq` to read the executable paths from Cargo, including when you set `CARGO_TARGET_DIR`.
 
 `assembleDebug` runs `:app:buildHonkEngineDebug`, which provides that variant's native library: it
 runs `cargo ndk` in `crates/honk-android` with the Android Gradle plugin's NDK to build

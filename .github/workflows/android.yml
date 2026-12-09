@@ -18,19 +18,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.paths.outputs.build }}
+      kotlin: ${{ steps.paths.outputs.kotlin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         with:
           persist-credentials: false
           fetch-depth: 2
-      # A pull request that changes only documents no build reads builds nothing; any other change builds.
+      # PRIVACY.md is read by the update-check JVM test but not by the native or APK builds.
       - id: paths
         run: |
           build=true
-          docs=(':(exclude)README.md' ':(exclude)README.zh-TW.md' ':(exclude)CONTRIBUTING.md' ':(exclude)PRIVACY.md'
+          kotlin=true
+          docs=(':(exclude)README.md' ':(exclude)README.zh-TW.md' ':(exclude)CONTRIBUTING.md'
             ':(exclude).github/*.md' ':(exclude)doc/**/*.md')
-          if [[ $GITHUB_EVENT_NAME == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . "${docs[@]}"; then build=false; fi
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            if git diff --quiet HEAD^1 HEAD -- . "${docs[@]}"; then kotlin=false; fi
+            if git diff --quiet HEAD^1 HEAD -- . "${docs[@]}" ':(exclude)PRIVACY.md'; then build=false; fi
+          fi
+          echo "kotlin=$kotlin" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
   # A release tag must carry the newest Geo data. The weekly geo-bundle workflow moves the pins.
@@ -156,6 +162,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the Geo verifier's honk pin
+        run: python3 crates/doona-core/tools/check_honk_pin.py
       - name: Read Rust toolchain
         id: toolchain
         run: echo "stable=$(grep -oP '^channel\s*=\s*\"\K[^\"]+' crates/doona-core/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
@@ -183,7 +191,7 @@ jobs:
 
   doona-kotlin:
     needs: inputs
-    if: needs.inputs.outputs.build == 'true'
+    if: needs.inputs.outputs.kotlin == 'true'
     name: doona-android Kotlin
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -280,11 +288,35 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370" "platforms;android-37.1"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
           cargo install --locked cargo-ndk@4.1.2
-      - name: Build the release APK and check its size and 16 KiB page alignment
+      - name: Check release-only VPN hooks
+        working-directory: android/doona-android
+        run: ./gradlew :app:testReleaseUnitTest --tests 'dev.doona.android.vpn.ReleaseHooksTest'
+      - name: Build the local release variant
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/v')
+        working-directory: android/doona-android
+        run: ./gradlew assembleRelease
+      - name: Sign the tagged release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: android/doona-android
+        env:
+          DOONA_KEYSTORE_B64: ${{ secrets.DOONA_KEYSTORE_B64 }}
+          DOONA_KEYSTORE_PASSWORD: ${{ secrets.DOONA_KEYSTORE_PASSWORD }}
+          DOONA_KEY_ALIAS: ${{ secrets.DOONA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          : "${DOONA_KEYSTORE_B64:?missing keystore}" "${DOONA_KEYSTORE_PASSWORD:?missing password}"
+          [[ ${DOONA_KEY_ALIAS:?missing alias} == doona ]]
+          umask 077
+          export DOONA_KEYSTORE_FILE
+          DOONA_KEYSTORE_FILE=$(mktemp --suffix=.p12 "$RUNNER_TEMP/doona.XXXXXXXX")
+          trap 'rm -f "$DOONA_KEYSTORE_FILE"' EXIT
+          printf %s "$DOONA_KEYSTORE_B64" | base64 --decode > "$DOONA_KEYSTORE_FILE"
+          unset DOONA_KEYSTORE_B64
+          ./gradlew --no-daemon --no-configuration-cache assembleRelease
+      - name: Check the release APK size, notices and 16 KiB page alignment
         working-directory: android/doona-android
         run: |
           set -euo pipefail
-          ./gradlew assembleRelease
           apk=app/build/outputs/apk/release/app-release.apk
           python3 -m unittest discover -s tools -p 'test_notices.py'
           python3 tools/notices.py --apk "$apk"
@@ -299,3 +331,27 @@ jobs:
             exit 1
           fi
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/zipalign" -c -P 16 4 "$apk"
+      - name: Verify the tag, version code and signing certificate
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: android/doona-android/app/build/outputs/apk/release
+        run: |
+          set -euo pipefail
+          apk=app-release.apk
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          [[ "v$("$analyzer" manifest version-name "$apk")" == "$GITHUB_REF_NAME" ]]
+          [[ "$("$analyzer" manifest version-code "$apk")" == 1 ]]
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          digest=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p' <<< "$certs")
+          [[ "$digest" == 564098a5a4e1644000167fd5789f3b504e10824a9cbc74c1dfa6510e49fd98fc ]]
+          sha256sum "$apk" > SHA256SUMS
+      - name: Retain the verified APK for the maintainer
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: doona-${{ github.ref_name }}
+          path: |
+            android/doona-android/app/build/outputs/apk/release/app-release.apk
+            android/doona-android/app/build/outputs/apk/release/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0

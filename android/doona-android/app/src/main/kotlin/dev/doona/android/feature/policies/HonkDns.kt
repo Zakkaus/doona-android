@@ -1,5 +1,7 @@
 package dev.doona.android.feature.policies
 
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.HonkDnsUpstreams
@@ -12,8 +14,12 @@ import dev.doona.android.honk.daeCode
 import java.net.URI
 
 internal fun readDns(api: NativeApi, config: HonkConfig = NativeConfig(api).config()): HonkUpstream? {
-    val dns = NativeRouting(api).dnsRules()
-    return if (config.generationId == dns.generationId) fallbackUpstream(readUpstreams(api, config), dns) else null
+    val routing = NativeRouting(api)
+    val dns = routing.dnsRules()
+    if (config.generationId != dns.generationId) throw EngineException(ErrorCode.Busy)
+    val upstreams = routing.dnsUpstreams()
+    if (config.generationId != upstreams.generationId) throw EngineException(ErrorCode.Busy)
+    return fallbackUpstream(honkUpstreams(config, upstreams), dns)
 }
 
 /**

@@ -68,19 +68,13 @@ merged second measures again on the final base and updates the ratchet in its ow
   add a root workspace or move these files.
 - `rust-toolchain.toml` pins the same compiler as honk. Change it together with honk.
 - Do not run `cargo update` as a side effect. Change a dependency version in its own commit.
-- honk-netstack is a Git dependency on
-  [Glassyiris/honk](https://github.com/Glassyiris/honk) `c5b36a64`, the head of
-  [daeuniverse/honk#483](https://github.com/daeuniverse/honk/pull/483). The pin breaks if that
-  fork is deleted or the commit is lost to a force-push. After #483 merges, point the dependency
-  at `daeuniverse/honk` and update the honk links in the docs.
+- `crates/honk-android/Cargo.toml` pins honk-netstack's Git repository and revision.
 
 ## Netstack bench
 
 `android/scripts/build-netstack-bench.sh` builds honk-netstack's `tcp_bulk` example and `stack`
 bench in a honk checkout. Set `HONK_DIR` to that checkout; the known-good revision is
-Glassyiris/honk `5d0a900d` (`feat/android-bench`), because `tcp_bulk` is not in `c5b36a64`. Run
-it with `CARGO_TARGET_DIR="$HONK_DIR/target"`: the script copies the binaries from there, and
-the desktop's `~/.cache/android-dev/env.sh` points `CARGO_TARGET_DIR` elsewhere.
+Glassyiris/honk `5d0a900d` (`feat/android-bench`). The script copies the executables Cargo reports.
 
 ## Phone rules
 

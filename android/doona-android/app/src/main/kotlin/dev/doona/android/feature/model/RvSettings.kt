@@ -50,12 +50,15 @@ internal data class RvAppearance(val mode: RvThemeMode, val accent: Int)
 /** What 主題's ↺ stages, as the store reads with nothing stored: 跟隨系統 for both the theme and the mode. */
 internal val RV_DEFAULT_APPEARANCE = RvAppearance(RvThemeMode.System, accent = 0)
 
-/** The DNS server the core asks (v0.2 picker): its name and address; the core sends the query through the main node. */
-internal enum class RvDnsUpstream(@StringRes val label: Int, val address: String) {
-    Cloudflare(R.string.rv_settings_dns_cloudflare, "1.1.1.1"),
-    Google(R.string.rv_settings_dns_google, "8.8.8.8"),
-    Quad9(R.string.rv_settings_dns_quad9, "9.9.9.9"),
-    AliDns(R.string.rv_settings_dns_alidns, "223.5.5.5"),
+/** The address shown in the picker and the complete endpoint written to honk's configuration. */
+internal enum class RvDnsUpstream(@StringRes val label: Int, val address: String, tlsName: String) {
+    Cloudflare(R.string.rv_settings_dns_cloudflare, "1.1.1.1", "cloudflare-dns.com"),
+    Google(R.string.rv_settings_dns_google, "8.8.8.8", "dns.google"),
+    Quad9(R.string.rv_settings_dns_quad9, "9.9.9.9", "dns.quad9.net"),
+    AliDns(R.string.rv_settings_dns_alidns, "223.5.5.5", "dns.alidns.com"),
+    ;
+
+    val endpoint = "https://$address/dns-query?tls_server_name=$tlsName"
 }
 
 /**

@@ -9,9 +9,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -140,6 +142,35 @@ class ThemeDnsRouteTest {
         compose.onNodeWithText(SAVE).performClick()
         compose.waitForIdle()
         assertEquals("cloudflare: 'udp://223.5.5.5:53' -> Proxy", written(honk, 2))
+    }
+
+    @Test
+    fun failedReadsOfferRetryAndMissingFallbacksKeepManagementAvailable() {
+        val honk = honk()
+        val rules = HonkFixtures.body("dns-rules/rv-sample")
+        val path = "/api/v1/dns/rules"
+        honk.on("GET", path, 200, rules.replace("generation-42", "generation-stale"))
+        var managing by mutableStateOf(false)
+        compose.rvContent(dark = false) {
+            if (!managing) DnsRoute(honk, onBack = {}, onServers = { managing = true }, onRules = {})
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("重試").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(QUAD9).assertIsNotEnabled()
+        compose.onNodeWithText(CUSTOM).assertIsNotEnabled()
+        honk.on("GET", path, 200, rules.replace("cloudflare", "undeclared"))
+        compose.onNodeWithText("重試").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("重試").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText(QUAD9).assertIsNotEnabled()
+        compose.onNodeWithText(CUSTOM).assertIsNotEnabled()
+        compose.onNodeWithText("DNS 規則").assertIsEnabled()
+        compose.onNodeWithText("DNS 伺服器").performScrollTo().performClick()
+        assertTrue(managing)
+        honk.on("GET", path, 200, rules)
+        compose.runOnIdle { managing = false }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(CUSTOM) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(QUAD9).assertIsEnabled()
+        compose.onNodeWithText(CUSTOM).assertIsEnabled()
+        assertFalse(honk.calls.any { it.method == "PUT" })
     }
 
     /**
@@ -299,8 +330,7 @@ class ThemeDnsRouteTest {
     fun aPresetHonkRefusesRejectsOnce() {
         val honk = honk().apply { on("PUT", "/api/v1/config/sources/source-main", 412, HonkFixtures.body("errors/stale-revision")) }
         felt { DnsRoute(honk, onBack = {}, onServers = {}, onRules = {}) }
-        // A preset is taken once honk's server is read, which checks its row.
-        compose.waitUntil(5_000) { compose.onAllNodes(isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(QUAD9).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(QUAD9).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(SAVE_FAILED).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()

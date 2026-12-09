@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
@@ -46,24 +47,26 @@ internal fun RvDnsScreen(
     onRules: () -> Unit,
     banner: RvNotice? = null,
     loading: Boolean = false,
+    editable: Boolean = true,
 ) {
     val title = stringResource(R.string.rv_settings_dns)
     RvSettingsPage(title, onBack) {
         RvBannerSlot(banner)
-        RvSkeletonFade(loading, {}) { DnsCards(selected, onSelect, onCustom, onServers, onRules) }
+        RvSkeletonFade(loading, {}) { DnsCards(selected, editable, onSelect, onCustom, onServers, onRules) }
     }
 }
 
 /** The servers' card under its title, the footer, and 設定檔's card. */
 @Composable
-private fun DnsCards(selected: RvDnsUpstream?, onSelect: (RvDnsUpstream) -> Unit, onCustom: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
+private fun DnsCards(selected: RvDnsUpstream?, editable: Boolean, onSelect: (RvDnsUpstream) -> Unit, onCustom: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
     RvSettingsColumn {
         // The first section sits on the header's gap, as 主題's does.
         RvSettingsSection(stringResource(R.string.rv_settings_dns_server), first = true)
         RvSettingsCard {
-            RvDnsUpstream.entries.forEach { RvRadioRow(null, stringResource(it.label), it == selected, it.address, subtitleKeepWords = false, onSelect = { onSelect(it) }) }
+            RvDnsUpstream.entries.forEach { RvRadioRow(null, stringResource(it.label), it == selected, it.address, enabled = editable, subtitleKeepWords = false, onSelect = { onSelect(it) }) }
             // No glyph, so its text lines up with the servers above it.
-            RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), Modifier.rvRowPress(Role.Button, onCustom), subtitle = stringResource(R.string.rv_settings_dns_custom_sub)) {
+            val press = if (editable) Modifier.rvRowPress(Role.Button, onCustom) else Modifier
+            RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), press, subtitle = stringResource(R.string.rv_settings_dns_custom_sub), enabled = editable) {
                 RvChevron()
             }
         }
@@ -80,13 +83,18 @@ private fun DnsCards(selected: RvDnsUpstream?, onSelect: (RvDnsUpstream) -> Unit
 @Composable
 internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
     val viewModel: DnsViewModel = viewModel(factory = DnsViewModel.factory(api))
+    LifecycleResumeEffect(viewModel) {
+        val read = viewModel.refresh()
+        onPauseOrDispose { read.cancel() }
+    }
     // One page from the first wait on: the title alone until honk answers, then the cards fade in under it.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     // A preset ticked as its row was picked; 自訂's 儲存 confirmed on the tap. Either felt again only when honk refuses.
     RvRejectHaptic(state?.presetFailure)
     RvRejectHaptic(state?.customError)
-    val banner = state?.presetFailure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { viewModel.select(choice) } }
-    RvDnsScreen(rvDnsUpstream(state?.servers?.firstOrNull()), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null)
+    val banner = state?.readFailure?.let { readBanner(it) { viewModel.refresh() } }
+        ?: state?.presetFailure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { viewModel.select(choice) } }
+    RvDnsScreen(rvDnsUpstream(state?.upstream?.address), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null, editable = state?.writable != null)
     if (state != null) RvDnsCustomSheet(state, viewModel::editCustom, viewModel::saveCustom, viewModel::dismissCustom)
 }
 

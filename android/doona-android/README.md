@@ -3,7 +3,7 @@
 Native Android client for the honk backend, in doona's standard-edition look, in Jetpack Compose. The design system
 has three layers (`designsystem/`): `tokens` holds the raw values taken from doona's design tokens (palette, type, spacing
 and radius scales, sizes); `theme` names them as roles (`DoonaTheme.colors.surface`, `.colors.text.secondary`,
-`.spacing.section`, `.type.body`); `components` holds the `Doona*` components, each with its defaults next to it. Screens
+`.spacing.section`, `.type.body`); `rv` holds the shared Compose components. Screens
 and components read roles only.
 
 By default, choosing a node applies to both TCP and UDP. Turn on separate selection in a group
@@ -34,15 +34,17 @@ tools/check-layers.sh                                 # material3 and tokens sta
 tools/check-samples.sh                                # src/main names no sample, `*Sample` binding or RvData that only src/debug declares
 ```
 
-`./gradlew assembleRelease` builds the same APK as CI: the Rust core with fat LTO and one codegen unit.
-It signs the APK with the local debug key. Before publishing, sign with the release key and compare the
-SHA-256 certificate digest from `apksigner verify --print-certs <apk>` with the release certificate's fingerprint.
+`./gradlew assembleRelease` builds the Rust core with fat LTO and one codegen unit. A local release
+build uses the debug key and must not be published. Only the release tag job uses `DOONA_KEYSTORE_B64`
+(base64-encoded PKCS12), `DOONA_KEYSTORE_PASSWORD` (store and key) and `DOONA_KEY_ALIAS` (`doona`).
+It checks the APK's certificate fingerprint, manifest version and version code before retaining the APK
+and `SHA256SUMS`. Publish that artifact without rebuilding or signing it again.
 The build checks that every native library in the APK has ELF LOAD segments aligned to at least 16 KiB.
 
 Production RV pages have their own screenshot and layout tests. `RvPageEndTest` checks that the last line clears
 navigation bars and pinned controls. `RvLanguageShotTest` taps the last language in landscape at font scale 2.0
-and checks the page for clipped text. `ScreenshotTest` captures the six component galleries and runs Google's
-accessibility checks on each capture; `RvSpacingCheckTest` measures gallery spacing.
+and checks the page for clipped text. `AccessibilityCheckTest` verifies that the screenshot checks
+reject controls without an accessible name.
 
 `tools/duck.py` and `tools/fonts.py` rebuild the duck mark and the fonts from a doona checkout (fontTools and brotli for
 the fonts); `NOTICE` lists their licences. The font holds only the characters the string resources and Kotlin sources use, so
@@ -55,11 +57,11 @@ characters. A rebuild keeps the bounding box of the files it replaces; `FontMetr
 
 ## Diagnostic capture
 
-`AppContainer.logLevels` owns the core log level for the process. A new process starts at Info.
-Selecting Debug starts a one-hour capture measured in elapsed time, including deep sleep.
+`AppContainer.logLevels` owns the core log level for the process. Selecting Debug starts a one-hour
+capture measured in elapsed time, including deep sleep. A new process starts at Info unless the saved
+capture deadline is still in the future; then it restores Debug until the original deadline.
 `remainingMs()` gives the countdown. The capture ends when the tunnel stops or fails, or
-when the app writes a report. If the core refuses the reset, the app retries once. The app
-never saves the level.
+when the app writes a report. If the core refuses the reset, the app retries once.
 
 The app and VPN service share a ring of 200 recent events. One background writer saves each
 event's time, level and scrubbed text in the app's no-backup directory. Reports load the saved

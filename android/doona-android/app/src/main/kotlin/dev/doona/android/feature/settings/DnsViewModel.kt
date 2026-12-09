@@ -10,7 +10,6 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.feature.policies.HonkUpstream
-import dev.doona.android.feature.policies.dnsShown
 import dev.doona.android.feature.policies.readDns
 import dev.doona.android.feature.policies.upstreamReaddressed
 import dev.doona.android.feature.policies.upstreamRenamed
@@ -28,18 +27,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
 
-/**
- * The DNS page: the server honk asks most queries ([servers]: its `host[:port]`, IPv6 as `[addr]:port`; empty when the
- * request fallback names none), and the 自訂 sheet while [customOpen], with the [customText] typed in it and, once a
- * save failed, why ([customError]).
- */
+/** A failed read offers a retry. A successful read may still have no writable fallback. */
 internal data class DnsUiState(
-    val servers: List<String>,
+    val upstream: HonkUpstream?,
+    val readFailure: ErrorCode? = null,
     val customOpen: Boolean = false,
     val customText: String = "",
     val customError: ErrorCode? = null,
     val presetFailure: Pair<RvDnsUpstream, ErrorCode>? = null,
-)
+) {
+    val writable: HonkUpstream? get() = upstream?.takeIf { it.source.writable }
+}
 
 /**
  * DNS: the server honk's DNS request fallback names, read from honk's config and DNS rules on [io]. A preset or the
@@ -48,34 +46,31 @@ internal data class DnsUiState(
  */
 internal class DnsViewModel(private val api: NativeApi, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
     private val state = MutableStateFlow<DnsUiState?>(null)
-    private var fallback: HonkUpstream? = null
 
     /** Null until honk has answered; honk that cannot answer leaves no server chosen. */
     val uiState: StateFlow<DnsUiState?> = state.asStateFlow()
 
-    init {
-        viewModelScope.launch { reload() }
-    }
+    fun refresh() = viewModelScope.launch { reload() }
 
     fun select(preset: RvDnsUpstream) {
+        val upstream = state.value?.writable ?: return
         state.update { it?.copy(presetFailure = null) }
         viewModelScope.launch {
             try {
-                val (name, address) = PRESETS.getValue(preset)
-                save(address, name)
+                save(upstream, preset.endpoint, preset.name.lowercase())
                 reload()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 reload()
-                state.update { it?.copy(presetFailure = preset to e.errorCode()) }
+                state.update { current -> if (current?.writable != null) current.copy(presetFailure = preset to e.errorCode()) else current }
             }
         }
     }
 
     /** Opens 自訂 on the server honk asks now, as typed: a plain one without the default port or IPv6's brackets. */
     fun openCustom() = state.update { current ->
-        current?.copy(customOpen = true, customText = fallback?.let { typed(it.address) }.orEmpty(), customError = null)
+        current?.writable?.let { current.copy(customOpen = true, customText = typed(it.address), customError = null) } ?: current
     }
 
     fun editCustom(text: String) = state.update { it?.copy(customText = text, customError = null) }
@@ -83,9 +78,11 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     fun dismissCustom() = state.update { it?.copy(customOpen = false) }
 
     fun saveCustom() {
-        val typed = state.value?.customText ?: return
+        val current = state.value ?: return
+        val upstream = current.writable ?: return
+        val typed = current.customText
         viewModelScope.launch {
-            runCatching { save(honkAddress(typed.trim()) ?: throw EngineException(ErrorCode.InvalidArgument)) }
+            runCatching { save(upstream, honkAddress(typed.trim()) ?: throw EngineException(ErrorCode.InvalidArgument)) }
                 .onSuccess {
                     state.update { it?.copy(customOpen = false, presetFailure = null) }
                     reload()
@@ -95,8 +92,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     }
 
     /** Writes [address] as the fallback's server; a preset's [name] renames it, kept when another file's rules name it. */
-    private suspend fun save(address: String, name: String? = null) {
-        val upstream = fallback ?: throw EngineException(ErrorCode.InvalidArgument)
+    private suspend fun save(upstream: HonkUpstream, address: String, name: String? = null) {
         withContext(io) {
             val config = NativeConfig(api)
             val text = name?.let {
@@ -108,25 +104,20 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     }
 
     private suspend fun reload() {
-        fallback = try {
-            withContext(io) { readDns(api) }
+        try {
+            val upstream = withContext(io) { readDns(api) }
+            state.update { last ->
+                if (last != null && upstream?.source?.writable == true) last.copy(upstream = upstream, readFailure = null, presetFailure = null) else DnsUiState(upstream)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            null
+        } catch (e: Exception) {
+            state.value = DnsUiState(null, readFailure = e.errorCode())
         }
-        val servers = listOfNotNull(fallback?.let { dnsShown(it.address) })
-        state.update { it?.copy(servers = servers) ?: DnsUiState(servers) }
     }
 
     companion object {
-        /** The server name and DNS-over-HTTPS address each preset writes, the form doona's templates use. */
-        private val PRESETS = mapOf(
-            RvDnsUpstream.Cloudflare to ("cloudflare" to "https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com"),
-            RvDnsUpstream.Google to ("google" to "https://8.8.8.8/dns-query?tls_server_name=dns.google"),
-            RvDnsUpstream.Quad9 to ("quad9" to "https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net"),
-            RvDnsUpstream.AliDns to ("alidns" to "https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com"),
-        )
+        private const val DNS_PORT = 53
 
         private val DNS_SCHEMES = setOf("udp", "tcp", "tcp+udp", "tls", "https", "h3", "quic")
         private val BRACKETED = Regex("""\[([^\]]+)](?::(\d{1,5}))?""")

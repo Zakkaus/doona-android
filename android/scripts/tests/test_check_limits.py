@@ -51,6 +51,7 @@ def run(root, *args):
         (f"{KT}/B.kt", "\n" * 601, 1),
         (f"{KT}/B.kt", "\n" * 600, 0),
         ("android/tunbench/app/src/debug/java/Large.kt", "\n" * 601, 1),
+        ("crates/doona-core/tests/common/mod.rs", "\n" * 601, 1),
         (f"{KT}/B.kt", kt_long(81), 1),
         (f"{KT}/B.kt", kt_long(80), 0),
         (f"{KT}/B.kt", kt_branchy(16), 1),

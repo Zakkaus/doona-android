@@ -196,7 +196,7 @@ android {
         minSdk = 31
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1"
+        versionName = "0.1.0-alpha.1"
         // The subscription download bound for 新增訂閱's 太大 notice: 8 MiB.
         buildConfigField("long", "SUBSCRIPTION_MAX_BODY_BYTES", "8388608L")
         ndk {
@@ -214,13 +214,21 @@ android {
         getByName("testRelease").kotlin.directories += "src/fake/kotlin"
     }
 
+    val releaseKey = providers.environmentVariable("DOONA_KEYSTORE_FILE").orNull?.let { path ->
+        signingConfigs.create("production") {
+            storeFile = file(path)
+            storeType = "PKCS12"
+            storePassword = providers.environmentVariable("DOONA_KEYSTORE_PASSWORD").get()
+            keyPassword = storePassword
+            keyAlias = providers.environmentVariable("DOONA_KEY_ALIAS").get()
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // The debug key lets a release APK install locally; a store release is signed elsewhere.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseKey ?: signingConfigs.getByName("debug")
         }
         // A release build (R8, not debuggable) that also carries the debug source set's prototype, so frame times
         // measured on a phone mean what a user would see; profileable, so Perfetto can trace it. Debug Compose
@@ -229,6 +237,7 @@ android {
         // benchmark's uninstall after connectedProfileAndroidTest wiped doona's data on the phone (2026-11-23).
         create("profile") {
             initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".profile"
             isProfileable = true
             matchingFallbacks += "release"
@@ -286,7 +295,6 @@ dependencies {
     implementation(project(":flags"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
-    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
@@ -318,7 +326,12 @@ dependencies {
     testImplementation(libs.roborazzi.accessibility)
     "testReleaseImplementation"(libs.compose.ui.test.manifest)
     debugImplementation(libs.compose.ui.test.manifest)
+    debugImplementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+}
+
+configurations.matching { config -> profileBuildTypes.any { config.name == "${it}Implementation" } }.configureEach {
+    dependencies.addLater(libs.compose.ui.tooling.preview)
 }
 
 spotless {
