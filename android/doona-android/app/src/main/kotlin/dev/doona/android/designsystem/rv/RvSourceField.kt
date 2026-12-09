@@ -80,7 +80,7 @@ internal fun RvSourceField(
     modifier: Modifier = Modifier,
     marks: List<RvSourceMark> = emptyList(),
     revealRequest: Int = 0,
-) {
+) = RvSensitiveClipboard {
     val colors = Rv.colors
     val field = rememberSourceText(value)
     val current = field.value

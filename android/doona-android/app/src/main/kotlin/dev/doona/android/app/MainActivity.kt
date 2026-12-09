@@ -36,7 +36,6 @@ import dev.doona.android.feature.permissions.Permission
 import dev.doona.android.feature.permissions.PermissionStep
 import dev.doona.android.feature.permissions.PermissionViewModel
 import dev.doona.android.feature.subscriptions.IncomingImport
-import dev.doona.android.feature.subscriptions.classifyIncoming
 import dev.doona.android.vpn.VpnLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -173,8 +172,7 @@ class MainActivity : ComponentActivity() {
     /** Reads what [intent] brings (a shared file off the main thread) and hands it to the app, classified. */
     private fun receive(intent: Intent) {
         lifecycleScope.launch {
-            val text = withContext(Dispatchers.IO) { incomingText(intent, contentResolver) }
-            incoming.value = classifyIncoming(text.orEmpty()) ?: IncomingImport.Invalid("")
+            incoming.value = withContext(Dispatchers.IO) { incomingImport(intent, contentResolver) ?: IncomingImport.Invalid("") }
         }
     }
 

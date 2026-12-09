@@ -371,17 +371,19 @@ class AddNodeViewModelTest {
     }
 
     @Test
-    fun anAddThatSucceedsStillCountsTheLinesPastTheCap() = runTest {
+    fun aSharedBatchAddsOnlyTheFirstTwoHundredAndReportsUnreadLinks() = runTest {
         val honk = honk()
         val vm = model(honk)
-        vm.open()
-        vm.edit((listOf(TOKYO) + List(ADD_NODE_LINES - 1) { "not a link" } + SINGAPORE).joinToString("\n"))
+        val links = (1..201).map { "${TOKYO.substringBefore('#')}#node-$it" }
+        val incoming = classifyIncoming(links.joinToString("\n", prefix = "Shared nodes:\n")) as IncomingImport.Nodes
+        vm.open(incoming.text)
+        assertEquals(RvAddNodeCheck.Many(200, RvSkipped(unread = 1)), vm.sheet.check)
         vm.add()
         // The sheet closes, so the banner is what says the line past the cap was never read.
         val state = vm.uiState.value
         assertNull(state.sheet)
-        assertEquals(listOf(TOKYO), honk.links)
-        assertEquals(1, state.added?.count)
+        assertEquals(links.take(200), honk.links)
+        assertEquals(200, state.added?.count)
         assertEquals(RvSkipped(unread = 1), state.added?.skipped)
     }
 

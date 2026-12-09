@@ -99,8 +99,8 @@ import kotlinx.coroutines.flow.flowOf
  * [onSystemSettings] opens one of the system's settings pages, which the activity starts; [lanAsking] is whether the
  * local network prompt is up (one of [AppSheets]), so 新增訂閱 waits for it. A host without them refuses nothing, opens
  * no settings and never asks. [incoming] is what another app sent ([MainActivity]); the app takes it (sets it back to
- * null) and opens 新增節點 or 新增訂閱 filled with it, as a QR code scanned on 新增訂閱 does. [page] is a page an intent
- * asked for, taken the same way.
+ * null) and opens 新增節點 or 新增訂閱, as a QR code scanned on 新增訂閱 does. [page] is a page an intent asked for,
+ * taken the same way.
  */
 @Composable
 internal fun DoonaApp(
@@ -168,7 +168,7 @@ internal fun DoonaApp(
                             seenGroup = seen
                             backStack.push(GroupKey(id))
                         },
-                        onOpenSubscriptions = { backStack.push(SubscriptionsKey) },
+                        onAddSubscription = { backStack.push(SubAddKey) },
                         onNewGroup = { backStack.push(GroupNewKey) },
                         routes = RvPolicyRoutes(
                             mainNode = { backStack.push(MainNodeChoiceKey) },
@@ -282,7 +282,7 @@ internal fun DoonaApp(
                         engine,
                         installedApps,
                         onConnect,
-                        onAddSubscription = { backStack.push(SubscriptionsKey) },
+                        onAddSubscription = { backStack.push(SubAddKey) },
                         onCheckUpdate = rememberOpenReleases(),
                         onBack = { backStack.pop(key) },
                     )

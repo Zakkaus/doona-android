@@ -215,6 +215,7 @@ private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (
         enabled = idle,
         keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
         lines = LINK_LINES,
+        sensitive = true,
     )
 }
 

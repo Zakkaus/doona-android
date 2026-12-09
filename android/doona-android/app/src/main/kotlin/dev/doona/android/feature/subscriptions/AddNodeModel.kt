@@ -18,7 +18,7 @@ import java.net.URLDecoder
  */
 internal data class AddNodeLine(val line: Int, val link: String) {
     /** Whether the line can be a share link at all (`scheme://…`); only those go to honk. */
-    val linkLike: Boolean get() = SCHEME.containsMatchIn(link)
+    val linkLike: Boolean get() = isNodeLink(link)
 
     /**
      * A display name the link supplies: a fragment or a host. A bare authority can be encoded credentials.
@@ -36,6 +36,8 @@ internal data class AddNodeLine(val line: Int, val link: String) {
             }.take(NODE_NAME_MAX).ifEmpty { null }
         }
 }
+
+internal fun isNodeLink(link: String): Boolean = SCHEME.containsMatchIn(link)
 
 /** The field's lines that hold something, at most [ADD_NODE_LINES] of them, as doona web's batch takes them. */
 internal fun addNodeLines(text: String): List<AddNodeLine> =

@@ -52,6 +52,8 @@
     <string name="rv_add_unreachable">Could not get the subscription. Check that the link is valid and the network is up, then try again.</string>
     <string name="rv_add_not_subscription_reason">This link did not return a subscription. Check that it is the subscription link from your provider.</string>
     <string name="rv_add_too_large">The subscription is larger than the %1$s limit.</string>
+    <string name="rv_shared_file_import_failed">Could not import the shared file</string>
+    <string name="rv_shared_file_too_large">Share a text file of %1$d KiB or less.</string>
     <string name="rv_import_title">Add %1$s</string>
     <string name="rv_import_body">This link came from %1$s.</string>
     <string name="rv_import_add">Add</string>

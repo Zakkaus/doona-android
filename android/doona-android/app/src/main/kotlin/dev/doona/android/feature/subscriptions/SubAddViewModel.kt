@@ -32,6 +32,7 @@ internal data class SubAddLocal(
     val clipboardHasLink: Boolean = false,
     val own: Long? = null,
     val scanProblem: RvScanProblem? = null,
+    val sharedFileLimitKiB: Int? = null,
 )
 
 /**
@@ -63,6 +64,7 @@ internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boo
     clipboardHasLink = local.clipboardHasLink,
     phase = rvAddPhase(local.own, import, lanAsking),
     scanProblem = local.scanProblem,
+    sharedFileLimitKiB = local.sharedFileLimitKiB,
 )
 
 /**
@@ -139,15 +141,18 @@ internal class SubAddViewModel(
 
     /**
      * The page filled from outside it: a link another app sent or a QR code held ([IncomingImport]), the link and any
-     * name it gave in their fields, the User-Agent and the interval back to the default; text no sheet takes goes into the link field,
-     * which says it is not valid. A finished or failed import of the page's is left for the new form; one that runs is
-     * not interrupted, and its form stays as it is. Nothing is imported until 匯入.
+     * name it gave in their fields, the User-Agent and the interval back to the default. A rejected file shows its
+     * error and leaves the fields alone. A running import is not interrupted.
      */
     fun prefill(incoming: IncomingImport) {
         val (link, name) = when (incoming) {
             is IncomingImport.Subscription -> incoming.url to incoming.name.orEmpty()
             is IncomingImport.Invalid -> incoming.text to ""
             is IncomingImport.Nodes -> return
+            is IncomingImport.SharedFileTooLarge -> {
+                local.update { it.copy(sharedFileLimitKiB = incoming.limitKiB) }
+                return
+            }
         }
         val import = imports.state.value
         if (import.busy && local.value.own.let { it != null && it == import.lastId }) return
@@ -158,6 +163,8 @@ internal class SubAddViewModel(
     fun scanFailed(problem: RvScanProblem) = local.update { it.copy(scanProblem = problem) }
 
     fun dismissScanProblem() = local.update { it.copy(scanProblem = null) }
+
+    fun dismissSharedFileError() = local.update { it.copy(sharedFileLimitKiB = null) }
 
     /** Imports what the fields describe (重試 does the same). Nothing starts while an import runs or the fields are not valid. */
     fun import() {

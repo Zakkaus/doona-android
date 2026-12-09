@@ -1,5 +1,6 @@
 package dev.doona.android.feature.config
 
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -167,13 +168,14 @@ class RvConfigSourceShotTest {
     }
 
     @Test
-    fun copyingTheWholeFileCarriesItsLineFeeds() {
+    fun copyingTheWholeFileCarriesItsLineFeedsAndMarksItSensitive() {
         val draft = RvConfigSourceData.source
         val all = TextFieldValue(draft.text, TextRange(0, draft.text.length))
         compose.setContent { Themed { RvConfigSourcePage(draft, all, {}, onBack = {}) } }
         compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.CopyText)
         val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
         assertEquals(draft.text, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        assertTrue(clipboard.primaryClipDescription?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true)
     }
 
     @Test

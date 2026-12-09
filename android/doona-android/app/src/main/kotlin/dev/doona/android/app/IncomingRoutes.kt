@@ -35,8 +35,8 @@ internal fun <T : Any> TakeIncoming(incoming: MutableStateFlow<T?>, open: (T) ->
 }
 
 /**
- * Opens the page [import] fills, through [prefill]: share links open 新增節點 on 訂閱 ([openNodeSheet]), leaving 新增訂閱
- * when they were scanned there; anything else opens 新增訂閱, which shows a text it cannot take as an invalid link.
+ * Share links open 新增節點 on 訂閱 ([openNodeSheet]). Other requests open 新增訂閱, where a rejected file shows its error
+ * without filling the form.
  */
 internal fun MutableList<NavKey>.openIncoming(import: IncomingImport, prefill: AddPrefill, openNodeSheet: () -> Unit) {
     if (import is IncomingImport.Nodes) {

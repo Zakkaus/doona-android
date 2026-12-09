@@ -15,7 +15,7 @@ import dev.doona.android.feature.rvAnswered
 /**
  * The 依 App entry: builds the ViewModel and shows the page on its state. [onConnect] starts the tunnel through the
  * activity, which asks for consent when it is needed; 重試 on the rebuild notice calls it. 新增訂閱 on that notice calls
- * [onAddSubscription] (the app opens 訂閱), and 檢查更新 calls [onCheckUpdate] (the app opens the releases page).
+ * [onAddSubscription], and 檢查更新 calls [onCheckUpdate] (the app opens the releases page).
  */
 @Composable
 fun PerAppRoute(

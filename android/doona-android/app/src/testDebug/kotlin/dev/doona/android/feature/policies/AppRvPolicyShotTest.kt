@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +21,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
+import dev.doona.android.app.ActivityKey
+import dev.doona.android.app.DoonaApp
+import dev.doona.android.app.DoonaApplication
+import dev.doona.android.app.PoliciesKey
+import dev.doona.android.engine.fake.FakeEngine
+import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
@@ -28,6 +35,7 @@ import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
+import dev.doona.android.testing.SeedTheme
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -127,13 +135,14 @@ class AppRvPolicyShotTest {
         capture("app-rv-group-new-light")
     }
 
-    /** The empty state's 新增訂閱 is the route's way to the subscriptions. */
     @Test
-    fun theEmptyStateOpensTheSubscriptions() {
-        var opened = 0
-        compose.rvContent(dark = false) { Page(::noSubscription, onOpenSubscriptions = { opened++ }) }
-        compose.onNode(hasText(text(R.string.rv_add_subscription)), useUnmergedTree = true).performClick()
-        assertEquals(1, opened)
+    fun theEmptyStateOpensTheAddSubscriptionPage() {
+        (ApplicationProvider.getApplicationContext<DoonaApplication>().container.nativeApi as FakeHonk).withoutSubscription()
+        compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}, start = listOf(ActivityKey, PoliciesKey)) } }
+        val add = text(R.string.rv_add_subscription)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(add).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(add) and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText(text(R.string.rv_add_import)) and hasClickAction()).assertExists()
     }
 
     private fun text(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
@@ -159,7 +168,6 @@ class AppRvPolicyShotTest {
     @Composable
     private fun Page(
         honk: () -> FakeHonk,
-        onOpenSubscriptions: () -> Unit = {},
         io: CoroutineDispatcher = Dispatchers.Unconfined,
     ) {
         val api = remember { honk() }
@@ -167,7 +175,7 @@ class AppRvPolicyShotTest {
         // 新增群組 and its 新增成員 are pages of their own over 策略, on its ViewModels, as the app pushes them.
         var page by remember { mutableIntStateOf(0) }
         when (page) {
-            0 -> PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onOpenSubscriptions = onOpenSubscriptions, onNewGroup = { page = 1 })
+            0 -> PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onAddSubscription = {}, onNewGroup = { page = 1 })
             1 -> GroupNewRoute(vm, api, onBack = { page = 0 }, onPick = {}, onAddMember = { page = 2 }, onConfig = {}, io = io)
             else -> GroupMembersRoute(null, vm, onBack = { page = 1 })
         }
@@ -179,7 +187,9 @@ class AppRvPolicyShotTest {
     }
 
     /** The sample with no subscription: nothing to route. */
-    private fun noSubscription(): FakeHonk = PolicyHonkFixtures.rvSample().apply {
+    private fun noSubscription(): FakeHonk = PolicyHonkFixtures.rvSample().withoutSubscription()
+
+    private fun FakeHonk.withoutSubscription(): FakeHonk = apply {
         val config = HonkFixtures.body("config/editable").replace("routing {\\n  fallback: direct\\n}\\n", "global {\\n  log_level: info\\n}\\n")
         on("GET", "/api/v1/config", 200, config)
         on("GET", "/api/v1/groups", 200, "[]")

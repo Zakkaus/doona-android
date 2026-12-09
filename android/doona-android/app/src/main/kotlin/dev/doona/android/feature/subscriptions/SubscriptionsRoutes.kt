@@ -219,6 +219,7 @@ internal fun SubAddRoute(
             context.openAppSettings()
         },
         onDismissScan = viewModel::dismissScanProblem,
+        onDismissSharedFileError = viewModel::dismissSharedFileError,
     )
 }
 

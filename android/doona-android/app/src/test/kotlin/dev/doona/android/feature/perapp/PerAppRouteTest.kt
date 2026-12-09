@@ -107,7 +107,7 @@ class PerAppRouteTest {
     }
 
     @Test
-    fun `add subscription on the rebuild notice opens 訂閱 and nothing else`() {
+    fun `add subscription on the rebuild notice invokes the add action and nothing else`() {
         val failure = RebuildFailedException(FailureReason.StartFailed, ErrorCode.NoNodes)
         assertEquals(listOf("subscription"), tapOnRebuildNotice(failure, "Add subscription"))
     }

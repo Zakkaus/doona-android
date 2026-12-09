@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,6 +114,7 @@ internal data class RvAddState(
     val clipboardHasLink: Boolean = true,
     val phase: RvAddPhase = RvAddPhase.Editing,
     val scanProblem: RvScanProblem? = null,
+    val sharedFileLimitKiB: Int? = null,
 )
 
 /**
@@ -139,12 +141,13 @@ internal fun RvSubAdd(
     onScan: (() -> Unit)? = null,
     onOpenSettings: () -> Unit = {},
     onDismissScan: () -> Unit = {},
+    onDismissSharedFileError: () -> Unit = {},
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val phase = state.phase
     // Done fades through from the form, which keeps drawing what it last showed (the download card) while it goes.
     val form = rememberRvLast(state, phase !is RvAddPhase.Done)
-    var choosing by rememberSaveable { mutableStateOf(false) }
+    var intervalSheet by rememberSaveable { mutableStateOf<IntervalSheet?>(null) }
     RvScrollPage(
         stringResource(R.string.rv_add_subscription),
         insets,
@@ -164,45 +167,49 @@ internal fun RvSubAdd(
         RvLargeTitle(stringResource(R.string.rv_add_subscription), titleBlock, insets)
         val degraded = (phase as? RvAddPhase.Done)?.takeIf { it.degraded }?.let { degradedNotice(it.sub, onBack) }
         val scan = state.scanProblem?.let { scanNotice(it, onOpenSettings, onDismissScan) }
-        RvGutter(banner = (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failure(it, onImport) } ?: degraded ?: scan) {
+        val sharedFile = state.sharedFileLimitKiB?.let { sharedFileNotice(it, onDismissSharedFileError) }
+        RvGutter(banner = sharedFile ?: (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failure(it, onImport) } ?: degraded ?: scan) {
             RvFadeThrough(phase as? RvAddPhase.Done, "imported", alignment = Alignment.TopStart) { done ->
-                if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan) { choosing = true }
+                if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan) { intervalSheet = IntervalSheet.Choices }
             }
         }
     }
-    IntervalSheets(choosing, { choosing = false }, (state.interval ?: state.defaultInterval)?.let(::intervalHours)) { onChange(state.copy(interval = it * SECONDS_PER_HOUR)) }
+    IntervalSheets(intervalSheet, { intervalSheet = it }, (state.interval ?: state.defaultInterval)?.let(::intervalHours)) { onChange(state.copy(interval = it * SECONDS_PER_HOUR)) }
 }
+
+private enum class IntervalSheet { Choices, Custom }
 
 /** The interval choices in a sheet, and 自訂's sheet, which takes its place; a choice goes to [onHours] and closes. */
 @Composable
-private fun IntervalSheets(choosing: Boolean, onClose: () -> Unit, selected: Int?, onHours: (Int) -> Unit) {
-    var typing by rememberSaveable { mutableStateOf(false) }
+private fun IntervalSheets(sheet: IntervalSheet?, onSheet: (IntervalSheet?) -> Unit, selected: Int?, onHours: (Int) -> Unit) {
+    val choosing = sheet == IntervalSheet.Choices
+    var choicesGone by remember { mutableStateOf(!choosing) }
+    if (choosing) SideEffect { choicesGone = false }
     var typed by rememberSaveable { mutableStateOf("") }
-    RvSheet(choosing, onClose, RvSheetHead(stringResource(R.string.rv_settings_update_interval))) {
+    RvSheet(choosing, { onSheet(null) }, RvSheetHead(stringResource(R.string.rv_settings_update_interval)), onGone = { choicesGone = true }) {
         RvSheetBody(null, block = {
             RvIntervalChoices(
                 selected,
                 SUBSCRIPTION_INTERVAL_HOURS,
                 {
-                    onClose()
+                    onSheet(null)
                     onHours(it)
                 },
             ) {
-                onClose()
                 typed = it
-                typing = true
+                onSheet(IntervalSheet.Custom)
             }
         })
     }
     RvIntervalCustomSheet(
-        typing,
+        sheet == IntervalSheet.Custom && choicesGone,
         typed,
         { typed = it },
         onSave = {
-            typing = false
+            onSheet(null)
             onHours(it)
         },
-        onDismiss = { typing = false },
+        onDismiss = { onSheet(null) },
     )
 }
 
@@ -238,6 +245,7 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
                 error = if (urlProblem(state.link) == UrlProblem.Invalid) stringResource(R.string.rv_add_link_invalid) else null,
                 enabled = editable,
                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                sensitive = true,
             )
             RvTextField(
                 state.name,
@@ -338,6 +346,15 @@ private fun degradedNotice(sub: RvSubscription, onBack: () -> Unit) = RvNotice(
     stringResource(R.string.rv_done),
     onBack,
     titleKeepWords = false,
+)
+
+@Composable
+private fun sharedFileNotice(limitKiB: Int, onDismiss: () -> Unit) = RvNotice(
+    RvNoticeKind.Error,
+    stringResource(R.string.rv_shared_file_import_failed),
+    stringResource(R.string.rv_shared_file_too_large, limitKiB),
+    stringResource(R.string.rv_done),
+    onDismiss,
 )
 
 /** A failed import, an error, over the form: why, and 重試 importing again. */

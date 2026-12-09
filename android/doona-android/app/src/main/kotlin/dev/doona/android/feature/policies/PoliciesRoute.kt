@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
 
 /**
  * The 策略 entry: builds the ViewModel and draws the RV page from its state while the screen is started. [onOpenGroup]
- * pushes a group's page with what the profile shows of it ([groupContent]), and [onOpenSubscriptions] runs the empty state's 新增訂閱; [routes] carries the page's other
+ * pushes a group's page with what the profile shows of it ([groupContent]), and [onAddSubscription] runs the empty state's 新增訂閱; [routes] carries the page's other
  * links (the main node's picker, all rules, the template, a new rule, the tabs, the search); 新增 under the groups starts
  * [NewGroupViewModel]'s draft afresh and opens 新增群組 ([onNewGroup]). The bar's two actions are the
  * ViewModel's, and a failed action shows as the page's banner with 重試 until an attempt succeeds (plan 8). While
@@ -41,12 +41,12 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun PoliciesRoute(
     onOpenGroup: (String, RvGroupContent?) -> Unit,
-    onOpenSubscriptions: () -> Unit,
+    onAddSubscription: () -> Unit,
     routes: RvPolicyRoutes = RvPolicyRoutes(),
     onNewGroup: () -> Unit = {},
 ) {
     val viewModel: PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork(), afterSwitch()))
-    PoliciesRoute(viewModel, onOpenGroup, onOpenSubscriptions, routes, onNewGroup)
+    PoliciesRoute(viewModel, onOpenGroup, onAddSubscription, routes, onNewGroup)
 }
 
 /** 策略 on a given [viewModel]: the page as [PoliciesRoute] draws it, for a caller (a test) that makes its own. */
@@ -54,7 +54,7 @@ internal fun PoliciesRoute(
 internal fun PoliciesRoute(
     viewModel: PoliciesViewModel,
     onOpenGroup: (String, RvGroupContent?) -> Unit,
-    onOpenSubscriptions: () -> Unit,
+    onAddSubscription: () -> Unit,
     routes: RvPolicyRoutes = RvPolicyRoutes(),
     onNewGroup: () -> Unit = {},
 ) {
@@ -90,7 +90,7 @@ internal fun PoliciesRoute(
                 search = routes.search,
                 config = routes.config,
             ),
-            noSubscription = onOpenSubscriptions.takeIf { ui.empty },
+            noSubscription = onAddSubscription.takeIf { ui.empty },
             loading = ui.loading,
             skeletonHeld = held,
             banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes.config) },

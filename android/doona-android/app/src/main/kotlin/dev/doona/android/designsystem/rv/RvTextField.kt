@@ -1,5 +1,8 @@
 package dev.doona.android.designsystem.rv
 
+import android.annotation.SuppressLint
+import android.content.ClipDescription
+import android.os.PersistableBundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,6 +29,7 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -36,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -78,7 +85,8 @@ internal fun RvTextField(
     onAction: KeyboardActionHandler? = null,
     trailing: (@Composable () -> Unit)? = null,
     lines: Int = 1,
-) {
+    sensitive: Boolean = false,
+) = RvSensitiveClipboard(sensitive) {
     val colors = Rv.colors
     val size = RvControlSize
     val shape = if (lines == 1) CircleShape else RoundedCornerShape(size.field / 2)
@@ -138,6 +146,30 @@ internal fun RvTextField(
             }
         },
     )
+}
+
+/** Marks selections from a credential-bearing field before Android can show a clipboard preview. */
+@Composable
+internal fun RvSensitiveClipboard(sensitive: Boolean = true, content: @Composable () -> Unit) {
+    if (!sensitive) {
+        content()
+        return
+    }
+    val clipboard = LocalClipboard.current
+    val guarded = remember(clipboard) { SensitiveClipboard(clipboard) }
+    CompositionLocalProvider(LocalClipboard provides guarded, content = content)
+}
+
+private class SensitiveClipboard(private val clipboard: Clipboard) : Clipboard by clipboard {
+    @SuppressLint("InlinedApi") // Before Android 13 the extra is ignored.
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        clipEntry?.clipData?.description?.let { description ->
+            description.extras = (description.extras ?: PersistableBundle()).apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        clipboard.setClipEntry(clipEntry)
+    }
 }
 
 /**

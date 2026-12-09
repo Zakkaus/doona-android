@@ -87,7 +87,7 @@ class GroupReorderTest {
     private fun page() {
         compose.rvContent(dark = false) {
             val vm = remember { PoliciesViewModel(honk, clock = { SAMPLE_NOW }, io = Dispatchers.Unconfined) }
-            CompositionLocalProvider(LocalHapticFeedback provides taps) { PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onOpenSubscriptions = {}) }
+            CompositionLocalProvider(LocalHapticFeedback provides taps) { PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onAddSubscription = {}) }
         }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false

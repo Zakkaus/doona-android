@@ -1,6 +1,8 @@
 package dev.doona.android.app
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -21,13 +23,17 @@ import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
+import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Mode
+import dev.doona.android.engine.PerApp
+import dev.doona.android.engine.RebuildFailedException
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.engine.fake.rvSampleEngine
+import dev.doona.android.feature.subscriptions.IncomingImport
 import dev.doona.android.honk.ActivityHonkFixtures.servingSample
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
@@ -35,15 +41,20 @@ import dev.doona.android.report.CrashFiles
 import dev.doona.android.report.CrashHandler
 import dev.doona.android.report.CrashOffer
 import dev.doona.android.testing.SeedTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
@@ -238,6 +249,58 @@ class NavigationTest {
         compose.setContent { SeedTheme { DoonaApp(engine, FakeInstalledApps(), onConnect = {}) } }
         compose.onNode(hasClickAction() and hasText(res.getString(R.string.rv_add_subscription))).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText(res.getString(R.string.rv_add_import)).assertExists()
+    }
+
+    @Test
+    fun `add subscription on the per-app rebuild failure opens the add page`() {
+        val fake = FakeEngine()
+        val engine = object : Engine by fake {
+            override suspend fun setPerApp(perApp: PerApp): Result<Unit> {
+                fake.setPerApp(perApp)
+                return Result.failure(RebuildFailedException(FailureReason.StartFailed, ErrorCode.NoNodes))
+            }
+        }
+        compose.setContent { SeedTheme { DoonaApp(engine, FakeInstalledApps(), onConnect = {}, start = listOf(ActivityKey, SettingsKey, PerAppKey)) } }
+        compose.onNodeWithText("All but checked").performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.rv_save)).performClick()
+        val add = string(R.string.rv_add_subscription)
+        appears(add)
+        compose.onNode(hasClickAction() and hasText(add)).performScrollTo().performClick()
+        appears(string(R.string.rv_add_import))
+    }
+
+    @Test
+    fun `a shared file one byte over the limit shows an error instead of a partial link`() {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        val uri = Uri.parse("content://share.example/links.txt")
+        val intent = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uri)
+        val link = "https://example.invalid/sub?t=test"
+        val atLimit = link.padEnd(256 * 1024, ' ').toByteArray()
+        shadowOf(resolver).registerInputStream(uri, ByteArrayInputStream(atLimit))
+        assertEquals(IncomingImport.Subscription(link), incomingImport(intent, resolver))
+
+        shadowOf(resolver).registerInputStream(uri, ByteArrayInputStream(atLimit + 0x0a.toByte()))
+        val incoming = MutableStateFlow(incomingImport(intent, resolver))
+        compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}, incoming = incoming) } }
+        val banner = string(R.string.rv_shared_file_import_failed)
+        appears(banner)
+        compose.onNodeWithText(link).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.rv_done)).performScrollTo().performClick()
+        compose.onNodeWithText(banner).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a shared URI refused when opened or read is unreadable`() {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        val uri = Uri.parse("content://share.example/denied")
+        val intent = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uri)
+        shadowOf(resolver).registerInputStreamSupplier(uri) { throw IllegalArgumentException() }
+        assertNull(incomingImport(intent, resolver))
+
+        shadowOf(resolver).registerInputStream(uri, object : InputStream() {
+            override fun read(): Int = throw IllegalArgumentException()
+        })
+        assertNull(incomingImport(intent, resolver))
     }
 
     @Test

@@ -50,6 +50,8 @@
     <string name="rv_add_unreachable">無法取得訂閱。請確認連結有效、網路正常後重試。</string>
     <string name="rv_add_not_subscription_reason">這個連結回傳的內容不是訂閱。請確認這是服務商提供的訂閱連結。</string>
     <string name="rv_add_too_large">訂閱內容超過 %1$s 的上限。</string>
+    <string name="rv_shared_file_import_failed">無法匯入分享的檔案</string>
+    <string name="rv_shared_file_too_large">請分享不超過 %1$d KiB 的文字檔。</string>
     <string name="rv_import_title">新增 %1$s</string>
     <string name="rv_import_body">這個連結來自 %1$s。</string>
     <string name="rv_import_add">新增</string>
