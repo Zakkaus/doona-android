@@ -37,20 +37,24 @@ internal fun ownAddresses(context: Context): List<InetAddress> {
     return connectivity.getLinkProperties(active)?.linkAddresses.orEmpty().map { it.address }
 }
 
-/** A default [network]'s handle and its resolvers as honk reads them; null [network] when there is none. */
-internal data class BootstrapDns(val network: Long?, val servers: List<String>)
+/**
+ * A default [network]'s handle, its resolvers as honk reads them and its NAT64 prefix as `address/length`; null [network]
+ * when there is none, null [nat64] when it has no such prefix.
+ */
+internal data class BootstrapDns(val network: Long?, val servers: List<String>, val nat64: String? = null)
 
 internal fun ConnectivityManager.activeBootstrapDns(): BootstrapDns {
     val active = activeNetwork ?: return BootstrapDns(null, emptyList())
     if (getNetworkCapabilities(active)?.isBootstrapNetwork() != true) return BootstrapDns(null, emptyList())
-    return BootstrapDns(active.networkHandle, getLinkProperties(active)?.bootstrapServers().orEmpty())
+    val link = getLinkProperties(active)
+    return BootstrapDns(active.networkHandle, link?.bootstrapServers().orEmpty(), link?.nat64())
 }
 
 /**
- * Calls [refresh] with the default network's handle and its resolvers whenever either changes; a network lost with no
- * other to take its place explicitly clears the resolvers.
+ * Calls [refresh] with the default network's handle, its resolvers and its NAT64 prefix whenever its link changes; a
+ * network lost with no other to take its place explicitly clears them.
  */
-internal suspend fun ConnectivityManager.followBootstrapDns(refresh: (network: Long?, servers: List<String>) -> Unit) {
+internal suspend fun ConnectivityManager.followBootstrapDns(refresh: (network: Long?, servers: List<String>, nat64: String?) -> Unit) {
     val callback = object : ConnectivityManager.NetworkCallback() {
         private var current: Network? = null
 
@@ -59,13 +63,13 @@ internal suspend fun ConnectivityManager.followBootstrapDns(refresh: (network: L
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-            if (network == current) refresh(network.networkHandle, linkProperties.bootstrapServers())
+            if (network == current) refresh(network.networkHandle, linkProperties.bootstrapServers(), linkProperties.nat64())
         }
 
         override fun onLost(network: Network) {
             if (network != current) return
             current = null
-            refresh(null, emptyList())
+            refresh(null, emptyList(), null)
         }
     }
     registerBestMatchingNetworkCallback(underlyingRequest(), callback, Handler(Looper.getMainLooper()))
@@ -87,6 +91,8 @@ private fun underlyingRequest(): NetworkRequest = NetworkRequest.Builder()
 
 private fun NetworkCapabilities.isBootstrapNetwork() =
     hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && !hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+
+private fun LinkProperties.nat64(): String? = nat64Prefix?.let { "${it.address.hostAddress}/${it.prefixLength}" }
 
 private fun LinkProperties.bootstrapServers(): List<String> =
     honkDnsServers(dnsServers) { interfaceName?.let { name -> runCatching { NetworkInterface.getByName(name)?.index }.getOrNull() } }

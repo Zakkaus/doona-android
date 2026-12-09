@@ -31,6 +31,9 @@ internal interface TunHost {
     /** The app behind each of the tunnel's connections; the controller hands it to honk with the tun. */
     val owners: ConnectionOwners
 
-    /** Null when the service is not in the foreground or VPN consent is missing; [ipv6Off] is 設定's 關閉 IPv6 at this start. */
-    fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int): Tun?
+    /**
+     * Null when the service is not in the foreground or VPN consent is missing; [ipv6Off] is 設定's 關閉 IPv6 at this start,
+     * and [nat64] the route the network's own NAT64 prefix needs ([TunRoutes.nat64Route]).
+     */
+    fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun?
 }

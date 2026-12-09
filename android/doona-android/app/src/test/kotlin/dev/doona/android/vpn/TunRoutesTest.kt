@@ -67,9 +67,16 @@ class TunRoutesTest {
 
     @Test
     fun globalIpv6AndNat64AreRouted() {
-        listOf("2001:4860:4860::8888", "2606:4700:4700::1111", "3fff:ffff::1", "64:ff9b::808:808", TunRoutes.ADDRESS6).forEach {
+        listOf("2001:4860:4860::8888", "2606:4700:4700::1111", "3fff:ffff::1", "64:ff9b::808:808", "64:ff9b:1::808:808", TunRoutes.ADDRESS6).forEach {
             assertTrue("$it routed", routed6(it))
         }
+    }
+
+    @Test
+    fun aNetworksOwnNat64PrefixIsRoutedWhenNoRouteCoversIt() {
+        assertEquals(null, TunRoutes.nat64Route(null))
+        assertEquals(null, TunRoutes.nat64Route("2001:db8:64:0:0:0:0:0/96"))
+        assertEquals(Ipv6Prefix.parse("fd00:64::/96"), TunRoutes.nat64Route("fd00:64:0:0:0:0:0:0/96"))
     }
 
     @Test

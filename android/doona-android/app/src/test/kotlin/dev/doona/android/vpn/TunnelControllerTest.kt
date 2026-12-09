@@ -574,7 +574,7 @@ class TunnelControllerTest {
 
         override fun bootstrapDns() = network
 
-        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int): Tun {
+        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun {
             establishError?.let { throw it }
             routings += routing
             mtus += mtu

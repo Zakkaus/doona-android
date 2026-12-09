@@ -239,13 +239,13 @@ internal class DoonaVpnService :
         }
     }
 
-    override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int): Tun? {
+    override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun? {
         if (!foreground) return null
-        return tunBuilder(routing, ipv6Off, mtu).establish()?.let(::ParcelTun)
+        return tunBuilder(routing, ipv6Off, mtu, nat64).establish()?.let(::ParcelTun)
     }
 
     /** The tun's configuration, apart from [establish] so that a test can read what the builder receives. */
-    internal fun tunBuilder(routing: AppRouting, ipv6Off: Boolean, mtu: Int): Builder {
+    internal fun tunBuilder(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix? = null): Builder {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(mtu)
@@ -258,7 +258,7 @@ internal class DoonaVpnService :
         // With no IPv6 address or route Android blocks IPv6 for the apps in the tunnel, so none goes around it.
         if (!ipv6Off) {
             builder.addAddress(ipv6(TunRoutes.ADDRESS6), TunRoutes.PREFIX6)
-            TunRoutes.IPV6.forEach { builder.addRoute(it.inetAddress, it.length) }
+            (TunRoutes.IPV6 + listOfNotNull(nat64)).forEach { builder.addRoute(it.inetAddress, it.length) }
         }
         when (routing) {
             is AppRouting.Exclude -> routing.packages.forEach { builder.addDisallowedApplication(it) }

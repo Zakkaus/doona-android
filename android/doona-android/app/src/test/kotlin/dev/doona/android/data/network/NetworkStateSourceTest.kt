@@ -52,7 +52,7 @@ class NetworkStateSourceTest {
     @Config(shadows = [BestMatchingConnectivity::class])
     fun bootstrapDnsRequestOnlyMatchesNonVpnInternetNetworks() = runTest {
         val seen = mutableListOf<List<String>>()
-        val follow = launch { connectivity.followBootstrapDns { _, servers -> seen += servers } }
+        val follow = launch { connectivity.followBootstrapDns { _, servers, _ -> seen += servers } }
         testScheduler.runCurrent()
 
         val request = Shadow.extract<BestMatchingConnectivity>(connectivity).request

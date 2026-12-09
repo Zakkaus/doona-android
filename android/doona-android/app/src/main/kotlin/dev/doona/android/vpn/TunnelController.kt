@@ -90,6 +90,7 @@ internal class TunnelController(
     private var coreRunning = false // Touched only by run().
     private var capturedAtMs: Long? = null // Touched only by run(): when the capture honk runs started.
     private var captureFailed = false // Guarded by lock: honk reported that capture dead.
+    private var tunRoutes6 = emptyList<Ipv6Prefix>() // Touched only by run(): the running tun's, empty with IPv6 off.
     private val opening = MutableStateFlow(false) // Set by run() while a start waits in opener.open(), which nothing bounds.
     private var dns: BootstrapDns? = null // Touched only by run(), like coreRunning: what the running tunnel has.
     private var pendingDns: BootstrapDns? = null // Touched only by run(): the latest report, not yet given to honk.
@@ -183,9 +184,12 @@ internal class TunnelController(
         commands.trySend(Command.Open(g, host, startBlock))
     }
 
-    /** The default [network] or its [servers] changed; while a tunnel runs honk hears of it even when the list is the same. */
-    fun refreshBootstrapDns(network: Long?, servers: List<String>) {
-        commands.trySend(Command.RefreshDns(BootstrapDns(network, servers)))
+    /**
+     * The default [network], its [servers] or its [nat64] prefix changed; while a tunnel runs honk hears of it even when
+     * the list is the same, and a prefix the tun does not route rebuilds it.
+     */
+    fun refreshBootstrapDns(network: Long?, servers: List<String>, nat64: String? = null) {
+        commands.trySend(Command.RefreshDns(BootstrapDns(network, servers, nat64)))
     }
 
     /** The user's stop: also after a start failed, so a restore started before it does not connect again. */
@@ -416,7 +420,8 @@ internal class TunnelController(
 
     private suspend fun startWithTun(g: Long, host: TunHost, routing: AppRouting, noIpv6: Boolean, mtu: Int, snapshot: BootstrapDns): StartFailure? {
         if (!isCurrent(g)) return null
-        val tun = host.establish(routing, noIpv6, mtu) ?: return StartFailure(FailureReason.VpnNotEstablished)
+        val nat64 = TunRoutes.nat64Route(snapshot.nat64)
+        val tun = host.establish(routing, noIpv6, mtu, nat64) ?: return StartFailure(FailureReason.VpnNotEstablished)
         // The core duplicates the borrowed fd; ours is closed whether start returns or throws.
         val error = tun.use {
             // On a rebuild Android has moved the apps to this tun, so the old capture can end with nothing going around.
@@ -430,6 +435,7 @@ internal class TunnelController(
             return StartFailure(FailureReason.StartFailed, coreStartError(error))
         }
         capturedAtMs = System.currentTimeMillis()
+        tunRoutes6 = if (noIpv6) emptyList() else TunRoutes.IPV6 + listOfNotNull(nat64)
         // Reports queued during the start come next and are compared with the network the start read.
         dns = snapshot
         pendingDns = null
@@ -451,6 +457,7 @@ internal class TunnelController(
         try {
             core.networkChanged(next.servers.joinToString(","))
             dns = next
+            routeNat64(next)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -459,6 +466,12 @@ internal class TunnelController(
             opener.disable()
             coreStopped(_session.value, FailureReason.IncompatibleCore)
         }
+    }
+
+    /** Rebuilds a tunnel that carries IPv6 but has no route for [network]'s NAT64 prefix, which would go around it. */
+    private fun routeNat64(network: BootstrapDns) {
+        val nat64 = TunRoutes.nat64Route(network.nat64) ?: return
+        if (tunRoutes6.isNotEmpty() && nat64 !in tunRoutes6) rebuild()
     }
 
     /** Follows the running capture until it ends. A rebuild that keeps it hands it to a later session. */

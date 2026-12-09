@@ -63,6 +63,8 @@ internal class Ipv6Prefix(private val bytes: ByteArray, val length: Int) {
 
     operator fun contains(address: ByteArray): Boolean = (0 until length).all { bit(address, it) == bit(bytes, it) }
 
+    operator fun contains(other: Ipv6Prefix): Boolean = other.length >= length && other.bytes in this
+
     override fun equals(other: Any?) = other is Ipv6Prefix && other.length == length && other.bytes.contentEquals(bytes)
 
     override fun hashCode() = 31 * bytes.contentHashCode() + length
@@ -137,11 +139,14 @@ internal object TunRoutes {
     const val PREFIX6 = 126
 
     /**
-     * What the tun routes of IPv6: global unicast, the well-known NAT64 prefix an IPv6-only network maps IPv4 into, and
-     * the tun's own prefix. Unique local, link-local, loopback and multicast stay outside, as the LAN does for IPv4.
+     * What the tun routes of IPv6: global unicast, the well-known and the local-use NAT64 prefixes (RFC 6052, RFC 8215)
+     * an IPv6-only network maps IPv4 into, and the tun's own prefix. Unique local, link-local, loopback and multicast stay outside, as the LAN does for IPv4.
      * Without an IPv6 address or route on the tun Android blocks IPv6 for the apps it captures (`allowFamily`).
      */
-    val IPV6: List<Ipv6Prefix> = listOf("2000::/3", "64:ff9b::/96", "$ADDRESS6/$PREFIX6").map(Ipv6Prefix::parse)
+    val IPV6: List<Ipv6Prefix> = listOf("2000::/3", "64:ff9b::/96", "64:ff9b:1::/48", "$ADDRESS6/$PREFIX6").map(Ipv6Prefix::parse)
+
+    /** The route a network's own NAT64 prefix [cidr] needs beside [IPV6]; null with no prefix, or one [IPV6] covers. */
+    fun nat64Route(cidr: String?): Ipv6Prefix? = cidr?.let(Ipv6Prefix::parse)?.takeUnless { prefix -> IPV6.any { prefix in it } }
 
     /** Splits [prefix] only where it overlaps [excluded], so every kept prefix is as short as it can be. */
     private fun complement(prefix: Ipv4Prefix, excluded: List<Ipv4Prefix>): List<Ipv4Prefix> = when {

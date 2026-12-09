@@ -452,7 +452,7 @@ class ServiceEngineTest {
 
         override val owners = ConnectionOwners { _, _, _ -> -1 }
 
-        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int): Tun = object : Tun {
+        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun = object : Tun {
             override val fd = 3
 
             override fun close() = Unit
@@ -470,7 +470,7 @@ class ServiceEngineTest {
 
         override val owners get() = error("unused")
 
-        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int) = error("unused")
+        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?) = error("unused")
     }
 
     private companion object {
