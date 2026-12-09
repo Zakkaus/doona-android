@@ -20,6 +20,7 @@ import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRuleMatch
 import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
+import dev.doona.android.feature.subscriptions.refreshInTurn
 import dev.doona.android.feature.subscriptions.refreshOrJoin
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
@@ -38,9 +39,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -174,18 +173,7 @@ internal class PoliciesViewModel(
         val ids = read.value?.policies?.subscriptions?.map { it.id } ?: return
         perform(PolicyAction.Update) {
             val catalog = NativeCatalog(api)
-            var first: Exception? = null
-            for (id in ids) {
-                currentCoroutineContext().ensureActive()
-                try {
-                    catalog.refreshOrJoin(api, id, localNetwork)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    if (first == null) first = error
-                }
-            }
-            first?.let { throw it }
+            refreshInTurn(ids) { catalog.refreshOrJoin(api, it, localNetwork) }?.let { (_, error) -> throw error }
         }
     }
 

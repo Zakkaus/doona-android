@@ -19,7 +19,9 @@ import dev.doona.android.honk.unconfirmed
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -129,12 +131,12 @@ internal class SubscriptionsViewModel(
         if (ids.isEmpty()) return
         local.update { it.copy(updating = it.updating + ids, failed = null) }
         viewModelScope.launch {
-            val took = ids.map { id ->
-                val failure = withCatalog { refreshOrJoin(api, id, localNetwork) }.exceptionOrNull()
-                local.update { it.failed(id, failure) }
-                failure == null
+            val first = refreshInTurn(ids) { id ->
+                val result = withCatalog { refreshOrJoin(api, id, localNetwork) }
+                local.update { it.failed(id, result.exceptionOrNull()) }
+                result.getOrThrow()
             }
-            answered(took.all { it })
+            answered(first == null)
             load()
         }
     }
@@ -161,6 +163,21 @@ internal class SubscriptionsViewModel(
 
 /** How often a refresh honk reports running is read again, as honk asks of its operations. */
 internal const val REFRESH_POLL_MS = 1_000L
+
+/**
+ * Runs [refresh] on each of [items] in turn (honk queues at most 16): one that fails does not hold the others back, and a
+ * cancellation stops the rest. Returns the first that failed with its failure, null when none did.
+ */
+internal suspend fun <T> refreshInTurn(items: List<T>, refresh: suspend (T) -> Unit): Pair<T, Throwable>? {
+    var first: Pair<T, Throwable>? = null
+    for (item in items) {
+        // refresh blocks: a cleared ViewModel stops between two.
+        currentCoroutineContext().ensureActive()
+        val failure = attempt { refresh(item) }.exceptionOrNull() ?: continue
+        if (first == null) first = item to failure
+    }
+    return first
+}
 
 /**
  * [refreshAsking], except that a refresh honk refuses because one is running waits for that one and takes its outcome:

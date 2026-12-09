@@ -10,6 +10,7 @@ import dev.doona.android.feature.activity.readHonkProfile
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
+import dev.doona.android.feature.subscriptions.refreshInTurn
 import dev.doona.android.feature.subscriptions.refreshOrJoin
 import dev.doona.android.honk.HonkUsage
 import dev.doona.android.honk.NativeApi
@@ -20,12 +21,9 @@ import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.OutboundTraffic
 import dev.doona.android.honk.ProviderKind
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -144,18 +142,11 @@ internal class StatsViewModel(
         runCatching { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }.exceptionOrNull()?.let { StatsFailure(StatsTool.TestAll, it.errorCode()) }
     }
 
-    /**
-     * 更新所有訂閱: each provider refreshed in turn (honk queues at most 16), and one that fails does not hold the others
-     * back; the first that failed names the banner.
-     */
+    /** 更新所有訂閱: each provider refreshed in turn ([refreshInTurn]); the first that failed names the banner. */
     fun updateAll() = attempt(StatsTool.UpdateAll) {
         val providers = (profile.value?.providers ?: catalog.providers()).filter { it.kind == ProviderKind.Subscription }
-        val results = providers.map { provider ->
-            // refreshOrJoin blocks, and runCatching keeps a cancellation: a cleared ViewModel stops here.
-            ensureActive()
-            provider to runCatching { catalog.refreshOrJoin(api, provider.id, localNetwork) }.exceptionOrNull()
-        }
-        results.firstNotNullOfOrNull { (provider, error) -> error?.let { StatsFailure(StatsTool.UpdateAll, it.errorCode(), provider.name) } }
+        refreshInTurn(providers) { catalog.refreshOrJoin(api, it.id, localNetwork) }
+            ?.let { (provider, error) -> StatsFailure(StatsTool.UpdateAll, error.errorCode(), provider.name) }
     }
 
     /** The banner's 重試: the failed tool again. */
@@ -168,11 +159,11 @@ internal class StatsViewModel(
     }
 
     /** Runs [tool] on [io], then reads the profile again: a failure replaces the banner, a success clears that tool's own. */
-    private fun attempt(tool: StatsTool, call: suspend CoroutineScope.() -> StatsFailure?) {
+    private fun attempt(tool: StatsTool, call: suspend () -> StatsFailure?) {
         if (tool in running.value) return
         running.value += tool
         viewModelScope.launch {
-            val failure = withContext(io) { runCatching { coroutineScope { call() } }.getOrElse { StatsFailure(tool, it.errorCode()) } }
+            val failure = withContext(io) { runCatching { call() }.getOrElse { StatsFailure(tool, it.errorCode()) } }
             failed.update { shown -> failure ?: shown?.takeUnless { it.tool == tool } }
             running.value -= tool
             load()
