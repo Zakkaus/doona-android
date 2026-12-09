@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -124,6 +125,25 @@ class SubDetailViewModelTest {
         assertEquals(config { it.replace("'Harbor Cloud':", "'Harbor 2':") }.let(::content), put())
         assertEquals(before.copy(name = "Harbor 2"), vm.uiState.value.sub)
         assertEquals(RvSubDetailState(), vm.uiState.value.sheet)
+    }
+
+    @Test
+    fun `a read by the new name takes over from the poll still due, and a failed one is not read again`() = runTest {
+        honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"refreshing\": false", "\"refreshing\": true") })
+        // The providers stop answering once honk's reload is done, so the read by the new name fails.
+        val failing = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) = honk.call(method, path, body, headers).also {
+                if (path == "/api/v1/operations/op-config-01") honk.on("GET", "/api/v1/providers", 503, BUSY)
+            }
+        }
+        val vm = SubDetailViewModel(failing, "s1", io = UnconfinedTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        advanceTimeBy(500)
+        vm.rename("Harbor 2")
+        advanceUntilIdle()
+        // The first read, the rename's, the poll during the reload and the read by name.
+        assertEquals(4, honk.calls.count { it.method == "GET" && it.path == "/api/v1/providers" })
+        assertEquals(ErrorCode.Busy, vm.uiState.value.readError)
     }
 
     @Test

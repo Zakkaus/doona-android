@@ -114,7 +114,7 @@ internal class SubDetailViewModel(
 
     /** Reads the provider again, by [name] after a change to its entry, else by its id; a failed read keeps the last. */
     private fun load(name: String? = null) {
-        reading?.cancel()
+        stopReading()
         reading = viewModelScope.launch {
             val provider = withCatalog { providers().firstOrNull { if (name != null) it.name == name else it.id == id } }.getOrElse { e ->
                 read.update { it.copy(error = e.errorCode(), retryName = name) }
@@ -151,9 +151,14 @@ internal class SubDetailViewModel(
         }
     }
 
+    /** Gives up the read under way and the one due, before another takes their place. */
+    private fun stopReading() {
+        reading?.cancel()
+        watching?.cancel()
+    }
+
     /** While honk reports [provider] refreshing, reads the page again each second until it does not. */
     private fun watch(provider: Provider) {
-        watching?.cancel()
         if (!provider.refreshing) return
         watching = viewModelScope.launch {
             delay(REFRESH_POLL_MS)
@@ -260,7 +265,7 @@ internal class SubDetailViewModel(
 
     /** [fields] through honk's edit; the page takes the provider honk answers, its id and node count included. */
     private suspend fun patch(fields: JsonObject): Result<Unit> = withCatalog { editProvider(id, fields) }.map { edit ->
-        reading?.cancel()
+        stopReading()
         id = edit.provider.id
         link = edit.provider.urlRedacted
         read.value = SubRead(fetched(rvSubscription(edit.provider)), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, entryEditable = read.value.entryEditable, interval = edit.provider.updateInterval, refreshing = edit.provider.refreshing)

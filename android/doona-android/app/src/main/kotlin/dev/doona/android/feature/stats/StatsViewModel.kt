@@ -115,11 +115,11 @@ internal class StatsViewModel(
         reading?.cancel()
         watching?.cancel()
         reading = viewModelScope.launch {
-            withContext(io) { runCatching { readHonkProfile(catalog, routing) } }.onSuccess { profile.value = it }
+            val fresh = withContext(io) { runCatching { readHonkProfile(catalog, routing) } }.onSuccess { profile.value = it }.getOrNull()
             withContext(io) { runCatching { runtime.outbounds() } }.onSuccess { outbounds.value = it }
             withContext(io) { runCatching { runtime.usage() } }.onSuccess { usage.value = it }
             waiting.value = false
-            if (profile.value.refreshing()) {
+            if (fresh.refreshing()) {
                 watching = viewModelScope.launch {
                     delay(REFRESH_POLL_MS)
                     load()
