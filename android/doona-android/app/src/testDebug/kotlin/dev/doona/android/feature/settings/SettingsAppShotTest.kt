@@ -31,11 +31,11 @@ import dev.doona.android.engine.Engine
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.PerApp
-import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.rvSampleEngine
 import dev.doona.android.feature.model.RvAppPolicy
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.policies.RuleEditRoute
+import dev.doona.android.feature.policies.readDns
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeSettings
 import dev.doona.android.honk.PolicyHonkFixtures
@@ -267,25 +267,33 @@ class SettingsAppShotTest {
     /** 全部規則 → github.com, on the app's honk (the sample): a suffix rule to Proxy, sixth of thirteen. */
     @Test fun ruleEditLight() = compose.app("rule-edit", dark = false, before = { shows("github.com") }) { RuleEditRoute("traffic:5", onBack = {}, onOpenSource = { _, _ -> }) }
 
-    @Test fun dnsCustomLight() = compose.app("settings-dns-custom", dark = false) { DnsCustom(DnsUiState(SERVERS, true, TYPED)) }
+    @Test fun dnsCustomLight() = compose.app("settings-dns-custom", dark = false) { DnsCustom(text = TYPED) }
 
-    @Test fun dnsCustomDark() = compose.app("settings-dns-custom", dark = true) { DnsCustom(DnsUiState(SERVERS, true, TYPED)) }
+    @Test fun dnsCustomDark() = compose.app("settings-dns-custom", dark = true) { DnsCustom(text = TYPED) }
 
     /** A name, which the core refuses: the sheet stays open and says what it takes. */
     @Test
-    fun dnsCustomInvalidLight() = compose.app("settings-dns-custom-invalid", dark = false) { DnsCustom(DnsUiState(SERVERS, true, "dns.example", ErrorCode.InvalidArgument)) }
+    fun dnsCustomInvalidLight() = compose.app("settings-dns-custom-invalid", dark = false) { DnsCustom(text = "dns.example", customError = ErrorCode.InvalidArgument) }
 
     @Test
     fun dnsCustomInvalidFs200() =
-        compose.app("settings-dns-custom-invalid", fontScale = RV_FS200) { DnsCustom(DnsUiState(SERVERS, true, "dns.example", ErrorCode.InvalidArgument)) }
+        compose.app("settings-dns-custom-invalid", fontScale = RV_FS200) { DnsCustom(text = "dns.example", customError = ErrorCode.InvalidArgument) }
 
     /** The DNS page under 自訂's sheet, drawn open in the page's window as the other sheets' shots are. */
     @Composable
-    private fun DnsCustom(state: DnsUiState) {
+    private fun DnsCustom(text: String, customError: ErrorCode? = null) {
+        val state = remember(text, customError) {
+            DnsUiState(
+                upstream = checkNotNull(readDns(api = PolicyHonkFixtures.rvSample())),
+                customOpen = true,
+                customText = text,
+                customError = customError,
+            )
+        }
         Box(Modifier.fillMaxSize()) {
-            RvDnsScreen(rvDnsUpstream(state.servers.firstOrNull()), onSelect = {}, onBack = {}, onCustom = {}, onServers = {}, onRules = {})
+            RvDnsScreen(rvDnsUpstream(address = state.upstream?.address), onSelect = {}, onBack = {}, onCustom = {}, onServers = {}, onRules = {})
             RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_settings_dns_custom_title))) {
-                val (title, hint, error) = dnsCustomWords(state)
+                val (title, hint, error) = dnsCustomWords(state = state)
                 RvInputContent(title, state.customText, {}, {}, {}, DNS_PLACEHOLDER, hint, error, KeyboardType.Uri)
             }
         }
@@ -490,9 +498,6 @@ private const val LONG_PAGE = "+h2590dp"
 /** 主題 whole: the window the page fills at 1× and 2×. */
 private const val THEME_PAGE = "+h989dp"
 private const val THEME_PAGE_FS200 = "+h1113dp"
-
-/** The core's servers in [FakeEngine], and 自訂 as it opens on them. */
-private val SERVERS = listOf("1.1.1.1:53", "8.8.8.8:53")
 
 /** 更新間隔's 自訂 takes up to a week, in hours. */
 private const val WEEK_HOURS = 168

@@ -56,7 +56,7 @@ internal fun RvDnsPreview(route: String, settings: RvSettingsState, onSettings: 
         r.RULE -> RulePage(route.substringAfter(':'), push, pop)
 
         else -> {
-            var custom by remember { mutableStateOf(DnsUiState(null)) }
+            var custom by remember { mutableStateOf(DnsUiState(upstream = null)) }
             RvDnsScreen(settings.dns, { onSettings(settings.copy(dns = it)) }, pop, onCustom = { custom = custom.copy(customOpen = true) }, onServers = { push(r.SERVERS) }, onRules = rules)
             // The sample has no core to check a typed server, so 儲存 closes the sheet as a server honk took would.
             RvDnsCustomSheet(custom, { custom = custom.copy(customText = it) }, { custom = custom.copy(customOpen = false) }, { custom = custom.copy(customOpen = false) })
