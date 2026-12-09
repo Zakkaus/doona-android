@@ -53,10 +53,10 @@ class ConfigHistoryViewModelTest {
         vm.exportHandled { out }
         assertEquals(honk.call("GET", "/api/v1/x-honk/config/export", null, emptyMap()).body, out.toString("UTF-8"))
         assertNull(vm.exported.value)
-        assertEquals(RvExportNotice(false, emptyList()), vm.exportNotice.value.value)
+        assertEquals(Unit, vm.exportNotice.value.value)
         vm.export()
         vm.exportHandled(null)
-        assertEquals(ConfigRead<RvExportNotice>(), vm.exportNotice.value)
+        assertEquals(ConfigRead<Unit>(), vm.exportNotice.value)
     }
 
     @Test

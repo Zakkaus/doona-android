@@ -254,7 +254,9 @@ internal class ConfigHistoryViewModel(
 ) : ConfigReadViewModel<RvHistory>(reads) {
     private val _exported = MutableStateFlow<String?>(null)
     val exported: StateFlow<String?> = _exported.asStateFlow()
-    private val _exportNotice = MutableStateFlow(ConfigRead<RvExportNotice>())
+    private val _exportNotice = MutableStateFlow(ConfigRead<Unit>())
+
+    /** The last export's end until its banner is read: a value once the file is written, or why it failed. */
     val exportNotice = _exportNotice.asStateFlow()
 
     override suspend fun load(): RvHistory {
@@ -302,7 +304,7 @@ internal class ConfigHistoryViewModel(
             attempt(onFailure = { _exportNotice.value = ConfigRead(failure = ErrorCode.WriteFailed) }) {
                 checkNotNull(text)
                 checkNotNull(open()).bufferedWriter().use { it.write(text) }
-                _exportNotice.value = ConfigRead(RvExportNotice(false, emptyList()))
+                _exportNotice.value = ConfigRead(Unit)
             }
         }
     }

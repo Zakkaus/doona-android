@@ -33,7 +33,6 @@ import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.ErrorCode
-import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Seed
@@ -329,38 +328,6 @@ class RvConfigHistoryShotTest {
     @Config(qualifiers = EN)
     fun exportEn() = compose.rvShot("config-export-en", dark = false) { Export() }
 
-    /** A portable copy refused: the head's DNS names `/etc/hosts`, outside the tree; the banner offers the archive. */
-    @Test
-    @Config(qualifiers = WHOLE_BANNER)
-    fun refusedLight() = compose.rvShot("config-export-refused", dark = false, before = { assertWhole() }) { Banner(refused = true) }
-
-    @Test
-    @Config(qualifiers = WHOLE_BANNER)
-    fun refusedDark() = compose.rvShot("config-export-refused", dark = true, before = { assertWhole() }) { Banner(refused = true) }
-
-    @Test
-    fun refusedFs200() = compose.rvShot("config-export-refused", dark = false, fontScale = RV_FS200) { Banner(refused = true) }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun refusedEn() = compose.rvShot("config-export-refused-en", dark = false) { Banner(refused = true) }
-
-    /** The archive of that head: streamed, and the banner names the file it left out. */
-    @Test
-    @Config(qualifiers = WHOLE_BANNER)
-    fun partialLight() = compose.rvShot("config-export-partial", dark = false, before = { assertWhole() }) { Banner(refused = false) }
-
-    @Test
-    @Config(qualifiers = WHOLE_BANNER)
-    fun partialDark() = compose.rvShot("config-export-partial", dark = true, before = { assertWhole() }) { Banner(refused = false) }
-
-    @Test
-    fun partialFs200() = compose.rvShot("config-export-partial", dark = false, fontScale = RV_FS200) { Banner(refused = false) }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun partialEn() = compose.rvShot("config-export-partial-en", dark = false) { Banner(refused = false) }
-
     @Test
     fun theSheetExportsTheKindChosen() {
         var kind by mutableStateOf(ExportKind.Portable)
@@ -371,15 +338,6 @@ class RvConfigHistoryShotTest {
         compose.onNodeWithText("完整封存").performClick()
         compose.onNodeWithText("匯出").performClick()
         assertEquals(ExportKind.Archive, exported)
-    }
-
-    @Test
-    fun aRefusedPortableCopyOffersTheArchive() {
-        var archive = false
-        compose.setContent { Themed { History(rvExportBanner(RvExportNotice(true, listOf(RvSampleConfig.HOSTS_PATH)), { archive = true }, {})) } }
-        compose.onNodeWithText("設定檔引用範圍外的檔案：/etc/hosts。").assertExists()
-        compose.onNodeWithText("改為匯出完整封存").performClick()
-        assertEquals(true, archive)
     }
 
     @Composable
@@ -396,10 +354,6 @@ class RvConfigHistoryShotTest {
             RvSheetLayout({ 1f }, {}, RvSheetHead(stringResource(R.string.rv_config_export_title))) { RvConfigExportContent(ExportKind.Portable, {}, {}, {}) }
         }
     }
-
-    /** The list with the export's banner about [RvSampleConfig.HOSTS_PATH]. */
-    @Composable
-    private fun Banner(refused: Boolean) = History(rvExportBanner(RvExportNotice(refused, listOf(RvSampleConfig.HOSTS_PATH)), {}, {}))
 
     @Composable
     private fun Import(state: RvImportState) = RvConfigImportPage(state, onBack = {})
@@ -467,7 +421,6 @@ class RvConfigHistoryShotTest {
 
     private companion object {
         const val EN = "en-w412dp-h915dp-notnight-xhdpi"
-        const val WHOLE_BANNER = "+h1240dp"
         const val WHOLE_HISTORY = "+h1043dp"
         const val WHOLE_NAMED = "+h1064dp"
         const val WHOLE_REVISION_FS200 = "+h1116dp"

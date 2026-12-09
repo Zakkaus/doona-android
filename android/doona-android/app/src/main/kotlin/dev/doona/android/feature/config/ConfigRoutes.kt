@@ -385,7 +385,7 @@ internal fun ConfigHistoryRoute(api: NativeApi, onBack: () -> Unit, routes: Conf
 
 /**
  * 版本紀錄; 匯出設定檔 asks first, since the file carries credentials, and which kind, then stages honk's export of that
- * kind; an export banner's action reopens the sheet. 重新命名 is there while honk names revisions; a rename honk refused
+ * kind; a failed export's action reopens the sheet. 重新命名 is there while honk names revisions; a rename honk refused
  * says so, and its action reopens the sheet on the name tried. The list reads again whenever it shows again; back from
  * a revision's page with a new head that is a restore, it says that revision was restored.
  */
@@ -414,7 +414,7 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
     var rename by remember { mutableStateOf<RvRevisionRename?>(null) }
     var tried by remember { mutableStateOf<RvRevisionRename?>(null) }
     // 匯出 and 重新命名 confirmed on their sheets' yes; each is felt again only when it is refused or fails.
-    RvRejectHaptic(notice.failure ?: notice.value?.takeIf { it.refused })
+    RvRejectHaptic(notice.failure)
     RvRejectHaptic(renameFailure)
     // One page from the first wait on; a failed read shows its banner over the page, or alone under the title before the first read.
     val history = ui.value
@@ -429,14 +429,7 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
             }
         }
         ?: restore.restored?.let { RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_config_restored, it), null, stringResource(R.string.rv_done), { restore.restored = null }) }
-        ?: rvExportBanner(
-            notice.value,
-            onArchive = {
-                viewModel.exportNoticeSeen()
-                asking = true
-            },
-            onSeen = viewModel::exportNoticeSeen,
-        )
+        ?: notice.value?.let { RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_config_export_done), null, stringResource(R.string.rv_done), viewModel::exportNoticeSeen) }
     RvConfigHistoryPage(
         history?.revisions,
         history?.headRev,

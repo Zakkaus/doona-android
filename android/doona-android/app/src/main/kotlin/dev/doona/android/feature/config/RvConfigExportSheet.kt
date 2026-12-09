@@ -2,12 +2,9 @@ package dev.doona.android.feature.config
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvConfirmContent
-import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
@@ -42,44 +39,5 @@ internal fun ColumnScope.RvConfigExportContent(kind: ExportKind, onKind: (Export
                 RvRadioRow(null, stringResource(title), each == kind, stringResource(line), onSelect = { onKind(each) })
             }
         }
-    }
-}
-
-/**
- * What the last export left to say, with the [paths] the tree names outside its root, as written: [refused] a portable
- * copy, which staged nothing; otherwise an archive that keeps those declarations but not the files they name.
- */
-@Immutable
-internal data class RvExportNotice(val refused: Boolean, val paths: List<String>)
-
-/**
- * [notice]'s banner on 版本紀錄: a refused portable copy offers the archive ([onArchive], which opens the sheet on it); an
- * archive that left files out names them and closes ([onSeen]).
- */
-@Composable
-internal fun rvExportBanner(notice: RvExportNotice?, onArchive: () -> Unit, onSeen: () -> Unit): RvNotice? {
-    notice ?: return null
-    if (!notice.refused && notice.paths.isEmpty()) {
-        return RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_config_export_done), null, stringResource(R.string.rv_done), onSeen)
-    }
-    val paths = notice.paths.joinToString(stringResource(R.string.rv_effective_list_separator))
-    return if (notice.refused) {
-        RvNotice(
-            RvNoticeKind.Error,
-            stringResource(R.string.rv_config_export_refused_title),
-            stringResource(R.string.rv_config_export_refused_reason, paths),
-            stringResource(R.string.rv_config_export_archive_action),
-            onArchive,
-            reasonKeepWords = false,
-        )
-    } else {
-        RvNotice(
-            RvNoticeKind.Info,
-            stringResource(R.string.rv_config_export_partial_title),
-            stringResource(R.string.rv_config_export_partial_reason, paths),
-            stringResource(R.string.rv_done),
-            onSeen,
-            reasonKeepWords = false,
-        )
     }
 }

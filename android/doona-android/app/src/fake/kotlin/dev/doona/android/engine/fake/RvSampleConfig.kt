@@ -168,6 +168,4 @@ internal object RvSampleConfig {
         NOW - 3 * DAY - 2 * HOUR, NOW - 5 * DAY - 4 * HOUR, NOW - 6 * DAY - HOUR,
         NOW - 9 * DAY - 7 * HOUR, NOW - 12 * DAY - 3 * HOUR, NOW - 12 * DAY - 5 * HOUR,
     )
-
-    const val HOSTS_PATH = "/etc/hosts"
 }
