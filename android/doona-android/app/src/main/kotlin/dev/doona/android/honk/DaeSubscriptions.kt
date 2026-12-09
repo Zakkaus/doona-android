@@ -6,8 +6,7 @@ import kotlin.math.ceil
 
 /**
  * The subscription entry honk declares from line [line] (1-based) of its configuration [text], or null when this does not
- * read it, such as a bare URL. An entry is `tag: 'url'`, the same with a block of options after the URL (`tag: 'url' {`,
- * one key per line, `ua: '...'` among them), or the legacy `'url'(UA)` suffix (honk's `subscription.md`).
+ * read it, such as a bare URL. A quoted URL can be followed by a block with one option per line.
  */
 internal fun daeSubscription(text: String, line: Int): DaeSubscription? {
     val lines = text.split("\n")
@@ -25,15 +24,11 @@ internal class DaeSubscription internal constructor(
 ) {
     private val indent = lines[index].takeWhile { it.isWhitespace() }
 
-    /** The `ua` the entry sets, in its block or in the legacy suffix; null for honk's default. */
+    /** The `ua` the entry's block sets; null for honk's default. */
     val userAgent: String? = optionLine("ua")?.let { daeCode(lines[it]).substringAfter(':').trim().unquoted() }
-        ?: entry.suffix?.let { daeCode(lines[index]).substring(it.first + 1, it.last).trim().unquoted() }
 
-    /**
-     * The `route` the entry's block sets for fetching the subscription itself (`routing`, `direct` or a group), else
-     * the older `download_detour`; null for honk's default, the routing rules.
-     */
-    val route: String? = (optionLine("route") ?: optionLine("download_detour"))?.let { daeCode(lines[it]).substringAfter(':').trim().unquoted() }
+    /** The `route` the entry's block sets for fetching the subscription; null for honk's default. */
+    val route: String? = optionLine("route")?.let { daeCode(lines[it]).substringAfter(':').trim().unquoted() }
 
     /** The whole text with the entry tagged [name]. */
     fun renamed(name: String): String {
@@ -44,70 +39,49 @@ internal class DaeSubscription internal constructor(
         return (lines.take(index) + renamed + lines.drop(index + 1)).joinToString("\n")
     }
 
-    /**
-     * The whole text with the entry's `ua` set to [userAgent], or taken out when null. The legacy suffix gives way to
-     * the block; a one-line entry gains a block to hold the `ua`, and a block left with no option goes.
-     */
-    fun withUserAgent(userAgent: String?): String {
-        val head = entry.suffix?.let { lines[index].removeRange(indent.length + it.first, indent.length + it.last + 1) } ?: lines[index]
-        return withEntryOption("ua", userAgent?.let { "ua: " + it.daeQuoted() }, head = head)
-    }
+    /** The whole text with the entry's `ua` set to [userAgent], or taken out when null. */
+    fun withUserAgent(userAgent: String?): String = withEntryOption("ua", userAgent?.let { "ua: " + it.daeQuoted() })
 
-    /**
-     * The whole text with the entry's `route` set to [route] (`routing`, `direct` or a group's name), or taken out when
-     * null, for honk's default. A `download_detour` goes either way, since honk refuses an entry that sets both. As with
-     * [withUserAgent], a one-line entry gains a block, its legacy suffix moved into it, and a block left with no option goes.
-     */
+    /** The whole text with the entry's `route` set to [route], or taken out when null. */
     fun withRoute(route: String?): String {
-        if (route != null && entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), index + 1)).withRoute(route)
         val value = route?.let { "route: " + if (it.matches(BARE_TAG)) it else it.daeQuoted() }
-        return withEntryOption("route", value, dropped = "download_detour")
+        return withEntryOption("route", value)
     }
 
     /** The `interval` the entry's block sets, in seconds (0: no periodic refresh); null for honk's default. */
     val updateInterval: Int? = optionLine("interval")?.let { daeDurationSeconds(daeCode(lines[it]).substringAfter(':').trim().unquoted()) }
 
     /** The whole text with the entry's `interval` set to [seconds], as honk writes it; a one-line entry gains a block. */
-    fun withInterval(seconds: Int): String {
-        if (entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), index + 1)).withInterval(seconds)
-        return withEntryOption("interval", "interval: ${seconds}s")
-    }
+    fun withInterval(seconds: Int): String = withEntryOption("interval", "interval: ${seconds}s")
 
     /**
-     * The whole text with the entry line as [head] and the block's [key] line set to [option] (`key: value`), added first
-     * in the block when it has none (a one-line entry gains one), or taken out when [option] is null. A [dropped] line
-     * goes either way, and a block these leave with no option goes.
+     * Replace or insert the block's [key] line with [option]. A null [option] removes the line and any block it leaves
+     * empty. An entry without a block gains one when an option is set.
      */
-    private fun withEntryOption(key: String, option: String?, head: String = lines[index], dropped: String? = null): String {
+    private fun withEntryOption(key: String, option: String?): String {
         val out = lines.toMutableList()
-        out[index] = head
-        // The index of the block's closing line in [out], as lines are taken out above it.
-        var end = close
-        dropped?.let(::optionLine)?.let {
-            out.removeAt(it)
-            end = end!! - 1
-        }
-        val line = end?.let { (index + 1 until it).firstOrNull { at -> isOption(out[at], key) } }
-        when {
-            option != null && line != null -> out[line] = out[line].withOption(option)
+        val head = lines[index]
+        if (close != null) {
+            val line = optionLine(key)
+            when {
+                option != null && line != null -> out[line] = out[line].withOption(option)
 
-            option != null && end != null -> out.add(index + 1, bodyIndent() + option + eol)
+                option != null -> out.add(index + 1, bodyIndent() + option + eol)
 
-            option != null -> {
-                out[index] = head.replaceRange(codeEnd(head), codeEnd(head), " {")
-                out.addAll(index + 1, listOf(bodyIndent() + option + eol, "$indent}$eol"))
+                line != null -> {
+                    out.removeAt(line)
+                    val closing = close - 1
+                    if (daeEntries(out.subList(index + 1, closing)).isEmpty()) {
+                        repeat(closing - index) { out.removeAt(index + 1) }
+                        val codeEnd = codeEnd(head)
+                        out[index] = indent + head.substring(indent.length, codeEnd).removeSuffix("{").trimEnd() + head.substring(codeEnd)
+                    }
+                }
             }
-
-            line != null -> {
-                out.removeAt(line)
-                end -= 1
-            }
-        }
-        val closing = end
-        if (option == null && closing != null && closing != close && daeEntries(out.subList(index + 1, closing)).isEmpty()) {
-            repeat(closing - index) { out.removeAt(index + 1) }
+        } else if (option != null) {
             val codeEnd = codeEnd(head)
-            out[index] = indent + head.substring(indent.length, codeEnd).removeSuffix("{").trimEnd() + head.substring(codeEnd)
+            out[index] = head.replaceRange(codeEnd, codeEnd, " {")
+            out.addAll(index + 1, listOf(bodyIndent() + option + eol, "$indent}$eol"))
         }
         return out.joinToString("\n")
     }
@@ -134,11 +108,8 @@ internal class DaeSubscription internal constructor(
     }
 }
 
-/**
- * An entry line's code, as positions in it: [tag] and [suffix] (its parentheses included) when present, the [url], and
- * whether a block of options [opens] after it.
- */
-internal class DaeEntry(val tag: IntRange?, val url: String, val suffix: IntRange?, val opens: Boolean)
+/** The entry line's [tag] range when present, its [url], and whether a block of options [opens] after it. */
+internal class DaeEntry(val tag: IntRange?, val url: String, val opens: Boolean)
 
 /** [code] read as a subscription entry; null when it is none this reads. */
 internal fun daeEntry(code: String): DaeEntry? {
@@ -161,30 +132,11 @@ internal fun daeEntry(code: String): DaeEntry? {
     val urlEnd = code.indexOf(quote, at + 1).takeIf { it > 0 } ?: return null
     val url = code.substring(at + 1, urlEnd)
     if ("://" !in url) return null
-    var rest = urlEnd + 1
-    val suffix = if (code.getOrNull(rest) == '(') (rest..(daeParenEnd(code, rest) ?: return null)) else null
-    if (suffix != null) rest = suffix.last + 1
-    return when (code.substring(rest).trim()) {
-        "" -> DaeEntry(tag, url, suffix, opens = false)
-        "{" -> DaeEntry(tag, url, suffix, opens = true)
+    return when (code.substring(urlEnd + 1).trim()) {
+        "" -> DaeEntry(tag, url, opens = false)
+        "{" -> DaeEntry(tag, url, opens = true)
         else -> null
     }
-}
-
-/** The index of the `)` closing the `(` at [open] in [code], quotes and nested parentheses kept whole. */
-private fun daeParenEnd(code: String, open: Int): Int? {
-    var depth = 0
-    var quote: Char? = null
-    for (i in open until code.length) {
-        val c = code[i]
-        when {
-            quote != null -> if (c == quote) quote = null
-            c in QUOTES -> quote = c
-            c == '(' -> depth++
-            c == ')' -> if (--depth == 0) return i
-        }
-    }
-    return null
 }
 
 /**
