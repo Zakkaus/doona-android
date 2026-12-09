@@ -15,8 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChipPick
@@ -142,7 +140,6 @@ private fun PlaceRow(place: RvPlace, count: Int) {
  */
 @Composable
 internal fun RvNodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: String?, order: Int, onDetail: ((String) -> Unit)?, onPick: (String) -> Unit) {
-    val inUse = stringResource(R.string.rv_nodes_in_use)
     // A node no member of the main group carries cannot be picked: faded, it takes no tap. Its long press, which opens
     // the menu, stays (the menu's 設為主節點 is disabled there).
     val canPick = LocalRvRowActions.current.canPick(node.id)
@@ -160,8 +157,8 @@ internal fun RvNodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: S
         RvRow(
             { RvNodeDisc(node, RvNodesSize.rowFlag, current = current) },
             rvNodeTitle(node),
-            rvNodeLine(lead, node.protocol, stringResource(node.place.label)),
-            hold.then(if (current) pick.semantics { stateDescription = inUse } else pick).then(actions),
+            rvNodeSubtitle(node, lead),
+            hold.then(pick.rvNodeCurrentState(current)).then(actions),
             enabled = canPick,
             titleEnd = { RvLatencyText(node.latencyMs, node.timedOut) },
             subtitleEnd = second,

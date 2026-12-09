@@ -82,8 +82,10 @@ import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvNodeDisc
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
 import dev.doona.android.feature.nodes.ui.rvNodeChips
+import dev.doona.android.feature.nodes.ui.rvNodeCurrentState
 import dev.doona.android.feature.nodes.ui.rvNodeLine
 import dev.doona.android.feature.nodes.ui.rvNodeMenu
+import dev.doona.android.feature.nodes.ui.rvNodeSubtitle
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
 import dev.doona.android.feature.nodes.ui.rvPicked
 import dev.doona.android.feature.nodes.ui.rvShownOrder
@@ -351,15 +353,14 @@ internal fun HiddenCard(count: Int, onShow: () -> Unit) {
  */
 @Composable
 private fun RegionRow(node: RvNode, current: Boolean, order: Int, onOpen: (String) -> Unit, score: RvScoreMarks?) {
-    val inUse = stringResource(R.string.rv_nodes_in_use)
     val mark = score?.mark(node.id)
     // A long press opens the row's menu; the box round the row moves when a test re-sorts the card.
     RvMenuAnchor(rvNodeMenu(node, current, LocalRvRowActions.current.useNode, onOpen), Modifier.rvMoves()) { menu, actions ->
         RvRow(
             { RvNodeDisc(node, RvNodesSize.rowFlag, Modifier.rvSharedFlag(node.id), current = current) },
             rvNodeTitle(node),
-            rvNodeLine(mark, node.protocol, stringResource(node.place.label)),
-            (if (current) Modifier.semantics { stateDescription = inUse } else Modifier).then(actions),
+            rvNodeSubtitle(node, mark),
+            Modifier.rvNodeCurrentState(current).then(actions),
             onClick = { onOpen(node.id) },
             onLongClick = menu,
             titleKeepWords = false,

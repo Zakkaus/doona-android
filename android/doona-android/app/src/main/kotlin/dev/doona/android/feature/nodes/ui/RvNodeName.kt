@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
@@ -63,6 +65,17 @@ internal fun RvNodeDisc(node: RvNode, size: Dp, modifier: Modifier = Modifier, c
         is RvNameMark.Icon -> RvIconDisc(mark.glyph, modifier, size = size, current = current)
     }
 }
+
+@Composable
+internal fun Modifier.rvNodeCurrentState(current: Boolean): Modifier {
+    if (!current) return this
+    val inUse = stringResource(R.string.rv_nodes_in_use)
+    return semantics { stateDescription = inUse }
+}
+
+@Composable
+internal fun rvNodeSubtitle(node: RvNode, lead: String?, placeLabel: String = stringResource(node.place.label)): String =
+    rvNodeLine(lead, node.protocol, placeLabel)
 
 /**
  * A node row's second line: its [parts] (a mark, the protocol, the place) joined by [NODE_SEPARATOR], the empty ones left

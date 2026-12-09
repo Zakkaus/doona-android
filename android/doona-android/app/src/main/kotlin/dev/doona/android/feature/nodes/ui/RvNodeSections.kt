@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvUpdating
@@ -208,7 +206,6 @@ internal fun RvNodePickRow(
     pickInMenu: Boolean = true,
     mainForBoth: Boolean = current,
 ) {
-    val inUse = stringResource(R.string.rv_nodes_in_use)
     // A node no member of the main group carries cannot be picked: its row is faded and is no button. Its long press,
     // its menu's TalkBack actions and its info mark stay.
     val canPick = !pickInMenu || LocalRvRowActions.current.canPick(node.id)
@@ -220,8 +217,8 @@ internal fun RvNodePickRow(
         RvRow(
             { if (mark != null) mark(current) else RvNodeDisc(node, RvNodesSize.rowFlag, Modifier.rvSharedFlag(node.id), current = current) },
             title,
-            rvNodeLine(lead, node.protocol, label),
-            hold.then(if (current) Modifier.semantics { stateDescription = inUse } else Modifier).then(actions),
+            rvNodeSubtitle(node, lead, placeLabel = label),
+            hold.rvNodeCurrentState(current).then(actions),
             onClick = { onPick(node.id) },
             enabled = canPick,
             onLongClick = longPress,
