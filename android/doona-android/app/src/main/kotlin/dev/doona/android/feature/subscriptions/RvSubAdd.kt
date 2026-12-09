@@ -34,6 +34,7 @@ import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvFadeThrough
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
@@ -237,27 +238,29 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
         }
         Column(verticalArrangement = Arrangement.spacedBy(RvSpace.formGap)) {
             RvTextField(
-                state.link,
-                { onChange(state.copy(link = it.trim())) },
-                stringResource(R.string.rv_add_link),
+                value = state.link,
+                onValueChange = { onChange(state.copy(link = it.trim())) },
+                label = stringResource(R.string.rv_add_link),
                 placeholder = RV_LINK_PLACEHOLDER,
                 // An empty field is not yet wrong; anything else 新增 would refuse says why.
                 error = if (urlProblem(state.link) == UrlProblem.Invalid) stringResource(R.string.rv_add_link_invalid) else null,
-                enabled = editable,
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                sensitive = true,
+                input = RvFieldInputOptions(
+                    enabled = editable,
+                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    sensitive = true,
+                ),
             )
             RvTextField(
-                state.name,
-                { onChange(state.copy(name = it)) },
-                stringResource(R.string.rv_add_name),
-                Modifier.focusRequester(nameFocus),
+                value = state.name,
+                onValueChange = { onChange(state.copy(name = it)) },
+                label = stringResource(R.string.rv_add_name),
+                modifier = Modifier.focusRequester(nameFocus),
                 error = when {
                     !rvNameValid(state.name) -> stringResource(R.string.rv_sub_name_invalid)
                     taken -> stringResource(R.string.rv_reason_duplicate_provider_name)
                     else -> null
                 },
-                enabled = editable,
+                input = RvFieldInputOptions(enabled = editable),
             )
             RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, stringResource(R.string.rv_add_user_agent), editable)
             IntervalRow(state.interval ?: state.defaultInterval, state.intervalOffered, editable, onInterval)

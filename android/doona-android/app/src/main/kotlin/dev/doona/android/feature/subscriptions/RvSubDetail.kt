@@ -21,6 +21,7 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLargeTitle
@@ -304,18 +305,20 @@ internal fun RvRenameField(name: String, failed: ErrorCode? = null, onDone: (() 
     }
     val haptic = LocalHapticFeedback.current
     RvTextField(
-        name,
-        onName,
+        value = name,
+        onValueChange = onName,
         label = null,
         name = stringResource(R.string.rv_sub_rename),
         error = error,
-        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
-        onAction = {
-            onDone?.let {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                it()
-            }
-        },
+        input = RvFieldInputOptions(
+            keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+            onAction = {
+                onDone?.let {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    it()
+                }
+            },
+        ),
     )
 }
 
@@ -337,7 +340,15 @@ private const val PARAGRAPH_SEPARATOR = '\u2029'
 internal fun RvUserAgentField(userAgent: String, onUserAgent: (String) -> Unit, label: String? = null, enabled: Boolean = true, current: String? = null) {
     val placeholder = current ?: stringResource(R.string.rv_sub_user_agent_default)
     val error = if (rvAgentValid(userAgent)) null else stringResource(R.string.rv_sub_user_agent_invalid)
-    RvTextField(userAgent, onUserAgent, label, name = stringResource(R.string.rv_sub_user_agent), placeholder = placeholder, error = error, enabled = enabled)
+    RvTextField(
+        value = userAgent,
+        onValueChange = onUserAgent,
+        label = label,
+        name = stringResource(R.string.rv_sub_user_agent),
+        placeholder = placeholder,
+        error = error,
+        input = RvFieldInputOptions(enabled = enabled),
+    )
 }
 
 /** Whether [agent] can be saved, by the core's rule: empty or blank for the default, else 256 printable ASCII characters at most. */

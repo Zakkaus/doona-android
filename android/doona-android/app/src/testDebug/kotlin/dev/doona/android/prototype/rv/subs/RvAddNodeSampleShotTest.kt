@@ -20,6 +20,7 @@ import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmContent
 import dev.doona.android.designsystem.rv.RvDelta
 import dev.doona.android.designsystem.rv.RvEndMark
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvFieldLabelRow
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLatencyText
@@ -190,15 +191,15 @@ class RvAddNodeSampleShotTest {
         val mark: (@Composable () -> Unit)? =
             if (variant == Variant.C && state != State.Error) ({ RvEndMark(R.drawable.rv_sym_content_paste, stringResource(R.string.rv_add_clipboard)) {} }) else null
         RvTextField(
-            value,
-            {},
-            label.takeUnless { own },
+            value = value,
+            onValueChange = {},
+            label = label.takeUnless { own },
             name = label,
             placeholder = RV_NODE_LINK_PLACEHOLDER,
             supporting = count,
             error = error,
+            input = RvFieldInputOptions(lines = if (variant == Variant.D || variant == Variant.E) GROWN_LINES else LINK_LINES),
             trailing = mark,
-            lines = if (variant == Variant.D || variant == Variant.E) GROWN_LINES else LINK_LINES,
         )
     }
 
@@ -227,7 +228,7 @@ class RvAddNodeSampleShotTest {
     /** The chain tab: its name, then the nodes as 節點's rows, the first two picked as hops 2 and 1. */
     @Composable
     private fun Chain() {
-        RvTextField(CHAIN, {}, stringResource(R.string.rv_sub_name))
+        RvTextField(value = CHAIN, onValueChange = {}, label = stringResource(R.string.rv_sub_name))
         val nodes = RvData.nodes.filter { it.name.startsWith("Hong Kong") }.sortedBy { it.name } + RvData.nodes.filter { it.name.startsWith("Taipei") }.take(2)
         val hops = nodes.take(2).map { it.id }.reversed()
         RvCard(Modifier.padding(top = RvSpace.cardGap)) {

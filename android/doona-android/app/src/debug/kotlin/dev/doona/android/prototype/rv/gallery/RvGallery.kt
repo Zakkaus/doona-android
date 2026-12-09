@@ -23,6 +23,7 @@ import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvEmptyState
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLargeTitle
@@ -98,10 +99,15 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 internal fun RvGalleryFields() {
     val link = stringResource(R.string.rv_add_link)
     Column(verticalArrangement = Arrangement.spacedBy(RvSpace.chartGap)) {
-        RvTextField("", {}, link, placeholder = RV_LINK_PLACEHOLDER)
-        RvTextField(RV_SAMPLE_LINK, {}, link)
-        RvTextField(RV_SAMPLE_LINK, {}, link, error = stringResource(R.string.rv_add_not_subscription))
-        RvTextField(RvData.subscriptions.first().name, {}, stringResource(R.string.rv_add_name), enabled = false)
+        RvTextField(value = "", onValueChange = {}, label = link, placeholder = RV_LINK_PLACEHOLDER)
+        RvTextField(value = RV_SAMPLE_LINK, onValueChange = {}, label = link)
+        RvTextField(value = RV_SAMPLE_LINK, onValueChange = {}, label = link, error = stringResource(R.string.rv_add_not_subscription))
+        RvTextField(
+            value = RvData.subscriptions.first().name,
+            onValueChange = {},
+            label = stringResource(R.string.rv_add_name),
+            input = RvFieldInputOptions(enabled = false),
+        )
     }
 }
 

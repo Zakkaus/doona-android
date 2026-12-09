@@ -24,6 +24,7 @@ import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvFlag
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
@@ -157,7 +158,16 @@ private fun ApplyButton(
 @Composable
 private fun NameSection(name: String, onName: ((String) -> Unit)?, nameError: String?, first: Boolean, creating: Boolean, onOpenSource: () -> Unit) {
     RvSectionTitle(stringResource(R.string.rv_group_edit_name), Modifier.padding(horizontal = RvSpace.gutter), first = first)
-    RvGutter { RvTextField(name, onName ?: {}, label = null, name = stringResource(R.string.rv_group_edit_name), enabled = onName != null, error = nameError) }
+    RvGutter {
+        RvTextField(
+            value = name,
+            onValueChange = onName ?: {},
+            label = null,
+            name = stringResource(R.string.rv_group_edit_name),
+            error = nameError,
+            input = RvFieldInputOptions(enabled = onName != null),
+        )
+    }
     Spacer(Modifier.height(RvSpace.cardGap))
     RvGutter {
         RvCard { RvRow({ RvIconDisc(R.drawable.rv_sym_edit) }, stringResource(if (creating) R.string.rv_config_title else R.string.rv_config_edit_source), null, onClick = onOpenSource) { RvChevron() } }

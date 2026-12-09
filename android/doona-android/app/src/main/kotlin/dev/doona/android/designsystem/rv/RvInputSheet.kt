@@ -56,20 +56,22 @@ internal fun ColumnScope.RvInputContent(
         confirmEnabled = canSave,
     ) {
         RvTextField(
-            text,
-            onText,
+            value = text,
+            onValueChange = onText,
             label = null,
             name = title,
             placeholder = placeholder,
             supporting = hint,
             error = error,
-            keyboard = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-            onAction = {
-                if (canSave) {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onSave()
-                }
-            },
+            input = RvFieldInputOptions(
+                keyboard = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+                onAction = {
+                    if (canSave) {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onSave()
+                    }
+                },
+            ),
         )
     }
 }

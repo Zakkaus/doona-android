@@ -150,7 +150,7 @@ class RvLibraryShotTest {
     fun aFieldTakesTextAndMarksItsError() {
         var text by mutableStateOf("")
         compose.setContent {
-            Themed { RvTextField(text, { text = it }, LINK, error = if (text.startsWith("ftp")) NOT_A_SUBSCRIPTION else null) }
+            Themed { RvTextField(value = text, onValueChange = { text = it }, label = LINK, error = if (text.startsWith("ftp")) NOT_A_SUBSCRIPTION else null) }
         }
         compose.onNodeWithText(LINK).performTextInput("ftp://x")
         assertEquals("ftp://x", text)

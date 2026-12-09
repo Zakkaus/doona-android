@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvControlLine
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvDiffFile
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -294,8 +295,8 @@ private fun ValueField(form: RvRuleForm, problem: String?) {
     val onChange = form.onChange
     var typed by rememberSaveable { mutableStateOf(draft.value.isNotEmpty()) }
     RvTextField(
-        draft.value,
-        {
+        value = draft.value,
+        onValueChange = {
             typed = true
             onChange(draft.copy(value = it.trim()))
         },
@@ -311,7 +312,7 @@ private fun ValueField(form: RvRuleForm, problem: String?) {
         supporting = if (problem == null) draft.covers(form) else null,
         error = problem?.takeIf { typed },
         // A domain or keyword types on the URL keyboard; an address range (IPv6 among them) needs letters, `:` and `/`.
-        keyboard = KeyboardOptions(keyboardType = if (draft.kind == RvMatchKind.Cidr) KeyboardType.Ascii else KeyboardType.Uri),
+        input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = if (draft.kind == RvMatchKind.Cidr) KeyboardType.Ascii else KeyboardType.Uri)),
     )
 }
 

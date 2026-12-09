@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvFieldLabelRow
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
@@ -204,18 +205,20 @@ private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (
     }
     Spacer(Modifier.height(RvSpace.noteGap))
     RvTextField(
-        form?.text.orEmpty(),
-        actions.edit,
+        value = form?.text.orEmpty(),
+        onValueChange = actions.edit,
         label = null,
         modifier = Modifier.bringIntoViewRequester(reveal),
         name = label,
         placeholder = RV_NODE_LINK_PLACEHOLDER,
         supporting = supporting(form?.check ?: RvAddNodeCheck.None),
         error = message,
-        enabled = idle,
-        keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        lines = LINK_LINES,
-        sensitive = true,
+        input = RvFieldInputOptions(
+            enabled = idle,
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            lines = LINK_LINES,
+            sensitive = true,
+        ),
     )
 }
 
@@ -265,15 +268,15 @@ private fun GroupPicks(sheet: RvAddNodeSheet, pick: (String) -> Unit) {
 @Composable
 private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: RvInlineActions) {
     RvTextField(
-        sheet.name,
-        actions.nameChain,
-        stringResource(R.string.rv_sub_name),
+        value = sheet.name,
+        onValueChange = actions.nameChain,
+        label = stringResource(R.string.rv_sub_name),
         error = when {
             sheet.nameTaken -> stringResource(R.string.rv_node_name_taken)
             !sheet.nameFits -> stringResource(R.string.rv_sub_name_invalid)
             else -> error(sheet.check)
         },
-        enabled = !sheet.adding,
+        input = RvFieldInputOptions(enabled = !sheet.adding),
     )
     if (hopNodes.isEmpty()) return
     // 節點's rows with no menu; once every hop is chosen only a chosen one takes a tap.

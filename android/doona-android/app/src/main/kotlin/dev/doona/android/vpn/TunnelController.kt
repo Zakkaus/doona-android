@@ -12,7 +12,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -553,30 +552,9 @@ internal class TunnelController(
         coreRunning = false
         capturedAtMs = null
         val begun = System.nanoTime()
-        // A native call cannot be cancelled: if stop hangs, only ending the process frees the tun.
-        val watchdog = scope.launch {
-            delay(stopDeadlineMs)
-            VpnLog.action("stop", "deadline", "failed", ErrorCode.Internal.name, stopDeadlineMs)
-            killProcess()
-        }
-        val state = try {
-            core.stopTunnel().also {
-                withContext(NonCancellable) { watcherJob?.join() }
-                watcherJob = null
-            }
-        } catch (e: Exception) {
-            null
-        } catch (e: LinkageError) {
-            null
-        } finally {
-            watchdog.cancel()
-        }
-        // A failed cleanup or unexpected state leaves teardown unconfirmed.
-        if (state != HonkState.STANDBY) {
-            VpnLog.action("stop", "complete", "failed", ErrorCode.Internal.name)
-            // honk may still hold the duplicate fd: nothing may report the tunnel stopped until the process is gone.
-            killProcess()
-            awaitCancellation()
+        core.stopTunnelWithWatchdog(scope, stopDeadlineMs, killProcess) {
+            withContext(NonCancellable) { watcherJob?.join() }
+            watcherJob = null
         }
         synchronized(lock) { captureFailed = false }
         VpnLog.action("stop", "complete", "ok", "ok", (System.nanoTime() - begun) / 1_000_000)

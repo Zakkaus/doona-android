@@ -70,7 +70,7 @@ class RvBottomActionTest {
                     RvScrollPage("page", WindowInsets(0, 0, 0, 0), onBack = {}) {
                         RvBarSpacer(WindowInsets(0, 0, 0, 0))
                         repeat(ROWS) { Box(Modifier.fillMaxWidth().height(ROW)) }
-                        RvTextField("", {}, "label")
+                        RvTextField(value = "", onValueChange = {}, label = "label")
                     }
                 }
             }

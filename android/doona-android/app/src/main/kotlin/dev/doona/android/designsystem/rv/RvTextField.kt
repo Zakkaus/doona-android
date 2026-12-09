@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -56,9 +57,20 @@ internal fun RvFieldStack(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RvSpace.fieldGap), content = content)
 }
 
+@Immutable
+internal data class RvFieldInputOptions(
+    val enabled: Boolean = true,
+    val keyboard: KeyboardOptions = KeyboardOptions.Default,
+    val onAction: KeyboardActionHandler? = null,
+    val lines: Int = 1,
+    val sensitive: Boolean = false,
+)
+
+private val DefaultFieldInputOptions = RvFieldInputOptions()
+
 /**
- * A text field of one line, or of up to [lines] that wrap its value (a share link), then scroll inside the field. The
- * [label] sits over the field in secondary ink; it is null when the title right above
+ * A text field of one line, or of up to [RvFieldInputOptions.lines] that wrap its value (a share link), then scroll
+ * inside the field. The [label] sits over the field in secondary ink; it is null when the title right above
  * already names the field, and [name] then names it for a screen reader. The field is the search pill's shape
  * (measured §4) on the segmented control's track, which reads on the page, on a card and in a sheet, holding [value] in
  * 19 sp (the stat value, measured §11) or [placeholder] in secondary ink; under it [supporting] text, or [error] in the
@@ -80,15 +92,13 @@ internal fun RvTextField(
     placeholder: String? = null,
     supporting: String? = null,
     error: String? = null,
-    enabled: Boolean = true,
-    keyboard: KeyboardOptions = KeyboardOptions.Default,
-    onAction: KeyboardActionHandler? = null,
+    input: RvFieldInputOptions = DefaultFieldInputOptions,
     trailing: (@Composable () -> Unit)? = null,
-    lines: Int = 1,
-    sensitive: Boolean = false,
-) = RvSensitiveClipboard(sensitive) {
+) = RvSensitiveClipboard(input.sensitive) {
     val colors = Rv.colors
     val size = RvControlSize
+    val lines = input.lines
+    val enabled = input.enabled
     val shape = if (lines == 1) CircleShape else RoundedCornerShape(size.field / 2)
     val inset = if (lines == 1) RvSpace.none else size.fieldInset
     val source = remember { MutableInteractionSource() }
@@ -104,15 +114,12 @@ internal fun RvTextField(
             .testTag(RvPart.FIELD)
             .then(inView.field)
             .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED }
-            .semantics {
-                if (label == null && name != null) contentDescription = name
-                if (error != null) error(error)
-            },
+            .fieldSemantics(label, name, error),
         enabled = enabled,
         inputTransformation = text.input,
         textStyle = Rv.type.field.copy(color = colors.text),
-        keyboardOptions = keyboard,
-        onKeyboardAction = onAction,
+        keyboardOptions = input.keyboard,
+        onKeyboardAction = input.onAction,
         lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
         interactionSource = source,
         cursorBrush = SolidColor(colors.positive),
@@ -146,6 +153,11 @@ internal fun RvTextField(
             }
         },
     )
+}
+
+private fun Modifier.fieldSemantics(label: String?, name: String?, error: String?) = semantics {
+    if (label == null && name != null) contentDescription = name
+    if (error != null) error(error)
 }
 
 /** Marks selections from a credential-bearing field before Android can show a clipboard preview. */

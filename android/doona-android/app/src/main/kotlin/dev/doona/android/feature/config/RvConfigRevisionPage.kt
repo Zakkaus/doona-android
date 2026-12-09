@@ -126,5 +126,11 @@ internal fun RvRevisionRenameSheet(rename: RvRevisionRename?, onRename: ((RvRevi
  */
 @Composable
 internal fun RvRevisionNameField(rename: RvRevisionRename, onName: (String) -> Unit) {
-    RvTextField(rename.name, onName, label = null, name = stringResource(R.string.rv_sub_rename), placeholder = stringResource(R.string.rv_config_revision, rename.rev))
+    RvTextField(
+        value = rename.name,
+        onValueChange = onName,
+        label = null,
+        name = stringResource(R.string.rv_sub_rename),
+        placeholder = stringResource(R.string.rv_config_revision, rename.rev),
+    )
 }

@@ -28,6 +28,7 @@ import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFadeThrough
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvFieldStack
 import dev.doona.android.designsystem.rv.RvFootnoted
 import dev.doona.android.designsystem.rv.RvGlass
@@ -91,11 +92,13 @@ internal fun RvDnsQueryScreen(
         RvGutter(banner = banner) {
             RvFieldStack {
                 RvTextField(
-                    domain,
-                    onDomain,
+                    value = domain,
+                    onValueChange = onDomain,
                     label = stringResource(R.string.rv_rule_edit_domain),
-                    keyboard = KeyboardOptions(imeAction = ImeAction.Search),
-                    onAction = KeyboardActionHandler { submit() },
+                    input = RvFieldInputOptions(
+                        keyboard = KeyboardOptions(imeAction = ImeAction.Search),
+                        onAction = KeyboardActionHandler { submit() },
+                    ),
                 )
             }
             RvSettingsCard {

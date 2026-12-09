@@ -170,7 +170,7 @@ class RvControlsMotionTest : MotionDurationScale {
                     RvRow({ RvIconDisc(R.drawable.rv_sym_rule) }, TITLE, null, onClick = {}) { RvNavEnd(value = if (on) null else VALUE, busy = on) }
                     RvCheckRow({ RvIconDisc(R.drawable.rv_sym_apps) }, TITLE, null, on, {})
                 }
-                RvTextField("", {}, LABEL, error = ERRORS.getOrNull(step - 1))
+                RvTextField(value = "", onValueChange = {}, label = LABEL, error = ERRORS.getOrNull(step - 1))
                 RvSegmented(SEGMENTS, if (on) 1 else 0, {})
                 RvRangeRow(RANGES, if (on) 2 else 0, {})
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RvSpace.cardGap)) {

@@ -238,7 +238,13 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
     ) {
         form?.let {
             val name = stringResource(R.string.rv_config_file_new)
-            RvTextField(it.path, { text -> it.onPath(text) }, label = null, name = name, placeholder = stringResource(R.string.rv_config_file_new_placeholder))
+            RvTextField(
+                value = it.path,
+                onValueChange = { text -> it.onPath(text) },
+                label = null,
+                name = name,
+                placeholder = stringResource(R.string.rv_config_file_new_placeholder),
+            )
         }
     }
 }

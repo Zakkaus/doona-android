@@ -21,6 +21,7 @@ import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvDiffKind
 import dev.doona.android.designsystem.rv.RvDiffLine
 import dev.doona.android.designsystem.rv.RvFadeThrough
+import dev.doona.android.designsystem.rv.RvFieldInputOptions
 import dev.doona.android.designsystem.rv.RvFieldStack
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
@@ -101,12 +102,12 @@ internal fun RvRouteTracePage(
         RvSectionTitle(stringResource(R.string.rv_trace_target), Modifier.padding(horizontal = RvSpace.gutter), first = true)
         RvGutter(banner = banner) {
             RvFieldStack {
-                RvTextField(query.host, { onQuery(query.copy(host = it)) }, label = stringResource(R.string.rv_trace_host))
+                RvTextField(value = query.host, onValueChange = { onQuery(query.copy(host = it)) }, label = stringResource(R.string.rv_trace_host))
                 RvTextField(
-                    query.port,
-                    { onQuery(query.copy(port = it.filter(Char::isDigit))) },
+                    value = query.port,
+                    onValueChange = { onQuery(query.copy(port = it.filter(Char::isDigit))) },
                     label = stringResource(R.string.rv_nodes_port),
-                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = KeyboardType.Number)),
                 )
                 RvSegmented(RvTraceProto.entries.map { stringResource(it.label) }, query.proto.ordinal, { onQuery(query.copy(proto = RvTraceProto.entries[it])) })
             }

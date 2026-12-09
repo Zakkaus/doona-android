@@ -145,14 +145,14 @@ private fun AddServerSheet(servers: List<RvDnsServer>, adding: RvDnsServer?, onA
 @Composable
 private fun AddServerFields(draft: RvDnsServer, taken: Boolean, badAddress: Boolean, onAdding: (RvDnsServer?) -> Unit) {
     RvTextField(
-        draft.name,
-        { onAdding(draft.copy(name = it)) },
+        value = draft.name,
+        onValueChange = { onAdding(draft.copy(name = it)) },
         label = stringResource(R.string.rv_group_edit_name),
         error = if (taken) stringResource(R.string.rv_dns_server_name_taken) else null,
     )
     RvTextField(
-        draft.address,
-        { onAdding(draft.copy(address = it)) },
+        value = draft.address,
+        onValueChange = { onAdding(draft.copy(address = it)) },
         label = stringResource(R.string.rv_dns_server_address),
         error = if (badAddress) stringResource(R.string.rv_dns_server_address_bad) else null,
     )
