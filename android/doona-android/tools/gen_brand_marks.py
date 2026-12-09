@@ -78,11 +78,11 @@ def paths(name: str, text: str) -> tuple[list[tuple[str, str]], float]:
         shift = float(re.search(r'transform="translate\(0,([^)]+)\)"', text).group(1))
         plate = f"M{x} {y} h{w} v{h} h{-w} z "
         assert len(ds) == 1, name
-        return [(compact(plate + normalise(ds[0])), "evenOdd")], shift
+        return [(compact(plate + normalise(ds[0], name)), "evenOdd")], shift
     if name == "rv_brand_disneyplus":
         layer = text.split('<g id="Layer_1">')[1].split('<g id="Layer_2"')[0]
         ds = re.findall(r'<path\b[^>]*?\sd="([^"]+)"', layer, re.S)
-    return [(compact(normalise(d)), "nonZero") for d in ds], 0.0
+    return [(compact(normalise(d, name)), "nonZero") for d in ds], 0.0
 
 
 def placement(bounds: tuple[float, float, float, float]) -> tuple[float, float, float]:

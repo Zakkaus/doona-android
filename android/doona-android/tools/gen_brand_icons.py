@@ -15,6 +15,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parent))  # -I leaves the script's directory out
+import svgpath
+
 # slug -> drawable name; GitHub reuses rv_sym_github (the same mark, already in the app).
 SLUGS = [
     "steam", "epicgames", "playstation", "ea", "ubisoft", "riotgames",
@@ -25,44 +28,13 @@ SLUGS = [
     "battledotnet",
 ]
 
-ARGS = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7, "z": 0}
-NUM = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
-
-
-def normalise(d: str) -> str:
+def normalise(d: str, where: object) -> str:
     """Re-emit SVG path data with every number separated: arc flags written as "01.5" become "0 1 .5"."""
-    out, i, cmd = [], 0, None
-    while i < len(d):
-        ch = d[i]
-        if ch in " ,\t\n":
-            i += 1
-            continue
-        if ch.isalpha():
-            cmd = ch
-            out.append(ch)
-            i += 1
-            if ch in "zZ":
-                continue
-        n = ARGS[cmd.lower()]
-        vals = []
-        while len(vals) < n:
-            while d[i] in " ,\t\n":
-                i += 1
-            if cmd.lower() == "a" and len(vals) in (3, 4):
-                vals.append(d[i])
-                i += 1
-                continue
-            m = NUM.match(d, i)
-            if not m:
-                raise SystemExit(f"bad path at {i}: {d[i:i+20]}")
-            vals.append(m.group(0))
-            i = m.end()
-        out.append(" ".join(vals) + " ")
-        if cmd == "m":
-            cmd = "l"
-        elif cmd == "M":
-            cmd = "L"
-    return "".join(out).strip()
+    try:
+        commands = svgpath.parse(d, where)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    return "".join(command + "".join(" ".join(group) + " " for group in groups) for command, groups in commands).strip()
 
 
 def path_data(svg_file: Path) -> tuple[str, str]:
@@ -70,7 +42,7 @@ def path_data(svg_file: Path) -> tuple[str, str]:
     title = text.split("<title>")[1].split("</title>")[0]
     ds = re.findall(r'<path d="([^"]+)"', text)
     assert len(ds) == 1, svg_file
-    return title, normalise(ds[0])
+    return title, normalise(ds[0], svg_file)
 
 
 def main() -> None:

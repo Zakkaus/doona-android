@@ -28,6 +28,9 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parent))  # -I leaves the script's directory out
+import svgpath
+
 REPO = "https://github.com/HatScripts/circle-flags.git"
 COMMIT = "379588b5da95482d6bbf10bd45644a35b0609ea6"  # gh-pages, 2026-07-26
 SVG = "{http://www.w3.org/2000/svg}"
@@ -36,8 +39,6 @@ MODULE = Path(__file__).resolve().parent.parent  # android/doona-android
 REPO_ROOT = MODULE.parent.parent
 PACKAGE = "dev.doona.android.flags"
 CODE = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
-NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-ARITY = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7, "z": 0}
 
 
 def git(work, *args):
@@ -84,42 +85,14 @@ def join(values):
 
 def path_data(d, where):
     """Re-serialises SVG path data: every number kept as written, arc flags apart, M's later pairs written as L's."""
-    out, position, command = [], 0, None
-    while True:
-        match = re.compile(r"[\s,]*([A-Za-z])").match(d, position)
-        if not match:
-            break
-        command = match.group(1)
-        if command.lower() not in ARITY:
-            raise ValueError("%s: path command %r" % (where, command))
-        position = match.end()
-        arity = ARITY[command.lower()]
+    out = []
+    for command, groups in svgpath.parse(d, where):
         out.append(command)
-        groups = []
-        while arity:
-            group = []
-            for index in range(arity):
-                flag = command.lower() == "a" and index in (3, 4)
-                pattern = re.compile(r"[\s,]*([01])" if flag else r"[\s,]*(" + NUMBER.pattern + ")")
-                found = pattern.match(d, position)
-                if not found:
-                    break
-                group.append(found.group(1))
-                position = found.end()
-            if len(group) != arity:
-                if group:
-                    raise ValueError("%s: path data ends inside a %r" % (where, command))
-                break
-            groups.append(group)
-        if arity and not groups:
-            raise ValueError("%s: %r without numbers" % (where, command))
         if command in "Mm" and len(groups) > 1:
             out.append(join(groups[0]))
             out.append("L" if command == "M" else "l")
             groups = groups[1:]
         out.append(join([value for group in groups for value in group]))
-    if d[position:].strip():
-        raise ValueError("%s: path data not understood at %r" % (where, d[position : position + 20]))
     return "".join(out)
 
 
@@ -159,7 +132,7 @@ def floats(element, names, where, default=None):
     out = []
     for name in names:
         raw = element.get(name, default)
-        if raw is None or not re.fullmatch(NUMBER.pattern, raw):
+        if raw is None or not re.fullmatch(svgpath.NUMBER.pattern, raw):
             raise ValueError("%s: <%s> %s=%r" % (where, element.tag.removeprefix(SVG), name, raw))
         out.append(float(raw))
     return out
