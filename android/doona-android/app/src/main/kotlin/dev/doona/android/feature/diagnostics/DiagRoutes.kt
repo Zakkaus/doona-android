@@ -12,8 +12,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.app.diagStreams
@@ -36,9 +39,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// The diagnostic pages on honk's routes. Each page reads once when it opens; a failed read keeps the page's frame with
-// the failure and 重試, never an empty list; a read again that fails for a passing reason keeps what the page showed.
-// 日誌檢視 and 事件 follow honk's streams instead, while they are in sight.
+// Most diagnostic pages read once when they open. DNS 記錄 and DNS 統計 poll while in front;
+// 日誌檢視 and 事件 follow honk's streams instead.
 
 /**
  * Where the diagnostic pages lead: another page, a flow, 流量路徑 and a DNS record (steps of their pages), a connection,
@@ -205,28 +207,38 @@ private fun DnsCacheRoute(api: NativeApi, onBack: () -> Unit) {
 }
 
 /**
- * DNS 記錄: 載入較舊記錄 appends honk's next page; when that fails, 重試 asks for the same page again, the pages read
- * kept, or reads the list again from the newest when honk's cursor expired. A record opens as a step of this page.
+ * DNS 記錄 refreshes from the newest record while in front. An expired cursor's 重試 starts over from the newest page.
+ * A record opens from the snapshot the user tapped, which the refresh cannot change.
  */
 @Composable
 private fun DnsLogRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
-    val model = dnsLogRead(api)
+    val model = dnsLogModel(api)
+    DnsWatch(model) { api.refreshDnsLog(it) }
     val read by model.uiState.collectAsStateWithLifecycle()
     DiagRead(stringResource(R.string.rv_diag_dns_log), onBack, model) { pages, reload, readFailed ->
         val older = pages.last().next?.let { cursor -> { model.more({ api.dnsLog(cursor) }) { held, page -> held + page } } }
         val banner = readFailed ?: read.moreFailure?.let { failureNotice(R.string.rv_diag_read_failed, it, if (it == ErrorCode.NotFound) reload else older ?: reload) }
-        RvDnsLogScreen(pages.map { it.records }, pages.last().retained, banner, older, onRecord = nav.onDnsRecord, onBack, unrecorded = pages.first().unrecorded)
+        RvDnsLogScreen(
+            pages.map { it.records },
+            pages.last().retained,
+            banner,
+            older,
+            onRecord = { index ->
+                model.stepValue = pages
+                nav.onDnsRecord(index)
+            },
+            onBack = onBack,
+            unrecorded = pages.first().unrecorded,
+        )
     }
 }
 
 /**
- * A record of DNS 記錄 by its [index] in the pages that page holds, a step of it; restored without them (they are
- * never saved), it goes back to the list, which reads again.
+ * A record of DNS 記錄 by its [index] in the tapped snapshot. Restored without it, the step goes back to the list.
  */
 @Composable
 internal fun DnsRecordRoute(api: NativeApi, index: Int, nav: DiagNav, onBack: () -> Unit) {
-    val read by dnsLogRead(api).uiState.collectAsStateWithLifecycle()
-    val record = read.value?.flatMap { it.records }?.getOrNull(index)
+    val record = dnsLogModel(api).stepValue?.asSequence()?.flatMap { it.records.asSequence() }?.elementAtOrNull(index)
     if (record == null) {
         LaunchedEffect(Unit) { onBack() }
         return
@@ -234,17 +246,38 @@ internal fun DnsRecordRoute(api: NativeApi, index: Int, nav: DiagNav, onBack: ()
     RvDnsRecordScreen(record, onBack, onAddRule = { nav.onAddRule(record.name.trimEnd('.')) })
 }
 
-/** DNS 記錄's pages, which a record shares as its step. */
+/** DNS 記錄's model is shared with its record step; only the list starts a read. */
 @Composable
-private fun dnsLogRead(api: NativeApi) = diagRead { listOf(api.dnsLogHead()) }
+private fun dnsLogModel(api: NativeApi): DiagReadModel<List<RvDnsLogPage>> = dnsModel { listOf(api.dnsLogHead()) }
 
 /** DNS 統計 over honk's counters, the retained log's newest [STATS_PAGES] pages and the cache's usage. */
 @Composable
 private fun DnsStatsRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
-    val read = diagRead { Triple(api.dnsLogHead(STATS_PAGES), runCatching { api.dnsCacheUsage() }.getOrNull(), runCatching { api.dnsTotals() }.getOrNull()) }
-    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, read) { (log, usage, totals), _, _ ->
+    val model = dnsModel {
+        Triple(
+            api.dnsLogHead(STATS_PAGES),
+            runCatching { api.dnsCacheUsage() }.getOrNull(),
+            runCatching { api.dnsTotals() }.getOrNull(),
+        )
+    }
+    DnsWatch(model)
+    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, model) { (log, usage, totals), _, _ ->
         var byDomain by rememberSaveable { mutableStateOf(true) }
         RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) }, unrecorded = log.unrecorded, totals = totals)
+    }
+}
+
+@Composable
+private fun <T> dnsModel(read: () -> T): DiagReadModel<T> =
+    viewModel(factory = DiagReadModel.factory(startImmediately = false, read = read))
+
+@Composable
+private fun <T> DnsWatch(model: DiagReadModel<T>, refresh: ((T?) -> T)? = null) {
+    if (!LocalRvUnder.current()) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(model, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.watchDns(refresh) }
+        }
     }
 }
 
@@ -254,7 +287,7 @@ private const val STATS_PAGES = 5
 /** The read of the page this entry (or the page it is a step of) shows, made on its first use, read again as [DiagReadModel.shown] says. */
 @Composable
 private fun <T> diagRead(read: () -> T): DiagReadModel<T> {
-    val model: DiagReadModel<T> = viewModel(factory = DiagReadModel.factory(read))
+    val model: DiagReadModel<T> = viewModel(factory = DiagReadModel.factory(read = read))
     // A page kept out of sight under another does not show the read: it shows it again as it comes back.
     if (!LocalRvUnder.current()) {
         DisposableEffect(model) {

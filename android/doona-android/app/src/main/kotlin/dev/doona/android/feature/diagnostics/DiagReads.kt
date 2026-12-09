@@ -82,15 +82,15 @@ internal fun NativeApi.dnsQuery(domain: String, bypass: Boolean): List<RvDnsResu
 }
 
 /**
- * `GET /dns/log`: a page of completed queries after [cursor], with how many honk keeps and the next page's cursor. A
- * [cursor] whose record has left honk's ring (410) is [ErrorCode.NotFound]: only a read from the newest page helps.
+ * `GET /dns/log`: a page of completed queries after [cursor]. A successful read renews automatic recording for 60
+ * seconds after honk takes the snapshot. An expired cursor (410) is [ErrorCode.NotFound].
  */
 internal fun NativeApi.dnsLog(cursor: String? = null): RvDnsLogPage {
     val path = "/api/v1/dns/log?limit=200" + cursor?.let { "&cursor=" + encode(it) }.orEmpty()
     val reply = call("GET", path, null)
     if (cursor != null && reply.status == 410) throw EngineException(ErrorCode.NotFound)
     val dto = nativeJson.decodeFromString(DnsLogDto.serializer(), reply.expectOk("GET", path))
-    return RvDnsLogPage(dto.records.map(DnsRecordDto::toRecord), dto.total, dto.nextCursor)
+    return RvDnsLogPage(dto.records.map(DnsRecordDto::toRecord), dto.total, dto.nextCursor, ids = dto.records.map { it.id })
 }
 
 /**
@@ -99,21 +99,39 @@ internal fun NativeApi.dnsLog(cursor: String? = null): RvDnsLogPage {
  */
 internal fun NativeApi.dnsLogPages(pages: Int): RvDnsLogPage {
     var page = dnsLog()
+    if (pages == 1 || page.next == null) return page
     val records = page.records.toMutableList()
+    val ids = page.ids.toMutableList()
     repeat(pages - 1) {
         page = dnsLog(page.next ?: return@repeat)
         records += page.records
+        ids += page.ids
     }
-    return RvDnsLogPage(records, page.retained, page.next)
+    return RvDnsLogPage(records, page.retained, page.next, ids)
 }
 
 /** [dnsLogPages], and when they hold nothing whether honk records queries at all ([RvDnsLogPage.unrecorded]). */
 internal fun NativeApi.dnsLogHead(pages: Int = 1): RvDnsLogPage {
     val page = dnsLogPages(pages)
     if (page.records.isNotEmpty()) return page
-    // honk-gap:dns-log-demand: reading the log does not start the recorder, so in its automatic mode it stays empty.
+    // The first read may be empty even when it just started the recorder.
     val active = runCatching { read("GET", SETTINGS, SettingsDto.serializer()).recording?.dnsLog?.active }.getOrNull()
-    return RvDnsLogPage(page.records, page.retained, page.next, unrecorded = active == false)
+    return RvDnsLogPage(page.records, page.retained, page.next, page.ids, unrecorded = active == false)
+}
+
+/** Refresh from the head through the oldest loaded record, even when new records shift the page boundaries. */
+internal fun NativeApi.refreshDnsLog(held: List<RvDnsLogPage>?): List<RvDnsLogPage> {
+    val head = dnsLogHead()
+    if (held == null || held.size == 1 || head.next == null) return listOf(head)
+    val oldest = held.asReversed().firstNotNullOf { it.ids.lastOrNull() }
+    return buildList {
+        var page = head
+        add(page)
+        while (oldest !in page.ids) {
+            page = dnsLog(page.next ?: break)
+            add(page)
+        }
+    }
 }
 
 /** `GET /dns/cache`: every entry, expired ones marked against [now], and the cache's usage. */
@@ -215,7 +233,7 @@ internal fun NativeApi.overview(): RvOverview {
 internal class RvFlows(val flows: List<RvFlow>, val map: RvFlowMap, val coverage: List<RvCoverage>)
 
 /** A page of `GET /dns/log`: its records, how many honk keeps, the cursor of the next page (null at the end), and [unrecorded]: honk records nothing. */
-internal class RvDnsLogPage(val records: List<RvDnsLogRecord>, val retained: Int, val next: String?, val unrecorded: Boolean = false)
+internal class RvDnsLogPage(val records: List<RvDnsLogRecord>, val retained: Int, val next: String?, val ids: List<String>, val unrecorded: Boolean = false)
 
 /** What `GET /dns/cache` gives: the entries and the usage (null when honk reports none). */
 internal class RvDnsCache(val entries: List<RvDnsCacheEntry>, val usage: RvDnsCacheUsage?)
@@ -342,6 +360,7 @@ private class DnsLogDto(val total: Int, val records: List<DnsRecordDto>, @Serial
 
 @Serializable
 private class DnsRecordDto(
+    val id: String,
     @SerialName("observed_at") val observedAt: String,
     val src: String? = null,
     val question: DnsQuestionDto,

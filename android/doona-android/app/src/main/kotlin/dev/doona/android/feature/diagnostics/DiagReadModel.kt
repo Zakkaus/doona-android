@@ -10,6 +10,7 @@ import dev.doona.android.feature.errorCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,22 +33,23 @@ internal data class DiagReadState<T>(
 )
 
 /**
- * A diagnostic page's read, held by its entry, so a page pushed as a step of it (流量路徑, a DNS record) shows what the
- * page read and the page shows it again when the step is popped, without reading again. It reads when it is made, on
- * [reload], and when a page showing it comes back after none did ([shown]: back from another page), on [reads]; a
- * reload keeps the last answer until honk answers again.
+ * A diagnostic read held by its entry and shared by its steps. One-shot pages read when created and on return from
+ * another page. DNS pages opt out of that first read and refresh through [watchDns] while in front.
  */
-internal class DiagReadModel<T>(private val read: () -> T, private val reads: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
+internal class DiagReadModel<T>(private val read: () -> T, startImmediately: Boolean, private val reads: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
     private val state = MutableStateFlow(DiagReadState<T>())
     val uiState: StateFlow<DiagReadState<T>> = state.asStateFlow()
     private var job: Job? = null
+
+    /** The DNS log snapshot the user opened a record from, held until the list resumes. */
+    var stepValue: T? = null
 
     /** How many pages now show this read (a page and its step, while one comes and the other goes), and whether one has. */
     private var showing = 0
     private var shownOnce = false
 
     init {
-        reload()
+        if (startImmediately) reload()
     }
 
     /**
@@ -75,6 +77,29 @@ internal class DiagReadModel<T>(private val read: () -> T, private val reads: Co
         }
     }
 
+    /** The route cancels this loop on pause. Returning from a record keeps its list until the next tick. */
+    suspend fun watchDns(refresh: ((T?) -> T)?) {
+        if (stepValue != null) {
+            stepValue = null
+            delay(DNS_REFRESH_MS)
+        }
+        while (true) {
+            val reading = job
+            val held = state.value.value
+            if (reading?.isActive != true && !state.value.busy) {
+                val answer = withContext(reads) { runCatching { if (refresh == null) read() else refresh(held) } }
+                state.update { s ->
+                    // A reload or a page appended while polling supersedes this snapshot.
+                    if (job !== reading || s.busy || s.value !== held) s else answer.fold(
+                        { s.copy(value = it, failure = null, answered = true) },
+                        { s.copy(failure = it.errorCode(), answered = true) },
+                    )
+                }
+            }
+            delay(DNS_REFRESH_MS)
+        }
+    }
+
     /** Reads [next] and adds it to the value with [add], once at a time; a read again or a failure keeps what was read. */
     fun <R> more(next: () -> R, add: (T, R) -> T) {
         if (state.value.busy) return
@@ -92,6 +117,9 @@ internal class DiagReadModel<T>(private val read: () -> T, private val reads: Co
     }
 
     companion object {
-        fun <T> factory(read: () -> T): ViewModelProvider.Factory = viewModelFactory { initializer { DiagReadModel(read) } }
+        fun <T> factory(startImmediately: Boolean = true, read: () -> T): ViewModelProvider.Factory = viewModelFactory { initializer { DiagReadModel(read, startImmediately) } }
     }
 }
+
+// honk renews automatic DNS recording for 60 seconds per successful log read.
+private const val DNS_REFRESH_MS = 5_000L

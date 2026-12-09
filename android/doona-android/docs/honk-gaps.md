@@ -25,13 +25,16 @@ The owner approved these capabilities. A proposed route or payload below is not 
 
 These rows record client behavior and wiring conditions, not approved API changes. Existing optional fields can also be absent from a response.
 
+After taking the snapshot for a successful `/dns/log` read, honk renews automatic recording
+for 60 seconds. DNS 記錄 and DNS 統計 refresh only in the foreground. honk does not record
+earlier queries retroactively. The cumulative DNS counters are independent of the retained records.
+
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
 | node-history | `designsystem/rv/RvLatency.kt` `feature/model/HonkNodes.kt` `feature/nodes/RvNodesPage.kt` `feature/nodes/ui/RvNodeChips.kt` `feature/policies/RvPolicyScreen.kt` | The node's page shows honk's last 10 successes. The node list carries no samples, so list deltas and the stability ranking still need history on the list. honk (2026-12-07): wave 4, detail only. |
 | node-order | `feature/policies/PoliciesViewModel.kt` | Policies keeps its own display order. honk will not add a native order (2026-12-07). |
 | sub-import-progress | `feature/subscriptions/RvSubAdd.kt` | The import indicator is indeterminate. Show downloaded bytes and a fraction only when the operation reports progress and a total. honk (2026-12-07): deferred. |
 | config-compat | `feature/config/RvConfigOverviewPage.kt` | The skipped and partly applied counts show no value. The 已略過 list maps the warnings honk reports for omitted DNS rules, unparsed node and subscription entries, ignored group filters and unknown statements, each in its file; a row opens its line only when honk gives one. Other warnings (for example an ignored node option) are not listed, so the list is not complete. honk will not report what it skipped or applied in part (2026-12-07), so the counts stay empty and the warnings list is what doona shows. |
-| dns-log-demand | `feature/diagnostics/DiagReads.kt` | Reading `/dns/log` does not start honk's DNS recorder, so in its automatic mode the log and DNS 統計 stay empty. When a read returns no record, doona reads `recording.dns_log.active` from the settings and, if it is false, says honk is not recording DNS queries. Record on demand needs honk to start the recorder in automatic mode when the log is read. |
 | log-bodies | `feature/diagnostics/RvStreamScreens.kt` | 日誌檢視 shows each message as `/logs` sends it. honk discloses only audited static messages and bounded typed fields: any other message arrives as `[message withheld: not audited for native disclosure]`, so its record says only the time, level, target and typed fields. Show the text when `/logs` carries it. |
 
 ## honk's other answers of 2026-12-07

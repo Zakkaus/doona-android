@@ -42,6 +42,21 @@ class DiagReadsTest {
         assertEquals(5, api.calls.size)
     }
 
+    @Test
+    fun refreshingTheLogKeepsTheOldestLoadedRecordWhenPagesShift() {
+        val path = "/api/v1/dns/log?limit=200"
+        val api = FakeHonk().apply {
+            on("GET", path, 200, page("c1", "a.example."))
+            on("GET", "$path&cursor=c1", 200, page("c2", "b.example."))
+        }
+        val loaded = listOf(api.dnsLog(), api.dnsLog("c1"))
+        api.on("GET", path, 200, page("c3", "new.example."))
+        api.on("GET", "$path&cursor=c3", 200, page("c1", "a.example."))
+        val refreshed = api.refreshDnsLog(loaded)
+        assertEquals(listOf("new.example.", "a.example.", "b.example."), refreshed.flatMap { p -> p.records.map { it.name } })
+        assertEquals("c2", refreshed.last().next)
+    }
+
     /** 流量記錄 follows honk's cursor to the last page; a trace step lists the fields of its `data`, and a null time is none. */
     @Test
     fun theFlowsReadEveryPageAndListTheirStepsData() {
@@ -86,9 +101,11 @@ class DiagReadsTest {
     fun anEmptyLogSaysWhenHonkRecordsNothing() {
         val api = FakeHonk().apply {
             on("GET", "/api/v1/dns/log?limit=200", 200, """{"observed_at":"$AT_TEXT","total":0,"next_cursor":null,"records":[]}""")
-            on("GET", "/api/v1/runtime/settings", 200, """{"recording":{"dns_log":{"mode":"auto","active":false}}}""")
+            on("GET", "/api/v1/runtime/settings", 200, """{"recording":{"dns_log":{"mode":"off","active":false}}}""")
         }
         assertEquals(true, api.dnsLogHead().unrecorded)
+        api.on("GET", "/api/v1/runtime/settings", 200, """{"recording":{"dns_log":{"mode":"auto","active":true}}}""")
+        assertEquals(false, api.dnsLogHead().unrecorded)
     }
 
     /** A flow's page names the app that owns its uid (`input.uid`); an owner no one app has keeps the process honk saw. */

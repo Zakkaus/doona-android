@@ -1,16 +1,18 @@
 package dev.doona.android.feature.diagnostics
 
 import androidx.activity.BackEventCompat
+import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.core.app.ApplicationProvider
@@ -26,6 +28,7 @@ import dev.doona.android.app.push
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.honk.FakeHonk
+import dev.doona.android.honk.HonkFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +45,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DiagStepTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val honk = FakeHonk().apply {
         on("GET", FIRST, 200, page("c1", "a.example"))
@@ -182,6 +185,39 @@ class DiagStepTest {
         assertEquals("another page's back reads once", 2, firstReads())
     }
 
+    @Test
+    fun anEmptyLogUpdatesInFrontAndStopsInTheBackground() {
+        honk.on("GET", FIRST, 200, """{"total":0,"records":[]}""")
+        honk.on("GET", "/api/v1/runtime/settings", 200, """{"recording":{"dns_log":{"mode":"auto","active":true}}}""")
+        start(ActivityKey, LOG)
+        await(context.getString(R.string.rv_diag_dns_no_records))
+
+        honk.on("GET", FIRST, 200, page(null, "new.example"))
+        compose.mainClock.advanceTimeBy(REFRESH_WINDOW_MS)
+        await("new.example")
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        val reads = firstReads()
+        honk.on("GET", FIRST, 200, page(null, "resumed.example"))
+        compose.mainClock.advanceTimeBy(REFRESH_WINDOW_MS)
+        assertEquals(reads, firstReads())
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        await("resumed.example")
+    }
+
+    @Test
+    fun statisticsPickUpQueriesRecordedAfterThePageOpens() {
+        honk.on("GET", FIRST, 200, """{"total":0,"records":[]}""")
+        honk.on("GET", "/api/v1/x-honk/dns/stats", 200, HonkFixtures.body("dns-stats/running"))
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsStats.name))
+        await(context.getString(R.string.rv_diag_dns_no_records))
+        assertEquals(1, shown(context.getString(R.string.rv_diag_outcomes)))
+
+        honk.on("GET", FIRST, 200, page(null, "sample.example"))
+        compose.mainClock.advanceTimeBy(REFRESH_WINDOW_MS)
+        await("sample.example")
+    }
+
     private fun page(next: String?, name: String): String {
         val record = """{"id":"$name","observed_at":"2026-08-15T09:59:59Z","question":{"name":"$name","type":"A"},"status":"NOERROR",""" +
             """"cached":false,"route":{"source":"dns.routing","rule":null},"elapsed_ms":38,"answers":[]}"""
@@ -192,6 +228,7 @@ class DiagStepTest {
         const val FIRST = "/api/v1/dns/log?limit=200"
         val LOG = DiagPageKey(RvDiagPageKind.DnsLog.name)
         const val TIMEOUT_MS = 5_000L
+        const val REFRESH_WINDOW_MS = 6_000L
 
         // Frames before a move starts, and enough for any move to end; a swipe from the left edge, half way.
         const val PIPELINE_FRAMES = 3
