@@ -107,17 +107,18 @@ internal class StatsViewModel(
 
     /**
      * Reads honk's profile, its bytes per outbound and its bytes per hour; a failed read keeps the last one. While honk
-     * reports a subscription refreshing, reads again each second.
+     * last reported a subscription refreshing, reads again each second, after a failed read too: the page has no other
+     * way to learn the refresh ended.
      */
     fun load() {
         reading?.cancel()
         watching?.cancel()
         reading = viewModelScope.launch {
-            val fresh = withContext(io) { runCatching { readHonkProfile(catalog, routing) } }.onSuccess { profile.value = it }.getOrNull()
+            withContext(io) { runCatching { readHonkProfile(catalog, routing) } }.onSuccess { profile.value = it }
             withContext(io) { runCatching { runtime.outbounds() } }.onSuccess { outbounds.value = it }
             withContext(io) { runCatching { runtime.usage() } }.onSuccess { usage.value = it }
             waiting.value = false
-            if (fresh.refreshing()) {
+            if (profile.value.refreshing()) {
                 watching = viewModelScope.launch {
                     delay(REFRESH_POLL_MS)
                     load()
