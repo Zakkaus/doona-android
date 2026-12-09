@@ -172,11 +172,7 @@ internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, loc
     } catch (busy: EngineException) {
         val running = busy.operationId ?: return followRefreshing(id, busy)
         val operation = unconfirmed { api.finished("/api/v1/operations/$running") }
-        if (operation.status != OperationStatus.Failed) return
-        val failure = checkNotNull(operation.error)
-        // A failed fetch names its stage only in the provider's last_error.
-        val stage = runCatching { provider(id).lastError }.getOrNull()?.takeIf { it.code == failure.code }
-        throw EngineException((stage ?: failure).errorCode())
+        if (operation.status == OperationStatus.Failed) throw failure(operation, id)
     }
 }
 

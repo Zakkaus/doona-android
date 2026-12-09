@@ -164,21 +164,23 @@ internal class NativeCatalog(private val api: NativeApi) {
         if ("operation_id" !in json) return nativeJson.decodeFromJsonElement(serializer, json)
         val href = nativeJson.decodeFromJsonElement(OperationAccepted.serializer(), json).href
         val operation = unconfirmed { api.finished(href) }
-        if (operation.status == OperationStatus.Failed) {
-            val failure = checkNotNull(operation.error)
-            // A refresh's failed fetch names its stage only in the provider's last_error.
-            val stage = if (fetchId != null && failure.code == "fetch_failed") {
-                try {
-                    provider(fetchId).lastError?.takeIf { it.code == failure.code }
-                } catch (_: EngineException) {
-                    null
-                }
-            } else {
+        if (operation.status == OperationStatus.Failed) throw failure(operation, fetchId)
+        return nativeJson.decodeFromJsonElement(serializer, checkNotNull(operation.result))
+    }
+
+    /** What a failed [operation] throws. A refresh's failed fetch names its stage only in provider [fetchId]'s `last_error`. */
+    fun failure(operation: Operation<*>, fetchId: String?): EngineException {
+        val failure = checkNotNull(operation.error)
+        val stage = if (fetchId != null && failure.code == "fetch_failed") {
+            try {
+                provider(fetchId).lastError?.takeIf { it.code == failure.code }
+            } catch (_: EngineException) {
                 null
             }
-            throw EngineException((stage ?: failure).errorCode())
+        } else {
+            null
         }
-        return nativeJson.decodeFromJsonElement(serializer, checkNotNull(operation.result))
+        return EngineException((stage ?: failure).errorCode())
     }
 }
 
