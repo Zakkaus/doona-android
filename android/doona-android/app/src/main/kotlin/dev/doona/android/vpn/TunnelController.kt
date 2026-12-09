@@ -71,6 +71,9 @@ internal class TunnelController(
     private var captureFailed = false // Guarded by lock: honk reported that capture dead.
     private var tunRoutes6 = emptyList<Ipv6Prefix>() // Guarded by lock; empty when IPv6 is blocked.
     private var network: BootstrapDns? = null // Guarded by lock: latest underlying network observed by callback or start.
+    private var awaitingLink = false // Guarded by lock: the first report after a live read may just echo it.
+    private val _networkEpoch = MutableStateFlow(0L)
+    val networkEpoch = _networkEpoch.asStateFlow()
     private val opening = MutableStateFlow(false) // Set by run() while a start waits in opener.open(), which nothing bounds.
     private var dns: BootstrapDns? = null // Touched only by run(), like coreRunning: what the running tunnel has.
 
@@ -87,7 +90,7 @@ internal class TunnelController(
     private suspend fun runCommands() {
         for (command in commands) {
             when (command) {
-                is Command.RefreshDns -> applyNetworkReport(command.dns)
+                is Command.RefreshDns -> if (command.epoch == networkEpoch.value) applyNetworkReport(command.dns)
 
                 is Command.Open -> {
                     if (isCurrent(command.generation)) open(command)
@@ -120,7 +123,10 @@ internal class TunnelController(
         generation
     }
 
-    fun retryHeld(expected: Status.Failed) = rebuild { it.trafficHeld && expected.trafficHeld && expected.captureRequest == request }
+    fun retryHeld(expected: Status.Failed) = rebuild {
+        expected.captureRequest != 0L && expected.captureRequest == request &&
+            if (expected.trafficHeld) it.trafficHeld else it is Status.Running && _session.value.rebuildFailure == expected.reason
+    }
 
     /** Retries the failed start [requested] after a restore, unless a stop or a newer start replaced it. */
     fun restartAfterRestore(requested: Long): Long? = synchronized(lock) {
@@ -154,16 +160,21 @@ internal class TunnelController(
     }
 
     /** Updates capture coverage immediately; the lane installs missing NAT64 routes and updates honk's resolvers. */
-    fun refreshBootstrapDns(network: Long?, servers: List<String>, nat64: String? = null) {
+    fun refreshBootstrapDns(epoch: Long, network: Long?, servers: List<String>, nat64: String? = null) {
         synchronized(lock) {
+            if (epoch != _networkEpoch.value) return
             val next = BootstrapDns(network, servers, nat64)
+            if (awaitingLink) {
+                awaitingLink = false
+                if (next == this.network) return
+            }
             this.network = next
             val held = _status.value as? Status.Failed
             if (held?.trafficHeld == true) {
                 val covered = coversNat64()
                 if (held.routesCovered != covered) show(generation, held.copy(routesCovered = covered), startError = _session.value.startError)
             }
-            commands.trySend(Command.RefreshDns(next))
+            commands.trySend(Command.RefreshDns(epoch, next))
         }
     }
 
@@ -424,7 +435,14 @@ internal class TunnelController(
         // The active network can be the VPN itself. Only then fall back to the last underlying network.
         val snapshot = synchronized(lock) {
             val live = host.bootstrapDns()
-            (live.takeIf { it.network != null } ?: network ?: live).also { network = it }
+            if (live.network != null) {
+                // Android timestamps neither link nor loss callbacks. Re-register to get a fresh ordered stream;
+                // even callbacks still queued on the main looper belong to the old registration.
+                _networkEpoch.value++
+                awaitingLink = true
+                network = live
+            }
+            network ?: live
         }
         return startWithTun(g, host, routing, noIpv6, mtu, snapshot)
     }
@@ -571,7 +589,7 @@ internal class TunnelController(
 
         data class Close(val generation: Long, val terminal: Status, val recover: Boolean, val awaitTakeover: (suspend () -> Boolean)?) : Command
 
-        data class RefreshDns(val dns: BootstrapDns) : Command
+        data class RefreshDns(val epoch: Long, val dns: BootstrapDns) : Command
     }
 
     companion object {

@@ -17,6 +17,7 @@ import dev.doona.android.engine.NetworkTransport
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -52,7 +53,7 @@ class NetworkStateSourceTest {
     @Config(shadows = [BestMatchingConnectivity::class])
     fun bootstrapDnsRequestOnlyMatchesNonVpnInternetNetworks() = runTest {
         val seen = mutableListOf<List<String>>()
-        val follow = launch { connectivity.followBootstrapDns { _, servers, _ -> seen += servers } }
+        val follow = launch { connectivity.followBootstrapDns(MutableStateFlow(0L)) { _, _, servers, _ -> seen += servers } }
         testScheduler.runCurrent()
 
         val request = Shadow.extract<BestMatchingConnectivity>(connectivity).request

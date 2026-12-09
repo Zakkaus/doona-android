@@ -12,16 +12,11 @@ import dev.doona.android.engine.InstalledApps
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.rvAnswered
 
-/**
- * The 依 App entry: builds the ViewModel and shows the page on its state. [onConnect] starts the tunnel through the
- * activity, which asks for consent when it is needed; 重試 on the rebuild notice calls it. 新增訂閱 on that notice calls
- * [onAddSubscription], and 檢查更新 calls [onCheckUpdate] (the app opens the releases page).
- */
+/** Per-app routing settings. A rebuild retry stays on the capture that reported the failure. */
 @Composable
 fun PerAppRoute(
     engine: Engine,
     installedApps: InstalledApps,
-    onConnect: () -> Unit,
     onAddSubscription: () -> Unit,
     onCheckUpdate: () -> Unit,
     onBack: () -> Unit,
@@ -30,7 +25,7 @@ fun PerAppRoute(
     val system = remember(onAddSubscription, onCheckUpdate) {
         PerAppSystem(addSubscription = onAddSubscription, checkUpdate = onCheckUpdate)
     }
-    PerAppPage(viewModel, onConnect, system, onBack)
+    PerAppPage(viewModel, system, onBack)
 }
 
 /**
@@ -40,22 +35,20 @@ internal class PerAppSystem(val addSubscription: () -> Unit, val checkUpdate: ()
 
 /** The page on [viewModel]'s state, collected while the page is started; the goldens drive their own ViewModel through it. */
 @Composable
-internal fun PerAppPage(viewModel: PerAppViewModel, onConnect: () -> Unit, system: PerAppSystem, onBack: () -> Unit) {
+internal fun PerAppPage(viewModel: PerAppViewModel, system: PerAppSystem, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The first resume reads the device's apps; each later one reads them again, since an app may have come or gone.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(PerAppAction.Resume) }
     // 儲存 is felt when the engine answers: a reject when the write failed or the tunnel could not be rebuilt on it.
     RvActionHaptic(state.save) { before, now -> rvAnswered(before == RvSave.Saving && now != RvSave.Saving, now == RvSave.Failed || state.rebuildFailed) }
-    val actions = remember(viewModel, onConnect, system) {
+    val failure = state.retryFailure
+    val actions = remember(viewModel, failure, system) {
         RvPerAppActions(
             policy = { viewModel.onAction(PerAppAction.SetPolicy(it)) },
             toggle = { pkg, on -> viewModel.onAction(PerAppAction.Toggle(pkg, on)) },
             query = { viewModel.onAction(PerAppAction.SetQuery(it)) },
             save = { viewModel.onAction(PerAppAction.Save) },
-            reconnect = {
-                viewModel.onAction(PerAppAction.Reconnect)
-                onConnect()
-            },
+            reconnect = { failure?.let { viewModel.onAction(PerAppAction.Retry(it)) } },
             addSubscription = {
                 viewModel.onAction(PerAppAction.AddSubscription)
                 system.addSubscription()

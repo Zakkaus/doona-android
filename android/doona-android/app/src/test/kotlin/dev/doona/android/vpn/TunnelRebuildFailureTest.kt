@@ -223,14 +223,14 @@ class TunnelRebuildFailureTest {
         val held = host.tuns.last()
         host.establishError = IllegalStateException("establish")
         host.network = BootstrapDns(null, emptyList()) // The active network is the VPN; only the callback sees the underlying link.
-        controller.refreshBootstrapDns(6, emptyList(), "fd00:64::/96")
+        controller.refreshBootstrapDns(controller.networkEpoch.value, 6, emptyList(), "fd00:64::/96")
         val missingRoute = await { it.generation > first.generation && it.status.trafficHeld }
         assertFalse(missingRoute.status.vpnTrafficPaused)
         assertEquals(0, held.closeCount)
 
         host.establishError = null
         host.beforeEstablish = { assertEquals(0, held.closeCount) }
-        controller.refreshBootstrapDns(6, emptyList(), "fd00:64::/96")
+        controller.refreshBootstrapDns(controller.networkEpoch.value, 6, emptyList(), "fd00:64::/96")
         await { it.generation > missingRoute.generation && it.status.vpnTrafficPaused }
         assertEquals(Ipv6Prefix.parse("fd00:64::/96"), host.lastNat64)
         assertEquals(listOf(1, 1, 0), host.tuns.map { it.closeCount })
@@ -238,7 +238,7 @@ class TunnelRebuildFailureTest {
 
     @Test
     fun retrySeesTheLiveNat64PrefixBeforeTheLinkCallbackArrives() = runBlocking {
-        controller.refreshBootstrapDns(host.network.network, host.network.servers)
+        controller.refreshBootstrapDns(controller.networkEpoch.value, host.network.network, host.network.servers)
         startRunning()
         val held = refuseRebuild()
         host.network = BootstrapDns(6, emptyList(), "fd00:64::/96")

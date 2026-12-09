@@ -2,6 +2,7 @@ package dev.doona.android.feature.perapp
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.FailureFix
 import dev.doona.android.feature.model.RvAppPolicy
 import dev.doona.android.feature.model.RvPerApp
@@ -31,6 +32,7 @@ internal data class RvPerAppState(
     @StringRes val rebuildReason: Int,
     val rebuildFix: FailureFix,
     val readFailed: Boolean,
+    val retryFailure: Status.Failed? = null,
 ) {
     /** What the page shows: the edits, or the setting as saved. */
     val edited: RvPerApp get() = draft ?: saved

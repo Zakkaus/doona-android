@@ -51,7 +51,7 @@ class ServiceEngineRebuildTest {
     fun aSaveWhoseRebuildGetsNoTunIsStoredAndReportsWhyWithTheTunnelStillUp() = runBlocking {
         val saved = PerApp(AppPolicy.OnlyListed, setOf("gone"))
         val failure = savedOverARunningTunnel(saved)
-        assertEquals(FailureReason.NoAllowedApps to null, failure.reason to failure.code)
+        assertEquals(FailureReason.NoAllowedApps, failure.failure.reason)
         assertEquals("the policy was stored all the same", saved, engine.settings.value.perApp)
         assertTrue(engine.status.value is Status.Running)
     }
@@ -60,8 +60,8 @@ class ServiceEngineRebuildTest {
     fun aRebuildHonkRefusesHoldsTrafficAndConnectRetriesWithoutStartingAService() = runBlocking {
         val refusal = """{"kind":"config_invalid","diagnostics":[]}"""
         val failure = savedOverARunningTunnel(PerApp(AppPolicy.ExceptListed, setOf("a"))) { core.startError = refusal }
-        assertEquals(FailureReason.StartFailed to null, failure.reason to failure.code)
-        assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = requested.single()), engine.status.value)
+        assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = requested.single()), failure.failure)
+        assertEquals(failure.failure, engine.status.value)
         assertEquals(refusal, engine.controller.session.value.startError)
 
         core.startError = null

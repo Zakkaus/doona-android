@@ -3,6 +3,7 @@ package dev.doona.android.feature.perapp
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,9 +19,11 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.RebuildFailedException
+import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.FakeInstalledApps
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +50,7 @@ class PerAppRouteTest {
                 return fake.setPerApp(perApp)
             }
         }
-        show { PerAppRoute(engine, FakeInstalledApps(), onConnect = {}, onAddSubscription = {}, onCheckUpdate = {}, onBack = {}) }
+        show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onBack = {}) }
 
         compose.onNodeWithText("Only checked").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("tele")
@@ -64,25 +67,30 @@ class PerAppRouteTest {
 
     /**
      * Saves on an engine whose rebuild fails with [failure], taps [action] on the notice and returns what reached the
-     * outside: `connect`, `subscription`, `update`, or the action of an intent the page's activity started. The notice
+     * outside: a scoped retry, subscription, update, or the action of an intent the page's activity started. The notice
      * must be gone afterwards.
      */
-    private fun tapOnRebuildNotice(failure: RebuildFailedException, action: String): List<String> {
-        val fake = FakeEngine()
+    private fun tapOnRebuildNotice(failure: Status.Failed, action: String, disconnect: Boolean = false): List<String> {
+        val fake = FakeEngine(failure)
+        val calls = CopyOnWriteArrayList<String>()
         val engine = object : Engine by fake {
             override suspend fun setPerApp(perApp: PerApp): Result<Unit> {
                 fake.setPerApp(perApp)
-                return Result.failure(failure)
+                return Result.failure(RebuildFailedException(failure))
+            }
+
+            override fun retryHeld(expected: Status.Failed) {
+                assertEquals(failure.captureRequest, expected.captureRequest)
+                fake.retryHeld(expected)
+                if (fake.status.value is Status.Running) calls += "retry"
             }
         }
-        val calls = CopyOnWriteArrayList<String>()
         var activity: Activity? = null
         show {
             activity = LocalActivity.current
             PerAppRoute(
                 engine,
                 FakeInstalledApps(),
-                onConnect = { calls += "connect" },
                 onAddSubscription = { calls += "subscription" },
                 onCheckUpdate = { calls += "update" },
                 onBack = {},
@@ -93,7 +101,20 @@ class PerAppRouteTest {
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(action).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText(NOTICE).assertExists()
-        compose.onNodeWithText(action).performClick()
+        if (disconnect) {
+            val retry = checkNotNull(compose.onNodeWithText(action).fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+            compose.runOnIdle {
+                fake.status.value = Status.Stopping
+                assertTrue(retry())
+                assertEquals(Status.Stopping, fake.status.value)
+                fake.disconnect()
+                assertTrue(retry())
+                assertEquals(Status.Stopped, fake.status.value)
+            }
+            compose.onNodeWithText(action).assertDoesNotExist()
+        } else {
+            compose.onNodeWithText(action).performClick()
+        }
         compose.waitForIdle()
 
         compose.onNodeWithText(NOTICE).assertDoesNotExist()
@@ -102,25 +123,32 @@ class PerAppRouteTest {
     }
 
     @Test
-    fun `retry on the rebuild notice connects through the activity and nothing else`() {
-        assertEquals(listOf("connect"), tapOnRebuildNotice(RebuildFailedException(FailureReason.StartFailed), "Retry"))
+    fun `retry on the rebuild notice retries the held capture`() {
+        val held = Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = 17)
+        assertEquals(listOf("retry"), tapOnRebuildNotice(held, "Retry"))
+    }
+
+    @Test
+    fun staleRetryCannotStartAnotherVpnAfterDisconnect() {
+        val held = Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = 17)
+        assertEquals(emptyList<String>(), tapOnRebuildNotice(held, "Retry", disconnect = true))
     }
 
     @Test
     fun `add subscription on the rebuild notice invokes the add action and nothing else`() {
-        val failure = RebuildFailedException(FailureReason.StartFailed, ErrorCode.NoNodes)
+        val failure = Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes)
         assertEquals(listOf("subscription"), tapOnRebuildNotice(failure, "Add subscription"))
     }
 
     @Test
     fun `check for updates on the rebuild notice opens the releases and nothing else`() {
-        val failure = RebuildFailedException(FailureReason.IncompatibleCore)
+        val failure = Status.Failed(FailureReason.IncompatibleCore)
         assertEquals(listOf("update"), tapOnRebuildNotice(failure, "Check for updates"))
     }
 
     @Test
     fun `edit app list on the rebuild notice only closes it`() {
-        val failure = RebuildFailedException(FailureReason.NoAllowedApps)
+        val failure = Status.Failed(FailureReason.NoAllowedApps)
         assertEquals(emptyList<String>(), tapOnRebuildNotice(failure, "Edit app list"))
     }
 

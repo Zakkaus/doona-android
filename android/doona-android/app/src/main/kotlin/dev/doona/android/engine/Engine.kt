@@ -36,7 +36,7 @@ interface Engine {
     /** Starts the tunnel. The caller has already obtained VPN consent: `VpnService.prepare` returned null. */
     fun connect()
 
-    /** Retries only the displayed failure if its capture is still owned. Does not request VPN consent. */
+    /** Retries the displayed rebuild on its original capture. Does not request VPN consent. */
     fun retryHeld(expected: Status.Failed)
 
     fun disconnect()
@@ -103,10 +103,8 @@ enum class ErrorCode {
  */
 class EngineException(val code: ErrorCode, val users: List<String> = emptyList(), val operationId: String? = null) : Exception(code.name)
 
-/**
- * A policy that was stored, but the tunnel could not be rebuilt for [reason], with the core's [code] when it gave one.
- */
-class RebuildFailedException(val reason: FailureReason, val code: ErrorCode? = null) : Exception(reason.name)
+/** The policy was stored, but its rebuild failed. Retry belongs to the capture named by [failure]. */
+class RebuildFailedException(val failure: Status.Failed) : Exception(failure.reason.name)
 
 sealed interface Status {
     /** No capture or teardown remains for the caller to disconnect. */

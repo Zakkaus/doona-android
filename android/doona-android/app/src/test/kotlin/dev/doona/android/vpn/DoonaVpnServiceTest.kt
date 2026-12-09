@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.IpPrefix
 import android.net.LinkProperties
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
@@ -28,6 +29,7 @@ import dev.doona.android.engine.NetworkState
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
+import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.testing.runBlockingWithMainLooper
@@ -123,6 +125,51 @@ class DoonaVpnServiceTest {
             release.countDown()
         }
         engine.awaitSession { it.status == Status.Stopped }
+    }
+
+    @Test
+    fun notificationStopDuringDisconnectCancelsItsOwnStartId() = withService { service, app, engine ->
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 7)
+        engine.awaitSession { it.status is Status.Running }
+        val release = CountDownLatch(1)
+        app.core.stopGate = release
+        try {
+            engine.disconnect()
+            assertEquals(Status.Stopping, engine.status.value)
+            val restart = service.onStartCommand(DoonaVpnService.stopIntent(service), 0, 8)
+            assertEquals(Service.START_NOT_STICKY, restart)
+            assertEquals(8, shadowOf(service).stopSelfResultId)
+        } finally {
+            release.countDown()
+        }
+        engine.awaitSession { it.status == Status.Stopped }
+    }
+
+    @Test
+    fun queuedLinkCallbackCannotRestoreCoverageAfterAnUnestablishedRetry() = withService { service, app, engine ->
+        val connectivity = app.getSystemService(ConnectivityManager::class.java)
+        val manager = shadowOf(connectivity)
+        val network = checkNotNull(connectivity.activeNetwork)
+        val old = dns("192.0.2.53")
+        manager.setNetworkCapabilities(network, internet(NetworkCapabilities.TRANSPORT_WIFI))
+        manager.setLinkProperties(network, old)
+        val callbacks = manager.networkCallbacks.toList()
+        assertTrue(callbacks.isNotEmpty())
+        callbacks.forEach { it.onAvailable(network) }
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        engine.awaitSession { it.status is Status.Running }
+        app.core.startError = """{"kind":"config_invalid","diagnostics":[]}"""
+        engine.controller.rebuild()
+        val held = engine.awaitSession { it.status.vpnTrafficPaused }
+        val tun = checkNotNull(app.lastTun)
+        manager.setLinkProperties(network, dns("192.0.2.53").apply { nat64Prefix = IpPrefix(ipv6("fd00:64::"), 96) })
+        ShadowVpnService.setPrepareResult(Intent("consent"))
+        engine.retryHeld(held.status as Status.Failed)
+        val missed = engine.awaitSession { it.generation > held.generation && it.status.trafficHeld }
+        assertFalse(missed.status.vpnTrafficPaused)
+        callbacks.forEach { it.onLinkPropertiesChanged(network, old) }
+        assertFalse(engine.status.value.vpnTrafficPaused)
+        assertTrue(tun.fileDescriptor.valid())
     }
 
     /** A stop the user asked for ends as [Status.Stopped] (above); another VPN taking over is a failure the UI explains. */

@@ -257,7 +257,7 @@ class NavigationTest {
         val engine = object : Engine by fake {
             override suspend fun setPerApp(perApp: PerApp): Result<Unit> {
                 fake.setPerApp(perApp)
-                return Result.failure(RebuildFailedException(FailureReason.StartFailed, ErrorCode.NoNodes))
+                return Result.failure(RebuildFailedException(Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes)))
             }
         }
         compose.setContent { SeedTheme { DoonaApp(engine, FakeInstalledApps(), onConnect = {}, start = listOf(ActivityKey, SettingsKey, PerAppKey)) } }

@@ -281,7 +281,6 @@ internal fun DoonaApp(
                     PerAppRoute(
                         engine,
                         installedApps,
-                        onConnect,
                         onAddSubscription = { backStack.push(SubAddKey) },
                         onCheckUpdate = rememberOpenReleases(),
                         onBack = { backStack.pop(key) },

@@ -38,8 +38,7 @@ internal sealed interface PerAppAction {
 
     data object Save : PerAppAction
 
-    /** 重試 on the rebuild notice: the notice goes, and the route asks to connect again. */
-    data object Reconnect : PerAppAction
+    data class Retry(val failure: Status.Failed) : PerAppAction
 
     /** 新增訂閱 on the rebuild notice of a start with no node to use: the notice goes, and the route opens 訂閱. */
     data object AddSubscription : PerAppAction
@@ -85,8 +84,8 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
     private var readAgain = false
 
     val uiState: StateFlow<RvPerAppState> =
-        combine(engine.settings, engine.perAppLoaded, installed, local) { settings, loaded, apps, local ->
-            state(settings.perApp, loaded, apps, local)
+        combine(engine.settings, engine.perAppLoaded, installed, local, engine.status) { settings, loaded, apps, local, status ->
+            state(settings.perApp, loaded, apps, local, status)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), current())
 
     fun onAction(action: PerAppAction) {
@@ -103,7 +102,12 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
 
             PerAppAction.Save -> save()
 
-            PerAppAction.Reconnect, PerAppAction.AddSubscription, PerAppAction.EditList, PerAppAction.CheckUpdate ->
+            is PerAppAction.Retry -> {
+                engine.retryHeld(action.failure)
+                local.update { if (it.rebuildFailure == action.failure) it.copy(rebuildFailure = null) else it }
+            }
+
+            PerAppAction.AddSubscription, PerAppAction.EditList, PerAppAction.CheckUpdate ->
                 local.update { it.copy(rebuildFailure = null) }
 
             PerAppAction.Reload, PerAppAction.Resume -> readApps()
@@ -133,7 +137,7 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
                 it.copy(
                     busy = false,
                     saveFailed = draft != null && failure != null && rebuild == null,
-                    rebuildFailure = rebuild?.let { Status.Failed(it.reason, it.code) },
+                    rebuildFailure = rebuild?.failure,
                     draft = draft,
                 )
             }
@@ -172,8 +176,13 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
         installed.value.orEmpty()
     }
 
-    private fun state(saved: PerApp, loaded: Boolean, apps: List<InstalledApp>?, local: Local) =
-        rvPerAppState(saved, local.draft, apps, local.query, local.busy, local.saveFailed, loaded, local.rebuildFailure, local.readFailed)
+    private fun state(saved: PerApp, loaded: Boolean, apps: List<InstalledApp>?, local: Local, status: Status = engine.status.value): RvPerAppState {
+        val failure = local.rebuildFailure?.takeIf {
+            if (it.trafficHeld) status is Status.Failed && status.trafficHeld && status.captureRequest == it.captureRequest
+            else it.captureRequest == 0L || status is Status.Running
+        }
+        return rvPerAppState(saved, local.draft, apps, local.query, local.busy, local.saveFailed, loaded, failure, local.readFailed)
+    }
 
     /** The engine's flows are StateFlows, so the first frame already shows real values. */
     private fun current() = state(engine.settings.value.perApp, engine.perAppLoaded.value, installed.value, local.value)

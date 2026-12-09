@@ -11,7 +11,6 @@ import android.os.Looper
 import dev.doona.android.engine.NetworkState
 import dev.doona.android.engine.NetworkTransport
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -54,8 +53,23 @@ internal fun ConnectivityManager.activeBootstrapDns(): BootstrapDns {
  * Calls [refresh] with the default network's handle, its resolvers and its NAT64 prefix whenever its link changes; a
  * network lost with no other to take its place explicitly clears them.
  */
-internal suspend fun ConnectivityManager.followBootstrapDns(refresh: (network: Long?, servers: List<String>, nat64: String?) -> Unit) {
-    val callback = object : ConnectivityManager.NetworkCallback() {
+internal suspend fun ConnectivityManager.followBootstrapDns(epochs: StateFlow<Long>, refresh: (Long, Long?, List<String>, String?) -> Unit) {
+    var registered: ConnectivityManager.NetworkCallback? = null
+    try {
+        epochs.collect { epoch ->
+            registered?.let(::unregisterNetworkCallback)
+            registered = null
+            val next = bootstrapCallback { network, servers, nat64 -> refresh(epoch, network, servers, nat64) }
+            registerBestMatchingNetworkCallback(underlyingRequest(), next, Handler(Looper.getMainLooper()))
+            registered = next
+        }
+    } finally {
+        registered?.let(::unregisterNetworkCallback)
+    }
+}
+
+private fun bootstrapCallback(refresh: (Long?, List<String>, String?) -> Unit) =
+    object : ConnectivityManager.NetworkCallback() {
         private var current: Network? = null
 
         override fun onAvailable(network: Network) {
@@ -72,13 +86,6 @@ internal suspend fun ConnectivityManager.followBootstrapDns(refresh: (network: L
             refresh(null, emptyList(), null)
         }
     }
-    registerBestMatchingNetworkCallback(underlyingRequest(), callback, Handler(Looper.getMainLooper()))
-    try {
-        awaitCancellation()
-    } finally {
-        unregisterNetworkCallback(callback)
-    }
-}
 
 /**
  * The best network with internet that is not a VPN, by Android's ranking, without asking it to bring up a different

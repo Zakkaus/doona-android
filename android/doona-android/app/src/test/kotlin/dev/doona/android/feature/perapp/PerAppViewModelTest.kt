@@ -10,6 +10,7 @@ import dev.doona.android.engine.InstalledApp
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.RebuildFailedException
+import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.feature.FailureFix
@@ -54,7 +55,7 @@ internal class PerAppViewModelTest : PerAppViewModelFixtures() {
     private class RebuildFails(private val fake: FakeEngine = FakeEngine(), val reason: FailureReason, val code: ErrorCode? = null) : Engine by fake {
         override suspend fun setPerApp(perApp: PerApp): Result<Unit> {
             fake.setPerApp(perApp)
-            return Result.failure(RebuildFailedException(reason, code))
+            return Result.failure(RebuildFailedException(Status.Failed(reason, code)))
         }
     }
 
@@ -301,7 +302,7 @@ internal class PerAppViewModelTest : PerAppViewModelFixtures() {
         vm.onAction(PerAppAction.SetPolicy(RvAppPolicy.Except))
         vm.onAction(PerAppAction.Save)
         assertEquals(FailureFix.Retry, vm.state.rebuildFix)
-        vm.onAction(PerAppAction.Reconnect)
+        vm.onAction(PerAppAction.Retry(checkNotNull(vm.state.retryFailure)))
         assertFalse(vm.state.rebuildFailed)
     }
 

@@ -19,6 +19,7 @@ import dev.doona.android.engine.InstalledApp
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.RebuildFailedException
+import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.engine.fake.rvSampleEngine
@@ -292,13 +293,13 @@ private fun ComposeContentTestRule.appShot(state: String, golden: String, dark: 
 
             "save-failed" -> Result.failure(EngineException(ErrorCode.Internal))
 
-            "rebuild-failed" -> setPerApp(perApp).let { Result.failure(RebuildFailedException(FailureReason.StartFailed)) }
+            "rebuild-failed" -> setPerApp(perApp).let { Result.failure(RebuildFailedException(Status.Failed(FailureReason.StartFailed))) }
 
             "rebuild-no-apps" -> {
                 // Stored; the listed apps are removed as the tunnel comes back, so it finds none of them.
                 setPerApp(perApp)
                 phone.apps = sampleApps
-                Result.failure(RebuildFailedException(FailureReason.NoAllowedApps))
+                Result.failure(RebuildFailedException(Status.Failed(FailureReason.NoAllowedApps)))
             }
 
             else -> setPerApp(perApp)
@@ -311,7 +312,7 @@ private fun ComposeContentTestRule.appShot(state: String, golden: String, dark: 
         else -> phone
     }
     val vm = PerAppViewModel(engine, apps)
-    rvContent(dark, fontScale) { PerAppPage(vm, onConnect = {}, PerAppSystem({}, {}), onBack = {}) }
+    rvContent(dark, fontScale) { PerAppPage(vm, PerAppSystem({}, {}), onBack = {}) }
     waitForIdle()
     vm.reach(state)
     waitForIdle()

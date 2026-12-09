@@ -42,6 +42,7 @@ internal fun rvPerAppState(
         rebuildReason = words.reason,
         rebuildFix = words.fix,
         readFailed = readFailed,
+        retryFailure = rebuildFailure,
     )
 }
 

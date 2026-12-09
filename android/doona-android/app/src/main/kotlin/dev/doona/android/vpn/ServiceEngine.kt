@@ -94,7 +94,7 @@ class ServiceEngine internal constructor(
         scope.launch { open() }
         if (connectivity != null) {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                connectivity.followBootstrapDns(controller::refreshBootstrapDns)
+                connectivity.followBootstrapDns(controller.networkEpoch, controller::refreshBootstrapDns)
             }
         }
         scope.launch { followPerApp() }
@@ -256,9 +256,8 @@ class ServiceEngine internal constructor(
     private suspend fun awaitRebuilt(generation: Long): Result<Unit> {
         val settled = controller.session.first { it.generation != generation || it.status != Status.Starting }
         if (settled.generation != generation) return Result.success(Unit)
-        val failure = (settled.status as? Status.Failed)?.let { RebuildFailedException(it.reason, it.code) }
-            ?: settled.rebuildFailure?.let { RebuildFailedException(it) }
-        return failure?.let { Result.failure(it) } ?: Result.success(Unit)
+        val failure = settled.status as? Status.Failed ?: settled.rebuildFailure?.let { Status.Failed(it, captureRequest = settled.request) }
+        return failure?.let { Result.failure(RebuildFailedException(it)) } ?: Result.success(Unit)
     }
 
     private suspend fun sampleTraffic() {

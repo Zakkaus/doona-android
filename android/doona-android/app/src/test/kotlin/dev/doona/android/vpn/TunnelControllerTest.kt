@@ -296,28 +296,29 @@ class TunnelControllerTest {
     fun eachNewDefaultNetworkReachesHonkEvenWithTheSameOrNoResolvers() {
         startRunning()
         // The network the start read: nothing new.
-        controller.refreshBootstrapDns(5, listOf("192.168.8.1:53"))
+        val epoch = controller.networkEpoch.value
+        controller.refreshBootstrapDns(epoch, 5, listOf("192.168.8.1:53"))
         // Another network with the same resolvers, as the first report after a start on the old one.
-        controller.refreshBootstrapDns(6, listOf("192.168.8.1:53"))
-        controller.refreshBootstrapDns(7, emptyList())
-        controller.refreshBootstrapDns(7, emptyList())
-        controller.refreshBootstrapDns(7, listOf("[fe80::1%3]:53", "192.168.8.1:53"))
+        controller.refreshBootstrapDns(epoch, 6, listOf("192.168.8.1:53"))
+        controller.refreshBootstrapDns(epoch, 7, emptyList())
+        controller.refreshBootstrapDns(epoch, 7, emptyList())
+        controller.refreshBootstrapDns(epoch, 7, listOf("[fe80::1%3]:53", "192.168.8.1:53"))
         // The same network losing its resolvers for a moment keeps the ones honk has.
-        controller.refreshBootstrapDns(7, emptyList())
-        controller.refreshBootstrapDns(8, listOf("10.0.0.1:53"))
+        controller.refreshBootstrapDns(epoch, 7, emptyList())
+        controller.refreshBootstrapDns(epoch, 8, listOf("10.0.0.1:53"))
         awaitNetworks(4)
         assertEquals(listOf("192.168.8.1:53", "", "[fe80::1%3]:53,192.168.8.1:53", "10.0.0.1:53"), core.networks)
     }
 
     @Test
     fun noNetworkReachesHonkWhileNoTunnelRuns() {
-        controller.refreshBootstrapDns(5, listOf("192.168.8.1:53"))
-        controller.refreshBootstrapDns(6, listOf("10.0.0.1:53"))
+        controller.refreshBootstrapDns(controller.networkEpoch.value, 5, listOf("192.168.8.1:53"))
+        controller.refreshBootstrapDns(controller.networkEpoch.value, 6, listOf("10.0.0.1:53"))
         // Taken in order: once running, the reports before the start were handled.
         startRunning()
         controller.stop()
         awaitStatus { it == Status.Stopped }
-        controller.refreshBootstrapDns(8, listOf("10.0.0.2:53"))
+        controller.refreshBootstrapDns(controller.networkEpoch.value, 8, listOf("10.0.0.2:53"))
         host.network = BootstrapDns(8, listOf("10.0.0.2:53"))
         startRunning()
         assertEquals(emptyList<String>(), core.networks)

@@ -114,7 +114,11 @@ internal class DoonaVpnService :
                 }
             }
 
-            ACTION_STOP -> engine.disconnect()
+            ACTION_STOP -> {
+                engine.disconnect()
+                stopSelfResult(startId)
+                return START_NOT_STICKY
+            }
 
             ACTION_RESTORE -> restoreRequest(intent)?.let { (offer, request) -> engine.restore(offer, request) }
         }
