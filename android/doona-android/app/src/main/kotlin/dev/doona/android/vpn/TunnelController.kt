@@ -130,6 +130,12 @@ internal class TunnelController(
     /** Unlike the last published Session, this also reflects a disconnect after a failed start. */
     val currentRequest: Long get() = synchronized(lock) { request }
 
+    fun sessionAction(action: (Status) -> Unit): Runnable = synchronized(lock) {
+        val observed = _session.value
+        val requested = request
+        Runnable { synchronized(lock) { if (_session.value === observed && request == requested) action(observed.status) } }
+    }
+
     /** Retries the failed start [requested] after a restore, unless a stop or a newer start replaced it. */
     fun restartAfterRestore(requested: Long): Long? = synchronized(lock) {
         val status = _status.value
@@ -138,12 +144,14 @@ internal class TunnelController(
     }
 
     /** Takes a system start without an app request. Only the system-owned session can recover after core death. */
-    fun startSystem(host: TunHost, startBlock: VpnStartBlock? = null): Long? = synchronized(lock) {
-        if (!_status.value.ended || _session.value.recovering) return null
+    fun startSystem(host: TunHost, foreground: (Long) -> VpnStartBlock? = { null }): Long? = synchronized(lock) {
+        val canStart = _status.value.ended && !_session.value.recovering
+        val block = foreground(if (canStart) generation + 1 else request)
+        if (!canStart) return null
         systemOwned = true
         recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
         request = ++generation
-        enqueueStart(generation, host, startBlock)
+        enqueueStart(generation, host, block)
         generation
     }
 
@@ -181,8 +189,9 @@ internal class TunnelController(
     }
 
     /** Also invalidates an unfinished restore after a failed start. A revoke already in progress owns teardown. */
-    fun stop() {
+    fun stop(expectedRequest: Long? = null) {
         close(accept = {
+            if (expectedRequest != null && expectedRequest != request) return@close false
             request = 0
             if (!canStop(it)) return@close false
             host?.cancelRestart()
@@ -488,10 +497,8 @@ internal class TunnelController(
         val last = dns
         val effective = if (last != null && next.network == last.network && next.servers.isEmpty()) next.copy(servers = last.servers) else next
         if (effective == last) return
-        if (last != null && !effective.validated && effective == last.copy(validated = false)) {
-            dns = effective
-            return
-        }
+        // Keep the first successful validation for this link. Losing validation does not invalidate honk's connections.
+        if (last != null && !effective.validated && effective == last.copy(validated = false)) return
         try {
             core.networkChanged(effective.servers.joinToString(","))
             dns = effective

@@ -41,8 +41,8 @@ internal class ServiceSession(private val controller: TunnelController) {
         return true
     }
 
-    fun startSystem(host: TunHost, startBlock: VpnStartBlock? = null): Boolean {
-        generation = controller.startSystem(host, startBlock) ?: return false
+    fun startSystem(host: TunHost, foreground: (Long) -> VpnStartBlock? = { null }): Boolean {
+        generation = controller.startSystem(host, foreground) ?: return false
         return true
     }
 

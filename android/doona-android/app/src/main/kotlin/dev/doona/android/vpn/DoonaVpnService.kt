@@ -75,7 +75,7 @@ internal class DoonaVpnService :
         session = ServiceSession(engine.controller)
         connectivity = getSystemService(ConnectivityManager::class.java)
         scope.launch { session.follow(held = ::held, end = ::end) }
-        scope.launch { notifications.keepCurrent(engine.status, ratesWhileSeen()) }
+        scope.launch { notifications.keepCurrent(engine.controller.session, ratesWhileSeen()) }
     }
 
     /** Rates for the notification, collected only while someone can read it, so a hidden one requests no samples. */
@@ -88,27 +88,26 @@ internal class DoonaVpnService :
         var restart = START_STICKY
         when (intent?.action) {
             ACTION_START -> {
-                val block = goForeground()
+                val block = goForeground(engine.controller.currentRequest)
                 if (session.start(this, intent.getLongExtra(EXTRA_GENERATION, 0), block)) opened(startId)
             }
 
             // The restart START_STICKY asks for: this process's predecessor died in a session the user started and never
             // stopped. Without consent nothing connects, and the death notice Application.onCreate posts tells of the drop.
-            null -> if (!session.open && VpnService.prepare(this) == null && session.startSystem(this, goForeground())) opened(startId)
+            null -> if (!session.open && VpnService.prepare(this) == null && session.startSystem(this, ::goForeground)) opened(startId)
 
             SERVICE_INTERFACE -> {
-                val block = if (session.open) null else goForeground()
-                if (session.startSystem(this, block)) {
+                if (session.startSystem(this) { request -> if (session.open) null else goForeground(request) }) {
                     opened(startId)
                     // Android redelivers the system start after process death; an explicit stop cancels it.
                     restart = START_REDELIVER_INTENT
                 }
             }
 
-            ACTION_STOP -> engine.disconnect()
+            ACTION_STOP -> stopRequestedSession(intent)
 
             ACTION_RESTORE -> restoreRequest(intent)?.let { (offer, request) ->
-                if (request == VpnNotifications.NO_REQUEST || (request == engine.controller.currentRequest && engine.status.value != Status.Stopping)) {
+                if (request == engine.controller.currentRequest && engine.status.value != Status.Stopping) {
                     engine.restore(offer, request)
                 }
             }
@@ -116,6 +115,11 @@ internal class DoonaVpnService :
         if (openingId == 0) stopPendingStart()
         // A revoke invalidates the request now but keeps the service until end() reports its outcome.
         return if (openingId != 0 && engine.controller.currentRequest != 0L) restart else START_NOT_STICKY
+    }
+
+    private fun stopRequestedSession(intent: Intent) {
+        val request = engine.controller.currentRequest
+        if (request != 0L && intent.identifier == stopKey(request)) engine.controller.stop(request)
     }
 
     /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
@@ -134,8 +138,8 @@ internal class DoonaVpnService :
     }
 
     /** Must run before onStartCommand returns, even for a repeated start: it came from startForegroundService. */
-    private fun goForeground(): VpnStartBlock? {
-        val notification = notifications.ongoing(engine.status.value.takeIf { it.active } ?: Status.Starting)
+    private fun goForeground(request: Long): VpnStartBlock? {
+        val notification = notifications.ongoing(engine.status.value.takeIf { it.active } ?: Status.Starting, request)
         foreground = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(VpnNotifications.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
@@ -299,7 +303,10 @@ internal class DoonaVpnService :
             return context.startForegroundService(intent) != null
         }
 
-        internal fun stopIntent(context: Context): Intent = Intent(context, DoonaVpnService::class.java).setAction(ACTION_STOP)
+        private fun stopKey(request: Long) = "$processId:$request"
+
+        internal fun stopIntent(context: Context, request: Long): Intent = Intent(context, DoonaVpnService::class.java)
+            .setAction(ACTION_STOP).setIdentifier(stopKey(request))
 
         /**
          * Stops what a process killed in a session left of this service. Android can keep it in the foreground with no
@@ -326,16 +333,11 @@ internal class DoonaVpnService :
 
         private fun restoreKey(offer: RestoreOffer, request: Long) = "${offer.head}:${offer.target}:$request"
 
-        /**
-         * The restore and the start it reconnects; null when the extras differ from what was posted. From an earlier process
-         * only the restore: the start's generation belonged to that process, and restore itself refuses a moved head.
-         */
+        /** Reject offers from a previous process, where request numbers belonged to different sessions. */
         internal fun restoreRequest(intent: Intent): Pair<RestoreOffer, Long>? {
             val offer = RestoreOffer(intent.getLongExtra(EXTRA_HEAD, 0), intent.getLongExtra(EXTRA_TARGET, 0))
             val request = intent.getLongExtra(EXTRA_REQUEST, VpnNotifications.NO_REQUEST)
-            val (process, key) = intent.identifier?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return null
-            if (key != restoreKey(offer, request)) return null
-            return offer to if (process == processId) request else VpnNotifications.NO_REQUEST
+            return if (intent.identifier == "$processId:${restoreKey(offer, request)}") offer to request else null
         }
 
         /** 還原上一版 as [offer] made it, for the user's start [request] honk refused, or [VpnNotifications.NO_REQUEST]. */

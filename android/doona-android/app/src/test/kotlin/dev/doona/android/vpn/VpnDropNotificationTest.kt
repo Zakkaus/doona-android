@@ -77,7 +77,7 @@ class VpnDropNotificationTest {
         // Below API 33 the receiver of the notification's visibility needs the permission androidx.core declares.
         shadowOf(context).grantPermissions("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         var subscriptions = 0
-        backgroundScope.launch { notifications.keepCurrent(MutableStateFlow(Status.Starting), flowOf(null).onStart { subscriptions++ }) }
+        backgroundScope.launch { notifications.keepCurrent(MutableStateFlow(Session(1, Status.Starting, request = 1)), flowOf(null).onStart { subscriptions++ }) }
         for ((tags, title, action) in listOf(Triple("", "Connecting…", "Disconnect"), Triple("zh-TW", "連線中…", "中斷連線"), Triple("", "Connecting…", "Disconnect"))) {
             LanguageSettings.setLanguageTags(context, tags)
             shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -115,7 +115,7 @@ class VpnDropNotificationTest {
     @Config(qualifiers = "en")
     fun aHeldTunnelShowsFailureAndDisconnectWithoutRates() {
         val status = Status.Failed(FailureReason.StartFailed, trafficHeld = true)
-        val note = notifications.ongoing(checkNotNull(notifications.text(status, Traffic(50, 100))))
+        val note = notifications.ongoing(checkNotNull(notifications.text(status, Traffic(50, 100))), request = 1)
         assertEquals("Connection failed", note.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Traffic routed through the VPN is paused.", note.extras.getString(Notification.EXTRA_TEXT))
         assertEquals("Disconnect", note.actions.single().title)
@@ -127,15 +127,15 @@ class VpnDropNotificationTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun losingRouteCoverageReplacesThePausedNotificationWithoutWaitingForRates() = runTest {
         val paused = Status.Failed(FailureReason.StartFailed, trafficHeld = true)
-        val status = MutableStateFlow<Status>(paused)
-        backgroundScope.launch { notifications.keepCurrent(status, flowOf(null), flowOf(null)) }
+        val session = MutableStateFlow(Session(1, paused, request = 1))
+        backgroundScope.launch { notifications.keepCurrent(session, flowOf(null), flowOf(null)) }
         testScheduler.runCurrent()
 
         fun body() = manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TEXT)
 
         assertEquals(context.getString(R.string.vpn_failure_traffic_held), body())
 
-        status.value = paused.copy(routesCovered = false)
+        session.value = session.value.copy(status = paused.copy(routesCovered = false))
         testScheduler.runCurrent()
         assertEquals(context.getString(R.string.vpn_failure_start_failed), body())
     }
@@ -152,7 +152,7 @@ class VpnDropNotificationTest {
 
     @Test
     fun aProcessStartTakesAwayTheOngoingNotificationAKilledProcessLeft() {
-        manager.notify(VpnNotifications.ID, notifications.ongoing(Status.Running(sinceEpochMs = 0)))
+        manager.notify(VpnNotifications.ID, notifications.ongoing(Status.Running(sinceEpochMs = 0), request = 1))
         notifications.afterProcessStart({ settings }) { true }
         assertTrue(manager.activeNotifications.isEmpty())
     }
@@ -333,14 +333,14 @@ class VpnDropNotificationTest {
     }
 
     @Test
-    fun restoreIdentityRejectsReplacedExtrasAndRestoresWithoutReconnectingForAnEarlierProcess() {
+    fun restoreIdentityRejectsReplacedExtrasAndEarlierProcesses() {
         val offer = RestoreOffer(5, 3)
         val intent = DoonaVpnService.restoreIntent(context, offer, 2)
         assertEquals(offer to 2L, DoonaVpnService.restoreRequest(intent))
         assertFalse(intent.filterEquals(DoonaVpnService.restoreIntent(context, RestoreOffer(5, 2), 2)))
         assertNull(DoonaVpnService.restoreRequest(Intent(intent).putExtra("request", 3L)))
         assertNull(DoonaVpnService.restoreRequest(Intent(intent).putExtra("target", 2L)))
-        assertEquals(offer to VpnNotifications.NO_REQUEST, DoonaVpnService.restoreRequest(Intent(intent).setIdentifier("another-process:5:3:2")))
+        assertNull(DoonaVpnService.restoreRequest(Intent(intent).setIdentifier("another-process:5:3:2")))
         assertNull(DoonaVpnService.restoreRequest(Intent(intent).setIdentifier("another-process:5:3:3")))
     }
 
@@ -365,7 +365,7 @@ class VpnDropNotificationTest {
      * waiting to run ([pendingStart]); with no process and nothing to run it is left out.
      */
     private fun leaveService(pendingStart: Boolean) {
-        val ongoing = notifications.ongoing(Status.Running(sinceEpochMs = 0))
+        val ongoing = notifications.ongoing(Status.Running(sinceEpochMs = 0), request = 1)
         ongoing.flags = ongoing.flags or Notification.FLAG_FOREGROUND_SERVICE
         manager.notify(VpnNotifications.ID, ongoing)
         val service = ActivityManager.RunningServiceInfo().apply {

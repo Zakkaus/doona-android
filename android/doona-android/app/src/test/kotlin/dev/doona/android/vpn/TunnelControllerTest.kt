@@ -293,12 +293,16 @@ class TunnelControllerTest {
     }
 
     @Test
-    fun validationAfterAlwaysOnStartNotifiesHonkWithUnchangedResolvers() {
+    fun onlyFirstValidationAfterAlwaysOnStartNotifiesHonkWithUnchangedResolvers() {
         assertNotNull(controller.startSystem(host))
         awaitStatus { it is Status.Running }
         val link = host.network
         controller.refreshBootstrapDns(controller.networkEpoch.value, link.network, link.servers, link.nat64, validated = true)
         awaitNetworks(1)
+        controller.refreshBootstrapDns(controller.networkEpoch.value, link.network, link.servers, link.nat64, validated = false)
+        controller.refreshBootstrapDns(controller.networkEpoch.value, link.network, link.servers, link.nat64, validated = true)
+        controller.stop()
+        awaitStatus { it == Status.Stopped }
         assertEquals(listOf(link.servers.joinToString(",")), core.networks)
         assertEquals(1, core.starts.size)
     }

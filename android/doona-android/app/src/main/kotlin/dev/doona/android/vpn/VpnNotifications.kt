@@ -122,10 +122,10 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     }
 
     /** The ongoing notification for an active [status], before any rates are known. */
-    fun ongoing(status: Status): Notification = ongoing(checkNotNull(text(status, traffic = null)))
+    fun ongoing(status: Status, request: Long): Notification = ongoing(checkNotNull(text(status, traffic = null)), request)
 
-    fun ongoing(text: Text): Notification {
-        val stop = PendingIntent.getService(context, 0, DoonaVpnService.stopIntent(context), PendingIntent.FLAG_IMMUTABLE)
+    fun ongoing(text: Text, request: Long): Notification {
+        val stop = PendingIntent.getService(context, 0, DoonaVpnService.stopIntent(context, request), PendingIntent.FLAG_IMMUTABLE)
         return builder()
             .setContentTitle(text.title)
             .setContentText(text.body)
@@ -259,7 +259,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     fun seen(): Flow<Boolean> = notificationSeen(context, CHANNEL)
 
     /** Updates status immediately; only rate updates are limited to one every 2 s. */
-    suspend fun keepCurrent(status: StateFlow<Status>, traffic: Flow<Traffic?>, outbound: Flow<MainOutbound?> = outboundWhileSeen(status)) {
+    suspend fun keepCurrent(session: StateFlow<Session>, traffic: Flow<Traffic?>, outbound: Flow<MainOutbound?> = outboundWhileSeen(session)) {
         val language = LanguageSettings.contexts(base).onEach { localized ->
             val changed = context.resources.configuration.locales != localized.resources.configuration.locales
             context = localized
@@ -271,12 +271,12 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
                 delay(MIN_UPDATE_MS)
             }
         }
-        combine(status, rates, outbound, language) { current, latest, node, _ ->
-            current.vpnTrafficPaused to text(current, latest, node)
-        }.distinctUntilChanged().collect { (paused, text) ->
-            // A queued update must not repost after teardown or claim coverage the controller has already lost.
-            val current = status.value
-            if (text != null && !current.ended && (!paused || current.vpnTrafficPaused)) manager.notify(ID, ongoing(text))
+        combine(session, rates, outbound, language) { current, latest, node, _ ->
+            Triple(current.request, current.status.vpnTrafficPaused, text(current.status, latest, node))
+        }.distinctUntilChanged().collect { (request, paused, text) ->
+            // A queued update must still belong to this session and describe its route coverage.
+            val current = session.value
+            if (text != null && current.request == request && !current.status.ended && (!paused || current.status.vpnTrafficPaused)) manager.notify(ID, ongoing(text, request))
         }
     }
 
@@ -285,8 +285,8 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
      * no selection change. A hidden notification or a failed read keeps the last one.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun outboundWhileSeen(status: StateFlow<Status>): Flow<MainOutbound?> =
-        combine(status, seen()) { current, seen -> (current is Status.Running) to seen }
+    private fun outboundWhileSeen(session: StateFlow<Session>): Flow<MainOutbound?> =
+        combine(session, seen()) { current, seen -> (current.status is Status.Running) to seen }
             .distinctUntilChanged()
             .flatMapLatest { (running, seen) ->
                 when {

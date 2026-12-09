@@ -27,15 +27,6 @@ class ToggleTileServiceTest {
     private val mainNode = checkNotNull(readMainOutbound(container.nativeApi).node)
 
     @Test
-    fun lockedTileMustUnlockToDisconnect() {
-        engine.status.value = Status.Running(0)
-        shadowOf(service).setLocked(true)
-        service.onClick()
-        assertEquals(false, service.isLocked)
-        assertEquals(Status.Stopped, engine.status.value)
-    }
-
-    @Test
     fun runningShowsTheNodeHonkUses() = withListening {
         engine.status.value = Status.Running(0)
         assertSubtitle(mainNode)

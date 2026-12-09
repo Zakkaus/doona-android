@@ -131,19 +131,71 @@ class DoonaVpnServiceTest {
     @Test
     fun notificationStopDuringDisconnectCancelsItsOwnStartId() = withService { service, app, engine ->
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 7)
-        engine.awaitSession { it.status is Status.Running }
+        val stop = DoonaVpnService.stopIntent(service, engine.awaitSession { it.status is Status.Running }.request)
         val release = CountDownLatch(1)
         app.core.stopGate = release
         try {
             engine.disconnect()
             assertEquals(Status.Stopping, engine.status.value)
-            val restart = service.onStartCommand(DoonaVpnService.stopIntent(service), 0, 8)
+            val restart = service.onStartCommand(stop, 0, 8)
             assertEquals(Service.START_NOT_STICKY, restart)
             assertEquals(8, shadowOf(service).stopSelfResultId)
         } finally {
             release.countDown()
         }
         engine.awaitSession { it.status == Status.Stopped }
+    }
+
+    @Test
+    fun notificationStopFromPreviousSessionLeavesCurrentTunnelRunning() = withService { service, _, engine ->
+        val start = Intent(VpnService.SERVICE_INTERFACE)
+        service.onStartCommand(start, 0, 1)
+        engine.awaitSession { it.status is Status.Running }
+        val firstStop = shadowOf(service).lastForegroundNotification.actions.single().actionIntent
+        engine.disconnect()
+        engine.awaitSession { it.status == Status.Stopped }
+        shadowOf(Looper.getMainLooper()).idle()
+        service.onStartCommand(start, 0, 2)
+        val current = engine.awaitSession { it.status is Status.Running }
+        val currentStop = shadowOf(service).lastForegroundNotification.actions.single().actionIntent
+
+        service.onStartCommand(shadowOf(firstStop).savedIntent, 0, 3)
+        assertEquals(current, engine.controller.session.value)
+        service.onStartCommand(shadowOf(currentStop).savedIntent, 0, 4)
+        engine.awaitSession { it.status == Status.Stopped }
+    }
+
+    @Test
+    @Config(shadows = [LockedTile::class])
+    fun tileConnectBeforeUnlockDoesNotDisconnectARecoveredVpn() = withService { service, app, engine ->
+        val tile = Robolectric.buildService(ToggleTileService::class.java).get()
+        val lock = Shadow.extract<LockedTile>(tile)
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        engine.awaitSession { it.status is Status.Running }
+        app.core.failure.complete("""{"epoch":1,"reason":"tunnel I/O failed"}""")
+        engine.awaitSession { it.recovering }
+        tile.onClick()
+        val running = engine.awaitSession { it.status is Status.Running }
+        lock.afterUnlock.run()
+        assertEquals(running, engine.controller.session.value)
+
+        tile.onClick()
+        assertEquals(running, engine.controller.session.value)
+        lock.afterUnlock.run()
+        engine.awaitSession { it.status == Status.Stopped }
+    }
+
+    @Implements(android.service.quicksettings.TileService::class)
+    class LockedTile {
+        lateinit var afterUnlock: Runnable
+
+        @Implementation
+        fun isLocked() = true
+
+        @Implementation
+        fun unlockAndRun(action: Runnable) {
+            afterUnlock = action
+        }
     }
 
     @Test
@@ -204,10 +256,10 @@ class DoonaVpnServiceTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         runBlockingWithMainLooper { AppSettings.get(app).setNotifyOnDrop(true) }
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE).setPackage(service.packageName), 0, 1)
-        engine.awaitSession { it.status is Status.Running }
+        val stop = DoonaVpnService.stopIntent(service, engine.awaitSession { it.status is Status.Running }.request)
         service.onRevoke()
         assertEquals(Status.Stopping, engine.status.value)
-        if (notificationStop) assertEquals(Service.START_NOT_STICKY, service.onStartCommand(DoonaVpnService.stopIntent(service), 0, 2))
+        if (notificationStop) assertEquals(Service.START_NOT_STICKY, service.onStartCommand(stop, 0, 2))
         assertEquals(0, shadowOf(service).stopSelfId)
         assertEquals(0, shadowOf(service).stopSelfResultId)
         assertEquals(listOf("start"), app.core.events)

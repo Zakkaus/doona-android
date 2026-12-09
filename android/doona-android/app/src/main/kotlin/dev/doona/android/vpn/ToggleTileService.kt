@@ -61,12 +61,13 @@ class ToggleTileService : TileService() {
     }
 
     override fun onClick() {
-        if (isLocked) unlockAndRun(::toggle) else toggle()
+        val action = (engine as ServiceEngine).controller.sessionAction(::applyTap)
+        if (isLocked) unlockAndRun(action) else action.run()
     }
 
-    private fun toggle() {
+    private fun applyTap(atTap: Status) {
         when {
-            engine.status.value.active -> engine.disconnect()
+            atTap.active -> engine.disconnect()
 
             // Consent needs an activity; the app asks for it and then connects.
             VpnService.prepare(this) != null -> openApp()
