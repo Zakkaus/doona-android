@@ -342,8 +342,10 @@ jobs:
           code=$("$analyzer" manifest version-code "$apk")
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           certs=$("$tools/apksigner" verify --print-certs "$apk")
-          digest=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p' <<< "$certs")
+          # Newer apksigner labels signers "Signer (minSdkVersion=…)" instead of "Signer #1"; every signer must use one certificate.
+          digest=$(sed -nE 's/^Signer[^:]* certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
           printf 'version-name %s, version-code %s, certificate %s\n' "$name" "$code" "$digest"
+          printf '%s\n' "$certs" | grep -E 'certificate (DN|SHA-256 digest):'
           [[ "v$name" == "$GITHUB_REF_NAME" ]]
           [[ "$code" == 1 ]]
           [[ "$digest" == 564098a5a4e1644000167fd5789f3b504e10824a9cbc74c1dfa6510e49fd98fc ]]
