@@ -28,6 +28,7 @@ SLUGS = [
     "battledotnet",
 ]
 
+
 def normalise(d: str, where: object) -> str:
     """Re-emit SVG path data with every number separated: arc flags written as "01.5" become "0 1 .5"."""
     try:

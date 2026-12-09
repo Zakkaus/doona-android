@@ -14,12 +14,13 @@ Run it again with a new COMMIT to take a newer release, then regenerate the rele
 """
 
 import argparse
-import os
 import re
-import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent))  # -I leaves the script's directory out
+import pinned_checkout
 
 REPO = "https://github.com/google/material-design-icons.git"
 COMMIT = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"  # master, 2026-10-23
@@ -28,40 +29,13 @@ BASE = ("wght500fill1", "")  # upstream's variant token, the suffix of the drawa
 HEAVY = {"add": ("wght600fill1", "_w600"), "close": ("wght600fill1", "_w600")}
 
 MODULE = Path(__file__).resolve().parent.parent  # android/doona-android
-REPO_ROOT = MODULE.parent.parent
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
 
-def git(work, *args, check=True):
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
-    done = subprocess.run(["git", "-C", str(work), *args], capture_output=True, text=True, env=env)
-    if check and done.returncode:
-        sys.exit("git %s failed:\n%s" % (" ".join(args[:2]), done.stderr.strip()))
-    return done.stdout
-
-
-def fetch(work):
-    """Fetches COMMIT without its history or blobs into work/src; returns that directory."""
-    work = work.resolve()
-    if work == REPO_ROOT or REPO_ROOT in work.parents:
-        sys.exit("--work must be outside the repository")
-    if work.exists() and any(work.iterdir()):
-        sys.exit("--work must be a new, empty directory")
-    src = work / "src"
-    src.mkdir(parents=True, exist_ok=True)
-    git(src, "init", "-q")
-    git(src, "remote", "add", "origin", REPO)
-    git(src, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", COMMIT)
-    head = git(src, "rev-parse", "FETCH_HEAD").strip()
-    if head != COMMIT:
-        sys.exit("fetched %s, expected %s" % (head, COMMIT))
-    return src
-
-
 def variants(src):
     """Returns {drawable name: path of upstream's file in the checkout}, and checks it out."""
-    names = [line.rsplit("/", 1)[-1] for line in git(src, "ls-tree", "--name-only", "FETCH_HEAD", "symbols/android/").split()]
+    names = [line.rsplit("/", 1)[-1] for line in pinned_checkout.git(src, "ls-tree", "--name-only", "FETCH_HEAD", "symbols/android/").split()]
     wanted = {}
     for name in names:
         if not NAME.match(name):
@@ -70,9 +44,7 @@ def variants(src):
         wanted["sym_" + name + suffix] = "symbols/android/%s/%s/%s_%s_24px.xml" % (name, STYLE, name, token)
     for name, (token, suffix) in HEAVY.items():
         wanted["sym_" + name + suffix] = "symbols/android/%s/%s/%s_%s_24px.xml" % (name, STYLE, name, token)
-    git(src, "sparse-checkout", "init", "--no-cone")
-    (src / ".git" / "info" / "sparse-checkout").write_text("".join("/" + p + "\n" for p in [*wanted.values(), "LICENSE"]))
-    git(src, "checkout", "-q", "FETCH_HEAD")
+    pinned_checkout.checkout(src, ["/" + p for p in [*wanted.values(), "LICENSE"]])
     missing = [p for p in wanted.values() if not (src / p).is_file()]
     if missing:
         sys.exit("upstream lacks %d expected files, e.g. %s" % (len(missing), missing[0]))
@@ -131,7 +103,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", required=True, type=Path, help="a new, empty directory outside the repository")
     work = parser.parse_args().work
-    src = fetch(work)
+    src = pinned_checkout.fetch(work, REPO, COMMIT)
     files = variants(src)
     res = MODULE / "icons/src/main/res/drawable"
     res.mkdir(parents=True, exist_ok=True)
