@@ -108,7 +108,7 @@ internal class DoonaVpnService :
             ACTION_STOP -> engine.disconnect()
 
             ACTION_RESTORE -> restoreRequest(intent)?.let { (offer, request) ->
-                if (request == VpnNotifications.NO_REQUEST || request == engine.controller.currentRequest && engine.status.value != Status.Stopping) {
+                if (request == VpnNotifications.NO_REQUEST || (request == engine.controller.currentRequest && engine.status.value != Status.Stopping)) {
                     engine.restore(offer, request)
                 }
             }
