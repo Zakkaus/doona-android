@@ -12,7 +12,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import dev.doona.android.R
@@ -199,18 +198,13 @@ internal fun RvSubDetail(
             }
         }
     }
-    RvConfirmSheet(
-        visible = state.sheet == RvSubSheet.Delete,
-        title = stringResource(R.string.rv_sub_delete_title, sub.name),
-        body = pluralStringResource(R.plurals.rv_sub_delete_body, sub.nodes, sub.nodes),
-        confirm = stringResource(R.string.rv_menu_delete),
-        dismiss = stringResource(R.string.rv_cancel),
+    RvDeleteSubscriptionSheet(
+        sub.takeIf { state.sheet == RvSubSheet.Delete },
         onConfirm = {
             close()
             onDelete()
         },
         onDismiss = close,
-        titleKeepWords = false,
     )
 }
 

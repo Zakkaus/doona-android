@@ -89,7 +89,9 @@ internal fun RvQrSheet(shown: RvShownLink?, onCopy: (String) -> Unit, onDismiss:
     val last = remember { mutableStateOf(RvShownLink("", "")) }
     if (shown != null) last.value = shown
     // The head names the node; the pane is read as what the sheet does.
-    RvSheet(shown != null, onDismiss, rvQrHead(last.value), label = stringResource(R.string.rv_menu_show_qr)) { RvQrContent(last.value, onCopy, onDismiss) }
+    RvSheet(shown != null, onDismiss, rvQrHead(last.value), label = stringResource(R.string.rv_menu_show_qr), hideFromRecents = true) {
+        RvQrContent(last.value, onCopy, onDismiss)
+    }
 }
 
 /** [RvQrSheet]'s head: the node's name, which may break anywhere. */

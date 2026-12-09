@@ -79,11 +79,13 @@ class RvKeyboardShotTest {
 
     @Test fun pickerFs200() = shot("policy-picker-ime", fontScale = RV_FS200, query = QUERY) { Picker() }
 
-    /** The search page's list ends above the keyboard: its scroll range grows by the keyboard's height less the bar the frame already reserves. */
-    @Test
-    fun thePickersListEndFollowsTheKeyboard() {
+    @Test fun theSearchPickersListEndFollowsTheKeyboard() = checkPickerKeyboard(searchPage = true)
+
+    @Test fun thePullDownPickersListEndFollowsTheKeyboard() = checkPickerKeyboard(searchPage = false)
+
+    private fun checkPickerKeyboard(searchPage: Boolean) {
         rvAnimatorScale(0f)
-        compose.setContent { RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { WithKeyboard { Picker() } } }
+        compose.setContent { RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { WithKeyboard { Picker(searchPage) } } }
         compose.waitForIdle()
         val before = scrollRange()
         compose.showKeyboard(requireNotNull(host), KEYBOARD)
@@ -125,14 +127,14 @@ class RvKeyboardShotTest {
     private fun Add() = RvSubAddSample(RvAddState(link = RV_SAMPLE_LINK), {}, onPaste = {}, onImport = {}, onBack = {})
 
     @Composable
-    private fun Picker() = RvNodePickerSample(
+    private fun Picker(searchPage: Boolean = true) = RvNodePickerSample(
         RvData.nodes,
         RvData.subscriptions,
         RvData.CURRENT_ID,
         onPick = {},
         onDetail = {},
         onClose = {},
-        searchPage = true,
+        searchPage = searchPage,
         title = stringResource(R.string.rv_main_node),
     )
 

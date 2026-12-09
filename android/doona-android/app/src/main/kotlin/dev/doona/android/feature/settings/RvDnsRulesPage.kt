@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
-import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
@@ -33,6 +32,7 @@ import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSettingsAddRow
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonRow
@@ -136,21 +136,25 @@ private fun DnsSection(
 private fun Statements(list: RvDnsList, rows: List<RvDnsRow>, editing: RvListEdit?, onOpen: (RvDnsList, Int) -> Unit, onAdd: () -> Unit, onRemove: (Int) -> Unit) {
     RvCard {
         rows.forEachIndexed { i, row ->
-            val title = row.source ?: stringResource(if (list == RvDnsList.Query) R.string.rv_dns_rest_query else R.string.rv_dns_rest_response)
-            val remove = editing?.let { RvRowRemove(if (row.source == null) null else ({ onRemove(i) })) }
-            RvSettingsNavRow(
-                title,
-                row.action.glyph,
-                { onOpen(list, i) },
-                subtitle = dnsRowLine(list, row),
-                code = row.source != null,
-                // Honk text is what the user looks for in dns.dae: never cut, as on the skipped list.
-                titleLines = if (row.source != null) Int.MAX_VALUE else RV_ROW_TITLE_LINES,
-                titleKeepWords = false,
-                titleWhole = RvWhole.HonkText.takeIf { row.source != null },
-                remove = remove,
-                removeLabel = stringResource(R.string.rv_list_remove, title),
-            )
+            val source = row.source
+            val subtitle = dnsRowLine(list, row)
+            if (source == null) {
+                val title = stringResource(if (list == RvDnsList.Query) R.string.rv_dns_rest_query else R.string.rv_dns_rest_response)
+                RvSettingsRow(title, icon = row.action.glyph, subtitle = subtitle, remove = editing?.let { RvRowRemove(null) })
+            } else {
+                RvSettingsNavRow(
+                    source,
+                    row.action.glyph,
+                    { onOpen(list, i) },
+                    subtitle = subtitle,
+                    code = true,
+                    titleLines = Int.MAX_VALUE,
+                    titleKeepWords = false,
+                    titleWhole = RvWhole.HonkText,
+                    remove = editing?.let { RvRowRemove { onRemove(i) } },
+                    removeLabel = stringResource(R.string.rv_list_remove, source),
+                )
+            }
         }
         // Entering 編輯 it grows in under the rows, and leaving it folds away, as a row does.
         RvItems(listOfNotNull(RvEditPart.ADD.takeIf { editing != null }), { it }) { RvSettingsAddRow(stringResource(R.string.rv_policy_new_rule), onAdd, disc = true) }

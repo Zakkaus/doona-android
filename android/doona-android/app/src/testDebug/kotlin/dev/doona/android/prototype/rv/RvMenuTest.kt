@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_MENU
 import dev.doona.android.designsystem.rv.RvChipPick
@@ -72,12 +73,17 @@ class RvMenuTest {
     @Test
     fun theLastItemOfATallPopupCanBeScrolledIntoViewAndTapped() {
         var picked = -1
-        compose.rvContent(dark = false) {
-            val subscriptions = List(30) { i -> RvMenuItem("Subscription $i", R.drawable.rv_sym_rule) { picked = i } }
+        val prefix = "International subscription, region "
+        compose.rvContent(dark = false, fontScale = RV_FS200) {
+            val subscriptions = List(30) { i -> RvMenuItem("$prefix$i", R.drawable.rv_sym_rule) { picked = i } }
             RvFilterChipRow(RvChipPick("All subscriptions", items = subscriptions), RvChipPick("This week"))
         }
         compose.onNodeWithText("All subscriptions").performTouchInput { click() }
-        compose.onNodeWithText("Subscription 29").performScrollTo().assertIsDisplayed().performTouchInput { click() }
+        val last = compose.onNodeWithText("${prefix}29", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val _ = last.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        assertTrue(layouts.single().let { it.lineCount > 1 && !it.hasVisualOverflow })
+        last.performTouchInput { click() }
         compose.runOnIdle { assertEquals(29, picked) }
     }
 

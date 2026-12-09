@@ -20,10 +20,15 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.doona.android.R
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.LanguageSettings
+import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBackDisc
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -138,6 +144,7 @@ private fun QrScanScreen(onCode: (String) -> Unit, onFailed: () -> Unit, onBack:
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         request?.let { CameraXViewfinder(it, Modifier.fillMaxSize()) }
+        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Rv.colors.page))
         RvBackDisc(onBack, Modifier.statusBarsPadding())
         RvCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(RvSpace.gutter)) {
             RvRow({ RvIconDisc(R.drawable.rv_sym_qr_code_scanner) }, stringResource(R.string.rv_qr_scan_hint), null)

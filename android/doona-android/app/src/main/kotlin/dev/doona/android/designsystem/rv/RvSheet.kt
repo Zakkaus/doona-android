@@ -1,5 +1,7 @@
 package dev.doona.android.designsystem.rv
 
+import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -30,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.SecureFlagPolicy
 import dev.doona.android.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -135,6 +139,7 @@ internal fun RvSheet(
     head: RvSheetHead,
     onGone: (() -> Unit)? = null,
     label: String = head.title,
+    hideFromRecents: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shown = remember { MutableTransitionState(false) }
@@ -143,7 +148,15 @@ internal fun RvSheet(
     onGone?.let { RvGone(visible, settled, it) }
     if (settled) return
     val motion = Rv.motion
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    if (hideFromRecents && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val activity = LocalActivity.current
+        DisposableEffect(activity) {
+            activity?.setRecentsScreenshotEnabled(false)
+            onDispose { activity?.setRecentsScreenshotEnabled(true) }
+        }
+    }
+    val secure = if (hideFromRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(securePolicy = secure, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.setDimAmount(0f) }
         val progress by rememberTransition(shown, label = "sheet").animateFloat(
@@ -266,6 +279,7 @@ internal fun RvSheetLayout(
             head,
             Modifier
                 .align(Alignment.BottomCenter)
+                .rvSafeSides()
                 .padding(start = RvSheetSize.inset, top = top, end = RvSheetSize.inset, bottom = RvSheetSize.bottom + keyboard)
                 .graphicsLayer {
                     height = size.height

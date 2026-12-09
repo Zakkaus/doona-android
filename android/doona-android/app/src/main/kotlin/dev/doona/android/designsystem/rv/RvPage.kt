@@ -160,6 +160,7 @@ internal fun RvScrollPage(
                     Modifier
                         .align(Alignment.TopEnd)
                         .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
+                        .rvSafeSides()
                         .padding(top = RvChrome.barTop - RvChrome.touchPad, end = RvSpace.gutter - RvChrome.touchPad),
                     horizontalArrangement = Arrangement.spacedBy(RvChrome.buttonGap - RvChrome.touchPad * 2),
                 ) { it(glass) }

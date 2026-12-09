@@ -1,16 +1,21 @@
 package dev.doona.android.feature.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -23,10 +28,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import dev.doona.android.R
 import dev.doona.android.app.rvAppearance
 import dev.doona.android.app.themeAppearance
 import dev.doona.android.designsystem.rv.RV_THEMES
+import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvGeoInterval
@@ -90,6 +99,32 @@ class ThemeDnsRouteTest {
         compose.onNodeWithText(APPLY).performClick()
         compose.waitForIdle()
         assertEquals(RvThemeMode.Dark, store.appearance.value.mode)
+    }
+
+    @Test
+    fun narrowAccentChoicesWrapWithoutShrinkingTheirTargets() {
+        val store = FakeSettingsStore()
+        compose.rvContent(dark = false) {
+            Box(Modifier.width(320.dp)) { ThemeRoute(store, seedSchemes(), RV_SAMPLE_THEME_PREVIEW, onBack = {}) }
+        }
+        compose.onNode(hasText("主題") and hasClickAction()).performClick()
+        val bounds = RV_THEMES.map { label ->
+            compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(label)).getUnclippedBoundsInRoot()
+        }
+        assertTrue(bounds.all { it.right - it.left >= RvSize.touch && it.bottom - it.top >= RvSize.touch })
+        assertTrue(bounds.last().top >= bounds.first().bottom)
+    }
+
+    @Test
+    fun systemPreviewUsesTheDevicesLightModeInsideADarkApp() {
+        var previewDark = true
+        compose.rvContent(dark = false) {
+            val schemes = seedSchemes()
+            RvTheme(schemes, true, 0) {
+                RvThemePreview(RvAppearance(RvThemeMode.System, 0), schemes, { previewDark = Rv.colors.dark }, 160.dp)
+            }
+        }
+        compose.runOnIdle { assertFalse(previewDark) }
     }
 
     @Test

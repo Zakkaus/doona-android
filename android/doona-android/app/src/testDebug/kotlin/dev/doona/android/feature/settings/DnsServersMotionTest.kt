@@ -3,8 +3,10 @@ package dev.doona.android.feature.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.feature.model.RvDnsServer
 import dev.doona.android.prototype.rv.Utc
@@ -46,6 +48,8 @@ class DnsServersMotionTest {
         assertEquals("half way the server fades in", 1, compose.rvCount(ADDRESS))
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS.toLong())
         assertEquals("on the page that waited", page, titleId())
+        compose.onNodeWithText(NAME).assertHasNoClickAction()
+        compose.onNodeWithText(ADDRESS).assertHasNoClickAction()
     }
 
     @Test

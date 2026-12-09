@@ -153,14 +153,19 @@ internal fun RvSubsPage(
         }
     }
     val deleting = state.subscriptions.firstOrNull { it.id == state.deletingId }
+    RvDeleteSubscriptionSheet(deleting, { actions.confirmDelete(it.id) }, { actions.delete(null) })
+}
+
+@Composable
+internal fun RvDeleteSubscriptionSheet(deleting: RvSubscription?, onConfirm: (RvSubscription) -> Unit, onDismiss: () -> Unit) {
     RvConfirmSheet(
         visible = deleting != null,
         title = stringResource(R.string.rv_sub_delete_title, deleting?.name.orEmpty()),
         body = pluralStringResource(R.plurals.rv_sub_delete_body, deleting?.nodes ?: 0, deleting?.nodes ?: 0),
         confirm = stringResource(R.string.rv_menu_delete),
         dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = { deleting?.let { actions.confirmDelete(it.id) } },
-        onDismiss = { actions.delete(null) },
+        onConfirm = { deleting?.let(onConfirm) },
+        onDismiss = onDismiss,
         titleKeepWords = false,
     )
 }

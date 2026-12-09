@@ -26,7 +26,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvUpdating
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEndMark
 import dev.doona.android.designsystem.rv.RvFold
 import dev.doona.android.designsystem.rv.RvFoldRow
@@ -50,6 +49,7 @@ import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.nodes.RvScoreMarks
+import dev.doona.android.feature.subscriptions.RvDeleteSubscriptionSheet
 import kotlinx.coroutines.flow.first
 
 /**
@@ -130,7 +130,7 @@ internal fun RvInlineFold(count: Int, open: Boolean, enabled: Boolean, onToggle:
 /**
  * 活動's 訂閱 row for [sub] (use, quota, end date, what is left; its node count and no figure where it reports none of
  * these), with a chevron that turns down while [open]; a long
- * press opens its menu (更新, 刪除, which asks first in [RvConfirmSheet]), and an update in progress shows a busy bar
+ * press opens its menu (更新, 刪除, which asks first in [RvDeleteSubscriptionSheet]), and an update in progress shows a busy bar
  * where what is left would be.
  */
 @Composable
@@ -153,18 +153,13 @@ internal fun RvSubscriptionFold(sub: RvSubscription, open: Boolean, enabled: Boo
         )
     }
     val delete = LocalRvRowActions.current.deleteSubscription
-    RvConfirmSheet(
-        visible = deleting,
-        title = stringResource(R.string.rv_sub_delete_title, sub.name),
-        body = pluralStringResource(R.plurals.rv_sub_delete_body, sub.nodes, sub.nodes),
-        confirm = stringResource(R.string.rv_menu_delete),
-        dismiss = stringResource(R.string.rv_cancel),
+    RvDeleteSubscriptionSheet(
+        sub.takeIf { deleting },
         onConfirm = {
             deleting = false
-            delete?.invoke(sub.id)
+            delete?.invoke(it.id)
         },
         onDismiss = { deleting = false },
-        titleKeepWords = false,
     )
 }
 

@@ -196,7 +196,7 @@ internal fun RvMenuPanel(items: List<RvMenuItem>, onPick: (RvMenuItem) -> Unit, 
             ) {
                 if (item.app == null) RvGlyph(item.icon, RvSize.actionGlyph, if (item.destructive) colors.error else colors.text) else RvAppDisc(item.app, size = RvSize.actionGlyph)
                 Spacer(Modifier.width(RvSpace.rowGap))
-                RvText(item.label, Rv.type.rowTitle)
+                RvText(item.label, Rv.type.rowTitle, maxLines = Int.MAX_VALUE)
             }
         }
     }

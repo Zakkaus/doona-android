@@ -1,5 +1,6 @@
 package dev.doona.android.feature.settings
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +21,6 @@ import androidx.compose.ui.unit.Dp
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.LocalRvShared
 import dev.doona.android.designsystem.rv.RV_PICTURE_TAG
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvColors
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvSettingsSize
@@ -44,7 +44,7 @@ internal fun RvAppearance.isDark(systemDark: Boolean): Boolean = when (mode) {
  */
 @Composable
 internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: RvThemePreviewPage, width: Dp, modifier: Modifier = Modifier) {
-    val isDark = appearance.isDark(Rv.colors.dark)
+    val isDark = appearance.isDark(isSystemInDarkTheme())
     val screen = RvSettingsSize.previewScreen
     val scale = width / screen.width
     // The previewed page's own background, which the card's foot fades into.

@@ -140,7 +140,7 @@ internal fun RvNodePicker(
         onPick(it)
     }
     SearchPageKeyboard(searchPage, focus)
-    val bottom = if (searchPage) insets.union(WindowInsets.ime) else insets
+    val bottom = insets.union(WindowInsets.ime)
     val scroll = rememberScrollState()
     // Composed ahead and kept between pulls (RvPullState.warm), it would open where it was left; once hidden it goes
     // back to its top, so each pull shows the title under the bar.

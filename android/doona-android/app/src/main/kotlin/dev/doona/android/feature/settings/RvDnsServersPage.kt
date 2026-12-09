@@ -26,7 +26,7 @@ import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRowRemove
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsAddRow
-import dev.doona.android.designsystem.rv.RvSettingsNavRow
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonRow
@@ -36,8 +36,8 @@ import dev.doona.android.feature.model.RvDnsServer
 
 /**
  * DNS 伺服器 (config plan row 17; owner 2026-11-26 13:53, q-dns-servers: its own page from 設定 › DNS): the servers dns.dae declares in `dns.upstream`, in file
- * order, each its name over its address, or honk's built-in server while none does, which is not [removable]; a tap
- * opens it ([onOpen]). With [edit] each removable server ends with the remove
+ * order, each its name over its address, or honk's built-in server while none does, which is not [removable].
+ * With [edit] each removable server ends with the remove
  * control and 新增伺服器 ends the card; 新增伺服器 opens [adding], whose 新增 hands [onCreate] the server. A removal asks first; a server a DNS rule still names is refused by the caller through [banner], as a group
  * is. [adding] is the new server's sheet, typed through [onAdding] (null closes it). Before the first read ([servers]
  * null) the title stands over a card of row skeletons, or over the read's failure in [banner] alone; the servers fade
@@ -47,7 +47,6 @@ import dev.doona.android.feature.model.RvDnsServer
 internal fun RvDnsServersPage(
     servers: List<RvDnsServer>?,
     onBack: () -> Unit,
-    onOpen: (RvDnsServer) -> Unit = {},
     removable: Boolean = true,
     edit: RvListEdit? = null,
     banner: RvNotice? = null,
@@ -65,8 +64,8 @@ internal fun RvDnsServersPage(
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvGutter(banner = banner) {
-            RvSkeletonFade(servers == null && banner == null, { RvSkeletonCard(description = title) { repeat(SKELETON_ROWS) { RvSkeletonRow(it, chevron = true) } } }) {
-                if (servers != null) ServersCard(servers, onOpen, removable, edit, onAdding) { deleting = it }
+            RvSkeletonFade(servers == null && banner == null, { RvSkeletonCard(description = title) { repeat(SKELETON_ROWS) { RvSkeletonRow(it) } } }) {
+                if (servers != null) ServersCard(servers, removable, edit, onAdding) { deleting = it }
             }
         }
     }
@@ -92,13 +91,12 @@ internal fun RvDnsServersPage(
 
 /** The servers' card: a server added or removed comes or goes as a row, known by its name; then 新增伺服器 with [edit]. */
 @Composable
-private fun ServersCard(servers: List<RvDnsServer>, onOpen: (RvDnsServer) -> Unit, removable: Boolean, edit: RvListEdit?, onAdding: (RvDnsServer?) -> Unit, onRemove: (String) -> Unit) {
+private fun ServersCard(servers: List<RvDnsServer>, removable: Boolean, edit: RvListEdit?, onAdding: (RvDnsServer?) -> Unit, onRemove: (String) -> Unit) {
     RvCard {
         RvItems(servers, { it.name }) { server ->
-            RvSettingsNavRow(
+            RvSettingsRow(
                 server.name,
-                R.drawable.rv_sym_dns,
-                { onOpen(server) },
+                icon = R.drawable.rv_sym_dns,
                 subtitle = server.address,
                 subtitleKeepWords = false,
                 remove = edit?.takeIf { removable }?.let { RvRowRemove { onRemove(server.name) } },

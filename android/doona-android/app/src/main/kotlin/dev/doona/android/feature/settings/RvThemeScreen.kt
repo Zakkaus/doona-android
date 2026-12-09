@@ -45,6 +45,7 @@ import dev.doona.android.designsystem.rv.RvAction
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvBarSpacer
 import dev.doona.android.designsystem.rv.RvChrome
+import dev.doona.android.designsystem.rv.RvColorChoiceRows
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGlyph
 import dev.doona.android.designsystem.rv.RvNamedColorChoice
@@ -210,7 +211,8 @@ private val MODES = listOf(RvThemeMode.Light, RvThemeMode.Dark, RvThemeMode.Blac
 private fun ColorRow(accent: Int, schemes: RvSchemes, onClose: () -> Unit, onAccent: (Int) -> Unit) {
     val dark = Rv.colors.dark
     ChoiceRow(onClose) {
-        Row(
+        RvColorChoiceRows(
+            RV_THEMES.size,
             Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
@@ -218,14 +220,10 @@ private fun ColorRow(accent: Int, schemes: RvSchemes, onClose: () -> Unit, onAcc
                     start = RvSpace.gutter - RvChrome.touchPad + RvSize.touch,
                     end = RvSpace.gutter - (RvSize.touch - RvSettingsSize.accentDisc) / 2,
                 ),
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            RV_THEMES.forEachIndexed { each, name ->
-                val color = if (each == 0) schemes.primary(dark = true) else RV_ACCENTS[each - 1].primary(dark)
-                val split = if (each == 0) schemes.primary(dark = false) else null
-                val column = Modifier.weight(1f, fill = false).width(RvSettingsSize.modeColumn)
-                RvNamedColorChoice(color, stringResource(name), accent == each, true, { onAccent(each) }, column, split, maxLines = 4)
-            }
+        ) { each, column ->
+            val color = if (each == 0) schemes.primary(dark = true) else RV_ACCENTS[each - 1].primary(dark)
+            val split = if (each == 0) schemes.primary(dark = false) else null
+            RvNamedColorChoice(color, stringResource(RV_THEMES[each]), accent == each, true, { onAccent(each) }, column, split, maxLines = 4)
         }
     }
 }

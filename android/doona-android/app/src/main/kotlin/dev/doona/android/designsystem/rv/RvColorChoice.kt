@@ -3,11 +3,16 @@ package dev.doona.android.designsystem.rv
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +48,21 @@ internal fun RvColorChoice(color: Color, name: String, selected: Boolean, enable
         Box(Modifier.size(RvSettingsSize.accentRing).then(if (ring.alpha > 0f) Modifier.border(RvSettingsSize.accentRingStroke, ring, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
             val fill = split?.let { Modifier.background(Brush.horizontalGradient(0.5f to color, 0.5f to it)) } ?: Modifier.background(color)
             Box(Modifier.size(RvSettingsSize.accentDisc).clip(CircleShape).then(fill).border(RvChrome.ring, Rv.colors.flagRing, CircleShape))
+        }
+    }
+}
+
+@Composable
+internal fun RvColorChoiceRows(count: Int, modifier: Modifier = Modifier, choice: @Composable (Int, Modifier) -> Unit) {
+    BoxWithConstraints(modifier) {
+        val columns = (maxWidth / RvSize.touch).toInt().coerceIn(1, count)
+        Column(verticalArrangement = Arrangement.spacedBy(RvSpace.controlToControl)) {
+            for (start in 0 until count step columns) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    val column = Modifier.weight(1f, fill = false).width(RvSettingsSize.modeColumn)
+                    for (index in start until minOf(start + columns, count)) choice(index, column)
+                }
+            }
         }
     }
 }

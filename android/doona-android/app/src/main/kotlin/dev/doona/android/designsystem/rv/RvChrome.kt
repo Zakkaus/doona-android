@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -68,6 +69,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import dev.doona.android.R
 
+@Composable
+internal fun Modifier.rvSafeSides(): Modifier = windowInsetsPadding((LocalFrameInsets.current ?: WindowInsets.safeDrawing).only(WindowInsetsSides.Horizontal))
+
 /**
  * The row of controls at the top of every page, over the content: [content] in a row of 48 dp targets whose 44 dp
  * controls sit [top] under the status bar ([RvChrome.barTop], or [RvChrome.tabBarTop] on a tab home). Behind it a strip of the page fades in by [shade] (0 at rest, 1
@@ -96,6 +100,7 @@ internal fun RvBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
+                .rvSafeSides()
                 .padding(top = top - RvChrome.touchPad, bottom = RvChrome.stripBelow - RvChrome.touchPad + RvChrome.stripFade)
                 .height(RvSize.touch),
             contentAlignment = Alignment.CenterStart,

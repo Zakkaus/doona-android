@@ -2,6 +2,7 @@ package dev.doona.android.prototype.rv.policy
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -97,6 +98,8 @@ class RvDnsRulesShotTest {
         val removed = mutableListOf<String>()
         compose.setContent { Themed { RvDnsRulesPage(RvNativeSample.dnsLists, onBack = {}, edit = RvListEdit({}, { removed += it })) } }
         compose.onNodeWithContentDescription("刪除 其餘查詢").assertDoesNotExist()
+        compose.onNodeWithText("其餘查詢").assertHasNoClickAction()
+        compose.onNodeWithText("其餘回應").assertHasNoClickAction()
         compose.onNodeWithContentDescription("刪除 $CORP").performScrollTo().performClick()
         compose.onNodeWithText("刪除").performClick()
         assertEquals(listOf("Query:2"), removed)
