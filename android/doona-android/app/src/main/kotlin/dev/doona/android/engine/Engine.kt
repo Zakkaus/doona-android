@@ -117,12 +117,16 @@ sealed interface Status {
 
     data object Stopping : Status
 
-    /** [trafficHeld] means the VPN still captures without forwarding; [routesCovered] excludes a missing NAT64 route. */
+    /**
+     * [trafficHeld] means capture without forwarding; [routesCovered] excludes a missing NAT64 route.
+     * [captureRequest] identifies the session across rebuilds so Retry cannot act on a different tunnel.
+     */
     data class Failed(
         val reason: FailureReason,
         val code: ErrorCode? = null,
         val trafficHeld: Boolean = false,
         val routesCovered: Boolean = true,
+        val captureRequest: Long = 0,
     ) : Status
 }
 

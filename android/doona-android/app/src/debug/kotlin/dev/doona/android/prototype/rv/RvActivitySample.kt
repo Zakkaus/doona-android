@@ -138,7 +138,22 @@ internal fun RvActivityScreenSample(
             groupKind = { id -> RvPolicyData.groups.firstOrNull { it.id == id }?.kind },
         )
     }
-    RvActivityScreen(pageState(state, mode), onAction, onConnect, routes, nodes, subscriptions, pull, hero, banner, noSubscription, loading, navFade, rows, cards)
+    RvActivityScreen(
+        state = pageState(state, mode),
+        onAction = onAction,
+        onConnect = onConnect,
+        routes = routes,
+        nodes = nodes,
+        subscriptions = subscriptions,
+        pull = pull,
+        hero = hero,
+        banner = banner,
+        noSubscription = noSubscription,
+        loading = loading,
+        navFade = navFade,
+        rules = rows,
+        cards = cards,
+    )
 }
 
 /** The sample's routes: none leads anywhere, and the latency test is not wired. */

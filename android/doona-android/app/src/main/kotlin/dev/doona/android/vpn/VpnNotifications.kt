@@ -14,6 +14,7 @@ import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
+import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.feature.activity.MainOutbound
 import dev.doona.android.feature.activity.label
 import dev.doona.android.feature.activity.readMainOutbound
@@ -257,23 +258,26 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     /** Whether the ongoing notification can be read now; see [isNotificationSeen]. */
     fun seen(): Flow<Boolean> = notificationSeen(context, CHANNEL)
 
-    /** Keeps the ongoing notification current, at most every 2 s and only when its text changes. */
+    /** Updates status immediately; only rate updates are limited to one every 2 s. */
     suspend fun keepCurrent(status: StateFlow<Status>, traffic: Flow<Traffic?>, outbound: Flow<MainOutbound?> = outboundWhileSeen(status)) {
         val language = LanguageSettings.contexts(base).onEach { localized ->
             val changed = context.resources.configuration.locales != localized.resources.configuration.locales
             context = localized
             if (changed) createChannel()
         }
-        combine(status, traffic, outbound, language) { current, rates, node, _ -> text(current, rates, node) }
-            .distinctUntilChanged()
-            .conflate()
-            .collect { text ->
-                // Checked on the main thread, where the service ends a session: a late update must not repost it.
-                if (text != null && !status.value.ended) {
-                    manager.notify(ID, ongoing(text))
-                    delay(MIN_UPDATE_MS)
-                }
+        val rates = flow {
+            traffic.conflate().collect {
+                emit(it)
+                delay(MIN_UPDATE_MS)
             }
+        }
+        combine(status, rates, outbound, language) { current, latest, node, _ ->
+            current.vpnTrafficPaused to text(current, latest, node)
+        }.distinctUntilChanged().collect { (paused, text) ->
+            // A queued update must not repost after teardown or claim coverage the controller has already lost.
+            val current = status.value
+            if (text != null && !current.ended && (!paused || current.vpnTrafficPaused)) manager.notify(ID, ongoing(text))
+        }
     }
 
     /**

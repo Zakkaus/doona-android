@@ -271,7 +271,8 @@ class ServiceEngineTest {
         connected()
         core.startError = REFUSAL
         engine.controller.rebuild()
-        withTimeout(5_000) { engine.status.first { it == Status.Failed(FailureReason.StartFailed, trafficHeld = true) } }
+        val held = Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = requested.single())
+        withTimeout(5_000) { engine.status.first { it == held } }
 
         core.startError = null
         engine.restore(OFFER, requested.single())

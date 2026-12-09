@@ -123,6 +123,23 @@ class VpnDropNotificationTest {
     }
 
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun losingRouteCoverageReplacesThePausedNotificationWithoutWaitingForRates() = runTest {
+        val paused = Status.Failed(FailureReason.StartFailed, trafficHeld = true)
+        val status = MutableStateFlow<Status>(paused)
+        backgroundScope.launch { notifications.keepCurrent(status, flowOf(null), flowOf(null)) }
+        testScheduler.runCurrent()
+
+        fun body() = manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TEXT)
+
+        assertEquals(context.getString(R.string.vpn_failure_traffic_held), body())
+
+        status.value = paused.copy(routesCovered = false)
+        testScheduler.runCurrent()
+        assertEquals(context.getString(R.string.vpn_failure_start_failed), body())
+    }
+
+    @Test
     fun unexpectedFailureIsDismissibleAndKeepsTheFailureReason() = runBlocking {
         notifications.showDrop(Session(1, Status.Failed(FailureReason.CoreStopped)), settings, { null }) { true }
         val posted = manager.activeNotifications.single()

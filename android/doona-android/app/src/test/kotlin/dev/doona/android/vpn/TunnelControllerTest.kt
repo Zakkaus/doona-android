@@ -148,13 +148,14 @@ class TunnelControllerTest {
     }
 
     @Test
-    fun revocationFailsARunningTunnelButLeavesAnExplicitStopStopped() {
+    fun revocationFailsARunningTunnelButDoesNotChangeACompletedStop() {
         startRunning()
         controller.revoke(host)
         assertEquals(Status.Failed(FailureReason.Revoked), awaitStatus(Status::ended))
 
         startRunning()
         controller.stop()
+        awaitStatus(Status::ended)
         controller.revoke(host)
         assertEquals(Status.Stopped, awaitStatus(Status::ended))
     }

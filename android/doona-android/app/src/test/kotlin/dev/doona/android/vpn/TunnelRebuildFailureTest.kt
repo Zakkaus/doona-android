@@ -73,7 +73,7 @@ class TunnelRebuildFailureTest {
             assertTrue(service.startSystem(host))
             await { it.status is Status.Running }
             val first = refuseRebuild()
-            assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true), first.status)
+            assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = first.request), first.status)
             assertEquals(REFUSAL, first.startError)
             assertFalse(first.recovering)
             assertEquals(first, withTimeout(5_000) { observed.await() })
@@ -88,7 +88,7 @@ class TunnelRebuildFailureTest {
             host.establishAllowed = false
             controller.retryHeld(first.status as Status.Failed)
             val missed = await { it.generation > first.generation && it.status.trafficHeld }
-            assertEquals(Status.Failed(FailureReason.VpnNotEstablished, trafficHeld = true), missed.status)
+            assertEquals(Status.Failed(FailureReason.VpnNotEstablished, trafficHeld = true, captureRequest = first.request), missed.status)
             assertEquals(REFUSAL, missed.startError)
             assertEquals(0, held.closeCount)
             assertEquals(listOf(40, 41), core.starts.map { it.tunFd })
@@ -96,7 +96,7 @@ class TunnelRebuildFailureTest {
             host.establishError = IllegalStateException("establish")
             controller.retryHeld(missed.status as Status.Failed)
             val thrown = await { it.generation > missed.generation && it.status.trafficHeld }
-            assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true), thrown.status)
+            assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = first.request), thrown.status)
             assertEquals(REFUSAL, thrown.startError)
             assertEquals(0, held.closeCount)
             assertEquals(listOf(40, 41), core.starts.map { it.tunFd })
@@ -129,6 +129,69 @@ class TunnelRebuildFailureTest {
         } finally {
             follower.cancelAndJoin()
         }
+    }
+
+    @Test
+    fun retryAcceptsAnEqualFailureButCannotRetryADifferentSession(): Unit = runBlocking {
+        startRunning()
+        val first = refuseRebuild().status as Status.Failed
+        core.startError = null
+        controller.retryHeld(first.copy())
+        await { it.status is Status.Running }
+
+        controller.stop()
+        await { it.status == Status.Stopped }
+        startRunning()
+        val next = refuseRebuild()
+        core.startError = null
+        controller.retryHeld(first)
+        assertEquals(next, controller.session.value)
+        controller.retryHeld(next.status as Status.Failed)
+        await { it.status is Status.Running }
+    }
+
+    @Test
+    fun revokingASystemSessionWhileHonkStopsPreventsRecovery() = runBlocking {
+        assertTrue(controller.startSystem(host) != null)
+        val running = await { it.status is Status.Running }
+        val nativeStopping = CountDownLatch(1)
+        val finishStop = CountDownLatch(1)
+        core.beforeWatcherExit = {
+            nativeStopping.countDown()
+            assertTrue(finishStop.await(5, TimeUnit.SECONDS))
+        }
+        controller.coreStopped(running)
+        try {
+            assertTrue(nativeStopping.await(5, TimeUnit.SECONDS))
+            assertEquals(Status.Stopping, controller.status.value)
+            controller.revoke(host) { true }
+        } finally {
+            finishStop.countDown()
+        }
+        val revoked = await { it.status == Status.Failed(FailureReason.Revoked) }
+        assertFalse(revoked.recovering)
+        assertNull(controller.restartAfterRestore(running.request))
+        assertEquals(listOf("start", "stop"), core.events)
+    }
+
+    @Test
+    fun changingIpv6DuringTheFirstStartDoesNotHoldTrafficIfHonkRefuses() = runBlocking {
+        val start = CountDownLatch(1)
+        core.startGate = start
+        core.startError = REFUSAL
+        assertTrue(controller.start(host, checkNotNull(controller.requestStart())))
+        val rebuilt = try {
+            assertTrue(core.startEntered.await(5, TimeUnit.SECONDS))
+            ipv6Off = true
+            checkNotNull(controller.rebuild())
+        } finally {
+            start.countDown()
+        }
+        val failed = await { it.generation == rebuilt && it.status is Status.Failed }
+        assertEquals(Status.Failed(FailureReason.StartFailed), failed.status)
+        assertEquals(REFUSAL, failed.startError)
+        assertEquals(listOf(false, true), host.ipv6Choices)
+        assertEquals(listOf(1, 1), host.tuns.map { it.closeCount })
     }
 
     @Test
