@@ -68,6 +68,9 @@ pub fn open(options: Options) -> Option<String> {
     crash::report_to(options.crash_dir);
     crate::panics::install();
     let mut embed = EmbedOptions::new(options.data_dir, options.config);
+    // The 65535-byte Android MTU and UDP registry share this cap with TCP relay tasks.
+    // Leave room for concurrent app connections when always-on VPN starts at boot.
+    embed.tun_memory_budget_bytes = 48 << 20;
     embed.logging.log_file = None;
     embed.worker_threads = options.worker_threads;
     embed.thread_hooks = options.hooks;
