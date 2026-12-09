@@ -2,6 +2,7 @@ package dev.doona.android.vpn
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.BuildConfig
 import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
@@ -413,7 +414,7 @@ internal class FakeHost : TunHost {
     }
 
     companion object {
-        const val SELF = "dev.doona.android"
+        const val SELF = BuildConfig.APPLICATION_ID
         const val FIREFOX = "org.mozilla.firefox"
     }
 }

@@ -16,10 +16,11 @@ import kotlinx.coroutines.launch
  * which only the shell and the system hold. Release builds have neither the receiver nor this file
  * (`src/release/.../TunMtu.kt`).
  *
- * - `adb shell am broadcast -n dev.doona.android/.vpn.DebugHooks -a dev.doona.android.debug.MTU --ei mtu 1400` sets the
- *   MTU of the tun and of honk's start from the next start on; `--ei mtu 0` returns to the default. Each
- *   start logs `start N: mtu M` under the `doona.vpn` tag.
- * - `adb shell am broadcast -n dev.doona.android/.vpn.DebugHooks -a dev.doona.android.debug.EXPORT` writes the diagnostic
+ * - `adb shell am broadcast -n org.daeuniverse.doona/dev.doona.android.vpn.DebugHooks
+ *   -a dev.doona.android.debug.MTU --ei mtu 1400` sets the MTU of the tun and of honk's start from the next start on;
+ *   `--ei mtu 0` returns to the default. Each start logs `start N: mtu M` under the `doona.vpn` tag.
+ * - `adb shell am broadcast -n org.daeuniverse.doona/dev.doona.android.vpn.DebugHooks
+ *   -a dev.doona.android.debug.EXPORT` writes the diagnostic
  *   report and opens its share sheet, as a report page will ([dev.doona.android.report.ReportExporter]); a pick there
  *   clears the crash files the zip holds. Android starts no activity for an app in the background, so open doona first.
  *   Each run logs `debug export: …` under the `doona.vpn` tag. Its zip goes 10 minutes after the sheet started.

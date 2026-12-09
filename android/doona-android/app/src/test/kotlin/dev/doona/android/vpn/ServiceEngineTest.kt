@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.BuildConfig
 import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.data.settings.PerAppSettings
 import dev.doona.android.engine.AppPolicy
@@ -494,7 +495,7 @@ class ServiceEngineTest {
     internal class StartHost(private val installed: Set<String>) : TunHost {
         override fun cancelRestart() = Unit
 
-        override val selfPackage = "dev.doona.android"
+        override val selfPackage = BuildConfig.APPLICATION_ID
 
         override fun installed(packages: Set<String>) = packages intersect installed
 
@@ -514,7 +515,7 @@ class ServiceEngineTest {
     private object NoHost : TunHost {
         override fun cancelRestart() = error("unused")
 
-        override val selfPackage = "dev.doona.android"
+        override val selfPackage = BuildConfig.APPLICATION_ID
 
         override fun installed(packages: Set<String>) = error("unused")
 

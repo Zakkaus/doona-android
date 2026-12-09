@@ -192,7 +192,7 @@ android {
     ndkVersion = coreNdk
 
     defaultConfig {
-        applicationId = "dev.doona.android"
+        applicationId = "org.daeuniverse.doona"
         minSdk = 31
         targetSdk = 37
         versionCode = 1
@@ -233,8 +233,8 @@ android {
         // A release build (R8, not debuggable) that also carries the debug source set's prototype, so frame times
         // measured on a phone mean what a user would see; profileable, so Perfetto can trace it. Debug Compose
         // numbers are not decisions. The source set is added below, under androidComponents. It installs as a package of
-        // its own beside doona, with its own launcher name (src/profile): sharing dev.doona.android, an install or the
-        // benchmark's uninstall after connectedProfileAndroidTest wiped doona's data on the phone (2026-11-23).
+        // its own beside doona, with its own launcher name (src/profile): before the suffix, installing the profile
+        // build or uninstalling it after connectedProfileAndroidTest wiped doona's data on the phone (2026-11-23).
         create("profile") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")

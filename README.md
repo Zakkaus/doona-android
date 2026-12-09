@@ -79,7 +79,7 @@ The app is in `android/doona-android`. `crates/doona-core` is its JNI bridge to 
 
 | Path | Contents |
 | --- | --- |
-| `android/doona-android/` | The app (package `dev.doona.android`) in Jetpack Compose. Gradle builds its native core with cargo-ndk. |
+| `android/doona-android/` | The Jetpack Compose app (application ID `org.daeuniverse.doona`). Gradle builds its native core with cargo-ndk. |
 | `crates/doona-core/` | The Rust JNI bridge, built as `libdoonacore.so`, linked against honk's embedded engine. |
 | `crates/honk-android/` | The Rust crate, built as `libhonkengine.so` with cargo-ndk. It is a standalone crate with its own `Cargo.lock`, `rust-toolchain.toml` and release profile. |
 | `android/tunbench/` | TunBench, the Gradle app (package `dev.tunbench`). hev-socks5-tunnel is a submodule under `app/src/main/jni/`. |

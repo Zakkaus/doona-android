@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import dev.doona.android.BuildConfig
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.AppIcons
 import dev.doona.android.designsystem.rv.LocalFrameInsets
@@ -72,6 +73,8 @@ class RvConnectionsShotTest {
 
     @get:Rule
     val utc = Utc()
+
+    private val appPackage get() = RuntimeEnvironment.getApplication().packageName
 
     @Test
     @Config(qualifiers = WHOLE_LIST)
@@ -206,14 +209,14 @@ class RvConnectionsShotTest {
     // The disc reads its icon off the main thread, so the shot waits for it: the golden is the loaded disc.
     private fun ComposeContentTestRule.iconLoaded() {
         val px = onAllNodesWithTag(RvRowPart.APP_DISC, useUnmergedTree = true).fetchSemanticsNodes().first().size.width
-        waitUntil(ICON_WAIT_MS) { AppIcons.cached(DOONA, px) != null }
+        waitUntil(ICON_WAIT_MS) { AppIcons.cached(appPackage, px) != null }
         waitForIdle()
     }
 
     private fun installIcon() {
         val context = RuntimeEnvironment.getApplication()
         val duck = InsetDrawable(context.getDrawable(R.drawable.ic_duck), ICON_INSET)
-        shadowOf(context.packageManager).setApplicationIcon(DOONA, LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), duck)))
+        shadowOf(context.packageManager).setApplicationIcon(context.packageName, LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), duck)))
     }
 
     @Composable
@@ -230,7 +233,8 @@ class RvConnectionsShotTest {
         Column(Modifier.fillMaxSize().background(Rv.colors.page).windowInsetsPadding(LocalFrameInsets.current ?: WindowInsets.systemBars).padding(top = RvSpace.gutter)) {
             RvGutter {
                 RvCard {
-                    RvRow({ RvAppDisc(DOONA) }, "doona", DOONA)
+                    // Keep the sample subtitle independent of the installed variant's ID.
+                    RvRow({ RvAppDisc(appPackage) }, "doona", BuildConfig::class.java.packageName)
                     RvRow({ RvAppDisc(ABSENT) }, "Telegram", ABSENT)
                 }
             }
@@ -241,7 +245,6 @@ class RvConnectionsShotTest {
         const val YOUTUBE = 3
         const val ICON_WAIT_MS = 5_000L
         const val TELEGRAM = 4
-        const val DOONA = "dev.doona.android"
         const val ICON_INSET = 0.2f
         const val ABSENT = "org.telegram.messenger"
         const val NEW_RULE = "new rule"

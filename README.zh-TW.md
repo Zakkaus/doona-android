@@ -79,7 +79,7 @@ App 位於 `android/doona-android`。`crates/doona-core` 是它連接 honk 內�
 
 | 路徑 | 內容 |
 | --- | --- |
-| `android/doona-android/` | App（套件名 `dev.doona.android`），以 Jetpack Compose 撰寫。Gradle 用 cargo-ndk 建置原生核心。 |
+| `android/doona-android/` | App（應用程式 ID `org.daeuniverse.doona`），以 Jetpack Compose 撰寫。Gradle 用 cargo-ndk 建置原生核心。 |
 | `crates/doona-core/` | Rust 的 JNI 橋接層，建置成 `libdoonacore.so`，連結 honk 的內嵌引擎。 |
 | `crates/honk-android/` | Rust crate，用 cargo-ndk 建置成 `libhonkengine.so`。它是獨立的 crate，有自己的 `Cargo.lock`、`rust-toolchain.toml` 和 release profile。 |
 | `android/tunbench/` | TunBench 的 Gradle 專案（套件名 `dev.tunbench`）。hev-socks5-tunnel 是 `app/src/main/jni/` 下的 submodule。 |

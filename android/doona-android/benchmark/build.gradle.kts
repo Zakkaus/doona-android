@@ -43,6 +43,10 @@ android {
 androidComponents {
     // Only the profile build is measured: a debug app's frames are no decision.
     beforeVariants { it.enable = it.buildType == "profile" }
+    onVariants { variant ->
+        val loader = variant.artifacts.getBuiltArtifactsLoader()
+        variant.instrumentationRunnerArguments.put("targetAppId", variant.testedApks.map { loader.load(it)?.applicationId.orEmpty() })
+    }
 }
 
 dependencies {

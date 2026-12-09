@@ -23,8 +23,8 @@ import org.junit.runner.RunWith
  * at fixed points, so a run checks before each iteration that the target is the activity in front, and fails rather
  * than measure another screen: MainActivity shows RV 活動 only once lane P3a wires it, and until then
  * [Target.Main] fails at once (P3a sets its `showsRvActivity`). Each gesture reports
- * [RvDeadlineMissedMetric]'s App Deadline Missed count and [FrameTimingMetric]'s frame times. The profile build is the
- * package [PACKAGE], beside doona's, so installing it and the uninstall after the run leave doona's data alone.
+ * [RvDeadlineMissedMetric]'s App Deadline Missed count and [FrameTimingMetric]'s frame times. The profile build installs
+ * beside doona, so installing it and the uninstall after the run leave doona's data alone.
  *
  * The gestures are the same `input` commands, in the pixels of the 1080 x 2410 phone the perf rounds used: [pull] pulls
  * 活動 down past the threshold, [reveal] further, [close] backs out of the open picker, [search] taps the search pill,
@@ -40,6 +40,10 @@ import org.junit.runner.RunWith
 class RvGestureBenchmark {
     @get:Rule
     val rule = MacrobenchmarkRule()
+
+    private val app = requireNotNull(InstrumentationRegistry.getArguments().getString("targetAppId")?.ifEmpty { null }) {
+        "targetAppId not passed as an instrumentation argument"
+    }
 
     @Test
     fun pull() = measure { shell(PULL) }
@@ -64,16 +68,17 @@ class RvGestureBenchmark {
     @OptIn(ExperimentalMetricApi::class)
     private fun measure(setup: MacrobenchmarkScope.() -> Unit = {}, gesture: MacrobenchmarkScope.() -> Unit) {
         check(target.showsRvActivity) { "${target.activity} does not show RV 活動 yet (lane P3a); the gestures would measure another screen" }
+        val component = ComponentName(app, target.activity)
         rule.measureRepeated(
-            packageName = PACKAGE,
+            packageName = app,
             metrics = listOf(RvDeadlineMissedMetric(), FrameTimingMetric()),
             compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
             iterations = ITERATIONS,
             setupBlock = {
                 killProcess()
-                startActivityAndWait(Intent().setComponent(target.component))
+                startActivityAndWait(Intent().setComponent(component))
                 Thread.sleep(SETTLE_MS)
-                checkInFront()
+                checkInFront(component)
                 setup()
             },
         ) {
@@ -93,12 +98,12 @@ class RvGestureBenchmark {
      * Fails the run unless the target is the resumed activity: a crash, a system dialog or another app in front would
      * take the fixed taps instead.
      */
-    private fun MacrobenchmarkScope.checkInFront() {
+    private fun MacrobenchmarkScope.checkInFront(component: ComponentName) {
         val front = device.executeShellCommand("dumpsys activity activities").lineSequence()
             .map { it.trim() }
             .firstOrNull { it.startsWith("topResumedActivity=") || it.startsWith("mResumedActivity:") }
             .orEmpty()
-        val names = listOf(target.component.flattenToShortString(), target.component.flattenToString())
+        val names = listOf(component.flattenToShortString(), component.flattenToString())
         check(names.any { "$it " in front || "$it}" in front }) { "expected ${target.activity} in front, found: $front" }
     }
 
@@ -113,13 +118,9 @@ class RvGestureBenchmark {
 
         // Lane P3a sets this once MainActivity opens on RV 活動.
         Main("dev.doona.android.app.MainActivity", showsRvActivity = false),
-        ;
-
-        val component get() = ComponentName(PACKAGE, activity)
     }
 
     private companion object {
-        const val PACKAGE = "dev.doona.android.profile"
         const val TARGET_ARGUMENT = "doona.target"
         const val ITERATIONS = 10
         const val SETTLE_MS = 3_000L

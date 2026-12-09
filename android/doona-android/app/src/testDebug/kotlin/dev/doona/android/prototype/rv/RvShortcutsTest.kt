@@ -45,7 +45,6 @@ class RvShortcutsTest {
         intents.forEach { assertEquals("${it.action} opens the sample", RvPreviewActivity::class.java.name, it.target) }
     }
 
-    /** The template's package is the variant's own (the profile build installs as dev.doona.android.profile). */
     @Test
     fun everyShortcutTargetsThisBuildsPackage() {
         val app = RuntimeEnvironment.getApplication().packageName

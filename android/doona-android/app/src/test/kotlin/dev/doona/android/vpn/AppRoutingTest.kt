@@ -1,5 +1,6 @@
 package dev.doona.android.vpn
 
+import dev.doona.android.BuildConfig
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.PerApp
 import org.junit.Assert.assertEquals
@@ -40,6 +41,6 @@ class AppRoutingTest {
     }
 
     private companion object {
-        const val SELF = "dev.doona.android"
+        const val SELF = BuildConfig.APPLICATION_ID
     }
 }
