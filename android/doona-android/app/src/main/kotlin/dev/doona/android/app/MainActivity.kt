@@ -145,9 +145,9 @@ class MainActivity : ComponentActivity() {
         container.logLevels.expireIfDue()
         // Back from the app's settings, where a fetch waiting on the local network refusal may have been allowed.
         container.localNetwork.resumed()
-        // Or where the refused notifications were allowed; and a refused VPN consent stands only while doona has none.
+        // Or where the refused notifications were allowed. A refused VPN consent waits for a connect: asking Android for
+        // it with VpnService.prepare would disconnect another app's VPN once doona has been allowed before.
         if (notificationsAllowed()) container.connectRefusals.notifications.value = false
-        if (VpnService.prepare(this) == null) container.connectRefusals.vpn.value = false
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -245,6 +245,8 @@ class MainActivity : ComponentActivity() {
                     status is Status.Running
                 }
                 changes.collect { running ->
+                    // A connection that is up has the consent, whoever started it: the tile, or Android's always-on.
+                    if (running) container.connectRefusals.vpn.value = false
                     try {
                         asks.onStatus(running, notify, settings::recordNotifyAsked)
                     } catch (e: IOException) {
@@ -257,8 +259,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * 活動's refusal notices ([ConnectRefusals]) take each refusal [PermissionAsks.refused] tells. The next 連線 clears
-     * that one; a notice stands until a connect has the consent ([onPermissionStep]) or the system allows what was
-     * refused ([onResume]).
+     * that one; the VPN notice stands until a connect has the consent ([onPermissionStep]) or a connection is up, the
+     * notification one until the system allows them ([onResume]).
      */
     private fun tellRefusals() {
         lifecycleScope.launch {

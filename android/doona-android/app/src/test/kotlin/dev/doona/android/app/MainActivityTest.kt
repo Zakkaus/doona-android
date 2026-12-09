@@ -425,7 +425,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun `resuming clears each refusal only once the system allows it`() {
+    fun `resuming never takes the VPN consent, which only a connection clears`() {
         ShadowVpnService.setPrepareResult(Intent("dev.doona.test.CONSENT"))
         notificationsEnabled(false)
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -442,6 +442,10 @@ class MainActivityTest {
 
         ShadowVpnService.setPrepareResult(null)
         controller.pause().resume()
+        assertTrue(refusals.vpn.value)
+
+        app.container.engine.connect()
+        shadowOf(Looper.getMainLooper()).idle()
         assertFalse(refusals.vpn.value)
         controller.close()
     }
