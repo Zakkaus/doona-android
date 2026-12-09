@@ -1,5 +1,6 @@
 package dev.doona.android.feature.traffic
 
+import android.provider.Settings
 import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,14 @@ class TrafficPageTest {
         compose.onAllNodesWithText(rvText(R.string.rv_now), useUnmergedTree = true).assertCountIs(0, "not now")
         compose.runOnIdle { current = chart.copy(sampledAt = chart.sampledAt.drop(1) + (END + 1_000), down = chart.down.drop(1) + 0f) }
         compose.onNode(hasTestTag(RV_CHART) and hasContentDescription(selected), useUnmergedTree = true).assertExists()
+        val resolver = RuntimeEnvironment.getApplication().contentResolver
+        compose.runOnIdle { Settings.System.putString(resolver, Settings.System.TIME_12_24, "12") }
+        val twelveHour = "上午10:23:50"
+        compose.onNodeWithText(twelveHour, useUnmergedTree = true).assertExists()
+        val spoken = rvText(R.string.rv_a11y_stat_row).format(twelveHour, download)
+        compose.onNode(hasTestTag(RV_CHART) and hasContentDescription(spoken), useUnmergedTree = true).assertExists()
+        compose.runOnIdle { Settings.System.putString(resolver, Settings.System.TIME_12_24, "24") }
+        compose.onNode(hasTestTag(RV_CHART) and hasContentDescription(selected), useUnmergedTree = true).assertExists()
         compose.runOnIdle { current = chart.copy(sampledAt = chart.sampledAt.map { it!! + 60_000 }) }
         assertTrue(shows(rvText(R.string.rv_now)))
     }
@@ -97,6 +106,7 @@ class TrafficPageTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun pressingAMovingPeakKeepsItsWindowUntilRelease() {
+        Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "24")
         val old = chart.copy(down = listOf(0f, 900_000f, 1f), up = chart.up.take(3), sampledAt = listOf(END - 2000, END - 1000, END))
         var current by mutableStateOf(old)
         compose.mainClock.autoAdvance = false

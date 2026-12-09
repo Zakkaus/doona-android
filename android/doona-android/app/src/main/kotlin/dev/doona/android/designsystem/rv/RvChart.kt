@@ -1,5 +1,9 @@
 package dev.doona.android.designsystem.rv
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -28,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +67,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -90,17 +96,23 @@ private class Scale(val high: Float, val top: Float, val bottom: Float) {
     fun y(value: Float) = if (high <= 0f) bottom else bottom - (bottom - top) * (value / high).coerceIn(0f, 1f)
 }
 
-/** A tile's figure: the number large, its unit small on the same baseline. */
-internal class RvFigure(val whole: String, val unit: String)
-
-/** An amount as a figure: the number large, the unit small. */
-internal fun RvAmount.figure() = RvFigure(number, unit)
-
-/** [RvFormat] in the current locale: how every page writes bytes, rates, durations and dates. */
 @Composable
 internal fun rememberRvFormat(): RvFormat {
     val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { RvFormat(locale) }
+    val context = LocalContext.current
+    var use24Hour by remember(context, locale) { mutableStateOf(DateFormat.is24HourFormat(context)) }
+    DisposableEffect(context, locale) {
+        val observer =
+            object : ContentObserver(Handler(context.mainLooper)) {
+                override fun onChange(selfChange: Boolean) {
+                    use24Hour = DateFormat.is24HourFormat(context)
+                }
+            }
+        context.contentResolver.registerContentObserver(Settings.System.getUriFor(Settings.System.TIME_12_24), false, observer)
+        use24Hour = DateFormat.is24HourFormat(context)
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
+    return remember(locale, use24Hour) { RvFormat(locale, use24Hour) }
 }
 
 /**

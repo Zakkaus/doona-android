@@ -1,5 +1,6 @@
 package dev.doona.android.designsystem.rv
 
+import android.text.format.DateFormat
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.MathContext
@@ -27,6 +28,12 @@ internal data class RvAmount(val number: String, val unit: String) {
     }
 }
 
+/** A tile's figure: the number large, its unit small on the same baseline. */
+internal class RvFigure(val whole: String, val unit: String)
+
+/** An amount as a figure: the number large, the unit small. */
+internal fun RvAmount.figure() = RvFigure(number, unit)
+
 /** A duration in whole hours and the minutes after them, as `1 小時 42 分` writes it. */
 internal data class RvDuration(val hours: Int, val minutes: Int)
 
@@ -34,12 +41,14 @@ internal data class RvDuration(val hours: Int, val minutes: Int)
  * How every page writes a figure. Bytes and rates are decimal SI (kB, MB, GB, as Android sizes files) to three
  * significant digits, so `1.84 GB`, `233 MB`, `301 kB/s`, and a count under a kilobyte is whole bytes. Durations are
  * whole hours and minutes; dates are the locale's short date (an end date drops an unambiguous year) and times are
- * `HH:mm`, all in the device's zone.
+ * in the device's hour format, all in the device's zone.
  */
-internal class RvFormat(val locale: Locale) {
+internal class RvFormat(val locale: Locale, use24Hour: Boolean = true) {
     private val percents = NumberFormat.getPercentInstance(locale)
     private val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)
     private val monthDays = DateTimeFormatter.ofPattern(withoutYear(shortPattern(locale)), locale)
+    private val minutes by lazy(LazyThreadSafetyMode.NONE) { clockFormat(if (use24Hour) "Hm" else "hm") }
+    private val seconds by lazy(LazyThreadSafetyMode.NONE) { clockFormat(if (use24Hour) "Hms" else "hms") }
 
     fun bytes(bytes: Long): RvAmount = scaled(BigDecimal.valueOf(bytes), "")
 
@@ -102,10 +111,13 @@ internal class RvFormat(val locale: Locale) {
     fun expiry(epochMs: Long, nowEpochMs: Long): String =
         if (epochMs in nowEpochMs until nowEpochMs + MS_PER_YEAR) monthDays.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())) else date(epochMs)
 
-    fun time(epochMs: Long): String = TIME.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+    fun time(epochMs: Long): String = minutes.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
 
-    /** A second's time of day, for a scrubbed sample: `10:23:31`. */
-    fun clock(epochMs: Long): String = CLOCK.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+    /** A sample's time of day, including seconds. */
+    fun clock(epochMs: Long): String = seconds.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+
+    private fun clockFormat(skeleton: String): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 
     /** [value] in the largest unit that keeps it under a thousand once rounded, so 999.6 MB is `1.00 GB`; a negative one alike. */
     private fun scaled(value: BigDecimal, suffix: String): RvAmount {
@@ -162,8 +174,6 @@ internal class RvFormat(val locale: Locale) {
         val YEAR = Regex("y+[^A-Za-z]*|[^A-Za-z]*y+")
         const val MS_PER_YEAR = 365L * 24 * 3_600_000
         val UNITS = listOf(" B", " kB", " MB", " GB", " TB", " PB", " EB")
-        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-        val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
         val THOUSAND: BigDecimal = BigDecimal.valueOf(1_000)
         val MEBIBYTE: BigDecimal = BigDecimal.valueOf(1L shl 20)
         const val MIB = " MiB"

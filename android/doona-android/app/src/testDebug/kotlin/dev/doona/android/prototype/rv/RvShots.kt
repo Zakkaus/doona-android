@@ -1,5 +1,6 @@
 package dev.doona.android.prototype.rv
 
+import android.provider.Settings
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +85,7 @@ internal fun ComposeContentTestRule.rvShot(
  */
 internal fun ComposeContentTestRule.rvContent(dark: Boolean, fontScale: Float = 1f, gesture: Boolean = true, content: @Composable () -> Unit) {
     RuntimeEnvironment.setQualifiers(if (dark) "+night" else "+notnight")
+    Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "24")
     setContent {
         RvMaterialPlumbing(rvSystemScheme(dark)) {
             RvBoardWindow {
