@@ -16,13 +16,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
-import dev.doona.android.engine.EffectiveConfig
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.PerApp
-import dev.doona.android.engine.RuleOptions
-import dev.doona.android.engine.RuleTemplate
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.engine.fake.rvSampleEngine
