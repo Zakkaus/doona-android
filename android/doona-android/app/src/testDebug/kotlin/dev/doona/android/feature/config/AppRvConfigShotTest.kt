@@ -29,10 +29,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
+import dev.doona.android.app.ConfigHistoryKey
+import dev.doona.android.app.ConfigKey
 import dev.doona.android.app.ConfigSourceKey
+import dev.doona.android.app.DiagnosticsKey
 import dev.doona.android.app.DoonaApplication
 import dev.doona.android.app.RvNavHost
 import dev.doona.android.app.configEntries
+import dev.doona.android.app.settingsEntries
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.feature.policies.TemplateOptions
@@ -40,6 +44,7 @@ import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.prototype.rv.RV_EN
+import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.RV_NOT_A_FIELD
 import dev.doona.android.prototype.rv.Seed
 import dev.doona.android.prototype.rv.Utc
@@ -161,6 +166,32 @@ class AppRvConfigShotTest {
     }
 
     @Test
+    fun theVersionRowOpensHistory() = openHistory(ConfigKey, "版本", "/api/v1/config", "config/rv-config")
+
+    @Test
+    fun theDiagnosticsRevisionRowOpensHistory() = openHistory(DiagnosticsKey, "組態版本", "/api/v1/version", "version/build")
+
+    private fun openHistory(start: NavKey, label: String, path: String, fixture: String) {
+        val container = ApplicationProvider.getApplicationContext<DoonaApplication>().container
+        val api = container.nativeApi as FakeHonk
+        api.on("GET", path, 200, HonkFixtures.body(fixture))
+        api.on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/db-store"))
+        api.on("GET", "/api/v1/x-honk/config/revisions", 200, HonkFixtures.body("revisions/list"))
+        val stack = mutableStateListOf(start)
+        compose.rvContent(dark = false) {
+            RvNavHost(stack) {
+                configEntries(stack)
+                settingsEntries(stack, container.engine, version = "0", onTab = {})
+            }
+        }
+        val version = hasText(label) and hasClickAction()
+        compose.waitUntil(5_000) { compose.onAllNodes(version).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(version).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(ConfigHistoryKey, stack.last()) }
+        compose.onNodeWithText("版本記錄").assertExists()
+    }
+
+    @Test
     fun switchingFilesKeepsTheSearchableDraft() {
         val api = ApplicationProvider.getApplicationContext<DoonaApplication>().container.nativeApi as FakeHonk
         api.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config"))
@@ -212,6 +243,9 @@ class AppRvConfigShotTest {
     @Test
     @Config(qualifiers = WHOLE_OVERVIEW_EN)
     fun overviewEnLight() = shot("config-overview", dark = false, whole = true, english = true) { Overview() }
+
+    @Test
+    fun overviewFs200() = compose.rvShot("config-overview", dark = false, fontScale = RV_FS200, prefix = APP) { Overview() }
 
     @Test
     @Config(qualifiers = WHOLE_SOURCE)
@@ -310,8 +344,8 @@ class AppRvConfigShotTest {
         val BROKEN = RvSampleConfig.cn("stream", wiki = true)
 
         /** The windows of the approved goldens, as tall as each page whole. */
-        const val WHOLE_OVERVIEW = "+h1997dp"
-        const val WHOLE_OVERVIEW_EN = "en-w412dp-h1999dp-notnight-xhdpi"
+        const val WHOLE_OVERVIEW = "+h2021dp"
+        const val WHOLE_OVERVIEW_EN = "en-w412dp-h2023dp-notnight-xhdpi"
         const val WHOLE_SOURCE = "+h1139dp"
         const val WHOLE_STALE = "+h1024dp"
         const val WHOLE_HISTORY = "+h1043dp"

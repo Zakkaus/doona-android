@@ -58,8 +58,8 @@ internal class DiagNav(
 
 /** 總覽 on `GET /runtime`, `/version`, `/runtime/memory` and `/capabilities`; its card opens the other pages. */
 @Composable
-internal fun DiagOverviewRoute(api: NativeApi, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit) {
-    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, _, _ -> RvOverviewScreen(o, onBack, onPage) }
+internal fun DiagOverviewRoute(api: NativeApi, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit, onHistory: () -> Unit) {
+    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, _, _ -> RvOverviewScreen(o, onBack, onPage, onHistory) }
 }
 
 /** One of the pages 總覽 opens. */

@@ -134,6 +134,7 @@
     <string name="rv_diag_dns_log_caption">%1$d retained / %2$d loaded</string>
     <string name="rv_diag_stats_since_note">Counted since %1$s</string>
     <string name="rv_diag_stats_samples_note">Latency and ranking: %1$d / %2$d records</string>
+    <string name="rv_diag_stats_no_latency">No upstream lookup timings in the DNS log.</string>
     <string name="rv_diag_events_caption">Latest %1$d, newest first / %2$s / Resumable</string>
     <string name="rv_diag_event_stream_ready">Stream ready</string>
     <string name="rv_diag_event_engine_connected">Connected to engine events</string>
@@ -214,8 +215,9 @@
     <string name="rv_diag_no_matches">No matching records</string>
     <string name="rv_diag_no_matches_caption">Change the filters.</string>
     <string name="rv_diag_dns_unrecorded">honk is not recording DNS queries</string>
+    <string name="rv_diag_dns_unrecorded_caption">DNS lookups are still counted.</string>
     <string name="rv_diag_dns_no_records">No lookup records yet</string>
-    <string name="rv_diag_dns_no_records_caption">Lookups appear here once honk records them.</string>
+    <string name="rv_diag_dns_no_records_caption">Only client lookups are logged.</string>
     <string name="rv_diag_event_flow_gap_evicted">Old records removed, %1$s dropped in total</string>
     <string name="rv_diag_event_flow_gap_overflow">Buffer full, %1$s dropped in total</string>
     <string name="rv_diag_event_flow_gap_recording">Recording settings changed, %1$s dropped in total</string>

@@ -43,7 +43,14 @@ internal fun RvDnsCacheSample() = RvDnsCacheScreen(RvDiagData.cache, RvDiagData.
 
 @Composable
 internal fun RvDnsLogSample(records: List<RvDnsLogRecord> = RvDiagData.dnsLog, banner: RvNotice? = null) =
-    RvDnsLogScreen(listOf(records), RvDiagData.LOG_RETAINED, banner = banner, onOlder = {}, onRecord = {}, onBack = {})
+    RvDnsLogScreen(
+        listOf(records),
+        if (records.isEmpty()) 0 else RvDiagData.LOG_RETAINED,
+        banner = banner,
+        onOlder = if (records.isEmpty()) null else ({}),
+        onRecord = {},
+        onBack = {},
+    )
 
 /** DNS 記錄 while honk records no query. */
 @Composable
@@ -78,4 +85,4 @@ internal fun RvLogsSample(records: List<RvLogRecord> = RvDiagData.logs) = RvLogs
 internal fun RvEventsSample(events: List<RvEvent> = RvDiagData.events) = RvEventsScreen(events, connected = true, onBack = {})
 
 @Composable
-internal fun RvOverviewSample() = RvOverviewScreen(RvDiagData.overview, onBack = {}, onPage = {})
+internal fun RvOverviewSample() = RvOverviewScreen(RvDiagData.overview, onBack = {}, onPage = {}, onHistory = {})

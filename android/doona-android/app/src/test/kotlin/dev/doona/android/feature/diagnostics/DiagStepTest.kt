@@ -7,6 +7,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -207,20 +208,23 @@ class DiagStepTest {
 
     @Test
     fun statisticsPickUpQueriesRecordedAfterThePageOpens() {
-        honk.on("GET", FIRST, 200, """{"total":0,"records":[]}""")
+        honk.on("GET", FIRST, 404, """{"error":{"code":"capability_not_supported","message":"DNS recording is disabled"}}""")
         honk.on("GET", "/api/v1/x-honk/dns/stats", 200, HonkFixtures.body("dns-stats/running"))
         start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsStats.name))
-        await(context.getString(R.string.rv_diag_dns_no_records))
+        await(context.getString(R.string.rv_diag_dns_unrecorded))
+        await(context.getString(R.string.rv_diag_stats_no_latency))
+        compose.onNode(hasText("P95") and hasText("—")).assertExists()
         assertEquals(1, shown(context.getString(R.string.rv_diag_outcomes)))
 
         honk.on("GET", FIRST, 200, page(null, "sample.example"))
         compose.mainClock.advanceTimeBy(REFRESH_WINDOW_MS)
         await("sample.example")
+        compose.onNode(hasText("P95") and hasText(context.getString(R.string.rv_diag_ms, 38))).assertExists()
     }
 
     private fun page(next: String?, name: String): String {
         val record = """{"id":"$name","observed_at":"2026-08-15T09:59:59Z","question":{"name":"$name","type":"A"},"status":"NOERROR",""" +
-            """"cached":false,"route":{"source":"dns.routing","rule":null},"elapsed_ms":38,"answers":[]}"""
+            """"cached":false,"upstream":"primary","route":{"source":"dns.routing","rule":null},"elapsed_ms":38,"answers":[]}"""
         return """{"observed_at":"2026-08-15T10:00:00Z","total":2,"next_cursor":${next?.let { "\"$it\"" } ?: "null"},"records":[$record]}"""
     }
 

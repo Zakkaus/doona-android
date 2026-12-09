@@ -93,7 +93,8 @@ internal fun RvDnsStatsScreen(
                 RvStatRow(stringResource(R.string.rv_diag_p95), rvMs(all.getOrNull(ceil(all.size * P95).toInt() - 1)))
                 RvStatRow(stringResource(R.string.rv_diag_cache_hit_rate), percent(totals?.cached, totals?.lookups))
                 RvStatRow(stringResource(R.string.rv_diag_failure_rate), percent(totals?.failed, totals?.resolved))
-                val notes = listOfNotNull(since, loaded)
+                val noLatency = if (samples.isEmpty()) stringResource(R.string.rv_diag_stats_no_latency) else null
+                val notes = listOfNotNull(noLatency, since, loaded)
                 if (notes.isNotEmpty()) Column(Modifier.padding(bottom = RvSpace.rowPadding)) { notes.forEach { RvCardNote(it) } }
             }
         }

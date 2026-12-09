@@ -306,7 +306,7 @@ private fun DnsLogRow(r: RvDnsLogRecord, onClick: () -> Unit) {
 @Composable
 internal fun RvDnsLogEmpty(unrecorded: Boolean) =
     if (unrecorded) {
-        RvCard { RvRow(null, stringResource(R.string.rv_diag_dns_unrecorded), null) }
+        RvEmptyCaption(stringResource(R.string.rv_diag_dns_unrecorded), stringResource(R.string.rv_diag_dns_unrecorded_caption))
     } else {
         RvEmptyCaption(stringResource(R.string.rv_diag_dns_no_records), stringResource(R.string.rv_diag_dns_no_records_caption))
     }

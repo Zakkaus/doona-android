@@ -25,7 +25,7 @@ import dev.doona.android.feature.model.NodeListSettings
 import dev.doona.android.feature.settings.SettingsStore
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.NativeApi
-import dev.doona.android.honk.NativeConnections
+import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.NativeSettings
 import dev.doona.android.report.AppInfo
 import dev.doona.android.report.AppReportExporter
@@ -90,14 +90,13 @@ class AppContainer(
 
     /**
      * Builds [engine] with the process, which opens honk off the main thread, so pages read it while the VPN is off (plan D2),
-     * puts back a 除錯 the last process left running, and keeps honk's flow recorder on while the tunnel runs, so 連線
-     * shows the rule and node of connections opened while it was closed.
+     * puts back a 除錯 the last process left running, and keeps flow and DNS history while the tunnel runs.
      */
     internal fun startEngine() {
         engine
         logLevels.restore()
         followEventsWhileConnected()
-        uiScope.launch { NativeConnections(nativeApi).keepFlowsRecordedWhile(engine.status.map { it is Status.Running }, io) }
+        uiScope.launch { NativeRuntime(nativeApi).keepDiagnosticsRecordedWhile(engine.status.map { it is Status.Running }, io) }
     }
 
     /**

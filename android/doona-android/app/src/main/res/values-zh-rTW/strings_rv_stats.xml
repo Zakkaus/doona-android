@@ -45,10 +45,8 @@
         <item quantity="other">%1$d 個節點</item>
     </plurals>
     <string name="rv_score_connections_started">已啟動連線</string>
-    <plurals name="rv_score_trials">
-        <item quantity="other">測試 %1$s 次</item>
-    </plurals>
-    <string name="rv_score_trials_succeeded">試驗成功</string>
-    <string name="rv_score_trials_failed">試驗失敗</string>
+    <string name="rv_score_trials">節點試驗</string>
+    <string name="rv_score_trials_succeeded">成功</string>
+    <string name="rv_score_trials_failed">失敗</string>
     <string name="rv_score_trial_failed">失敗</string>
 </resources>

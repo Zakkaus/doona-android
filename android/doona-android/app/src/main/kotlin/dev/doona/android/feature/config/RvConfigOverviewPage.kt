@@ -25,8 +25,10 @@ import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvListEdit
+import dev.doona.android.designsystem.rv.RvNavEnd
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
+import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvRowRemove
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
@@ -98,7 +100,7 @@ private fun OverviewSections(
     onTemplate: () -> Unit,
 ) {
     RvSectionTitle(stringResource(R.string.rv_config_files), Modifier.padding(horizontal = RvSpace.gutter), first = first)
-    RvGutter { FilesCard(state, onFile, edit) }
+    RvGutter { FilesCard(state, onFile, edit, onHistory) }
     RvConfigSection(R.string.rv_config_contents) { ContentsCard(state.summary, onEffective) }
     RvConfigSection(R.string.rv_config_compat) { CompatCard(state, onSkipped) }
     RvConfigSection(R.string.rv_settings_version) {
@@ -155,10 +157,12 @@ internal fun RvConfigSection(title: Int, content: @Composable () -> Unit) {
  * includes go too; the entry keeps the control's place empty; 新增檔案 ends the card.
  */
 @Composable
-private fun FilesCard(state: RvConfigState, onFile: (String) -> Unit, editing: RvListEdit?) {
+private fun FilesCard(state: RvConfigState, onFile: (String) -> Unit, editing: RvListEdit?, onHistory: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     RvCard {
-        RvStatRow(stringResource(R.string.rv_settings_version), state.rev?.toString() ?: RV_NO_VALUE)
+        RvRow(null, stringResource(R.string.rv_settings_version), null, onClick = onHistory) {
+            RvNavEnd(value = state.rev?.toString() ?: RV_NO_VALUE)
+        }
         RvStatRow(stringResource(R.string.rv_config_applied_at), rvConfigWhen(state.appliedAtEpochMs, state.nowEpochMs))
         // A file added or removed comes or goes as a row, known by its path.
         RvItems(state.files, { it.path }) { file ->

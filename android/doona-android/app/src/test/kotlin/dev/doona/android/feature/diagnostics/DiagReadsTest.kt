@@ -106,6 +106,8 @@ class DiagReadsTest {
         assertEquals(true, api.dnsLogHead().unrecorded)
         api.on("GET", "/api/v1/runtime/settings", 200, """{"recording":{"dns_log":{"mode":"auto","active":true}}}""")
         assertEquals(false, api.dnsLogHead().unrecorded)
+        api.on("GET", "/api/v1/dns/log?limit=200", 404, """{"error":{"code":"capability_not_supported","message":"DNS recording is disabled"}}""")
+        assertEquals(true, api.dnsLogHead().unrecorded)
     }
 
     /** A flow's page names the app that owns its uid (`input.uid`); an owner no one app has keeps the process honk saw. */

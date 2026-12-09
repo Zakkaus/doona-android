@@ -50,11 +50,8 @@
     </plurals>
     <!-- Score card: trials honk ran to compare nodes, and how they ended. -->
     <string name="rv_score_connections_started">Connections started</string>
-    <plurals name="rv_score_trials">
-        <item quantity="one">%1$s trial</item>
-        <item quantity="other">%1$s trials</item>
-    </plurals>
-    <string name="rv_score_trials_succeeded">Successful trials</string>
-    <string name="rv_score_trials_failed">Failed trials</string>
+    <string name="rv_score_trials">Node trials</string>
+    <string name="rv_score_trials_succeeded">Succeeded</string>
+    <string name="rv_score_trials_failed">Failed</string>
     <string name="rv_score_trial_failed">Failed</string>
 </resources>

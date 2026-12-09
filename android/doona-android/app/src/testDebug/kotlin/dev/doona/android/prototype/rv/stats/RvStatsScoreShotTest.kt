@@ -49,6 +49,10 @@ class RvStatsScoreShotTest {
     @Config(qualifiers = WINDOW_FS200)
     fun scoreFs200() = shot(fontScale = RV_FS200)
 
+    @Test
+    @Config(qualifiers = "en-w412dp-h2564dp-notnight-xhdpi")
+    fun scoreEn() = compose.rvShot(NAME, dark = false, english = true, before = { assertWhole() }) { Page() }
+
     /** The card counts the connections and the trials by outcome, and says each network's choice and state. */
     @Test
     @Config(qualifiers = WINDOW)
@@ -58,9 +62,10 @@ class RvStatsScoreShotTest {
         assertEquals(1, count("152"))
         assertEquals(1, count("連線次數"))
         assertEquals(1, count("已啟動連線"))
-        assertEquals(1, count("測試 14 次"))
-        assertEquals(1, count("12 試驗成功"))
-        assertEquals(1, count("2 試驗失敗"))
+        assertEquals(1, count("節點試驗"))
+        assertEquals(1, count("14"))
+        assertEquals(1, count("12 成功"))
+        assertEquals(1, count("2 失敗"))
         assertEquals(1, count("TCP / 已選定"))
         assertEquals(1, count("UDP / 評估中 / 等待可比較的流量"))
     }
@@ -82,9 +87,9 @@ class RvStatsScoreShotTest {
         const val NAME = "stats-score"
 
         /** Windows as tall as the page whole, rounded up to a whole dp; measured by assertWhole. */
-        const val WINDOW = "+h2411dp"
-        const val WINDOW_FS115 = "+h2429dp"
-        const val WINDOW_FS200 = "+h2944dp"
+        const val WINDOW = "+h2528dp"
+        const val WINDOW_FS115 = "+h2545dp"
+        const val WINDOW_FS200 = "+h3069dp"
 
         const val WORD_JOINER = "⁠"
     }

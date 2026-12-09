@@ -10,6 +10,8 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvNavEnd
+import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
@@ -27,7 +29,7 @@ import java.util.Locale
  * are the VPN switch on a phone.
  */
 @Composable
-internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit) {
+internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit, onHistory: () -> Unit) {
     val format = rememberRvFormat()
     fun bytes(n: Long?) = n?.let { format.bytes(it).toString() } ?: RV_NO_VALUE
     fun count(n: Long?) = n?.let(::rvCount) ?: RV_NO_VALUE
@@ -36,7 +38,7 @@ internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiag
             RvCard {
                 RvDiagPageKind.entries.forEach { RvDiagNavRow(it.icon, stringResource(it.title), onClick = { onPage(it) }) }
             }
-            StatusCards(o)
+            StatusCards(o, onHistory)
             RvCard {
                 RvCardHeader(stringResource(R.string.rv_diag_traffic_counters))
                 RvStatRow(stringResource(R.string.rv_diag_tcp_connections), count(o.tcp))
@@ -81,14 +83,15 @@ internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiag
 
 /** 總覽's 狀態 and 引擎 cards. */
 @Composable
-private fun StatusCards(o: RvOverview) {
+private fun StatusCards(o: RvOverview, onHistory: () -> Unit) {
     val format = rememberRvFormat()
     fun clock(ms: Long?) = ms?.let(format::clock) ?: RV_NO_VALUE
     val reloadState = o.reloadOk?.let { stringResource(if (it) R.string.rv_diag_succeeded else R.string.rv_score_trial_failed) }
     RvCard {
         RvCardHeader(stringResource(R.string.rv_diag_status))
         RvStatRow(stringResource(R.string.rv_diag_state), o.state?.text() ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_configuration), o.configRevision?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE)
+        val version = o.configRevision?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE
+        RvRow(null, stringResource(R.string.rv_diag_configuration), null, onClick = onHistory) { RvNavEnd(value = version) }
         RvStatRow(stringResource(R.string.rv_diag_uptime), o.uptimeS?.let { stringResource(R.string.rv_duration, (it / HOUR_S).toInt(), (it % HOUR_S / MINUTE_S).toInt()) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_cpu), o.cpuPercent?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_last_reload), listOfNotNull(o.reloadAtMs?.let(format::clock), reloadState).joinToString(SEPARATOR).ifEmpty { RV_NO_VALUE })

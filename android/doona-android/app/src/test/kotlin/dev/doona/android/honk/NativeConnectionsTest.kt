@@ -2,20 +2,12 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
 
 /** [NativeConnections] against the examples of honk's `/connections` contract. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class NativeConnectionsTest {
     private val honk = HonkFake()
     private val connections = NativeConnections(honk)
@@ -75,31 +67,7 @@ class NativeConnectionsTest {
         assertEquals(ErrorCode.InvalidArgument, assertThrows(EngineException::class.java) { connections.close("kernel") }.code)
     }
 
-    @Test
-    fun theFlowRecorderIsRenewedEveryHalfMinuteOnlyWhileTheTunnelRuns() = runTest {
-        honk.on("GET", FLOWS_PATH, 503, HonkExamples.UNAVAILABLE)
-        val running = MutableStateFlow(false)
-        val keeping = launch { connections.keepFlowsRecordedWhile(running, StandardTestDispatcher(testScheduler)) }
-        val renewals = { honk.calls.count { it.path == FLOWS_PATH } }
-        runCurrent()
-        assertEquals(0, renewals())
-
-        running.value = true
-        runCurrent()
-        assertEquals(1, renewals())
-        advanceTimeBy(NativeConnections.FLOWS_RENEW_MS)
-        runCurrent()
-        assertEquals(2, renewals())
-
-        running.value = false
-        advanceTimeBy(2 * NativeConnections.FLOWS_RENEW_MS)
-        runCurrent()
-        assertEquals(2, renewals())
-        keeping.cancel()
-    }
-
     private companion object {
         const val LIST_PATH = "/api/v1/connections?limit=1000&detail=full"
-        const val FLOWS_PATH = "/api/v1/flows?limit=1"
     }
 }

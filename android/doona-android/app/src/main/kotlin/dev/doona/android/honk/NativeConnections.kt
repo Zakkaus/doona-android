@@ -1,12 +1,6 @@
 package dev.doona.android.honk
 
 import dev.doona.android.engine.ErrorCode
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,28 +12,6 @@ import kotlinx.serialization.Serializable
 internal class NativeConnections(private val api: NativeApi) {
     /** Up to [LIMIT] open connections, TCP and UDP together, newest first. */
     fun list(): ConnectionListDto = api.read("GET", "/api/v1/connections?limit=$LIMIT&detail=full", ConnectionListDto.serializer())
-
-    /**
-     * Keeps honk's flow recorder on for another minute. A connection's rule and chain come from the flow honk recorded
-     * for it, and in its default mode, `auto`, honk records flows only within 60 s of a flows read; a read of one flow
-     * is that read. Connections opened while it is off keep no rule or chain.
-     */
-    private fun keepFlowsRecorded() {
-        api.call("GET", "/api/v1/flows?limit=1", null)
-    }
-
-    /**
-     * Keeps honk's flow recorder on while [running] is true, every [FLOWS_RENEW_MS], so every connection the tunnel
-     * carries has its rule and chain when 連線 opens. A failed renewal waits for the next one.
-     */
-    suspend fun keepFlowsRecordedWhile(running: Flow<Boolean>, io: CoroutineDispatcher) {
-        running.distinctUntilChanged().collectLatest { on ->
-            while (on) {
-                val _ = withContext(io) { runCatching { keepFlowsRecorded() } }
-                delay(FLOWS_RENEW_MS)
-            }
-        }
-    }
 
     /** Closes [id]; one already gone fails with [ErrorCode.NotFound], one honk does not carry itself with [ErrorCode.InvalidArgument]. */
     fun close(id: String) {
@@ -54,9 +26,6 @@ internal class NativeConnections(private val api: NativeApi) {
     companion object {
         /** honk's largest page (1 to 1000), shared by TCP and UDP. */
         const val LIMIT = 1_000
-
-        /** How often [keepFlowsRecordedWhile] renews the recorder: well inside honk's 60 s. */
-        const val FLOWS_RENEW_MS = 30_000L
     }
 }
 

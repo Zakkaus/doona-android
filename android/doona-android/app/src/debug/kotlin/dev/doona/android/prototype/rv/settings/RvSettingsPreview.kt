@@ -128,7 +128,12 @@ internal fun RvSettingsPreview(
             RvLabScreen(performance, { performance = it }, onBack = pop)
         }
 
-        RvSettingsPreviewRoutes.DIAGNOSTICS -> RvOverviewScreen(RvDiagData.overview, onBack = pop, onPage = { push("${RvDiagPreviewRoutes.PAGE}:${it.name}") })
+        RvSettingsPreviewRoutes.DIAGNOSTICS -> RvOverviewScreen(
+            RvDiagData.overview,
+            onBack = pop,
+            onPage = { push("${RvDiagPreviewRoutes.PAGE}:${it.name}") },
+            onHistory = { push(RvConfigPreviewRoutes.HISTORY) },
+        )
 
         in RvDnsPreviewRoutes.all -> RvDnsPreview(route, settings, onSettings, push, pop)
 

@@ -112,7 +112,12 @@ internal fun NativeApi.dnsLogPages(pages: Int): RvDnsLogPage {
 
 /** [dnsLogPages], and when they hold nothing whether honk records queries at all ([RvDnsLogPage.unrecorded]). */
 internal fun NativeApi.dnsLogHead(pages: Int = 1): RvDnsLogPage {
-    val page = dnsLogPages(pages)
+    val page = try {
+        dnsLogPages(pages)
+    } catch (failure: EngineException) {
+        if (failure.code != ErrorCode.Unsupported) throw failure
+        return RvDnsLogPage(emptyList(), 0, null, emptyList(), unrecorded = true)
+    }
     if (page.records.isNotEmpty()) return page
     // The first read may be empty even when it just started the recorder.
     val active = runCatching { read("GET", SETTINGS, SettingsDto.serializer()).recording?.dnsLog?.active }.getOrNull()

@@ -146,12 +146,53 @@ class RvDiagSampleShotTest {
         compose.rvShot("diag-dns-log-read-failed", dark = false) { RvDnsLogSample(banner = failureNotice(R.string.rv_diag_read_failed, ErrorCode.Busy, {})) }
 
     @Test
+    fun dnsLogEmptyLight() = emptyDnsLog(dark = false)
+
+    @Test
+    fun dnsLogEmptyDark() = emptyDnsLog(dark = true)
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h915dp-notnight-xhdpi")
+    fun dnsLogEmptyEn() = emptyDnsLog(dark = false, english = true)
+
+    @Test
+    fun dnsLogEmptyFs200() = emptyDnsLog(dark = false, fontScale = RV_FS200)
+
+    private fun emptyDnsLog(dark: Boolean, english: Boolean = false, fontScale: Float = 1f) =
+        compose.rvShot("diag-dns-log-empty", dark, before = { assertWhole() }, english = english, fontScale = fontScale) { RvDnsLogSample(records = emptyList()) }
+
+    @Test
     fun dnsLogUnrecordedLight() = compose.rvShot("diag-dns-log-unrecorded", dark = false, before = { assertWhole() }) { RvDnsLogUnrecordedSample() }
+
+    @Test
+    fun dnsLogUnrecordedDark() = compose.rvShot("diag-dns-log-unrecorded", dark = true, before = { assertWhole() }) { RvDnsLogUnrecordedSample() }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h915dp-notnight-xhdpi")
+    fun dnsLogUnrecordedEn() = compose.rvShot("diag-dns-log-unrecorded", dark = false, english = true, before = { assertWhole() }) { RvDnsLogUnrecordedSample() }
+
+    @Test
+    fun dnsLogUnrecordedFs200() = compose.rvShot("diag-dns-log-unrecorded", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsLogUnrecordedSample() }
 
     @Test
     @Config(qualifiers = "+h1300dp")
     fun dnsStatsUnrecordedLight() =
         compose.rvShot("diag-dns-stats-unrecorded", dark = false, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
+
+    @Test
+    @Config(qualifiers = "+h1300dp")
+    fun dnsStatsUnrecordedDark() =
+        compose.rvShot("diag-dns-stats-unrecorded", dark = true, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h1300dp-notnight-xhdpi")
+    fun dnsStatsUnrecordedEn() =
+        compose.rvShot("diag-dns-stats-unrecorded", dark = false, english = true, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
+
+    @Test
+    @Config(qualifiers = "+h1760dp")
+    fun dnsStatsUnrecordedFs200() =
+        compose.rvShot("diag-dns-stats-unrecorded", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
 
     @Test
     @Config(qualifiers = "+h2065dp")
@@ -220,6 +261,15 @@ class RvDiagSampleShotTest {
         compose.onNode(hasText("延遲與排行：8 / 8 筆記錄")).assertExists()
         compose.onNode(hasText("快取命中率") and hasText("62%")).assertExists()
         compose.onNode(hasText("P95") and hasText("5,000 毫秒")).assertExists()
+    }
+
+    @Test
+    fun cacheHitsDoNotCountAsLatencySamples() {
+        compose.rvContent(dark = false) { RvDnsStatsSample(records = RvDiagData.dnsLog.filter { it.cached }) }
+        compose.onNode(hasText("快取命中率") and hasText("62%")).assertExists()
+        compose.onNode(hasText("中位數") and hasText("—")).assertExists()
+        compose.onNode(hasText("P95") and hasText("—")).assertExists()
+        compose.onNodeWithText("DNS 日誌沒有上游查詢的延遲資料。", useUnmergedTree = true).assertExists()
     }
 
     @Test

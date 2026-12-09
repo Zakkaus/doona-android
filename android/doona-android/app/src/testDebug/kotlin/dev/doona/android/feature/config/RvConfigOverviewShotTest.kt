@@ -54,6 +54,10 @@ class RvConfigOverviewShotTest {
     fun overviewFs200() = compose.rvShot("config-overview", dark = false, fontScale = RV_FS200) { Overview(RvConfigData.overview) }
 
     @Test
+    @Config(qualifiers = "en-w412dp-h1941dp-notnight-xhdpi")
+    fun overviewEn() = compose.rvShot("config-overview", dark = false, english = true, before = { assertWhole() }) { Overview(RvConfigData.overview) }
+
+    @Test
     @Config(qualifiers = WHOLE_OVERVIEW)
     fun skippedIncludeLight() =
         compose.rvShot("config-overview-skipped-include", dark = false, before = { assertWhole() }) { Overview(RvConfigData.skippedInclude) }
@@ -114,7 +118,7 @@ class RvConfigOverviewShotTest {
     private fun Skipped() = RvConfigSkippedPage(RvConfigData.skippedInclude, onBack = {})
 
     private companion object {
-        const val WHOLE_OVERVIEW = "+h1915dp"
+        const val WHOLE_OVERVIEW = "+h1939dp"
         const val WHOLE_UNSUPPORTED_FS200 = "+h1092dp"
     }
 }

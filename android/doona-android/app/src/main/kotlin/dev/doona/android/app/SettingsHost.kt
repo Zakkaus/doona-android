@@ -308,7 +308,14 @@ private fun EntryProviderScope<NavKey>.diagnosticsEntries(backStack: MutableList
         onAddRule = { backStack.push(RuleEditKey(null, destination = it)) },
         onDnsConfig = { backStack.push(DnsKey) },
     )
-    entry<DiagnosticsKey> { key -> DiagOverviewRoute(nativeApi(), onBack = { backStack.pop(key) }, onPage = { backStack.push(DiagPageKey(it.name)) }) }
+    entry<DiagnosticsKey> { key ->
+        DiagOverviewRoute(
+            nativeApi(),
+            onBack = { backStack.pop(key) },
+            onPage = { backStack.push(DiagPageKey(it.name)) },
+            onHistory = { backStack.push(ConfigHistoryKey) },
+        )
+    }
     entry<DiagPageKey> { key -> DiagPageRoute(nativeApi(), RvDiagPageKind.valueOf(key.page), remember(backStack) { nav() }, onBack = { backStack.pop(key) }) }
     entry<DiagFlowMapKey> { key -> DiagFlowMapRoute(nativeApi(), onBack = { backStack.pop(key) }) }
     entry<DnsRecordKey> { key -> DnsRecordRoute(nativeApi(), key.index, remember(backStack) { nav() }, onBack = { backStack.pop(key) }) }

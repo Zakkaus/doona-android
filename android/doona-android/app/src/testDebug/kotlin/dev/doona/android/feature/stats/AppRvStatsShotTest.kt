@@ -148,19 +148,19 @@ class AppRvStatsShotTest {
     fun monthEnLight() = shot("stats-month-en", dark = false) { Page(::scoring, RvStatsRange.Month) }
 
     @Test
-    @Config(qualifiers = WINDOW)
+    @Config(qualifiers = WINDOW_SUB)
     fun subscriptionLight() = shot("stats-sub", dark = false) { Page(::scoring, subscription = PICKED) }
 
     @Test
-    @Config(qualifiers = WINDOW)
+    @Config(qualifiers = WINDOW_SUB)
     fun subscriptionDark() = shot("stats-sub", dark = true) { Page(::scoring, subscription = PICKED) }
 
     @Test
-    @Config(qualifiers = WINDOW_FS200)
+    @Config(qualifiers = WINDOW_SUB_FS200)
     fun subscriptionFs200() = shot("stats-sub", dark = false, fontScale = RV_FS200) { Page(::scoring, subscription = PICKED) }
 
     @Test
-    @Config(qualifiers = WINDOW_EN)
+    @Config(qualifiers = WINDOW_SUB_EN)
     fun subscriptionEnLight() = shot("stats-sub-en", dark = false) { Page(::scoring, subscription = PICKED) }
 
     /**
@@ -303,9 +303,12 @@ class AppRvStatsShotTest {
         const val SWIPE_MS = 300L
 
         /** Windows as tall as each page whole, rounded up to a whole dp; measured by assertWhole. */
-        const val WINDOW = "+h2411dp"
-        const val WINDOW_FS200 = "+h2903dp"
-        const val WINDOW_EN = "en-w412dp-h2427dp-notnight-xhdpi"
+        const val WINDOW = "+h2528dp"
+        const val WINDOW_FS200 = "+h3028dp"
+        const val WINDOW_EN = "en-w412dp-h2545dp-notnight-xhdpi"
+        const val WINDOW_SUB = "+h2482dp"
+        const val WINDOW_SUB_FS200 = "+h2957dp"
+        const val WINDOW_SUB_EN = "en-w412dp-h2505dp-notnight-xhdpi"
         const val WINDOW_EMPTY = "+h1999dp"
         const val WINDOW_EMPTY_FS200 = "+h2201dp"
     }

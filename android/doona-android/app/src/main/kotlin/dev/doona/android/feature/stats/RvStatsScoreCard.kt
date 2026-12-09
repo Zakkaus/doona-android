@@ -1,21 +1,16 @@
 package dev.doona.android.feature.stats
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
-import dev.doona.android.designsystem.rv.RvFigure
 import dev.doona.android.designsystem.rv.RvMeter
-import dev.doona.android.designsystem.rv.RvText
+import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvScorePick
 import dev.doona.android.feature.nodes.ui.RvEmptyGroupsRow
@@ -24,14 +19,7 @@ import dev.doona.android.feature.nodes.ui.rvNodeLine
 import dev.doona.android.feature.nodes.ui.stateText
 import java.text.NumberFormat
 
-/**
- * 綜合評分, in 分流比例's grammar: the connections the Score groups started as the figure ([RvStatsScore.starts]), and a
- * bar each for the trials honk ran to compare their nodes that succeeded and failed, their sum as the header's tag, as
- * the group page's cards carry their coverage (cancelled trials have no result and are left out). Then, per group and network, the node it chose with its state, as the group
- * page's first row draws it, its line beginning with the group's name when there are several; groups with no node fold into
- * one row at the foot. The counts are honk's,
- * summed over its Score groups; a count honk does not give shows 「—」 over empty bars (owner, 2026-11-27, keep-1127).
- */
+/** Score groups' connection count, completed node trials by outcome, and their choices per network. */
 @Composable
 internal fun RvScoreStatsCard(score: RvStatsScore) {
     val locale = LocalConfiguration.current.locales[0]
@@ -39,22 +27,15 @@ internal fun RvScoreStatsCard(score: RvStatsScore) {
     val ok = score.trialsOk
     val failed = score.trialsFailed
     val trials = if (ok != null && failed != null) ok + failed else null
-    val share = if (ok != null && trials != null && trials > 0) ok.toFloat() / trials else 0f
-    val known = trials == null || trials > 0
+    fun share(value: Long?) = if (value != null && trials != null && trials > 0) value.toFloat() / trials else 0f
     fun shown(value: Long?) = value?.let(count::format) ?: RV_NO_VALUE
     RvCard {
-        RvCardHeader(stringResource(R.string.policy_kind_score), tag = pluralStringResource(R.plurals.rv_score_trials, (trials ?: 0L).toInt(), shown(trials)))
+        RvCardHeader(stringResource(R.string.policy_kind_score))
+        RvStatRow(stringResource(R.string.rv_score_connections_started), shown(score.starts))
+        RvCardHeader(stringResource(R.string.rv_score_trials), tag = shown(trials))
         Column(cardBody) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    RvStatsFigure(RvFigure(shown(score.starts), ""))
-                    RvText(stringResource(R.string.rv_score_connections_started), Rv.type.rowSub, color = Rv.colors.textSecondary)
-                }
-                Column(Modifier.weight(1f)) {
-                    RvMeter(share, shown(ok), stringResource(R.string.rv_score_trials_succeeded), Rv.colors.down.line, known)
-                    RvMeter(if (trials == null) 0f else 1f - share, shown(failed), stringResource(R.string.rv_score_trials_failed), Rv.colors.textSecondary, known)
-                }
-            }
+            RvMeter(share(ok), shown(ok), stringResource(R.string.rv_score_trials_succeeded), Rv.colors.down.line, known = ok != null)
+            RvMeter(share(failed), shown(failed), stringResource(R.string.rv_score_trials_failed), Rv.colors.textSecondary, known = failed != null)
         }
         // The group's name begins the line only when there is more than one group to tell apart.
         val named = score.groups.size > 1
