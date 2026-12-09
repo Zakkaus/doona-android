@@ -1,11 +1,19 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package dev.doona.android.feature.connections
 
+import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkConnection
 import dev.doona.android.honk.SelectionNetwork
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [leftBehind]: which open connections a group's switch closes. */
+/** [leftBehind] and [CloseSwitched]: which open connections a group's switch closes. */
 class SwitchedConnectionsTest {
     private val open = listOf(
         connection("old", listOf("main", "tokyo")),
@@ -30,6 +38,20 @@ class SwitchedConnectionsTest {
     @Test
     fun aClearedPinTakesEveryConnectionThroughTheGroup() {
         assertEquals(listOf("old", "new", "old-udp", "nested"), chosen(null, SelectionNetwork.Both))
+    }
+
+    @Test
+    fun aCleanupRunningAfterANewerSwitchKeepsTheNewerMembersConnections() = runTest {
+        fun row(id: String, member: String) = """{"id":"$id","dst":"192.0.2.1:443","chain":["main","$member"],"started_at":null}"""
+        val honk = FakeHonk().apply {
+            on("GET", "/api/v1/connections?limit=1000&detail=full", 200, """{"tcp":[${row("a", "tokyo")},${row("c", "kyoto")}],"udp":[],"truncated":false,"total_tcp":2,"total_udp":0}""")
+            on("DELETE", "/api/v1/connections/a", 204, "")
+        }
+        val close = CloseSwitched(honk, flowOf(true), this, StandardTestDispatcher(testScheduler))
+        close.switched(RouteSwitch.Member("main", "osaka", SelectionNetwork.Both))
+        close.switched(RouteSwitch.Member("main", "kyoto", SelectionNetwork.Both))
+        advanceUntilIdle()
+        assertEquals(setOf("/api/v1/connections/a"), honk.calls.filter { it.method == "DELETE" }.map { it.path }.toSet())
     }
 
     private fun chosen(member: String?, network: SelectionNetwork) =

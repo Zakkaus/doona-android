@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /** A change of route that connections already open do not follow. */
 internal sealed interface RouteSwitch {
@@ -40,8 +41,9 @@ internal fun interface AfterSwitch {
 
 /**
  * Closes what a switch left on its old route, while [enabled] (切換後中斷舊連線): every connection after a change of mode,
- * [leftBehind] after a group's. It runs in [scope], so leaving the page does not stop it. A connection honk does not
- * carry itself, or that is already gone, stays as it is.
+ * [leftBehind] after a group's. It runs in [scope], so leaving the page does not stop it, and may run after a newer switch
+ * of the group, whose connections it keeps. A connection honk does not carry itself, or that is already gone, stays as it
+ * is.
  */
 internal class CloseSwitched(
     api: NativeApi,
@@ -51,7 +53,14 @@ internal class CloseSwitched(
 ) : AfterSwitch {
     private val connections = NativeConnections(api)
 
+    /** Each group's latest switch, by group and whether it is UDP's. */
+    private val latest = ConcurrentHashMap<Pair<String, Boolean>, RouteSwitch.Member>()
+
     override fun switched(switch: RouteSwitch) {
+        if (switch is RouteSwitch.Member) {
+            if (switch.network != SelectionNetwork.Udp) latest[switch.groupId to false] = switch
+            if (switch.network != SelectionNetwork.Tcp) latest[switch.groupId to true] = switch
+        }
         scope.launch(io) {
             val _ = runCatching { if (enabled.first()) close(switch) }
         }
@@ -62,7 +71,9 @@ internal class CloseSwitched(
             // honk refuses a bulk close of more than a list's worth: the newest of them then close one by one.
             RouteSwitch.Mode -> if (runCatching { connections.closeAll() }.isFailure) closeEach(connections.list().rows)
 
-            is RouteSwitch.Member -> closeEach(leftBehind(switch, connections.list().rows))
+            is RouteSwitch.Member -> closeEach(
+                leftBehind(switch, connections.list().rows).filter { leftBehind(latest.getValue(switch.groupId to it.udp), listOf(it)).isNotEmpty() },
+            )
         }
     }
 
