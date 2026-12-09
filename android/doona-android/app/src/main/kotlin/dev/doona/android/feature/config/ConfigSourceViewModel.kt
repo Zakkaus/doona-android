@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The source editor and its diff: [draft] is the text honk last checked (with its diagnostic), [value] the
@@ -43,7 +44,8 @@ internal data class ConfigSourceUiState(
  * 原始碼 of the file at [path] and 檢視變更, over honk's native API: the file's accepted text in the editor; 檢視變更
  * has honk check the buffer laid over the file (`POST /config/validate`, the entry first): a group honk does not know
  * in this file, or else its first error, marks its span; a check that failed elsewhere is a failure; otherwise the
- * diff of the file and today's revision, which makes the diff stale when the file changed since it was read. 套用 replaces the file (`PUT /config/sources/{id}` with the hash read) and waits
+ * diff of the file and today's revision, which makes the diff stale when the file changed since it was read. Only the
+ * latest check publishes. 套用 replaces the file (`PUT /config/sources/{id}` with the hash read) and waits
  * for honk's reload; a file changed meanwhile turns the diff stale, and 重新載入 starts over from honk's text.
  */
 internal class ConfigSourceViewModel(
@@ -57,6 +59,9 @@ internal class ConfigSourceViewModel(
     val uiState: StateFlow<ConfigSourceUiState> = state.asStateFlow()
     private var base: HonkSource? = null
 
+    /** The latest 檢視變更 or 重新載入; an earlier check that answers after it is dropped. */
+    private val checks = AtomicInteger()
+
     init {
         reload()
     }
@@ -67,53 +72,64 @@ internal class ConfigSourceViewModel(
     }
 
     /** The file's text as honk accepted it, in the editor; opened at a [line], that line selected, as a search hit is. */
-    fun reload() = launchRead {
-        val config = NativeConfig(api).config()
-        val source = config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
-        base = source
-        val text = source.content
-        val at = if (line > 1) rvLineSelection(text, line) else TextRange.Zero
-        state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path })
+    fun reload() {
+        checks.incrementAndGet()
+        launchRead {
+            val config = NativeConfig(api).config()
+            val source = config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
+            base = source
+            val text = source.content
+            val at = if (line > 1) rvLineSelection(text, line) else TextRange.Zero
+            state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path })
+        }
     }
 
     /** 檢視變更: honk's check of the buffer, then the diff. */
-    fun review() = launchRead {
-        val source = base ?: return@launchRead
+    fun review() {
+        val source = base ?: return
         val baseRev = state.value.draft?.baseRev
         val text = state.value.value.text
-        val native = NativeConfig(api)
-        val entry = native.config().main
-        val candidates = if (entry.path == path) listOf(path to text) else listOf(entry.path to entry.content, path to text)
-        val candidate = "candidate-${candidates.lastIndex}"
-        val check = native.validate(candidates)
-        val located = check.diagnostics.filter { it.sourceId == candidate && it.span != null }
-        val mark = located.firstOrNull { it.code == UNKNOWN_TARGET } ?: located.firstOrNull { it.level == "error" }
-        if (mark != null) {
-            val (start, end) = checkNotNull(mark.span).bytes(text)
-            val name = rvSpanText(text, start, end).takeIf { mark.code == UNKNOWN_TARGET }
-            state.update { it.copy(draft = RvSourceDraft(path, text, baseRev, RvConfigDiagnostic(start, end, name)), failure = null) }
-            return@launchRead
+        val request = checks.incrementAndGet()
+        val latest = { _: ConfigSourceUiState -> request == checks.get() }
+        launchRead(latest) {
+            val native = NativeConfig(api)
+            val entry = native.config().main
+            val candidates = if (entry.path == path) listOf(path to text) else listOf(entry.path to entry.content, path to text)
+            val candidate = "candidate-${candidates.lastIndex}"
+            val check = native.validate(candidates)
+            val located = check.diagnostics.filter { it.sourceId == candidate && it.span != null }
+            val mark = located.firstOrNull { it.code == UNKNOWN_TARGET } ?: located.firstOrNull { it.level == "error" }
+            if (mark != null) {
+                val (start, end) = checkNotNull(mark.span).bytes(text)
+                val name = rvSpanText(text, start, end).takeIf { mark.code == UNKNOWN_TARGET }
+                state.update { if (latest(it)) it.copy(draft = RvSourceDraft(path, text, baseRev, RvConfigDiagnostic(start, end, name)), diff = null, failure = null) else it }
+                return@launchRead
+            }
+            if (!check.valid) throw EngineException(ErrorCode.InvalidArgument)
+            val files = rvLineDiff(path, source.content, text)
+            val head = native.config()
+            val stale = head.files.firstOrNull { it.path == path }?.sha256 != source.sha256
+            val diff = RvConfigDiff(files, baseRev, if (stale) head.revision else baseRev, stale)
+            state.update { if (latest(it)) it.copy(draft = RvSourceDraft(path, text, baseRev), diff = diff, failure = null) else it }
         }
-        if (!check.valid) throw EngineException(ErrorCode.InvalidArgument)
-        val files = rvLineDiff(path, source.content, text)
-        val head = native.config()
-        val stale = head.files.firstOrNull { it.path == path }?.sha256 != source.sha256
-        state.update { it.copy(draft = RvSourceDraft(path, text, baseRev), diff = RvConfigDiff(files, baseRev, if (stale) head.revision else baseRev, stale), failure = null) }
     }
 
     /** 套用; a file changed since it was read turns the diff stale against today's revision. */
-    fun apply() = launchRead(state.value.diff) {
-        val source = base ?: return@launchRead
-        val text = state.value.draft?.text ?: return@launchRead
-        try {
-            NativeConfig(api).replace(source, text)
-            base = null
-            state.update { it.copy(applied = true, failure = null) }
-        } catch (error: EngineException) {
-            if (error.code != ErrorCode.Busy) throw error
-            val head = NativeConfig(api).config()
-            if (head.files.firstOrNull { it.path == path }?.sha256 == source.sha256) throw error
-            state.update { it.copy(diff = it.diff?.copy(headRev = head.revision, stale = true), failure = null) }
+    fun apply() {
+        val preview = state.value.diff
+        launchRead({ preview == null || it.diff === preview }) {
+            val source = base ?: return@launchRead
+            val text = state.value.draft?.text ?: return@launchRead
+            try {
+                NativeConfig(api).replace(source, text)
+                base = null
+                state.update { it.copy(applied = true, failure = null) }
+            } catch (error: EngineException) {
+                if (error.code != ErrorCode.Busy) throw error
+                val head = NativeConfig(api).config()
+                if (head.files.firstOrNull { it.path == path }?.sha256 == source.sha256) throw error
+                state.update { it.copy(diff = it.diff?.copy(headRev = head.revision, stale = true), failure = null) }
+            }
         }
     }
 
@@ -122,14 +138,15 @@ internal class ConfigSourceViewModel(
         state.update { it.copy(diff = null, failure = null) }
     }
 
-    private fun launchRead(preview: RvConfigDiff? = null, block: suspend () -> Unit) {
+    /** Runs [block]; its failure shows while [shown] still holds of the page. */
+    private fun launchRead(shown: (ConfigSourceUiState) -> Boolean = { true }, block: suspend () -> Unit) {
         viewModelScope.launch(reads) {
             try {
                 block()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                state.update { if (preview == null || it.diff === preview) it.copy(failure = error.errorCode()) else it }
+                state.update { if (shown(it)) it.copy(failure = error.errorCode()) else it }
             }
         }
     }

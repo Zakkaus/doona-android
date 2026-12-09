@@ -26,6 +26,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConfigSourceViewModelTest {
@@ -79,6 +80,27 @@ class ConfigSourceViewModelTest {
         assertEquals("full", sent.getValue("mode").jsonPrimitive.content)
         assertEquals(listOf("config.dae", CN), sent.getValue("sources").jsonArray.map { it.jsonObject.getValue("path").jsonPrimitive.content })
         assertNull(ui.failure)
+    }
+
+    @Test
+    fun anOlderCheckAnsweringLateLeavesTheNewerPreview() {
+        val held = mutableListOf<Runnable>()
+        val reads = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                held += block
+            }
+        }
+        val vm = ConfigSourceViewModel(honk, CN, reads)
+        held.removeAt(0).run()
+        vm.onValueChange(TextFieldValue(RvSampleConfig.cn("media", wiki = false)))
+        vm.review()
+        vm.onValueChange(TextFieldValue(RvSampleConfig.cn("media", wiki = true)))
+        vm.review()
+        held.removeAt(1).run()
+        val newer = checkNotNull(vm.uiState.value.diff)
+        held.removeAt(0).run()
+        assertTrue(vm.uiState.value.diff === newer)
+        assertEquals(RvSampleConfig.cn("media", wiki = true), vm.uiState.value.draft?.text)
     }
 
     @Test
