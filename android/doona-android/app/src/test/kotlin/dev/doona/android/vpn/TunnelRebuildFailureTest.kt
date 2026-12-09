@@ -46,8 +46,14 @@ class TunnelRebuildFailureTest {
     private var perApp = PerApp()
     private var ipv6Off = false
     private val controller = TunnelController(
-        core, CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles()), { perApp }, scope,
-        killProcess = { error("unexpected watchdog") }, endDebugCapture = {}, expireDebugCapture = { null }, ipv6Off = { ipv6Off },
+        core,
+        CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles()),
+        { perApp },
+        scope,
+        killProcess = { error("unexpected watchdog") },
+        endDebugCapture = {},
+        expireDebugCapture = { null },
+        ipv6Off = { ipv6Off },
     )
     private val lane = scope.launch(Dispatchers.IO.limitedParallelism(1)) { controller.run() }
 
