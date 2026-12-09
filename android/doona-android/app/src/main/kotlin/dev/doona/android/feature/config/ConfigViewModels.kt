@@ -65,6 +65,31 @@ internal abstract class ConfigReadViewModel<T>(protected val reads: CoroutineDis
         }
 }
 
+/** A 重新命名 honk did not take: why, and what was [tried], for the sheet to open on again. */
+@Immutable
+internal data class RvRenameFailure(val code: ErrorCode, val tried: RvRevisionRename)
+
+/** 版本紀錄 and a revision's page: a [ConfigReadViewModel] that also names revisions. */
+internal abstract class ConfigRenameViewModel<T>(protected val api: NativeApi, reads: CoroutineDispatcher) : ConfigReadViewModel<T>(reads) {
+    private val _renameFailure = MutableStateFlow<RvRenameFailure?>(null)
+
+    /** The last 重新命名 that did not land, until its banner is read. */
+    val renameFailure: StateFlow<RvRenameFailure?> = _renameFailure.asStateFlow()
+
+    /** 重新命名: names revision [rev] [name], or takes its name away for null; the page then reads again, a read of its own. */
+    fun rename(rev: Long, name: String?) {
+        _renameFailure.value = null
+        attempt(onFailure = { _renameFailure.value = RvRenameFailure(it, RvRevisionRename(rev, name.orEmpty())) }) {
+            NativeRevisions(api).rename(rev, name)
+            retry()
+        }
+    }
+
+    fun renameSeen() {
+        _renameFailure.value = null
+    }
+}
+
 /** 設定檔 and 已略過: honk's accepted files (`GET /config`) and what it runs from them. */
 internal class ConfigOverviewViewModel(
     private val api: NativeApi,
@@ -248,10 +273,10 @@ internal data class RvHistory(val revisions: List<RvRevision>, val headRev: Long
  * files ([exported], one inlined document of the kind the sheet chose) on for the picker to write.
  */
 internal class ConfigHistoryViewModel(
-    private val api: NativeApi,
+    api: NativeApi,
     private val now: () -> Long = System::currentTimeMillis,
     reads: CoroutineDispatcher = Dispatchers.IO,
-) : ConfigReadViewModel<RvHistory>(reads) {
+) : ConfigRenameViewModel<RvHistory>(api, reads) {
     private val _exported = MutableStateFlow<String?>(null)
     val exported: StateFlow<String?> = _exported.asStateFlow()
     private val _exportNotice = MutableStateFlow(ConfigRead<Unit>())
@@ -272,24 +297,6 @@ internal class ConfigHistoryViewModel(
     fun export(kind: ExportKind = ExportKind.Portable) {
         exportNoticeSeen()
         attempt(onFailure = { _exportNotice.value = ConfigRead(failure = it) }) { _exported.value = NativeConfig(api).export(kind == ExportKind.Archive) }
-    }
-
-    private val _renameFailure = MutableStateFlow<ErrorCode?>(null)
-
-    /** Why the last 重新命名 did not land, until its banner is read. */
-    val renameFailure: StateFlow<ErrorCode?> = _renameFailure.asStateFlow()
-
-    /** 重新命名: names revision [rev] [name], or takes its name away for null; the list then reads again, a read of its own. */
-    fun rename(rev: Long, name: String?) {
-        _renameFailure.value = null
-        attempt(onFailure = { _renameFailure.value = it }) {
-            NativeRevisions(api).rename(rev, name)
-            retry()
-        }
-    }
-
-    fun renameSeen() {
-        _renameFailure.value = null
     }
 
     /** The export's banner was read. */
@@ -326,11 +333,11 @@ internal data class RvRevisionView(val revision: RvRevision, val files: List<RvD
  * and keeps only their diff. Restoring activates the revision as a new head.
  */
 internal class ConfigRevisionViewModel(
-    private val api: NativeApi,
+    api: NativeApi,
     private val rev: Long,
     private val now: () -> Long = System::currentTimeMillis,
     reads: CoroutineDispatcher = Dispatchers.IO,
-) : ConfigReadViewModel<RvRevisionView>(reads) {
+) : ConfigRenameViewModel<RvRevisionView>(api, reads) {
     private val _restored = MutableStateFlow(false)
     val restored: StateFlow<Boolean> = _restored.asStateFlow()
 
@@ -358,24 +365,6 @@ internal class ConfigRevisionViewModel(
             }
         }
         return RvRevisionView(revision, files, now(), head, NativeConfig(api).capabilities().rename)
-    }
-
-    private val _renameFailure = MutableStateFlow<ErrorCode?>(null)
-
-    /** Why the last 重新命名 did not land, until its banner is read. */
-    val renameFailure: StateFlow<ErrorCode?> = _renameFailure.asStateFlow()
-
-    /** 重新命名: names this revision [name], or takes its name away for null; the page then reads again, a read of its own. */
-    fun rename(name: String?) {
-        _renameFailure.value = null
-        attempt(onFailure = { _renameFailure.value = it }) {
-            NativeRevisions(api).rename(rev, name)
-            retry()
-        }
-    }
-
-    fun renameSeen() {
-        _renameFailure.value = null
     }
 
     private val _restoreFailure = MutableStateFlow<ErrorCode?>(null)
