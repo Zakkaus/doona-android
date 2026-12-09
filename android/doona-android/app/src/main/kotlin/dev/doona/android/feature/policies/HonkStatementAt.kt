@@ -74,25 +74,34 @@ internal class HonkStatementAt(val source: HonkSource, private val start: Int, p
 
     /**
      * The file with this statement moved past [other] (elsewhere in the same file): to just after it when it is below,
-     * or just before it when above. Each goes with the comment lines directly above it, up to a blank line or a line of
-     * [rules] (the 1-based first lines of the file's rules, a paused rule's comment among them), as 策略's groups move.
+     * or just before it when above. Each goes with its comments ([withCommentsAbove]); [rules] are the 1-based first
+     * lines of the file's rules, a paused rule's comment among them, which no other statement takes.
      */
     fun movedPast(other: HonkStatementAt, rules: Set<Int>): Pair<HonkSource, String> {
         if (other.source.id != source.id) throw EngineException(ErrorCode.InvalidArgument)
         val lines = content.split('\n')
-        val block = withComments(lines, rules)
-        val anchor = other.withComments(lines, rules)
-        val rest = lines.filterIndexed { i, _ -> i !in block }
-        val insert = if (anchor.first > block.last) anchor.last + 1 - block.count() else anchor.first
-        return source to (rest.take(insert) + lines.slice(block) + rest.drop(insert)).joinToString("\n")
+        return source to linesMoved(lines, withCommentsAbove(lines, rows, rules), withCommentsAbove(lines, other.rows, rules))
     }
 
-    /** The statement's 0-based [lines] with the comment lines directly above, up to a blank line or a line of [rules]. */
-    private fun withComments(lines: List<String>, rules: Set<Int>): IntRange {
-        var first = content.take(start).count { it == '\n' }
-        while (first > 0 && lines[first - 1].isNotBlank() && daeCode(lines[first - 1]).isEmpty() && first !in rules) first--
-        return first..content.take(end).count { it == '\n' }
-    }
+    /** The 0-based lines the statement is written on. */
+    private val rows: IntRange get() = content.take(start).count { it == '\n' }..content.take(end).count { it == '\n' }
+}
+
+/**
+ * [block] (0-based [lines]) with the comment lines directly above it, which describe it, so move and go with it: up to a
+ * blank line or a line of [stops] (1-based).
+ */
+internal fun withCommentsAbove(lines: List<String>, block: IntRange, stops: Set<Int> = emptySet()): IntRange {
+    var first = block.first
+    while (first > 0 && lines[first - 1].isNotBlank() && daeCode(lines[first - 1]).isEmpty() && first !in stops) first--
+    return first..block.last
+}
+
+/** [lines] joined, with those of [block] moved past [anchor]: to just after it when it is below, else just before it. */
+internal fun linesMoved(lines: List<String>, block: IntRange, anchor: IntRange): String {
+    val rest = lines.filterIndexed { i, _ -> i !in block }
+    val insert = if (anchor.first > block.last) anchor.last + 1 - block.count() else anchor.first
+    return (rest.take(insert) + lines.slice(block) + rest.drop(insert)).joinToString("\n")
 }
 
 /**
