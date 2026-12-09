@@ -1,5 +1,6 @@
 package dev.doona.android.prototype.rv
 
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +65,10 @@ class RvSampleActionsTest {
     val utc = Utc()
 
     @Before
-    fun instant() = rvAnimatorScale(0f)
+    fun setUp() {
+        rvAnimatorScale(0f)
+        Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "24")
+    }
 
     @After
     fun restoreScale() = rvAnimatorScale(1f)
