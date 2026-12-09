@@ -1,22 +1,16 @@
 package dev.doona.android.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.LocalFrameInsets
-import dev.doona.android.designsystem.rv.RvLargeTitle
-import dev.doona.android.designsystem.rv.RvPageEnd
-import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsColumn
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
+import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSettingsSection
-import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.designsystem.rv.RvSpace
 
 /**
@@ -51,10 +45,8 @@ internal fun RvAboutEntry(version: String, onOpen: () -> Unit) {
  */
 @Composable
 internal fun RvAboutScreen(versions: RvAboutVersions, onBack: () -> Unit, routes: RvAboutRoutes) {
-    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_about_title)
-    RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
-        RvLargeTitle(title, titleBlock, insets)
+    RvSettingsPage(title, onBack) {
         RvSettingsColumn(verticalArrangement = Arrangement.spacedBy(RvSpace.cardGap)) {
             RvSettingsCard {
                 RvSettingsRow(stringResource(R.string.app_name), icon = R.drawable.rv_settings_ic_info, subtitle = versions.app, subtitleKeepWords = false)

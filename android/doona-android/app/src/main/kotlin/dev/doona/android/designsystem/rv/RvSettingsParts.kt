@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,6 +28,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+
+/**
+ * A page pushed from 設定: the back disc and the large [title], then [content] from the window's edges (the page's banner
+ * slot, then its [RvSettingsColumn]), ending [RvSettingsSpace.bottom] over the window's foot.
+ */
+@Composable
+internal fun RvSettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
+    RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
+        RvLargeTitle(title, titleBlock, insets)
+        content()
+    }
+}
 
 /**
  * A settings page's body: its section titles, cards and footnotes on [RvSpace.gutter] from each side. A

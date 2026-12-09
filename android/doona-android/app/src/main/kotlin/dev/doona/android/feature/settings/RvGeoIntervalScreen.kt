@@ -1,22 +1,16 @@
 package dev.doona.android.feature.settings
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvItems
-import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPageEnd
 import dev.doona.android.designsystem.rv.RvRadioRow
-import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsColumn
+import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
-import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.feature.model.RvGeoInterval
 
 /**
@@ -30,10 +24,8 @@ import dev.doona.android.feature.model.RvGeoInterval
  */
 @Composable
 internal fun RvGeoIntervalScreen(selected: RvGeoInterval?, onSelect: (RvGeoInterval) -> Unit, onBack: () -> Unit, banner: RvNotice? = null) {
-    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_settings_geo_auto_update)
-    RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
-        RvLargeTitle(title, titleBlock, insets)
+    RvSettingsPage(title, onBack) {
         RvBannerSlot(banner)
         RvSettingsColumn {
             RvSettingsRadioCard {

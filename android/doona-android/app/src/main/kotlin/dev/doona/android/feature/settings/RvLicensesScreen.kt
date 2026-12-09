@@ -19,12 +19,11 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvLargeTitle
-import dev.doona.android.designsystem.rv.RvPageEnd
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsColumn
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
-import dev.doona.android.designsystem.rv.RvSettingsSpace
+import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.feature.nodes.rememberRowsComposed
@@ -163,10 +162,8 @@ internal fun rvLicenseEntries(): List<RvLicense> {
  */
 @Composable
 internal fun RvLicensesScreen(onOpen: (Int) -> Unit, onBack: () -> Unit, onOthers: () -> Unit = {}, others: Boolean = false) {
-    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(if (others) R.string.rv_license_others else R.string.rv_settings_licenses)
-    RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
-        RvLargeTitle(title, titleBlock, insets)
+    RvSettingsPage(title, onBack) {
         RvSettingsColumn {
             val entries = rvLicenseEntries()
             val brand = RvLicenses.curatedCount

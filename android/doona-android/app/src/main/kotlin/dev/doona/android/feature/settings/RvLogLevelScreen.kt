@@ -1,23 +1,17 @@
 package dev.doona.android.feature.settings
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvFootnote
-import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
-import dev.doona.android.designsystem.rv.RvPageEnd
 import dev.doona.android.designsystem.rv.RvRadioRow
-import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsColumn
+import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
-import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.reasonRes
 
@@ -30,10 +24,8 @@ import dev.doona.android.feature.reasonRes
  */
 @Composable
 internal fun RvLogLevelScreen(level: RvLogLevel, onSelect: (RvLogLevel) -> Unit, onBack: () -> Unit, retry: (() -> Unit)? = null, unconfirmed: Boolean = false) {
-    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_settings_log_level)
-    RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
-        RvLargeTitle(title, titleBlock, insets)
+    RvSettingsPage(title, onBack) {
         RvBannerSlot(retry?.let { refused(unconfirmed, it) })
         RvSettingsColumn {
             RvSettingsRadioCard {
