@@ -27,7 +27,24 @@ internal fun daeBlock(text: String, vararg path: String): IntRange? {
 }
 
 /** Whether [code] opens a block: it ends in `{`, which no `}` on the line closes. */
-internal fun daeOpens(code: String) = code.endsWith("{") && code.count { it == '{' } == code.count { it == '}' } + 1
+internal fun daeOpens(code: String) = code.endsWith("{") && daeDepth(code) == 1
+
+/** [code] with all but its braces outside quotes blanked, positions kept: the braces honk reads as such. */
+internal fun daeBraces(code: String): String {
+    var quote: Char? = null
+    return buildString(code.length) {
+        code.forEach { char ->
+            append(if (quote == null && (char == '{' || char == '}')) char else ' ')
+            when {
+                quote == char -> quote = null
+                quote == null && (char == '\'' || char == '"') -> quote = char
+            }
+        }
+    }
+}
+
+/** How many more braces [code] opens than it closes, outside quotes. */
+internal fun daeDepth(code: String): Int = daeBraces(code).let { braces -> braces.count { it == '{' } - braces.count { it == '}' } }
 
 /** The entries of [lines] as honk reads them: each line's code, trimmed, with comments and blank lines left out. */
 internal fun daeEntries(lines: List<String>): List<String> = lines.map(::daeCode).filter { it.isNotEmpty() }

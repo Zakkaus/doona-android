@@ -20,7 +20,9 @@ import dev.doona.android.honk.MemberKind
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeGroupConfig
+import dev.doona.android.honk.daeBraces
 import dev.doona.android.honk.daeCode
+import dev.doona.android.honk.daeDepth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -175,7 +177,7 @@ internal fun groupBlock(config: HonkConfig, name: String): Pair<HonkSource, IntR
             val code = daeCode(line)
             if (inGroups && depth == 1 && start < 0 && opens.matches(code)) start = i
             if (depth == 0 && code.matches(Regex("""group\s*\{"""))) inGroups = true
-            depth += code.count { it == '{' } - code.count { it == '}' }
+            depth += daeDepth(code)
             if (start >= 0 && depth <= 1) return source to (start..i)
             if (depth <= 0) {
                 depth = 0
@@ -194,7 +196,7 @@ internal fun groupBlock(config: HonkConfig, name: String): Pair<HonkSource, IntR
 internal fun groupAlone(source: HonkSource, block: IntRange): Boolean {
     val code = source.content.lines().slice(block).joinToString("\n", transform = ::daeCode)
     var depth = 0
-    code.forEachIndexed { i, char ->
+    daeBraces(code).forEachIndexed { i, char ->
         if (char == '{') depth++
         if (char == '}' && --depth == 0) return code.substring(i + 1).isBlank()
     }

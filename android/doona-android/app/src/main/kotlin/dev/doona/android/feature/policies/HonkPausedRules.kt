@@ -7,6 +7,7 @@ import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.HonkSpan
 import dev.doona.android.honk.daeCode
+import dev.doona.android.honk.daeDepth
 
 /**
  * A rule paused on 全部規則: its original text follows [PAUSED] in a top-level `routing` block,
@@ -51,7 +52,7 @@ internal fun pausedRules(config: HonkConfig): List<HonkPausedRule> = config.file
             if (raw.startsWith(PAUSED)) found += HonkPausedRule(pausedAt(source, i + 1, line), raw.substring(PAUSED.length))
         }
         if (depth == 0 && ROUTING_OPEN.matches(code)) routing = true
-        depth += braces(code)
+        depth += daeDepth(code)
         if (depth <= 0) {
             depth = 0
             routing = false
@@ -82,21 +83,6 @@ private fun pausedAt(source: HonkSource, number: Int, line: String): HonkSourceA
     val start = line.takeWhile(Char::isWhitespace).encodeToByteArray().size + 1
     val span = HonkSpan(number, start, number, line.trimEnd().encodeToByteArray().size + 1)
     return HonkSourceAt(source.path, source.id, number, null, span, source.sha256)
-}
-
-/** How much [code] opens braces, outside quotes. */
-private fun braces(code: String): Int {
-    var quote: Char? = null
-    var count = 0
-    code.forEach {
-        when {
-            quote != null -> if (it == quote) quote = null
-            it == '\'' || it == '"' -> quote = it
-            it == '{' -> count++
-            it == '}' -> count--
-        }
-    }
-    return count
 }
 
 private val ROUTING_OPEN = Regex("""routing\s*\{""")
