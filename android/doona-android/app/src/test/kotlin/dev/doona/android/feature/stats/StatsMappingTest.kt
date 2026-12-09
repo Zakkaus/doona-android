@@ -80,19 +80,24 @@ class StatsMappingTest {
 
     @Test
     fun `honk's hours go wholly to the local date and hour they start in`() {
-        fun usage(vararg starts: String) = HonkUsage(starts.map { HonkUsageBucket(it, null, uploadBytes = "1", downloadBytes = "10") })
+        fun usage(vararg hours: Pair<String, Long>) = HonkUsage(hours.map { (start, count) -> HonkUsageBucket(start, null, uploadBytes = "1", downloadBytes = "10", connections = count) })
         // Berlin falls back at 03:00 CEST on 2026-10-25: 00:00Z and 01:00Z both start at 02:00 local, and add up.
-        val berlin = rvUsageDays(usage("2026-10-24T21:00:00.000Z", "2026-10-24T22:00:00.000Z", "2026-10-25T00:00:00.000Z", "2026-10-25T01:00:00.000Z"), ZoneId.of("Europe/Berlin"))
+        val berlin = rvUsageDays(
+            usage("2026-10-24T21:00:00.000Z" to 0L, "2026-10-24T22:00:00.000Z" to 0L, "2026-10-25T00:00:00.000Z" to 2L, "2026-10-25T01:00:00.000Z" to 3L),
+            ZoneId.of("Europe/Berlin"),
+        )
         assertEquals(10L, berlin.getValue(LocalDate.parse("2026-10-24")).down[23])
         val fallBack = berlin.getValue(LocalDate.parse("2026-10-25"))
         assertEquals(listOf(10L, 0L, 20L, 0L), fallBack.down.take(4))
         assertEquals(2L, fallBack.up[2])
-        assertNull(fallBack.connections)
+        assertEquals(listOf(0L, 0L, 5L, 0L), fallBack.connections?.take(4))
         // Kolkata is UTC+05:30: 18:00Z starts at 23:30 and stays whole on the 21st; 04:00Z is the 22nd's 09:30, hour 9.
-        val kolkata = rvUsageDays(usage("2026-11-21T18:00:00.000Z", "2026-11-22T04:00:00.000Z"), ZoneId.of("Asia/Kolkata"))
+        val kolkataUsage = usage("2026-11-21T18:00:00.000Z" to 0L, "2026-11-22T04:00:00.000Z" to 0L)
+        val kolkata = rvUsageDays(kolkataUsage, ZoneId.of("Asia/Kolkata"))
         assertEquals(10L, kolkata.getValue(LocalDate.parse("2026-11-21")).down[23])
-        val today = rvStatsState(input(zone = ZoneId.of("Asia/Kolkata"), usage = usage("2026-11-21T18:00:00.000Z", "2026-11-22T04:00:00.000Z"))).today!!
+        val today = rvStatsState(input(zone = ZoneId.of("Asia/Kolkata"), usage = kolkataUsage)).today!!
         assertEquals("midnight to 15:54, the 22nd's 09:30 hour alone", List(16) { if (it == 9) 10L else 0L }, today.down)
+        assertEquals(List(16) { 0L }, today.connections)
     }
 
     @Test

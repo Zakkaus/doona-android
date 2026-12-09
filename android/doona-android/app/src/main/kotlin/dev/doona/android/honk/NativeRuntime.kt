@@ -121,7 +121,7 @@ internal data class HonkUsageBucket(
     val date: String?,
     @SerialName("upload_bytes") val uploadBytes: String,
     @SerialName("download_bytes") val downloadBytes: String,
-    @Serializable(with = DecimalCount::class) val connections: Long = 0,
+    @Serializable(with = DecimalCount::class) val connections: Long,
 )
 
 /** `GET /x-honk/dns/stats`: honk's DNS counters by name since [counterSince], such as `cache_hit` or `outcome_nxdomain`. */

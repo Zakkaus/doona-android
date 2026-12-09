@@ -33,27 +33,19 @@ internal data class RvDay private constructor(val down: List<Long>, val up: List
 /**
  * honk's hour buckets ([usage]) as local days in [zone], each of [HOURS_PER_DAY] hours. A bucket goes wholly to the local
  * date and hour its start falls in, so a UTC hour that straddles a local half hour (+05:30) is not split, and the hour a
- * DST change repeats holds both. Hours honk stored before it counted connections read zero: those with bytes ahead of the
- * first count are not zeros, so a day holding one has no connections.
+ * DST change repeats holds both.
  */
 internal fun rvUsageDays(usage: HonkUsage, zone: ZoneId): Map<LocalDate, RvDay> {
     val days = HashMap<LocalDate, Triple<LongArray, LongArray, LongArray>>()
-    val uncounted = HashSet<LocalDate>()
-    // The buckets are oldest first; once one has a count, a later zero is an hour that opened no connection.
-    var counting = false
     for (bucket in usage.buckets) {
         val start = OffsetDateTime.parse(bucket.bucketStart).atZoneSameInstant(zone)
         val date = start.toLocalDate()
         val (down, up, connections) = days.getOrPut(date) { Triple(LongArray(HOURS_PER_DAY), LongArray(HOURS_PER_DAY), LongArray(HOURS_PER_DAY)) }
-        val received = bucket.downloadBytes.toLong()
-        val sent = bucket.uploadBytes.toLong()
-        down[start.hour] += received
-        up[start.hour] += sent
+        down[start.hour] += bucket.downloadBytes.toLong()
+        up[start.hour] += bucket.uploadBytes.toLong()
         connections[start.hour] += bucket.connections
-        counting = counting || bucket.connections > 0
-        if (!counting && (received > 0 || sent > 0)) uncounted += date
     }
-    return days.mapValues { (date, day) -> RvDay(day.first.asList(), day.second.asList(), day.third.asList().takeUnless { date in uncounted }) }
+    return days.mapValues { (_, day) -> RvDay(day.first.asList(), day.second.asList(), day.third.asList()) }
 }
 
 /** [now]'s day of [days] from midnight through its current hour, which is still filling; zero where honk stored nothing. */
