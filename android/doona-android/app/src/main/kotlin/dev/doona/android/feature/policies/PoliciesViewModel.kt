@@ -209,7 +209,7 @@ internal class PoliciesViewModel(
         perform(PolicyAction.RemoveGroup) {
             val native = NativeConfig(api)
             val (source, block) = groupLines(native.config(), name)
-            native.replace(source, source.content.lines().filterIndexed { i, _ -> i !in block }.joinToString("\n"))
+            native.replace(source, source.content.split('\n').filterIndexed { i, _ -> i !in block }.joinToString("\n"))
         }
     }
 
@@ -228,7 +228,7 @@ internal class PoliciesViewModel(
             val (source, block) = groupLines(config, name)
             val (other, at) = groupLines(config, anchor)
             if (other.id != source.id) throw GroupRefused(R.string.rv_group_other_file)
-            native.replace(source, linesMoved(source.content.lines(), block, at))
+            native.replace(source, linesMoved(source.content.split('\n'), block, at))
         }
     }
 

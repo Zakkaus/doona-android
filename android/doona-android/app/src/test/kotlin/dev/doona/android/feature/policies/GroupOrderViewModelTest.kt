@@ -135,6 +135,20 @@ class GroupOrderViewModelTest {
         assertEquals(listOf("Streaming {", "# AI services.", "# Regions, by node name.", "HK {"), outline(replaced()!!).drop(5).take(4))
     }
 
+    @Test
+    fun `a CRLF file keeps its line endings when a group moves or goes`() = runTest {
+        val crlf = content().replace("\n", "\r\n")
+        serve(PolicyHonkFixtures.namedGroups({ it.replace("\n", "\r\n") }))
+        val vm = loaded()
+        vm.moveGroup("g-HK", "g-JP")
+        advanceUntilIdle()
+        assertEquals("only the order changed", crlf.split('\n').sorted(), replaced()!!.split('\n').sorted())
+        vm.removeGroup("g-US")
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.failure)
+        assertEquals("no bare LF", replaced()!!.count { it == '\n' }, replaced()!!.windowed(2).count { it == "\r\n" })
+    }
+
     /** The view model after its first read, collected as the screen collects it. */
     private fun TestScope.loaded() = PoliciesViewModel(honk, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler)).also { vm ->
         vm.load()
