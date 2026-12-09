@@ -13,7 +13,7 @@ The owner approved these capabilities. A proposed route or payload below is not 
 
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
-| local-network | `app/AppContainer.kt` | The running tunnel asks for nothing: doona keeps no event stream while connected, so honk's `x-honk.socket_error` is not read and a connection Android refused cannot prompt the permission. Imports, refreshes and probes use `socket_error` when honk reports it (`permission_denied` to a local `dialed_ip`); without it, while access is not allowed, a fetch that failed at `connection_failed` or `download_timeout`, or a probe that failed, whose dialled host is on the local network counts as refused (the link's host, or the server of the node honk names, resolved by the system resolver). honk (2026-12-07): wave 2, `{dialed_ip, os_error}`. |
+| local-network | `app/AppContainer.kt` | The running tunnel asks for nothing: doona holds 事件's stream while connected but does not act on honk's `x-honk.socket_error` events, so a connection Android refused cannot prompt the permission. Imports, refreshes and probes use `socket_error` when honk reports it (`permission_denied` to a local `dialed_ip`); without it, while access is not allowed, a fetch that failed at `connection_failed` or `download_timeout`, or a probe that failed, whose dialled host is on the local network counts as refused (the link's host, or the server of the node honk names, resolved by the system resolver). honk (2026-12-07): wave 2, `{dialed_ip, os_error}`. |
 
 ## Deferred
 

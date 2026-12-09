@@ -11,7 +11,7 @@ Scope: `android/doona-android` English, Traditional Chinese (zh-TW) and Simplifi
 | Concept | English | zh-TW | zh-CN | doona key | Android resources |
 | --- | --- | --- | --- | --- | --- |
 | Node | Node | 節點 | 节点 | `nav.nodes` | `nav_nodes`, `rv_nodes_title` |
-| Subscription | Subscription | 訂閱 | 订阅 | `nodes.addProvider` | `sub_title`, `rv_subscriptions` |
+| Subscription | Subscription | 訂閱 | 订阅 | `nodes.addProvider` | `rv_subscriptions` |
 | Outbound | Outbound | 出站 | 出站 | `act.mode` | `act_mode` |
 | Rule | Rule | 規則 | 规则 | `nav.rules` | `mode_rule`, `rv_mode_rule` |
 | Rule set | Rule set | — | — | — | none in doona or the app |
