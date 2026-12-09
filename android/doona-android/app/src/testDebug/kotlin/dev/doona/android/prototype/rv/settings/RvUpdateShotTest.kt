@@ -137,7 +137,7 @@ class RvUpdateShotTest {
     fun eachStateSaysItselfAfterTheVersion() {
         var update by mutableStateOf<RvUpdate>(RvUpdate.Idle)
         compose.setContent { Themed { Row(update) {} } }
-        val version = rvText(R.string.rv_settings_version_value)
+        val version = VERSION
         for ((state, expected) in listOf(
             RvUpdate.Idle to version,
             RvUpdate.Checking to version,
@@ -184,7 +184,7 @@ class RvUpdateShotTest {
     fun aFailedCheckIsToldOnItsRowOnlyAndRetried() {
         var checks = 0
         compose.setContent { Themed { Page(RvUpdate.Failed, rvSettingsRoutes(checkUpdate = { checks++ })) } }
-        compose.onNode(line("${rvText(R.string.rv_settings_version_value)}，${rvText(R.string.rv_update_failed)}"), useUnmergedTree = true).assertExists()
+        compose.onNode(line("$VERSION，${rvText(R.string.rv_update_failed)}"), useUnmergedTree = true).assertExists()
         compose.onNodeWithText(rvText(R.string.rv_update_failed)).assertDoesNotExist()
         compose.onNodeWithText(rvText(R.string.rv_retry)).performScrollTo().performClick()
         assertEquals(1, checks)
@@ -193,7 +193,7 @@ class RvUpdateShotTest {
     @Test
     fun nothingNewerIsTheRowsSecondLineAndTheHerosWordAndShowsNoBanner() {
         compose.setContent { Themed { Page(RvUpdate.Latest) } }
-        compose.onNode(line("${rvText(R.string.rv_settings_version_value)}，${rvText(R.string.rv_update_latest)}"), useUnmergedTree = true).assertExists()
+        compose.onNode(line("$VERSION，${rvText(R.string.rv_update_latest)}"), useUnmergedTree = true).assertExists()
         compose.onNodeWithText(rvText(R.string.rv_update_latest)).assert(IS_BUTTON)
         compose.onNodeWithText(rvText(R.string.rv_retry)).assertDoesNotExist()
     }
@@ -260,7 +260,7 @@ class RvUpdateShotTest {
         RvSettingsScreenSample(rvSampleSettings(), onChange = {}, onOpenTheme = {}, routes = routes, update = update)
 
     @Composable
-    private fun Row(update: RvUpdate, onCheck: () -> Unit) = Column { RvUpdateRow(update, rvText(R.string.rv_settings_version_value), onCheck) }
+    private fun Row(update: RvUpdate, onCheck: () -> Unit) = Column { RvUpdateRow(update, VERSION, onCheck) }
 
     @Composable
     private fun Themed(content: @Composable () -> Unit) = RvTheme(seedColorScheme(Seed.Cyan.argb, false), false, content)
@@ -280,6 +280,8 @@ class RvUpdateShotTest {
         const val FAILED_WHOLE = WHOLE
         const val FAILED_WHOLE_FS115 = WHOLE_FS115
         const val FAILED_WHOLE_FS200 = "+h3370dp"
+
+        const val VERSION = "0.1.0"
 
         const val WORD_JOINER = "\u2060"
         const val ZERO_WIDTH_SPACE = "\u200B"

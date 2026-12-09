@@ -158,7 +158,7 @@ androidComponents {
             tasks.named { it == "assemble$name" }.configureEach { dependsOn(check) }
         }
     }
-    // The profile build carries the debug source set: the RV prototype, its assets and its launcher entry. So do the
+    // The profile build carries the debug source set: the RV prototype, its assets, strings and launcher entry. So do the
     // two twins the baselineprofile plugin makes of it (not minified, for recording the profile; benchmark), since the
     // generator drives the prototype's demo data. The baseline profile itself is main's, shipped by release too.
     onVariants { variant ->
@@ -166,6 +166,7 @@ androidComponents {
         variant.sources.kotlin?.addStaticSourceDirectory("src/debug/kotlin")
         variant.sources.kotlin?.addStaticSourceDirectory("src/fake/kotlin") // the samples' fake engine
         variant.sources.assets?.addStaticSourceDirectory("src/debug/assets")
+        variant.sources.res?.addStaticSourceDirectory("src/debug/res")
         variant.sources.manifests.addStaticManifestFile("src/debug/AndroidManifest.xml")
     }
     // The debug source set's launcher shortcuts, written for each variant that carries the RV sample (RvShortcuts).

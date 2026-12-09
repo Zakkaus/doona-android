@@ -45,7 +45,6 @@
     <string name="rv_lab_footnote">These options may change or be removed.</string>
     <string name="rv_settings_group_about">About</string>
     <string name="rv_settings_version">Version</string>
-    <string name="rv_settings_version_value" translatable="false">0.1.0</string>
     <string name="rv_settings_licenses">Open-source licenses</string>
     <string name="rv_license_others">Other components</string>
     <plurals name="rv_license_others_count">

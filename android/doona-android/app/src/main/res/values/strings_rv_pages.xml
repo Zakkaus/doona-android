@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Revolut-style sample's subscription pages, first run, error and empty states, and its component gallery (prototype/rv), debug builds only. -->
+<!-- Subscription pages, first run, and error and empty states. -->
 <resources>
-    <string name="rv_gallery_title">Components</string>
-    <string name="rv_gallery_fields">Text field</string>
-    <string name="rv_gallery_menu">Menu</string>
-    <string name="rv_gallery_check">Check row</string>
-    <string name="rv_gallery_banner">Error banner</string>
-    <string name="rv_gallery_empty">Empty state</string>
-    <string name="rv_gallery_skeleton">Loading skeleton</string>
-    <string name="rv_gallery_sheet">Confirm sheet</string>
     <string name="rv_menu_update">Update</string>
     <string name="rv_menu_edit">Edit</string>
     <string name="rv_menu_delete">Delete</string>
