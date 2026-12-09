@@ -1929,9 +1929,9 @@ data · LicenseRef-Public-domain · [Source](https://www.naturalearthdata.com/ab
 
 Made with Natural Earth. Derived map geometry: RvLandMask, RvWorld.
 
-### geoip.dat a2d2ba3b94194416725aec849e9b5d74c4209f82
+### geoip.dat 993893eadac30eff36f70c6f63951d02c2c1028a
 
-data · [CC-BY-SA-4.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L358) AND [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L817) AND LicenseRef-MaxMind-GeoLite · [Source](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/a2d2ba3b94194416725aec849e9b5d74c4209f82/geoip.dat)
+data · [CC-BY-SA-4.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L358) AND [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L817) AND LicenseRef-MaxMind-GeoLite · [Source](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/993893eadac30eff36f70c6f63951d02c2c1028a/geoip.dat)
 
 
 This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com. Loyalsoldier/geoip converts and augments the country data; MetaCubeX redistributes its DAT unchanged. Under GeoLite EULA §6.1, disclosure requires prior notification and written consent from MaxMind except as explicitly permitted by CC BY-SA 4.0. Permitted disclosures require the same or substantially similar contractual duties downstream. Section 6.3 requires cessation of use and destruction of old versions within 30 days after an updated database is released. https://www.maxmind.com/en/geolite/eula
@@ -1942,9 +1942,9 @@ This product includes GeoLite Data created by MaxMind, available from https://ww
 
 - [maxmind-eula.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L34917) Upstream wording does not match a complete declared SPDX body.
 
-### geosite.dat a2d2ba3b94194416725aec849e9b5d74c4209f82
+### geosite.dat 993893eadac30eff36f70c6f63951d02c2c1028a
 
-data · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L817) AND [GPL-2.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L696) AND [LGPL-2.1-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L1065) AND [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) AND [WTFPL](android/doona-android/app/src/main/assets/licenses/notices.txt#L1410) AND LicenseRef-Unlicensed-rules · [Source](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/a2d2ba3b94194416725aec849e9b5d74c4209f82/geosite.dat)
+data · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L817) AND [GPL-2.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L696) AND [LGPL-2.1-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L1065) AND [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) AND [WTFPL](android/doona-android/app/src/main/assets/licenses/notices.txt#L1410) AND LicenseRef-Unlicensed-rules · [Source](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/993893eadac30eff36f70c6f63951d02c2c1028a/geosite.dat)
 
     Copyright © 2013 Felix Yan <felixonmars@archlinux.org>
      Copyright (C) 2004 Sam Hocevar <sam@hocevar.net>
