@@ -103,6 +103,43 @@ class TemplateViewModelTest {
     }
 
     @Test
+    fun `套用 writes nothing honk's check refuses, and a second file refused puts the first back`() = runTest {
+        val ads = "qname(geosite:category-ads-all) -> reject"
+        val honk = PolicyHonkFixtures.rvSample().apply {
+            on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups(include = ads))
+            on(
+                "GET",
+                "/api/v1/dns/rules",
+                200,
+                """{"generation_id":"generation-42","request":[{"rule_id":"dns_request:0","index":0,"expression":"$ads","action":"reject","upstream":null,"source":{"file":"extra.dae","source_id":"source-extra","line":1,"column":1},"kind":"rule"}],"response":[]}""",
+            )
+            on("POST", "/api/v1/config/validate", 200, """{"valid":false,"diagnostics":[]}""")
+            on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+            on("PUT", "/api/v1/config/sources/source-extra", 412, HonkFixtures.body("errors/stale-revision"))
+            on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+        }
+        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler), options = TemplateOptions(blockAds = false, blockQuic = false))
+        advanceUntilIdle()
+        vm.apply {}
+        advanceUntilIdle()
+        assertEquals(ErrorCode.InvalidArgument, vm.uiState.value.failure)
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
+
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/rv-sample-hand"))
+        vm.load()
+        advanceUntilIdle()
+        val (main, written) = vm.uiState.value.edits.first()
+        // honk holds the first file's new text when the second is refused.
+        honk.on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups(edit = { written }, include = ads))
+        vm.apply {}
+        advanceUntilIdle()
+        assertEquals(ErrorCode.Busy, vm.uiState.value.failure)
+        val puts = honk.calls.filter { it.method == "PUT" }
+        assertEquals(listOf("source-main", "source-extra", "source-main"), puts.map { it.path.substringAfterLast('/') })
+        assertEquals(main.content, Json.parseToJsonElement(puts.last().body!!).jsonObject.getValue("content").jsonPrimitive.content)
+    }
+
+    @Test
     fun `套用 does nothing before the review is read`() = runTest {
         val honk = PolicyHonkFixtures.handWritten()
         val vm = TemplateImpactViewModel(honk, "services", io = StandardTestDispatcher(testScheduler))

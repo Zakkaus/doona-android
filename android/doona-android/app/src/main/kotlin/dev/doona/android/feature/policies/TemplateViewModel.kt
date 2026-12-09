@@ -15,8 +15,8 @@ import dev.doona.android.feature.model.RvImpact
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.RvTemplate
 import dev.doona.android.honk.HonkConfig
-import dev.doona.android.honk.HonkConfigDiff
 import dev.doona.android.honk.HonkSource
+import dev.doona.android.honk.HonkValidation
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeConfig
@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,13 +100,14 @@ internal data class TemplateOptions(val blockAds: Boolean, val blockQuic: Boolea
 
 /**
  * What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the files 套用
- * writes (the routing's first) with their diffs.
+ * writes (the routing's first) with their diffs; [valid] is false when honk's check refuses them.
  */
 internal data class TemplateImpactUiState(
     val impact: RvImpact? = null,
     val failure: ErrorCode? = null,
     val edits: List<Pair<HonkSource, String>> = emptyList(),
     val diffs: List<RvDiffFile> = emptyList(),
+    val valid: Boolean = true,
 ) {
     val writable: Boolean get() = edits.isNotEmpty() && edits.all { it.first.writable }
 }
@@ -114,7 +116,7 @@ internal data class TemplateImpactUiState(
  * The review before the template [templateId] replaces the rules, and its 套用: what honk says the text 套用 would write
  * changes ([rvTemplateImpact]) and the files' line diffs, which stand alone when honk gives no comparison. 建立 brings its
  * [options]; without them 封鎖廣告 and 封鎖 QUIC stay as they are. Applying uses the reviewed source hashes; a conflict
- * requires a fresh review.
+ * requires a fresh review, and a text honk's check refuses is not written.
  */
 internal class TemplateImpactViewModel(
     private val api: NativeApi,
@@ -139,13 +141,15 @@ internal class TemplateImpactViewModel(
                     val routing = HonkRouting.of(config)
                     val existing = routing?.let { NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name } }.orEmpty()
                     val edits = routing?.let { edits(config, it, existing) }.orEmpty()
+                    val checked = edits.takeIf { it.isNotEmpty() }?.let { validation(config, it) }
                     val impact = edits.firstOrNull()?.let { (source, candidate) ->
-                        rvTemplateImpact(honkRuleSource(routing), templateId, compare(config, edits), source.content, candidate, existing)
+                        rvTemplateImpact(honkRuleSource(routing), templateId, checked?.diff, source.content, candidate, existing)
                     }
                     TemplateImpactUiState(
                         impact ?: rvTemplateImpact(honkRuleSource(routing), templateId),
                         edits = edits,
                         diffs = edits.mapNotNull { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
+                        valid = checked?.valid != false,
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -168,13 +172,13 @@ internal class TemplateImpactViewModel(
         return listOf(routing.source to written) + other
     }
 
-    /** honk's check of [edits] in their files' places against the running configuration, or null when it gives no diff. */
-    private fun compare(config: HonkConfig, edits: List<Pair<HonkSource, String>>): HonkConfigDiff? {
+    /** honk's check of [edits] in their files' places against the running configuration, or null when it gives none. */
+    private fun validation(config: HonkConfig, edits: List<Pair<HonkSource, String>>): HonkValidation? {
         val (main, others) = edits.partition { it.first.id == config.main.id }
         val candidates = listOf(config.main.path to (main.singleOrNull()?.second ?: config.main.content)) +
             others.map { (source, candidate) -> source.path to candidate }
         return try {
-            NativeConfig(api).validate(candidates, includeDiff = true).diff
+            NativeConfig(api).validate(candidates, includeDiff = true)
         } catch (error: EngineException) {
             null
         }
@@ -184,10 +188,16 @@ internal class TemplateImpactViewModel(
     fun apply(onApplied: () -> Unit) {
         val review = state.value
         if (!review.writable) return
+        if (!review.valid) {
+            // Nothing is written; 重試 reads and checks again.
+            if (review.failure == null) state.update { it.copy(failure = ErrorCode.InvalidArgument) } else load()
+            return
+        }
         if (applying?.isActive == true) return
         applying = viewModelScope.launch {
             try {
-                val landed = withContext(io) {
+                // Leaving the page must not stop between two files.
+                val landed = withContext(io + NonCancellable) {
                     val config = NativeConfig(api)
                     var pending = review.edits
                     if (review.failure != null) {
@@ -195,7 +205,7 @@ internal class TemplateImpactViewModel(
                         pending = pending.filterNot { (source, candidate) -> current[source.id]?.content == candidate }
                         if (pending.any { (source, _) -> current[source.id]?.sha256 != source.sha256 }) return@withContext false
                     }
-                    pending.forEach { (source, candidate) -> config.replace(source, candidate) }
+                    write(config, pending, review.edits)
                     true
                 }
                 if (!landed) return@launch load()
@@ -206,6 +216,32 @@ internal class TemplateImpactViewModel(
             } catch (error: Exception) {
                 state.update { it.copy(failure = error.errorCode()) }
             }
+        }
+    }
+
+    /**
+     * Writes [pending] in turn. honk replaces one file at a time, so a failure among two puts back each [reviewed] file
+     * that holds its new text, the last first.
+     */
+    private suspend fun write(config: NativeConfig, pending: List<Pair<HonkSource, String>>, reviewed: List<Pair<HonkSource, String>>) {
+        try {
+            pending.forEach { (source, candidate) -> config.replace(source, candidate) }
+        } catch (error: Exception) {
+            if (reviewed.size > 1) {
+                try {
+                    restore(config, reviewed)
+                } catch (restoring: Exception) {
+                    error.addSuppressed(restoring)
+                }
+            }
+            throw error
+        }
+    }
+
+    private suspend fun restore(config: NativeConfig, reviewed: List<Pair<HonkSource, String>>) {
+        val current = config.config().sources.associateBy { it.id }
+        reviewed.asReversed().forEach { (source, candidate) ->
+            current[source.id]?.takeIf { it.content == candidate && candidate != source.content }?.let { config.replace(it, source.content) }
         }
     }
 
