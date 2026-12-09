@@ -48,11 +48,11 @@ internal fun RvScoreStatsCard(score: RvStatsScore) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     RvStatsFigure(RvFigure(shown(score.starts), ""))
-                    RvText(stringResource(R.string.rv_stats_connections), Rv.type.rowSub, color = Rv.colors.textSecondary)
+                    RvText(stringResource(R.string.rv_score_connections_started), Rv.type.rowSub, color = Rv.colors.textSecondary)
                 }
                 Column(Modifier.weight(1f)) {
-                    RvMeter(share, shown(ok), stringResource(R.string.rv_score_trial_ok), Rv.colors.down.line, known)
-                    RvMeter(if (trials == null) 0f else 1f - share, shown(failed), stringResource(R.string.rv_score_trial_failed), Rv.colors.textSecondary, known)
+                    RvMeter(share, shown(ok), stringResource(R.string.rv_score_trials_succeeded), Rv.colors.down.line, known)
+                    RvMeter(if (trials == null) 0f else 1f - share, shown(failed), stringResource(R.string.rv_score_trials_failed), Rv.colors.textSecondary, known)
                 }
             }
         }

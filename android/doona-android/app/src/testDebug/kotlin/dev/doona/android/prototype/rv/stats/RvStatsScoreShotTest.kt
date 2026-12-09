@@ -56,11 +56,11 @@ class RvStatsScoreShotTest {
         compose.rvContent(dark = false) { Page() }
         assertEquals(1, count("綜合評分"))
         assertEquals(1, count("152"))
-        // The paged tile's label and the card's.
-        assertEquals(2, count("連線次數"))
+        assertEquals(1, count("連線次數"))
+        assertEquals(1, count("已啟動連線"))
         assertEquals(1, count("測試 14 次"))
-        assertEquals(1, count("12 成功"))
-        assertEquals(1, count("2 失敗"))
+        assertEquals(1, count("12 試驗成功"))
+        assertEquals(1, count("2 試驗失敗"))
         assertEquals(1, count("TCP / 已選定"))
         assertEquals(1, count("UDP / 評估中 / 等待可比較的流量"))
     }
