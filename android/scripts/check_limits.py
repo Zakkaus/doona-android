@@ -2,8 +2,8 @@
 
 Limits: a file over 600 lines, a function over 80 non-blank, non-comment lines (NLOC) or over a
 cyclomatic complexity of 15. Sources: the TunBench and doona apps' Kotlin and Java, and
-the honk-android and doona-core crates' Rust, tests included. App source directories must not be named util,
-common, helper or misc.
+the honk-android and doona-core crates' Rust, tests included. App source directories must
+not be named util, common, helper or misc.
 
 Existing violations are listed by name in limits-ratchet.txt with exactly their measured value: an
 entry above it, or for an item back within the limit, fails, so no entry leaves room to grow back.
