@@ -246,6 +246,7 @@ class TunnelControllerTest {
             controller.rebuild()
             assertTrue(stopped.await(3, TimeUnit.SECONDS))
             assertEquals(1, core.starts.size)
+            assertEquals("the new tun is up before the old capture ends", 2, host.tuns.size)
         } finally {
             exit.countDown()
         }
@@ -416,13 +417,16 @@ class TunnelControllerTest {
     }
 
     @Test
-    fun rebuildToAnEmptyAllowListFailsInsteadOfCapturingEveryApp() {
-        startRunning()
+    fun aRebuildThatGetsNoTunKeepsTheRunningOne() {
+        val running = startRunning()
         perApp = PerApp(AppPolicy.OnlyListed, setOf("gone.app"))
         controller.rebuild()
-        assertEquals(Status.Failed(FailureReason.NoAllowedApps), awaitStatus { it is Status.Failed })
-        assertEquals(listOf("start", "stop"), core.events)
-        assertEquals(1, host.routings.size)
+        runBlocking { withTimeout(5_000) { controller.session.first { it.rebuildFailure == FailureReason.NoAllowedApps } } }
+        assertEquals(running, controller.status.value)
+        assertEquals(listOf("start"), core.events)
+        // The capture kept is still watched.
+        core.failure.complete("""{"epoch":1}""")
+        assertEquals(Status.Failed(FailureReason.CoreStopped), awaitStatus { it is Status.Failed })
     }
 
     @Test

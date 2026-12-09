@@ -48,12 +48,12 @@ class ServiceEngineRebuildTest {
     fun tearDown() = scope.cancel()
 
     @Test
-    fun aSaveWhoseRebuildFailsIsStoredAndReportsWhy() = runBlocking {
+    fun aSaveWhoseRebuildGetsNoTunIsStoredAndReportsWhyWithTheTunnelStillUp() = runBlocking {
         val saved = PerApp(AppPolicy.OnlyListed, setOf("gone"))
         val failure = savedOverARunningTunnel(saved)
         assertEquals(FailureReason.NoAllowedApps to null, failure.reason to failure.code)
         assertEquals("the policy was stored all the same", saved, engine.settings.value.perApp)
-        assertEquals(Status.Failed(FailureReason.NoAllowedApps), engine.status.value)
+        assertTrue(engine.status.value is Status.Running)
     }
 
     @Test
@@ -65,7 +65,7 @@ class ServiceEngineRebuildTest {
         assertEquals("""{"kind":"config_invalid","diagnostics":[]}""", engine.controller.session.value.startError)
     }
 
-    /** What the save of [perApp] answers on a running tunnel that the rebuild with it takes down. */
+    /** What the save of [perApp] answers on a running tunnel whose rebuild with it fails. */
     private suspend fun savedOverARunningTunnel(perApp: PerApp, beforeSave: () -> Unit = {}): RebuildFailedException {
         engine.launch(Dispatchers.IO.limitedParallelism(1))
         // 依 App saves only once the policy is read: a first read still under way can show the old one over the save.
@@ -76,7 +76,7 @@ class ServiceEngineRebuildTest {
         beforeSave()
         val failure = engine.setPerApp(perApp).exceptionOrNull() as RebuildFailedException
         // The save answers from the session, which the controller publishes just before the status.
-        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        withTimeout(5_000) { engine.status.first { it != Status.Starting } }
         return failure
     }
 }

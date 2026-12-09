@@ -250,8 +250,10 @@ class ServiceEngine internal constructor(
     /** The outcome of the rebuild [generation]; a newer command that replaced it, such as a stop, is not its failure. */
     private suspend fun awaitRebuilt(generation: Long): Result<Unit> {
         val settled = controller.session.first { it.generation != generation || it.status != Status.Starting }
-        val failed = settled.status as? Status.Failed
-        return if (settled.generation == generation && failed != null) Result.failure(RebuildFailedException(failed.reason, failed.code)) else Result.success(Unit)
+        if (settled.generation != generation) return Result.success(Unit)
+        val failure = (settled.status as? Status.Failed)?.let { RebuildFailedException(it.reason, it.code) }
+            ?: settled.rebuildFailure?.let { RebuildFailedException(it) }
+        return failure?.let { Result.failure(it) } ?: Result.success(Unit)
     }
 
     private suspend fun sampleTraffic() {

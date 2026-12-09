@@ -42,7 +42,7 @@ interface Engine {
      * Stores [perApp] and applies it: a running tunnel is rebuilt, which drops open connections, and the call returns
      * once the rebuilt tunnel is up or failed. The policy is committed whatever the caller does meanwhile. Fails with
      * an [EngineException] when it could not be stored, and with a [RebuildFailedException] when it was stored but the
-     * tunnel could not be rebuilt with it.
+     * tunnel could not be rebuilt with it; a tunnel that got no new tun keeps running with the policy before.
      */
     suspend fun setPerApp(perApp: PerApp): Result<Unit>
 
