@@ -90,6 +90,11 @@ internal class SubAddViewModel(
 
     init {
         refreshClipboard()
+        val shown = local.value
+        // A failed import whose subscription has fetched since leaves an empty form, unless the user typed meanwhile.
+        viewModelScope.launch {
+            if (imports.forgetFetched()) local.compareAndSet(shown, SubAddLocal(clipboardHasLink = shown.clipboardHasLink))
+        }
         viewModelScope.launch {
             val chosen = imports.defaultInterval()
             // A failed read offers no choice; the import still sends 設定's interval where honk takes one.

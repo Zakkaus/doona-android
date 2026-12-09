@@ -205,6 +205,8 @@ class SubAddViewModelTest {
         honk.on("GET", "/api/v1/providers/s9", 404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
         submit(request.copy())
         assertEquals(2, adds().size)
+        honk.on("GET", "/api/v1/providers/s9", 200, honk.provide().toString())
+        honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
         honk.on("DELETE", "/api/v1/providers/s9", 200, HonkFixtures.body("providers/deleted"))
         submit(request.copy(name = "Other"))
         assertEquals(3, adds().size)
@@ -216,6 +218,8 @@ class SubAddViewModelTest {
     fun `a changed link keeps the provider to remove until honk removed it`() = runTest {
         val imports = imports()
         val request = ImportRequest(LINK, "Harbor", null)
+        // Never fetched: the one the failed import left behind.
+        honk.on("GET", "/api/v1/providers/s9", 200, honk.provide().toString())
         honk.on("POST", "/api/v1/providers/s9/refresh", 404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
         imports.start(request)
         advanceUntilIdle()
@@ -233,6 +237,23 @@ class SubAddViewModelTest {
         advanceUntilIdle()
         assertEquals(2, honk.calls.count { it.method == "DELETE" })
         assertEquals(null, imports.state.value.stale)
+    }
+
+    @Test
+    fun `a provider that fetched after its import failed is not removed, and the failure is forgotten`() = runTest {
+        val imports = imports()
+        honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
+        // honk lists s9 as fetched, as after 更新 on 訂閱.
+        imports.start(ImportRequest(LINK, "Harbor", null))
+        advanceUntilIdle()
+        imports.start(ImportRequest(LINK, "Other", null))
+        advanceUntilIdle()
+        assertEquals(0, honk.calls.count { it.method == "DELETE" })
+        assertEquals("s9", imports.state.value.providerId)
+        val again = page(imports)
+        advanceUntilIdle()
+        assertEquals(RvAddState(clipboardHasLink = true), again.uiState.value)
+        assertEquals(null, imports.state.value.providerId)
     }
 
     @Test

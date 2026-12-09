@@ -47,7 +47,7 @@ data class ImportRequest(val url: String, val name: String?, val userAgent: Stri
  * with the one it follows; [request] is what that import fetches; [error] is how it failed and [added] the
  * subscription it added, once it ended, [degraded] when honk published its nodes while it runs degraded. [providerId]
  * is the provider the import created; [stale] is one a failed import of another request left in honk, which stays
- * named until honk removed it.
+ * named until honk removed it or it has fetched since.
  */
 @Immutable
 internal data class ImportState(
@@ -67,7 +67,8 @@ internal data class ImportState(
  * commits. The import adds a provider to honk on [io] and runs in [scope], which outlives every page. honk requires a
  * name, so a request with none is named by its link's host; a name already in use fails with
  * [ErrorCode.DuplicateProviderName]. Creating the provider commits it; a failed first fetch retries that provider, and an
- * import with a changed request removes it before adding the new one. A first fetch honk published while it runs
+ * import with a changed request removes it before adding the new one, unless it has fetched since: it is the user's
+ * subscription then. A first fetch honk published while it runs
  * degraded added the subscription. A create whose operation was lost is looked up by its name, not sent again.
  */
 internal class SubscriptionImports(
@@ -97,6 +98,14 @@ internal class SubscriptionImports(
             }
         }
         return id
+    }
+
+    /** Forgets a failed import whose provider has fetched since, as 更新 on 訂閱 does; true when it did. */
+    suspend fun forgetFetched(): Boolean {
+        val seen = current.value
+        val id = seen.providerId?.takeIf { !seen.busy && seen.error != null } ?: return false
+        val fetched = withContext(io) { runCatching { NativeCatalog(api).provider(id).updatedAt != null }.getOrDefault(false) }
+        return fetched && current.compareAndSet(seen, ImportState(lastId = seen.lastId))
     }
 
     /** The provider [request] added, and whether honk published its nodes while it runs degraded. */
@@ -129,7 +138,7 @@ internal class SubscriptionImports(
     private suspend fun NativeCatalog.target(request: ImportRequest, lostCreate: Boolean, interval: Int?): Provider {
         current.value.stale?.let { stale ->
             try {
-                removeProvider(stale)
+                if (provider(stale).updatedAt == null) removeProvider(stale)
             } catch (error: EngineException) {
                 if (error.code != ErrorCode.NotFound) throw error
             }
