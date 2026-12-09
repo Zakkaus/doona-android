@@ -148,61 +148,6 @@ data class Traffic(val upRate: Long, val downRate: Long)
  */
 enum class Mode { Global, Direct, Rule }
 
-enum class Network { Tcp, Udp }
-
-enum class GroupKind(val manual: Boolean) { Selector(true), UrlTest(false), LoadBalance(false), Fallback(false), Score(false) }
-
-/**
- * A node or a nested group. [id] stays the same across subscription refreshes; [name] is only for display and may
- * repeat. [latencyMs] is null before the first probe and after a failed one; [failed] tells them apart, and [error] says
- * why the probe failed when known: [ErrorCode.DnsFailed] for DNS or [ErrorCode.LocalNetwork] for a local dial.
- */
-data class Member(
-    val id: String,
-    val name: String,
-    val latencyMs: Int? = null,
-    val failed: Boolean = false,
-    val isGroup: Boolean = false,
-    /** The source subscription; null for static nodes and groups. */
-    val subscriptionId: String? = null,
-    val error: ErrorCode? = null,
-    /**
-     * The country or region the core reads from the node's name, as an ISO 3166 code (`JP`, `HK`): a display hint, not
-     * where the server is; null when the name gives none, and for groups.
-     */
-    val region: String? = null,
-)
-
-/** Like the core catalog, [selectedId] and [pinned] report the TCP selection even when the networks differ. */
-data class Group(
-    /** `g-` plus the group's name; stable. */
-    val id: String,
-    val name: String,
-    val kind: GroupKind,
-    val members: List<Member>,
-    val tcp: Selection,
-    val udp: Selection = tcp,
-    val testing: Boolean = false,
-) {
-    constructor(
-        id: String,
-        name: String,
-        kind: GroupKind,
-        members: List<Member>,
-        selectedId: String?,
-        pinned: Boolean = false,
-        testing: Boolean = false,
-    ) : this(id, name, kind, members, Selection(selectedId, pinned), testing = testing)
-
-    data class Selection(val selectedId: String?, val pinned: Boolean)
-
-    val selectedId: String? get() = tcp.selectedId
-    val pinned: Boolean get() = tcp.pinned
-
-    /** Whether the selected members differ, regardless of which network is pinned. */
-    val networksDiffer: Boolean get() = tcp.selectedId != udp.selectedId
-}
-
 /** Which apps use the tunnel. doona itself never does: its own sockets go out directly. */
 data class PerApp(val policy: AppPolicy = AppPolicy.All, val packages: Set<String> = emptySet())
 

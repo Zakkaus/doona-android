@@ -12,7 +12,6 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.engine.Member
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.NOT_WIRED
@@ -33,7 +32,7 @@ import dev.doona.android.prototype.rv.policy.RvPolicyData
 
 /**
  * 活動 as the sample keeps it, in engine terms (the old screen's state, which the page no longer takes): the status, the
- * engine's mode, the group that carries Global traffic with the member it uses now, the node traffic ends on (null in
+ * engine's mode, the group that carries Global traffic with the node it uses now, the node traffic ends on (null in
  * Direct), and the second's rates with the minute's samples. [RvActivityScreenSample] turns it into the page's model.
  */
 @Immutable
@@ -42,7 +41,7 @@ internal data class RvActivitySampleState(
     val mode: Mode = Mode.Global,
     val outboundGroupId: String? = null,
     val outbound: String? = null,
-    val node: Member? = null,
+    val node: RvMainNode? = null,
     val downRate: Long = 0,
     val upRate: Long = 0,
     val downHistory: List<Float> = emptyList(),
@@ -64,7 +63,7 @@ internal fun rvSampleActivity(nodeId: String = RvData.CURRENT_ID, nodes: List<Rv
         mode = Mode.Global,
         outboundGroupId = AUTO_GROUP_ID,
         outbound = RvData.AUTO_GROUP,
-        node = node?.let { Member(it.id, it.name, it.latencyMs, failed = it.latencyMs == null, subscriptionId = it.subscriptionId) },
+        node = node?.let { RvMainNode(it.id, it.name, it.latencyMs, failed = it.latencyMs == null) },
         downRate = down.last().toLong(),
         upRate = up.last().toLong(),
         downHistory = down,
@@ -92,7 +91,7 @@ internal fun rvSampleRuleGroupId(name: Int): String = RvPolicyData.groups.firstO
 private fun pageState(state: RvActivitySampleState, mode: RvRouteMode) = RvActivityState(
     status = state.status,
     mode = mode,
-    node = state.node?.let { RvMainNode(it.id, it.name, it.latencyMs, it.failed) },
+    node = state.node,
     downRate = state.downRate.toULong(),
     upRate = state.upRate.toULong(),
     downHistory = state.downHistory,
