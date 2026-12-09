@@ -178,8 +178,11 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
 
     private fun state(saved: PerApp, loaded: Boolean, apps: List<InstalledApp>?, local: Local, status: Status = engine.status.value): RvPerAppState {
         val failure = local.rebuildFailure?.takeIf {
-            if (it.trafficHeld) status is Status.Failed && status.trafficHeld && status.captureRequest == it.captureRequest
-            else it.captureRequest == 0L || status is Status.Running
+            if (it.trafficHeld) {
+                status is Status.Failed && status.trafficHeld && status.captureRequest == it.captureRequest
+            } else {
+                it.captureRequest == 0L || status is Status.Running
+            }
         }
         return rvPerAppState(saved, local.draft, apps, local.query, local.busy, local.saveFailed, loaded, failure, local.readFailed)
     }
