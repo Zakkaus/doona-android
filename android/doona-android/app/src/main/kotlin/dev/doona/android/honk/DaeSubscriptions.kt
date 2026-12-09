@@ -26,7 +26,7 @@ internal class DaeSubscription internal constructor(
     private val indent = lines[index].takeWhile { it.isWhitespace() }
 
     /** The `ua` the entry sets, in its block or in the legacy suffix; null for honk's default. */
-    val userAgent: String? = uaLine()?.let { daeCode(lines[it]).substringAfter(':').trim().unquoted() }
+    val userAgent: String? = optionLine("ua")?.let { daeCode(lines[it]).substringAfter(':').trim().unquoted() }
         ?: entry.suffix?.let { daeCode(lines[index]).substring(it.first + 1, it.last).trim().unquoted() }
 
     /**
@@ -49,30 +49,8 @@ internal class DaeSubscription internal constructor(
      * the block; a one-line entry gains a block to hold the `ua`, and a block left with no option goes.
      */
     fun withUserAgent(userAgent: String?): String {
-        val out = lines.toMutableList()
-        var head = entry.suffix?.let { out[index].removeRange(indent.length + it.first, indent.length + it.last + 1) } ?: out[index]
-        val ua = uaLine()
-        when {
-            userAgent != null && ua != null -> out[ua] = out[ua].withOption("ua: " + userAgent.daeQuoted())
-
-            userAgent != null && close != null -> out.add(index + 1, bodyIndent() + "ua: " + userAgent.daeQuoted() + eol)
-
-            userAgent != null -> {
-                head = head.replaceRange(codeEnd(head), codeEnd(head), " {")
-                out.addAll(index + 1, listOf(bodyIndent() + "ua: " + userAgent.daeQuoted() + eol, "$indent}$eol"))
-            }
-
-            ua != null -> {
-                out.removeAt(ua)
-                if (daeEntries(out.subList(index + 1, close!! - 1)).isEmpty()) {
-                    repeat(close - index - 1) { out.removeAt(index + 1) }
-                    val end = codeEnd(head)
-                    head = indent + head.substring(indent.length, end).removeSuffix("{").trimEnd() + head.substring(end)
-                }
-            }
-        }
-        out[index] = head
-        return out.joinToString("\n")
+        val head = entry.suffix?.let { lines[index].removeRange(indent.length + it.first, indent.length + it.last + 1) } ?: lines[index]
+        return withEntryOption("ua", userAgent?.let { "ua: " + it.daeQuoted() }, head = head)
     }
 
     /**
@@ -82,39 +60,8 @@ internal class DaeSubscription internal constructor(
      */
     fun withRoute(route: String?): String {
         if (route != null && entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), index + 1)).withRoute(route)
-        val out = lines.toMutableList()
-        var head = out[index]
-        // The index of the block's closing line in [out], as lines are taken out above it.
-        var end = close
-        optionLine("download_detour")?.let {
-            out.removeAt(it)
-            end = end!! - 1
-        }
-        val line = end?.let { (index + 1 until it).firstOrNull { at -> isOption(out[at], "route") } }
         val value = route?.let { "route: " + if (it.matches(BARE_TAG)) it else it.daeQuoted() }
-        when {
-            value != null && line != null -> out[line] = out[line].withOption(value)
-
-            value != null && end != null -> out.add(index + 1, bodyIndent() + value + eol)
-
-            value != null -> {
-                head = head.replaceRange(codeEnd(head), codeEnd(head), " {")
-                out.addAll(index + 1, listOf(bodyIndent() + value + eol, "$indent}$eol"))
-            }
-
-            line != null -> {
-                out.removeAt(line)
-                end -= 1
-            }
-        }
-        val closing = end
-        if (value == null && closing != null && closing != close && daeEntries(out.subList(index + 1, closing)).isEmpty()) {
-            repeat(closing - index) { out.removeAt(index + 1) }
-            val codeEnd = codeEnd(head)
-            head = indent + head.substring(indent.length, codeEnd).removeSuffix("{").trimEnd() + head.substring(codeEnd)
-        }
-        out[index] = head
-        return out.joinToString("\n")
+        return withEntryOption("route", value, dropped = "download_detour")
     }
 
     /** The `interval` the entry's block sets, in seconds (0: no periodic refresh); null for honk's default. */
@@ -123,24 +70,47 @@ internal class DaeSubscription internal constructor(
     /** The whole text with the entry's `interval` set to [seconds], as honk writes it; a one-line entry gains a block. */
     fun withInterval(seconds: Int): String {
         if (entry.suffix != null) return checkNotNull(daeSubscription(withUserAgent(userAgent), index + 1)).withInterval(seconds)
+        return withEntryOption("interval", "interval: ${seconds}s")
+    }
+
+    /**
+     * The whole text with the entry line as [head] and the block's [key] line set to [option] (`key: value`), added first
+     * in the block when it has none (a one-line entry gains one), or taken out when [option] is null. A [dropped] line
+     * goes either way, and a block these leave with no option goes.
+     */
+    private fun withEntryOption(key: String, option: String?, head: String = lines[index], dropped: String? = null): String {
         val out = lines.toMutableList()
-        val value = "interval: ${seconds}s"
-        val line = optionLine("interval")
+        out[index] = head
+        // The index of the block's closing line in [out], as lines are taken out above it.
+        var end = close
+        dropped?.let(::optionLine)?.let {
+            out.removeAt(it)
+            end = end!! - 1
+        }
+        val line = end?.let { (index + 1 until it).firstOrNull { at -> isOption(out[at], key) } }
         when {
-            line != null -> out[line] = out[line].withOption(value)
+            option != null && line != null -> out[line] = out[line].withOption(option)
 
-            close != null -> out.add(index + 1, bodyIndent() + value + eol)
+            option != null && end != null -> out.add(index + 1, bodyIndent() + option + eol)
 
-            else -> {
-                out[index] = out[index].replaceRange(codeEnd(out[index]), codeEnd(out[index]), " {")
-                out.addAll(index + 1, listOf(bodyIndent() + value + eol, "$indent}$eol"))
+            option != null -> {
+                out[index] = head.replaceRange(codeEnd(head), codeEnd(head), " {")
+                out.addAll(index + 1, listOf(bodyIndent() + option + eol, "$indent}$eol"))
             }
+
+            line != null -> {
+                out.removeAt(line)
+                end -= 1
+            }
+        }
+        val closing = end
+        if (option == null && closing != null && closing != close && daeEntries(out.subList(index + 1, closing)).isEmpty()) {
+            repeat(closing - index) { out.removeAt(index + 1) }
+            val codeEnd = codeEnd(head)
+            out[index] = indent + head.substring(indent.length, codeEnd).removeSuffix("{").trimEnd() + head.substring(codeEnd)
         }
         return out.joinToString("\n")
     }
-
-    /** The block's `ua` line, when the entry has a block that sets one. */
-    private fun uaLine(): Int? = optionLine("ua")
 
     /** The block's line setting [key], when the entry has a block that sets one. */
     private fun optionLine(key: String): Int? = close?.let { (index + 1 until it).firstOrNull { line -> isOption(lines[line], key) } }
