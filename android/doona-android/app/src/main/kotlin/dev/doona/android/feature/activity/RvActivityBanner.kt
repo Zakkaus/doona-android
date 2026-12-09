@@ -7,6 +7,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.feature.messageRes
 
 /**
@@ -27,7 +28,7 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.Offline -> Words(RvNoticeKind.Warning, R.string.rv_offline, offlineReason(status), R.string.rv_network_settings)
         RvActivityNotice.CoreStopped -> Words(RvNoticeKind.Error, R.string.rv_core_stopped, R.string.rv_core_stopped_reason, R.string.rv_reconnect)
         RvActivityNotice.Crash -> Words(RvNoticeKind.Info, R.string.rv_crash, R.string.rv_crash_reason, R.string.rv_crash_export)
-        RvActivityNotice.StartFailed -> started(R.string.vpn_failure_start_failed, R.string.rv_retry)
+        RvActivityNotice.StartFailed -> started(if (status.vpnTrafficPaused) R.string.vpn_failure_traffic_held else R.string.vpn_failure_start_failed, R.string.rv_retry)
         RvActivityNotice.StartNoApps -> started(R.string.vpn_failure_no_allowed_apps, R.string.rv_edit_app_list)
         RvActivityNotice.StartIncompatible -> started(R.string.vpn_failure_incompatible_core, R.string.rv_settings_check_update)
         RvActivityNotice.StartNoNodes -> started(R.string.first_no_nodes, R.string.rv_add_subscription)

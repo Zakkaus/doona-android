@@ -112,6 +112,17 @@ class VpnDropNotificationTest {
     }
 
     @Test
+    @Config(qualifiers = "en")
+    fun aHeldTunnelShowsFailureAndDisconnectWithoutRates() {
+        val status = Status.Failed(FailureReason.StartFailed, trafficHeld = true)
+        val note = notifications.ongoing(checkNotNull(notifications.text(status, Traffic(50, 100))))
+        assertEquals("Connection failed", note.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("Traffic routed through the VPN is paused.", note.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("Disconnect", note.actions.single().title)
+        assertTrue(note.flags and Notification.FLAG_ONGOING_EVENT != 0)
+    }
+
+    @Test
     fun unexpectedFailureIsDismissibleAndKeepsTheFailureReason() = runBlocking {
         notifications.showDrop(Session(1, Status.Failed(FailureReason.CoreStopped)), settings, { null }) { true }
         val posted = manager.activeNotifications.single()

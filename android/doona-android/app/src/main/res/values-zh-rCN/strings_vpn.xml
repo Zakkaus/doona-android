@@ -15,6 +15,7 @@
     <string name="vpn_drop_revoked">其他 VPN 应用或系统设置关闭了 VPN。</string>
     <string name="vpn_failure_no_allowed_apps">列表中的应用均未安装。</string>
     <string name="vpn_failure_start_failed">无法启动 VPN。</string>
+    <string name="vpn_failure_traffic_held">已暂停经由 VPN 的流量。</string>
     <string name="vpn_failure_incompatible_core">内核和当前的 doona 版本不兼容。</string>
     <string name="vpn_failure_core_stopped">连接意外中断。</string>
     <string name="vpn_drop_force_stopped">doona 已被强行停止。</string>

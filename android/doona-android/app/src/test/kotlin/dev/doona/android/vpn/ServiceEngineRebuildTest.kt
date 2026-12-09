@@ -57,12 +57,18 @@ class ServiceEngineRebuildTest {
     }
 
     @Test
-    fun aRebuildHonkRefusesIsAFailedStartWithHonksError() = runBlocking {
+    fun aRebuildHonkRefusesHoldsTrafficAndConnectRetriesWithoutStartingAService() = runBlocking {
         val refusal = """{"kind":"config_invalid","diagnostics":[]}"""
         val failure = savedOverARunningTunnel(PerApp(AppPolicy.ExceptListed, setOf("a"))) { core.startError = refusal }
         assertEquals(FailureReason.StartFailed to null, failure.reason to failure.code)
-        assertEquals(Status.Failed(FailureReason.StartFailed), engine.status.value)
-        assertEquals("""{"kind":"config_invalid","diagnostics":[]}""", engine.controller.session.value.startError)
+        assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true), engine.status.value)
+        assertEquals(refusal, engine.controller.session.value.startError)
+
+        core.startError = null
+        engine.connect()
+        withTimeout(5_000) { engine.status.first { it is Status.Running } }
+        assertEquals(1, requested.size)
+        assertEquals(listOf("start", "stop", "start", "start"), core.events)
     }
 
     /** What the save of [perApp] answers on a running tunnel whose rebuild with it fails. */

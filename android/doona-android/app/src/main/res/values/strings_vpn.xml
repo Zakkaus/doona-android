@@ -17,6 +17,7 @@
     <string name="vpn_drop_revoked">Another VPN app or the system settings turned off the VPN.</string>
     <string name="vpn_failure_no_allowed_apps">None of the listed apps is installed.</string>
     <string name="vpn_failure_start_failed">The VPN could not start.</string>
+    <string name="vpn_failure_traffic_held">Traffic routed through the VPN is paused.</string>
     <string name="vpn_start_blocked_title">VPN blocked</string>
     <string name="vpn_failure_foreground_refused">Android did not let doona start the VPN in the background. Open doona and try again.</string>
     <string name="vpn_failure_incompatible_core">The VPN core does not match this version of doona.</string>

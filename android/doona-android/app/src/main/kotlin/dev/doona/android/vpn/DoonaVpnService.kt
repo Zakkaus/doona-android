@@ -24,7 +24,6 @@ import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.report.connectionOwnerUid
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -33,7 +32,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The foreground VPN service. It holds no tunnel logic: start, stop and revoke go to the [TunnelController], and the
@@ -73,7 +71,7 @@ internal class DoonaVpnService :
         notifications.createChannel()
         session = ServiceSession(engine.controller)
         connectivity = getSystemService(ConnectivityManager::class.java)
-        scope.launch { session.follow(::end) }
+        scope.launch { session.follow(held = ::held, end = ::end) }
         scope.launch { notifications.keepCurrent(engine.status, ratesWhileSeen()) }
     }
 
@@ -98,9 +96,8 @@ internal class DoonaVpnService :
 
             // The restart START_STICKY asks for: this process's predecessor died in a session the user started and never
             // stopped. Without consent nothing connects, and the death notice Application.onCreate posts tells of the drop.
-            null -> if (VpnService.prepare(this) == null) {
-                val block = if (session.open) null else goForeground()
-                if (session.startSystem(this, block) { stopSelf(startId) }) {
+            null -> if (!session.open && VpnService.prepare(this) == null) {
+                if (session.startSystem(this, goForeground())) {
                     opened()
                     restart = START_STICKY
                 }
@@ -108,7 +105,7 @@ internal class DoonaVpnService :
 
             SERVICE_INTERFACE -> {
                 val block = if (session.open) null else goForeground()
-                if (session.startSystem(this, block) { stopSelf(startId) }) {
+                if (session.startSystem(this, block)) {
                     opened()
                     // Android redelivers the system start after process death; an explicit stop cancels it.
                     restart = START_REDELIVER_INTENT
@@ -165,6 +162,11 @@ internal class DoonaVpnService :
         return null
     }
 
+    private suspend fun held(failed: Session?) {
+        if (failed != null && notifications.showConfigRepair(failed, engine::restoreOffer) { engine.controller.session.value == failed }) return
+        notifications.cancelDrop()
+    }
+
     private fun end(ended: Session) {
         letGo()
         foreground = false
@@ -186,15 +188,10 @@ internal class DoonaVpnService :
     }
 
     override fun onRevoke() {
-        // The default implementation stops the service at once; the controller's status ends it instead.
-        // Android revokes before the app taking over establishes its VPN, so wait for that network. VpnService.prepare
-        // cannot answer this: for an app the user already consented to, it takes the VPN back.
-        scope.launch(Dispatchers.Default) {
-            val taken = withTimeoutOrNull(TAKEOVER_WAIT_MS) {
-                do delay(TAKEOVER_POLL_MS) while (!otherVpnUp())
-                true
-            } == true
-            if (taken) engine.controller.revoke(this@DoonaVpnService) else engine.controller.release(this@DoonaVpnService)
+        engine.controller.revoke(this) {
+            // Android revokes before the other app establishes its VPN. Fence retries now and classify the stop later.
+            do delay(TAKEOVER_POLL_MS) while (!otherVpnUp())
+            true
         }
     }
 
@@ -208,7 +205,7 @@ internal class DoonaVpnService :
         scope.cancel()
         letGo()
         // Only the session this instance took: a start requested after this instance stopped itself is not its own.
-        engine.controller.release(this)
+        if (engine.controller.release(this)) notifications.markSession(open = false)
         super.onDestroy()
     }
 
@@ -282,8 +279,6 @@ internal class DoonaVpnService :
         private const val EXTRA_TARGET = "target"
         private const val EXTRA_REQUEST = "request"
 
-        /** How long a revoke waits for another VPN's network before it counts as a plain disconnect. */
-        private const val TAKEOVER_WAIT_MS = 3_000L
         private const val TAKEOVER_POLL_MS = 100L
 
         /**

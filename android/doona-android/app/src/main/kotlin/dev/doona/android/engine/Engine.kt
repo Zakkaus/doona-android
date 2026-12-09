@@ -36,13 +36,16 @@ interface Engine {
     /** Starts the tunnel. The caller has already obtained VPN consent: `VpnService.prepare` returned null. */
     fun connect()
 
+    /** Retries only the displayed failure if its capture is still owned. Does not request VPN consent. */
+    fun retryHeld(expected: Status.Failed)
+
     fun disconnect()
 
     /**
-     * Stores [perApp] and applies it: a running tunnel is rebuilt, which drops open connections, and the call returns
-     * once the rebuilt tunnel is up or failed. The policy is committed whatever the caller does meanwhile. Fails with
-     * an [EngineException] when it could not be stored, and with a [RebuildFailedException] when it was stored but the
-     * tunnel could not be rebuilt with it; a tunnel that got no new tun keeps running with the policy before.
+     * Stores [perApp] and applies it: a running or held tunnel is rebuilt, which drops open connections, and the call
+     * returns once the rebuild settles. The policy is committed whatever the caller does meanwhile. Fails with an
+     * [EngineException] when it could not be stored, and a [RebuildFailedException] when it was stored but the tunnel
+     * could not be rebuilt with it. Without a replacement, the previous capture stays in place if still usable.
      */
     suspend fun setPerApp(perApp: PerApp): Result<Unit>
 
@@ -101,8 +104,7 @@ enum class ErrorCode {
 class EngineException(val code: ErrorCode, val users: List<String> = emptyList(), val operationId: String? = null) : Exception(code.name)
 
 /**
- * A policy that was stored, but the tunnel rebuilt with it failed to start for [reason], with the core's [code] when it
- * gave one; the tunnel is [Status.Failed] with both.
+ * A policy that was stored, but the tunnel could not be rebuilt for [reason], with the core's [code] when it gave one.
  */
 class RebuildFailedException(val reason: FailureReason, val code: ErrorCode? = null) : Exception(reason.name)
 
@@ -115,9 +117,18 @@ sealed interface Status {
 
     data object Stopping : Status
 
-    /** [code] is the core's own answer when it refused the start, such as [ErrorCode.NoNodes]; null for any other failure. */
-    data class Failed(val reason: FailureReason, val code: ErrorCode? = null) : Status
+    /** [trafficHeld] means the VPN still captures without forwarding; [routesCovered] excludes a missing NAT64 route. */
+    data class Failed(
+        val reason: FailureReason,
+        val code: ErrorCode? = null,
+        val trafficHeld: Boolean = false,
+        val routesCovered: Boolean = true,
+    ) : Status
 }
+
+internal val Status.trafficHeld: Boolean get() = this is Status.Failed && trafficHeld
+
+internal val Status.vpnTrafficPaused: Boolean get() = this is Status.Failed && trafficHeld && routesCovered
 
 enum class FailureReason {
     /** `OnlyListed` resolved to no installed app; connecting would capture doona itself. */

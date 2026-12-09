@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.LocalRvCovered
 import dev.doona.android.designsystem.rv.RV_NAV_ACTIVITY
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvEmptyState
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvGutter
@@ -79,6 +80,7 @@ internal fun RvActivityScreen(
     pull: RvPullLook = RvPullLook.None,
     hero: RvHeroSwipe = RvHeroSwipe.Off,
     banner: RvNotice? = null,
+    captureBanner: RvNotice? = null,
     noSubscription: (() -> Unit)? = null,
     loading: Boolean = false,
     navFade: Boolean = false,
@@ -123,6 +125,7 @@ internal fun RvActivityScreen(
                         }
                     }
                 }
+                RvBannerSlot(captureBanner)
                 RvGutter(Modifier, banner) {
                     // One host: the skeleton only while the cards are still waiting; a failed read, the empty state and
                     // the cards all fade in over it in its place.

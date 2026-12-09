@@ -33,6 +33,10 @@ class FakeEngine(status: Status = Status.Stopped, traffic: Traffic? = null) : En
         status.value = Status.Running(sinceEpochMs = 0)
     }
 
+    override fun retryHeld(expected: Status.Failed) {
+        if (status.value === expected && expected.trafficHeld) connect()
+    }
+
     override fun disconnect() {
         status.value = Status.Stopped
     }

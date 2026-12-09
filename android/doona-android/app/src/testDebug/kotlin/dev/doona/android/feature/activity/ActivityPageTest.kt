@@ -180,6 +180,22 @@ class ActivityPageTest {
         assertEquals(1, shown.get())
     }
 
+    @Test
+    fun heldTrafficKeepsRetryAndCrashExportAvailable() {
+        val engine = rvSampleEngine().apply { status.value = Status.Failed(FailureReason.StartFailed, trafficHeld = true) }
+        val model = model(engine, crash = true)
+        val shown = AtomicInteger()
+        compose.rvContent(dark = false) {
+            ActivityPage(model, ActivityCrashOffer({ shown.incrementAndGet() }, {}, Dispatchers.Unconfined), onConnect = { connects++ }, routes = activityTestRoutes(opened))
+        }
+        compose.onNodeWithText(rvText(R.string.vpn_failure_traffic_held)).assertExists()
+        compose.onNodeWithText(rvText(R.string.rv_crash_export)).assertExists()
+        assertEquals(1, shown.get())
+        compose.onNodeWithText(rvText(R.string.rv_retry)).performClick()
+        compose.onNodeWithText(rvText(R.string.vpn_failure_traffic_held)).assertDoesNotExist()
+        assertEquals(0, connects)
+    }
+
     /** 匯出報告 opens the report before anything takes the offer down; a route that opens nothing leaves it up. */
     @Test
     fun exportOpensTheReportFirstAndTheOfferStaysUpUntilTheReportHoldsIt() {

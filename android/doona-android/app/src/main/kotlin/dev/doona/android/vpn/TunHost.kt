@@ -3,7 +3,7 @@ package dev.doona.android.vpn
 import dev.doona.android.data.network.BootstrapDns
 import java.io.Closeable
 
-/** A tun descriptor the controller lends to honk and closes once `startTunnel` returns. */
+/** A descriptor owned by the command lane and only borrowed by honk. */
 internal interface Tun : Closeable {
     val fd: Int
 }
@@ -32,8 +32,8 @@ internal interface TunHost {
     val owners: ConnectionOwners
 
     /**
-     * Null when the service is not in the foreground or VPN consent is missing; [ipv6Off] is 設定's 關閉 IPv6 at this start,
-     * and [nat64] the route the network's own NAT64 prefix needs ([TunRoutes.nat64Route]).
+     * Hands the command lane the new tun after Android switches to it. Null if not established, such as when the service
+     * is not in the foreground or lacks VPN consent. [nat64] is the route the network's own NAT64 prefix needs.
      */
     fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun?
 }

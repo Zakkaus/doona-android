@@ -27,12 +27,14 @@ import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.NetworkState
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.trafficHeld
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.testing.runBlockingWithMainLooper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -102,22 +104,38 @@ class DoonaVpnServiceTest {
 
         engine.disconnect()
         engine.awaitSession { it.status == Status.Stopped }
-        assertEquals(1, shadowOf(service).stopSelfId)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, shadowOf(service).stopSelfResultId)
     }
 
     /** A stop the user asked for ends as [Status.Stopped] (above); another VPN taking over is a failure the UI explains. */
     @Test
     fun aRevokeForAnotherVpnEndsTheSessionAsRevoked() = withService { service, app, engine ->
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        runBlockingWithMainLooper { AppSettings.get(app).setNotifyOnDrop(true) }
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE).setPackage(service.packageName), 0, 1)
         engine.awaitSession { it.status is Status.Running }
+        service.onRevoke()
+        assertEquals(Status.Stopping, engine.status.value)
+        assertEquals(0, shadowOf(service).stopSelfId)
+        assertEquals(0, shadowOf(service).stopSelfResultId)
+        assertEquals(listOf("start"), app.core.events)
+
         val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
         val other = ShadowNetwork.newInstance(200)
         @Suppress("DEPRECATION") // Robolectric adds a network with its legacy info.
         manager.addNetwork(other, ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_VPN, 0, true, true))
         manager.setNetworkCapabilities(other, internet(NetworkCapabilities.TRANSPORT_VPN))
 
-        service.onRevoke()
         assertEquals(Status.Failed(FailureReason.Revoked), engine.awaitSession { it.status is Status.Failed }.status)
+        runBlockingWithMainLooper {
+            withTimeout(2_000) {
+                val notifications = app.getSystemService(NotificationManager::class.java)
+                val message = app.getString(R.string.vpn_drop_revoked)
+                while (notifications.activeNotifications.none { it.notification.extras.getString(Notification.EXTRA_BIG_TEXT) == message }) delay(10)
+            }
+        }
+        assertEquals(1, shadowOf(service).stopSelfResultId)
     }
 
     @Test
@@ -127,6 +145,25 @@ class DoonaVpnServiceTest {
 
         service.onRevoke()
         assertEquals(Status.Stopped, engine.awaitSession { it.status.ended }.status)
+    }
+
+    @Test
+    fun serviceDestructionClosesTheHeldTun() {
+        val app = ApplicationProvider.getApplicationContext<LifecycleApplication>()
+        val engine = app.container.engine as ServiceEngine
+        val lifecycle = Robolectric.buildService(DoonaVpnService::class.java).create()
+        val held = try {
+            lifecycle.get().onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+            engine.awaitSession { it.status is Status.Running }
+            app.core.startError = """{"kind":"config_invalid","diagnostics":[]}"""
+            engine.controller.rebuild()
+            engine.awaitSession { it.status.trafficHeld }
+            checkNotNull(app.lastTun).also { assertTrue(it.fileDescriptor.valid()) }
+        } finally {
+            lifecycle.destroy()
+        }
+        engine.awaitSession { it.status == Status.Stopped }
+        assertFalse(held.fileDescriptor.valid())
     }
 
     @Test
@@ -363,7 +400,7 @@ class DoonaVpnServiceTest {
             if (VpnService.prepare(app) != null) return null
             val (input, output) = ParcelFileDescriptor.createPipe()
             output.close()
-            return input
+            return input.also { app.lastTun = it }
         }
     }
 
@@ -372,6 +409,7 @@ class DoonaVpnServiceTest {
         internal val core = FakeCore()
         val lane = Dispatchers.IO.limitedParallelism(1)
         var establishCalls = 0
+        var lastTun: ParcelFileDescriptor? = null
 
         override fun createEngine(): ServiceEngine {
             val io = Dispatchers.IO

@@ -8,6 +8,8 @@ import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.report.AppEvents
+import dev.doona.android.vpn.FakeHost.Companion.FIREFOX
+import dev.doona.android.vpn.FakeHost.Companion.SELF
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -168,7 +170,7 @@ class TunnelControllerTest {
     fun aStartHonkRefusedIsReportedOnceWithItsErrorAndClosesTheTun() {
         core.startError = REFUSAL
         start()
-        assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus { it is Status.Failed })
+        assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus(Status::ended))
         assertEquals("""{"kind":"config_invalid","diagnostics":[]}""", controller.session.value.startError)
         assertEquals(listOf("start"), core.events)
         assertTrue(host.tuns.single().closed)
@@ -196,13 +198,13 @@ class TunnelControllerTest {
     @Test
     fun aSystemStartHonkRefusedForItsConfigurationIsNotRetriedButOneThatThrewIs() {
         core.startError = REFUSAL
-        assertNotNull(controller.startSystem(host) {})
+        assertNotNull(controller.startSystem(host))
         awaitStatus { it is Status.Failed }
         assertFalse(controller.session.value.recovering)
 
         core.startError = null
         core.startThrows = IllegalStateException("internal")
-        assertNotNull(controller.startSystem(FakeHost()) {})
+        assertNotNull(controller.startSystem(FakeHost()))
         assertTrue(runBlocking { withTimeout(5_000) { controller.session.first { it.recovering } } }.status is Status.Failed)
         controller.stop()
     }
@@ -210,7 +212,7 @@ class TunnelControllerTest {
     @Test
     fun aSystemStartHonkRefusedForAPassingReasonIsRetried() {
         core.startError = """{"kind":"tunnel_io"}"""
-        assertNotNull(controller.startSystem(host) {})
+        assertNotNull(controller.startSystem(host))
         assertTrue(runBlocking { withTimeout(5_000) { controller.session.first { it.recovering } } }.status is Status.Failed)
         controller.stop()
     }
@@ -511,6 +513,7 @@ class TunnelControllerTest {
     fun abandoningAStartLeavesANewerOneAndOneTheServiceTook() {
         val abandoned = checkNotNull(controller.requestStart())
         controller.stop()
+        awaitStatus { it == Status.Stopped }
         val next = checkNotNull(controller.requestStart())
         controller.abandon(abandoned)
         assertEquals(Status.Starting, controller.status.value)
@@ -547,44 +550,7 @@ class TunnelControllerTest {
         assertEquals(List(2) { Status.Failed(FailureReason.NoAllowedApps) }, ended)
     }
 
-    private class FakeTun(override val fd: Int) : Tun {
-        @Volatile var closed = false
-
-        override fun close() {
-            closed = true
-        }
-    }
-
-    private class FakeHost : TunHost {
-        override val selfPackage = SELF
-        override var mtu = TunRoutes.MTU
-        override val protector = SocketProtector { true }
-        override val owners = ConnectionOwners { _, _, _ -> 10123 }
-        val routings = CopyOnWriteArrayList<AppRouting>()
-        val mtus = CopyOnWriteArrayList<Int>()
-        val tuns = CopyOnWriteArrayList<FakeTun>()
-
-        /** What the system's `Builder.establish()` throws, if anything. */
-        @Volatile var establishError: Throwable? = null
-
-        override fun installed(packages: Set<String>) = packages intersect setOf(FIREFOX)
-
-        /** The default network the service reads at a start. */
-        @Volatile var network = BootstrapDns(5, listOf("192.168.8.1:53"))
-
-        override fun bootstrapDns() = network
-
-        override fun establish(routing: AppRouting, ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun {
-            establishError?.let { throw it }
-            routings += routing
-            mtus += mtu
-            return FakeTun(fd = 40 + tuns.size).also { tuns += it }
-        }
-    }
-
     private companion object {
-        const val SELF = "dev.doona.android"
-        const val FIREFOX = "org.mozilla.firefox"
         const val REFUSAL = """{"kind":"config_invalid","diagnostics":[]}"""
     }
 

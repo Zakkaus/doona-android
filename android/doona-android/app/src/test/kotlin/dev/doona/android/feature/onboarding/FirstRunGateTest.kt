@@ -119,6 +119,7 @@ class FirstRunGateTest {
         assertEquals(false, showsWelcome(ready = true, subscriptions = 0, anyNode = false, status = Status.Stopping))
         assertEquals(true, showsWelcome(ready = true, subscriptions = 0, anyNode = false, status = Status.Stopped))
         assertEquals(true, showsWelcome(ready = true, subscriptions = 0, anyNode = false, status = Status.Failed(FailureReason.StartFailed)))
+        assertEquals(false, showsWelcome(ready = true, subscriptions = 0, anyNode = false, status = Status.Failed(FailureReason.StartFailed, trafficHeld = true)))
         assertEquals(false, showsWelcome(ready = false, subscriptions = 0, anyNode = false, status = Status.Stopped))
     }
 }

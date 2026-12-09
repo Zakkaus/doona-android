@@ -19,6 +19,7 @@ import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.NetworkState
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.report.CrashOffer
@@ -96,11 +97,9 @@ internal fun ActivityRoute(
 
 /**
  * 活動 from [viewModel]: its page state, collected while the page is started and held while the pull or the picker
- * ([pull]) covers it, and read again once it is uncovered. Connecting needs the activity for the VPN consent, so it goes straight to [onConnect], as a
- * notice's 重新連線 and 重試 do; every other notice action leads where its cause can be mended
- * ([RvActivityNotice.remedy]). A failed action's banner, with its 重試, comes before the notice. [crash]: the crash offer
- * the crash notice marks shown and 匯出報告 dismisses. While honk's mode is writable, the mode action picks it and the
- * outbound card's mode row opens 策略.
+ * ([pull]) covers it, and read again once it is uncovered. A fresh connect goes through [onConnect] for consent;
+ * a held capture can only retry itself. A failed action's banner comes before the regular notice. [crash] is the offer
+ * the crash notice marks shown and 匯出報告 dismisses.
  */
 @Composable
 internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffer?, onConnect: () -> Unit, routes: ActivityRoutes, pull: RvPullLook = RvPullLook.None) {
@@ -121,8 +120,10 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
     val readError = ui.readError
     val failure = ui.failure
     val banner = when {
+        // The separate capture banner owns Retry; ignore stale tunnel notices that could offer Connect.
         failure != null -> rvActivityFailureBanner(failure) { onAction(ActivityAction.Retry) }
-        ui.notice != null -> rvActivityBanner(ui.notice, status, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
+        ui.notice != null && (ui.notice == RvActivityNotice.Crash || ui.state.status == status) ->
+            rvActivityBanner(ui.notice, status, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
         readError != null -> RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_failed_read_profile), stringResource(readError.readMessageRes()), stringResource(R.string.rv_retry), viewModel::load)
         else -> null
     }
@@ -135,6 +136,9 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         subscriptions = ui.subscriptions.takeIf { readError == null },
         pull = pull,
         banner = banner,
+        captureBanner = (status as? Status.Failed)?.takeIf { it.trafficHeld }?.let { held ->
+            rvActivityBanner(RvActivityNotice.StartFailed, held) { viewModel.retryHeld(held) }
+        },
         noSubscription = if (ui.hasSubscriptions) null else routes.addSubscription,
         loading = ui.loading,
         rules = ui.rules,

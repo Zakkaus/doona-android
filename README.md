@@ -21,6 +21,7 @@ doona is an Android VPN client for the [honk](https://github.com/daeuniverse/hon
 ### Activity
 
 - Connect or disconnect, switch **Mode** between **Rule**, **Global** and **Direct**, or tap **Latency** to test nodes. The doona Quick Settings tile also connects and disconnects. The VPN notification has a disconnect action.
+- If **Activity** reports that VPN traffic is paused, traffic routed through the VPN stays blocked. Tap **Retry** to reconnect, or **Disconnect** to turn the VPN off.
 - Tap **Download** or **Upload** to open **Traffic**. View the live rate and inspect points on the chart over windows from 1 minute to 1 hour. The totals and elapsed time start from when honk began counting traffic.
 
 <img src="android/doona-android/app/src/test/screenshots/app-rv-traffic-en-light.png" width="280" alt="Traffic with download and upload tabs and a live rate chart">

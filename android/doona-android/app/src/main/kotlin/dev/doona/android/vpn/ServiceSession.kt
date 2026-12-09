@@ -1,6 +1,30 @@
 package dev.doona.android.vpn
 
+import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.trafficHeld
+import kotlinx.coroutines.flow.collectLatest
+
+/** A session that can be disconnected. */
+internal val Status.active: Boolean get() = this is Status.Starting || this is Status.Running || trafficHeld
+
+/** Stopped or failed without a capture to release. */
+internal val Status.ended: Boolean get() = this is Status.Stopped || (this is Status.Failed && !trafficHeld)
+
+/**
+ * A status and the generation that set it: a later session that repeats a status is still a new value. [startError] is
+ * honk's `EmbedStartError` JSON when honk refused the start. [request] names the last session requested, or 0 after
+ * a stop. [rebuildFailure] is why a rebuild kept the previous running tunnel.
+ */
+internal data class Session(
+    val generation: Long,
+    val status: Status,
+    val startBlock: VpnStartBlock? = null,
+    val recovering: Boolean = false,
+    val startError: String? = null,
+    val request: Long = 0,
+    val rebuildFailure: FailureReason? = null,
+)
 
 /**
  * The session one [DoonaVpnService] instance started, followed until it ends. The status alone cannot tell: a start
@@ -18,17 +42,28 @@ internal class ServiceSession(private val controller: TunnelController) {
         if (controller.start(host, requested, startBlock)) generation = requested
     }
 
-    fun startSystem(host: TunHost, startBlock: VpnStartBlock? = null, cancelRestart: () -> Unit): Boolean {
-        generation = controller.startSystem(host, startBlock, cancelRestart) ?: return false
+    fun startSystem(host: TunHost, startBlock: VpnStartBlock? = null): Boolean {
+        generation = controller.startSystem(host, startBlock) ?: return false
         return true
     }
 
-    /** Calls [end] once for each session this instance started, with its terminal status. */
-    suspend fun follow(end: (Session) -> Unit) {
-        controller.session.collect { session ->
-            if (open && session.generation >= generation && session.status.ended && !session.recovering) {
-                generation = NONE
-                end(session)
+    /** Reports held captures separately; [end] runs once when a session this instance started ends. */
+    suspend fun follow(held: suspend (Session?) -> Unit = {}, end: (Session) -> Unit) {
+        var wasHeld = false
+        controller.session.collectLatest { session ->
+            if (!open || session.generation < generation) return@collectLatest
+            if (session.status.trafficHeld) {
+                wasHeld = true
+                held(session)
+            } else {
+                if (wasHeld) {
+                    wasHeld = false
+                    held(null)
+                }
+                if (session.status.ended && !session.recovering) {
+                    generation = NONE
+                    end(session)
+                }
             }
         }
     }

@@ -177,6 +177,8 @@ class ActivityViewModel internal constructor(
         native.value = withContext(io) { runCatching { runtime.mode() }.getOrNull() }
     }
 
+    internal fun retryHeld(expected: Status.Failed) = engine.retryHeld(expected)
+
     fun onAction(action: ActivityAction) {
         when (action) {
             ActivityAction.Disconnect -> engine.disconnect()

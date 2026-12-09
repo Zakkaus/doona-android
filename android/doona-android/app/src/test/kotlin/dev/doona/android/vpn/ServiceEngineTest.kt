@@ -266,6 +266,21 @@ class ServiceEngineTest {
     }
 
     @Test
+    fun aRestoreRetriesTheHeldTunnelWithoutDispatchingANewService() = runBlocking {
+        engine.launch(Dispatchers.IO.limitedParallelism(1))
+        connected()
+        core.startError = REFUSAL
+        engine.controller.rebuild()
+        withTimeout(5_000) { engine.status.first { it == Status.Failed(FailureReason.StartFailed, trafficHeld = true) } }
+
+        core.startError = null
+        engine.restore(OFFER, requested.single())
+        withTimeout(5_000) { engine.status.first { it is Status.Running } }
+        assertEquals(1, requested.size)
+        assertEquals(1, activations())
+    }
+
+    @Test
     fun aSecondTapAfterARestoreActivatesNothing() = runBlocking {
         val request = refusedStart()
         engine.restore(OFFER, request)

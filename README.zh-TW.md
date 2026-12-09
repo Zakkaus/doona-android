@@ -21,6 +21,7 @@ doona 是 [honk](https://github.com/daeuniverse/honk) 代理引擎的 Android VP
 ### 活動
 
 - 在「活動」連線或中斷連線，以「出站模式」切換「規則」、「全域」或「直連」，也可點「測試延遲」。快速設定的 doona 圖塊可切換 VPN，VPN 通知也能中斷連線。
+- 若「活動」顯示 VPN 流量已暫停，經由 VPN 的流量仍會封鎖。點選「重試」可重新連線，點選「中斷連線」可關閉 VPN。
 - 點「下載」或「上傳」開啟「流量」，查看即時速率，以及 honk 流量計數器起算後的用量和經過時間。圖表的時間範圍可選 1 分鐘至 1 小時，拖曳可查看各時間點的速率。
 
 <img src="android/doona-android/app/src/test/screenshots/app-rv-traffic-light.png" width="280" alt="流量頁的下載、上傳分頁與即時速率圖表">

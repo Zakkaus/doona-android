@@ -22,6 +22,7 @@ import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.ProviderKind
+import dev.doona.android.vpn.ended
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ import kotlinx.coroutines.withContext
  * a running tunnel's status or its switch. Before [ready] the tab shows 活動, which draws its own loading state.
  */
 internal fun showsWelcome(ready: Boolean, subscriptions: Int, anyNode: Boolean?, status: Status): Boolean =
-    ready && subscriptions == 0 && anyNode == false && (status is Status.Stopped || status is Status.Failed)
+    ready && subscriptions == 0 && anyNode == false && status.ended
 
 /**
  * The first run's state holder (plan §2.2): honk's subscriptions and nodes, as the subscription and node pages read them.

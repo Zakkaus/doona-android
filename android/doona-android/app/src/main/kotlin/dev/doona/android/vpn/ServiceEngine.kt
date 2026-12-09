@@ -140,8 +140,13 @@ class ServiceEngine internal constructor(
             }
     }
 
+    /** Reuses the foreground service during a held failure; dispatches only when a new start needs one. */
     override fun connect() {
         dispatch(controller.requestStart() ?: return)
+    }
+
+    override fun retryHeld(expected: Status.Failed) {
+        controller.retryHeld(expected)
     }
 
     /** Sends the start [generation] to the service; a start the system refused or found no service for ends. */
@@ -214,7 +219,7 @@ class ServiceEngine internal constructor(
         opener.refresh()
     }
 
-    /** The restore stays done when Android refuses the foreground start: the VPN stays off and the user is told to connect. */
+    /** Reuses a held session, or dispatches a fresh start if the restored session had ended. */
     private fun reconnect(request: Long) {
         val generation = controller.restartAfterRestore(request) ?: return
         try {
@@ -324,7 +329,7 @@ class ServiceEngine internal constructor(
                 expireDebugCapture = expireDebugCapture,
                 ipv6Off = { settings.ipv6Off.first() },
             )
-            // A new IPv6 choice rebuilds a running tunnel, as a new per-app policy does.
+            // A new IPv6 choice rebuilds a running or held tunnel, as a new per-app policy does.
             scope.launch { settings.ipv6Off.drop(1).collect { controller.rebuild() } }
             val engine = ServiceEngine(
                 core,

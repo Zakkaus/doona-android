@@ -217,6 +217,7 @@ internal fun activityNotice(
     allFailed: Boolean,
     signals: ActivitySignals = ActivitySignals(),
 ): RvActivityNotice? = when {
+    status is Status.Failed && status.trafficHeld -> if (crashOffered) RvActivityNotice.Crash else null
     signals.vpnRefused && (status == Status.Stopped || status is Status.Failed) -> RvActivityNotice.ConsentDenied
     status is Status.Failed -> failureNotice(status)
     !hasSubscriptions -> RvActivityNotice.NoSubscription

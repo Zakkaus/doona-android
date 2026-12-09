@@ -95,18 +95,24 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
      * and the rates show if [traffic] is given.
      */
     fun text(status: Status, traffic: Traffic?, outbound: MainOutbound? = null): Text? {
+        if (status.ended) return null
         val title = when (status) {
             Status.Starting -> context.getString(R.string.vpn_status_starting)
             is Status.Running -> outbound?.let(::outboundTitle) ?: context.getString(R.string.vpn_status_running)
             Status.Stopping -> context.getString(R.string.vpn_status_stopping)
-            Status.Stopped, is Status.Failed -> return null
+            is Status.Failed -> context.getString(R.string.vpn_status_failed)
+            Status.Stopped -> return null
         }
         // Written as 活動 writes a live rate (`0.0 kB/s`), not as Android writes a file size.
         val rates = traffic?.takeIf { status is Status.Running }?.let {
             val format = RvFormat(context.resources.configuration.locales[0])
             context.getString(R.string.vpn_rates, format.liveRate(it.upRate.toDouble()).toString(), format.liveRate(it.downRate.toDouble()).toString())
         }
-        return Text(title, rates, context.getString(R.string.vpn_action_disconnect))
+        val body = when (status) {
+            is Status.Failed -> context.getString(if (status.routesCovered) R.string.vpn_failure_traffic_held else R.string.vpn_failure_start_failed)
+            else -> rates
+        }
+        return Text(title, body, context.getString(R.string.vpn_action_disconnect))
     }
 
     private fun outboundTitle(outbound: MainOutbound): String? {
@@ -127,18 +133,22 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             .build()
     }
 
+    /** Configuration repair is available whether the failed start ended the session or left traffic held. */
+    suspend fun showConfigRepair(session: Session, offer: suspend () -> RestoreOffer?, isCurrent: () -> Boolean): Boolean {
+        val error = session.startError?.takeIf(::isConfigError) ?: return false
+        val restore = offer()
+        if (isCurrent()) showUnusable(context.startFailureText(error), restore, session.request)
+        return true
+    }
+
     /**
      * Tells why [session] ended. A start honk refused for its configuration shows 設定無法使用 instead, whatever the drop
      * setting, offering 還原上一版 when [offer] finds an earlier revision; any other refusal is an ordinary drop in honk's words.
      */
     suspend fun showDrop(session: Session, settings: DropNoticeSettings, offer: suspend () -> RestoreOffer?, isCurrent: () -> Boolean) {
         val reason = (session.status as? Status.Failed)?.reason ?: return
+        if (showConfigRepair(session, offer, isCurrent)) return
         val error = session.startError
-        if (error != null && isConfigError(error)) {
-            val restore = offer()
-            if (isCurrent()) showUnusable(context.startFailureText(error), restore, session.request)
-            return
-        }
         val blocked = session.startBlock != null || reason == FailureReason.VpnNotEstablished
         if (!blocked && !dropEnabled(settings)) return
         if (!isCurrent()) return

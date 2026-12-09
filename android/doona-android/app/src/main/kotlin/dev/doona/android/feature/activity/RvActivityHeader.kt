@@ -74,6 +74,7 @@ import dev.doona.android.designsystem.rv.rvShortWindow
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.trafficHeld
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.nodes.ui.rvLatencyFigure
@@ -211,7 +212,7 @@ private fun MainNodeFigure(state: RvActivityState, mode: RvRouteMode?, nodes: Li
  */
 @Composable
 internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> Unit, onConnect: () -> Unit, routes: RvActivityRoutes, pickMode: ((Mode) -> Unit)?) {
-    val on = state.status is Status.Running || state.status.busy
+    val on = state.status is Status.Running || state.status.busy || state.status.trafficHeld
     val labels = listOf(
         stringResource(if (on) R.string.rv_disconnect else R.string.rv_connect),
         stringResource(R.string.rv_action_mode),
