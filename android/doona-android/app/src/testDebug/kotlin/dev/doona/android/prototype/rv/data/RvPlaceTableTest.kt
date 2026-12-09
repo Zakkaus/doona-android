@@ -3,10 +3,10 @@ package dev.doona.android.prototype.rv.data
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.designsystem.rv.RvRegion
 import dev.doona.android.designsystem.rv.RvSpot
-import dev.doona.android.designsystem.rv.rvFlagArt
 import dev.doona.android.feature.model.RvCity
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.nodes.RvNodesPageState
+import dev.doona.android.flags.flagResource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -34,7 +34,7 @@ class RvPlaceTableTest {
 
     @Test
     fun everyMappedPlaceHasAFlag() {
-        RvPlace.entries.filter { it.mapped }.forEach { assertNotNull("$it has no flag", rvFlagArt(it.flag!!)) }
+        RvPlace.entries.filter { it.mapped }.forEach { assertNotNull("$it has no flag", flagResource(it.flag!!)) }
     }
 
     @Test

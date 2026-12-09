@@ -338,12 +338,10 @@ def assets():
         ('icons/src/main/res/drawable/sym_*.xml', 'Material Symbols Rounded', '10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7', 'Apache-2.0', 'https://github.com/google/material-design-icons', [APP / 'icons/LICENSE', APP / 'icons/NOTICE'], ''),
         ('flags/src/main/res/drawable/flag_*.xml', 'circle-flags', '379588b5da95482d6bbf10bd45644a35b0609ea6', 'MIT', 'https://github.com/HatScripts/circle-flags', [APP / 'flags/LICENSE', APP / 'flags/NOTICE'], ''),
     ]
-    # The app's own copies of set glyphs (rv_sym_*, rv_flag_*, ...) name their set in their first comment.
-    headed = {'Material Symbols Rounded': 'Material Symbols Rounded "', 'circle-flags': 'HatScripts circle-flags '}
     for glob, name, v, lic, src, texts, note in sets:
         matches = set(APP.glob(glob))
-        if name in headed:
-            matches |= {p for p in (main / 'res/drawable').glob('rv_*.xml') if headed[name] in first_comment(p)}
+        if name == 'Material Symbols Rounded':
+            matches |= {p for p in (main / 'res/drawable').glob('rv_*.xml') if 'Material Symbols Rounded "' in first_comment(p)}
         if matches:
             add('artwork', name, v, lic, src, texts, note)
             paths -= matches
