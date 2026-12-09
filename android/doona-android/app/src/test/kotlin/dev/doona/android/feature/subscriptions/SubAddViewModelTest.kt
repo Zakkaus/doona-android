@@ -82,6 +82,53 @@ class SubAddViewModelTest {
     private fun sent(field: String) = Json.parseToJsonElement(adds().last().body!!).jsonObject[field]?.jsonPrimitive?.content
 
     @Test
+    fun `public HTTP waits for confirmation before adding`() = runTest {
+        val url = "HTTP://sub.example/api?token=1"
+        val vm = page()
+        vm.type(url)
+        vm.import()
+        assertTrue(vm.uiState.value.confirmHttp)
+        assertTrue(adds().isEmpty())
+
+        vm.confirmHttp()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.confirmHttp)
+        assertEquals(url, sent("url"))
+        assertTrue(vm.uiState.value.phase is RvAddPhase.Done)
+    }
+
+    @Test
+    fun `cancelling or replacing the link does not approve a public HTTP download`() = runTest {
+        val vm = page()
+        vm.type("http://sub.example/one")
+        vm.import()
+        vm.dismissHttp()
+        assertFalse(vm.uiState.value.confirmHttp)
+        vm.confirmHttp()
+        assertTrue(adds().isEmpty())
+
+        vm.import()
+        vm.prefill(IncomingImport.Subscription("http://sub.example/two"))
+        assertFalse(vm.uiState.value.confirmHttp)
+        vm.confirmHttp()
+        assertTrue(adds().isEmpty())
+    }
+
+    @Test
+    fun `LAN HTTP and public HTTPS start without confirmation`() = runTest {
+        for (url in listOf(LAN_LINK, LINK)) {
+            honk.provide(url)
+            val vm = page()
+            vm.type(url)
+            vm.import()
+            advanceUntilIdle()
+            assertFalse(url, vm.uiState.value.confirmHttp)
+            assertEquals(url, sent("url"))
+            assertTrue(url, vm.uiState.value.phase is RvAddPhase.Done)
+        }
+    }
+
+    @Test
     fun `the chosen update interval is sent with the add, in place of the default`() = runTest {
         val vm = page()
         assertEquals(DAE_DEFAULT_INTERVAL, vm.uiState.value.defaultInterval)

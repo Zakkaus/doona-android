@@ -33,6 +33,7 @@ internal data class SubAddLocal(
     val own: Long? = null,
     val scanProblem: RvScanProblem? = null,
     val sharedFileLimitKiB: Int? = null,
+    val pendingHttp: ImportRequest? = null,
 )
 
 /**
@@ -65,6 +66,7 @@ internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boo
     phase = rvAddPhase(local.own, import, lanAsking),
     scanProblem = local.scanProblem,
     sharedFileLimitKiB = local.sharedFileLimitKiB,
+    confirmHttp = local.pendingHttp != null,
 )
 
 /**
@@ -127,7 +129,15 @@ internal class SubAddViewModel(
      */
     fun edit(state: RvAddState) = local.update {
         val renamed = state.name != it.name && (rvAddPhase(it.own, imports.state.value, lanAsking = false) as? RvAddPhase.Failed)?.nameTaken == true
-        it.copy(link = state.link.trim(), name = state.name, userAgent = state.userAgent, interval = state.interval, scanProblem = null, own = it.own.takeUnless { renamed })
+        it.copy(
+            link = state.link.trim(),
+            name = state.name,
+            userAgent = state.userAgent,
+            interval = state.interval,
+            scanProblem = null,
+            own = it.own.takeUnless { renamed },
+            pendingHttp = null,
+        )
     }
 
     /** Whether the clipboard may hold a link, from its description only; the page calls it when it comes to the front. */
@@ -136,7 +146,9 @@ internal class SubAddViewModel(
     /** The clipboard's link into the link field, read now that the user asked for it. */
     fun paste() {
         val link = clipboard.link()
-        local.update { if (link == null) it.copy(clipboardHasLink = false) else it.copy(link = link, scanProblem = null) }
+        local.update {
+            if (link == null) it.copy(clipboardHasLink = false) else it.copy(link = link, scanProblem = null, pendingHttp = null)
+        }
     }
 
     /**
@@ -172,8 +184,26 @@ internal class SubAddViewModel(
     /** Imports what the fields describe (重試 does the same). Nothing starts while an import runs or the fields are not valid. */
     fun import() {
         val typed = local.value
-        if (urlProblem(typed.link) != null || !rvNameValid(typed.name) || !rvAgentValid(typed.userAgent)) return
-        val id = imports.start(ImportRequest(typed.link.trim(), typed.name.trim().ifEmpty { null }, rvAgentOf(typed.userAgent), typed.interval)) ?: return
+        val url = typed.link.trim()
+        if (imports.state.value.busy || urlProblem(url) != null || !rvNameValid(typed.name) || !rvAgentValid(typed.userAgent)) return
+        val request = ImportRequest(url, typed.name.trim().ifEmpty { null }, rvAgentOf(typed.userAgent), typed.interval)
+        if (needsHttpConsent(request.url)) {
+            local.update { it.copy(pendingHttp = request) }
+        } else {
+            startImport(request)
+        }
+    }
+
+    fun dismissHttp() = local.update { it.copy(pendingHttp = null) }
+
+    fun confirmHttp() {
+        val request = local.value.pendingHttp ?: return
+        dismissHttp()
+        startImport(request)
+    }
+
+    private fun startImport(request: ImportRequest) {
+        val id = imports.start(request) ?: return
         local.update { it.copy(own = id) }
     }
 

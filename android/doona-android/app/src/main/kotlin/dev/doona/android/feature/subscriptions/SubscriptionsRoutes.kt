@@ -21,6 +21,7 @@ import dev.doona.android.R
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
 import dev.doona.android.designsystem.rv.LocalRvUpdating
+import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.feature.RvActionHaptic
@@ -220,6 +221,15 @@ internal fun SubAddRoute(
         },
         onDismissScan = viewModel::dismissScanProblem,
         onDismissSharedFileError = viewModel::dismissSharedFileError,
+    )
+    RvConfirmSheet(
+        visible = state.confirmHttp,
+        title = stringResource(R.string.rv_add_http_title),
+        body = stringResource(R.string.rv_add_http_body),
+        confirm = stringResource(R.string.rv_add_http_confirm),
+        dismiss = stringResource(R.string.rv_cancel),
+        onConfirm = viewModel::confirmHttp,
+        onDismiss = viewModel::dismissHttp,
     )
 }
 

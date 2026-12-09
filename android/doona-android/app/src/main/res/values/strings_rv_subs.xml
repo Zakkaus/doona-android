@@ -43,6 +43,9 @@
     <string name="rv_save">Save</string>
     <string name="rv_add_clipboard">Use the copied link</string>
     <string name="rv_add_import">Add</string>
+    <string name="rv_add_http_title">Unencrypted HTTP subscription</string>
+    <string name="rv_add_http_body">The URL token and subscription contents will be sent without encryption. Use HTTPS if available.</string>
+    <string name="rv_add_http_confirm">Add anyway</string>
     <string name="rv_add_importing">Adding…</string>
     <string name="rv_add_downloaded">Downloaded %1$s</string>
     <string name="rv_add_done">Added %1$s</string>

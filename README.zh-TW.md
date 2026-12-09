@@ -12,7 +12,7 @@
 
 doona 是 [honk](https://github.com/daeuniverse/honk) 代理引擎的 Android VPN 用戶端。App 內建 honk 原生函式庫，需使用 Android 12（API 31）以上的 arm64 裝置。
 
-依[建置](#建置)步驟取得並安裝 APK。若使用訂閱，點「新增訂閱」，輸入連結後點「新增」。等訂閱新增完成，再點「完成」返回。在「活動」點「連線」，允許 Android 建立 VPN。
+依[建置](#建置)步驟取得並安裝 APK。若使用訂閱，點「新增訂閱」，輸入連結後點「新增」。公網 HTTP 連結須確認才會以明文下載。等訂閱新增完成，再點「完成」返回。在「活動」點「連線」，允許 Android 建立 VPN。
 
 <img src="doc/images/overview-zh-TW.webp" alt="上排為活動、策略、連線，下排為統計、設定及節點詳情">
 

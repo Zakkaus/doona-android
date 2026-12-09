@@ -57,18 +57,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The wired subscription pages and the welcome page (`app-rv-<screen>-*`, plan §2.4): honk's RV sample profile
- * ([HonkFixtures.rvSample]) through each page's route, view model and mapper, in zh light, dark, fs200 and en light,
- * each set against its `proto-rv` golden. 新增訂閱 is driven as the user drives it: the name typed and the keyboard put
- * away, the link taken from the clipboard's row, 新增 tapped. honk answers each add (Harbor Cloud as it is in the
- * sample, or the failure under test), or never, for the import in flight. The sheets and the long-press menu open as
- * the user opens them, in their own windows, so those goldens capture every window (light and dark, as their approved
- * goldens). The welcome page and the 組態內 card still read the engine.
- */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "zh-rTW-w412dp-h915dp-notnight-xhdpi")
@@ -125,6 +117,16 @@ class AppRvSubsShotTest {
     @Test
     @Config(qualifiers = RV_EN)
     fun addEn() = add("sub-add", Answer.None, typed = false, english = true)
+
+    @Test fun httpWarningLight() = add("sub-add-http-warning", Answer.None, warnHttp = true)
+
+    @Test fun httpWarningDark() = add("sub-add-http-warning", Answer.None, dark = true, warnHttp = true)
+
+    @Test fun httpWarningFs200() = add("sub-add-http-warning", Answer.None, fontScale = RV_FS200, warnHttp = true)
+
+    @Test
+    @Config(qualifiers = RV_EN)
+    fun httpWarningEn() = add("sub-add-http-warning", Answer.None, english = true, warnHttp = true)
 
     @Test fun importingLight() = add("sub-adding-unknown", Answer.Never, busyFrames = BUSY_FRAMES)
 
@@ -300,10 +302,7 @@ class AppRvSubsShotTest {
 
     @Test fun userAgentDark() = shot("sub-detail-user-agent", dark = true, whole = false, windows = true, before = { tap(R.string.rv_sub_user_agent) }) { Detail() }
 
-    /**
-     * A link on the local network added: the import asks for the permission before it adds to honk, and the app's prompt
-     * asks over the page. Until P1b this is the old dialog ([LocalNetworkPrompts]), not the approved sheet.
-     */
+    /** Adding a LAN link with local network access still denied. */
     @Test fun lanAskLight() = lan("sub-add-lan-ask", refused = false)
 
     @Test fun lanAskDark() = lan("sub-add-lan-ask", refused = false, dark = true)
@@ -431,12 +430,6 @@ class AppRvSubsShotTest {
         }
     }
 
-    /**
-     * 新增訂閱 over honk answering the add with [answer]; with [typed] the sample's name is typed, the keyboard put away,
-     * the link taken from the clipboard's row and 新增 tapped, so no field keeps the focus or a scrolled link. With
-     * [busyFrames] the clock stops at the tap and runs that many frames, so a busy bar is drawn at a fixed point; else
-     * the shot waits for the import to end, as an add honk runs in the background ends after its first poll.
-     */
     private fun add(
         name: String,
         answer: Answer,
@@ -445,15 +438,18 @@ class AppRvSubsShotTest {
         fontScale: Float = 1f,
         english: Boolean = false,
         busyFrames: Int = 0,
+        warnHttp: Boolean = false,
     ) {
-        // The clipboard holds a link, as on the approved page; its content is read only if its row is tapped.
-        clipboard().setPrimaryClip(ClipData.newPlainText(null, RV_SAMPLE_LINK))
+        if (warnHttp && fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
+        val link = if (warnHttp) RV_SAMPLE_LINK.replaceFirst("https://", "http://") else RV_SAMPLE_LINK
+        clipboard().setPrimaryClip(ClipData.newPlainText(null, link))
         shot(
             name,
             dark,
             fontScale,
             english,
-            whole = fontScale == 1f,
+            whole = fontScale == 1f && !warnHttp,
+            windows = warnHttp,
             before = {
                 if (typed) {
                     onAllNodes(hasSetTextAction())[1].performTextReplacement(RvData.subscriptions.first().name)
@@ -462,7 +458,11 @@ class AppRvSubsShotTest {
                     if (busyFrames > 0) mainClock.autoAdvance = false
                     onNodeWithText(string(R.string.rv_add_import)).performClick()
                     repeat(busyFrames) { mainClock.advanceTimeByFrame() }
-                    if (busyFrames == 0) waitUntil(POLL_WAIT_MS) { onAllNodesWithText(string(R.string.rv_add_importing)).fetchSemanticsNodes().isEmpty() }
+                    if (warnHttp) {
+                        onNodeWithText(string(R.string.rv_add_http_title)).assertIsDisplayed()
+                    } else if (busyFrames == 0) {
+                        waitUntil(POLL_WAIT_MS) { onAllNodesWithText(string(R.string.rv_add_importing)).fetchSemanticsNodes().isEmpty() }
+                    }
                 }
             },
         ) { Add(answer) }

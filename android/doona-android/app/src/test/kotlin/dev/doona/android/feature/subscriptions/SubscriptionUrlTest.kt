@@ -27,6 +27,38 @@ class SubscriptionUrlTest {
     }
 
     @Test
+    fun `cleartext needs consent except for local literals and local names`() {
+        listOf(
+            "10.0.0.1",
+            "172.16.0.1",
+            "172.31.255.254",
+            "192.168.1.1",
+            "169.254.1.2",
+            "127.42.0.1",
+            "LOCALHOST.",
+            "nas.LOCAL.",
+            "bücher.local:8080",
+            "[::1]",
+            "[fe80::a]",
+            "user@[fdff::1]:8080",
+            "[::ffff:192.168.1.1]",
+        ).forEach { assertFalse(it, needsHttpConsent("http://$it/sub")) }
+        listOf(
+            "example.invalid",
+            "bücher.example",
+            "192.168.1.1.example",
+            "nas.local.example",
+            "localhost@sub.example",
+            "172.15.0.1",
+            "172.32.0.1",
+            "100.64.0.1",
+            "010.0.0.1",
+            "[2001:db8::1]",
+        ).forEach { assertTrue(it, needsHttpConsent("HTTP://$it/sub")) }
+        assertFalse(needsHttpConsent("https://example.invalid/sub"))
+    }
+
+    @Test
     fun `nothing or only blanks is empty`() {
         assertEquals(UrlProblem.Empty, urlProblem(""))
         assertEquals(UrlProblem.Empty, urlProblem("   \n"))

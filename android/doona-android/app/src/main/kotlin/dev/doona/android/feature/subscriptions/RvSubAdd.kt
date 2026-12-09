@@ -116,6 +116,7 @@ internal data class RvAddState(
     val phase: RvAddPhase = RvAddPhase.Editing,
     val scanProblem: RvScanProblem? = null,
     val sharedFileLimitKiB: Int? = null,
+    val confirmHttp: Boolean = false,
 )
 
 /**
