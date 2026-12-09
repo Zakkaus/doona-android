@@ -3,9 +3,12 @@ package dev.doona.android.honk
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -13,31 +16,44 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.coroutines.CoroutineContext
 
-/** Where a stream resumes: the id of the last event read, kept across collections of [events]. */
+/** Where a stream resumes: the id of the last event handled, kept across collections of [events]. */
 internal class StreamCursor {
     @Volatile
     var id: String? = null
+        private set
+
+    fun handled(event: NativeEvent?) {
+        if (event == null) id = null else event.id?.let { id = it }
+    }
 }
 
 /**
- * honk's SSE stream at [path] as a cold flow in [context]: collecting it opens the stream, and cancelling the collection
- * closes it. Each event's id goes to [cursor], and the stream opens after it, so a later collection resumes where this
- * one stopped. When honk ends the stream, it opens again after [retryMs]. When honk no longer keeps the cursor (409
- * `event_cursor_expired`), the flow emits null, the gap, and opens the stream from its head. Any other refusal ends
- * the flow with honk's [dev.doona.android.engine.EngineException].
+ * Collecting opens honk's SSE stream at [path] in [context]; cancelling closes it. The collector records or skips
+ * each event, then commits it with [StreamCursor.handled]. The next read waits until the collector returns.
+ * When honk ends the stream, it opens again after [retryMs]. An expired cursor emits null (a gap); the collector
+ * clears the cursor by handling the gap. Any other refusal ends the flow with honk's error.
  */
 internal fun NativeApi.events(path: String, cursor: StreamCursor, context: CoroutineContext = Dispatchers.IO, retryMs: Long = STREAM_RETRY_MS): Flow<NativeEvent?> = flow {
-    while (true) {
-        val refusal = read(path, cursor) { emit(it) }
-        if (refusal != null && cursorExpired(refusal)) {
-            cursor.id = null
-            emit(null)
-        } else {
-            refusal?.expectOk("GET", path)
-            delay(retryMs)
+    val handled = Channel<Unit>()
+    channelFlow {
+        suspend fun deliver(event: NativeEvent?) {
+            send(event)
+            handled.receive()
         }
+        while (true) {
+            val refusal = read(path, cursor, ::deliver)
+            if (refusal != null && cursorExpired(refusal)) {
+                deliver(null)
+            } else {
+                refusal?.expectOk("GET", path)
+                delay(retryMs)
+            }
+        }
+    }.buffer(Channel.RENDEZVOUS).flowOn(context).collect {
+        emit(it)
+        handled.send(Unit)
     }
-}.flowOn(context)
+}
 
 /**
  * One connection of the stream at [path], each event to [onEvent] until it ends: honk's refusal, or null when honk or
@@ -58,7 +74,6 @@ private suspend fun NativeApi.read(path: String, cursor: StreamCursor, onEvent: 
         try {
             var item = stream.next()
             while (item is NativeEvent) {
-                item.id?.let { cursor.id = it }
                 onEvent(item)
                 item = stream.next()
             }

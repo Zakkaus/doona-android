@@ -23,6 +23,7 @@ import dev.doona.android.report.AppInfo
 import dev.doona.android.report.CrashFiles
 import dev.doona.android.report.CrashOffer
 import dev.doona.android.report.ExportTokens
+import dev.doona.android.report.HonkLevel
 import dev.doona.android.report.RedactionOptions
 import dev.doona.android.report.ReportExport
 import dev.doona.android.report.ReportExporter
@@ -209,7 +210,7 @@ private fun shotExport(tmp: TemporaryFolder): ReportExport {
         { app },
         scope,
         Dispatchers.Unconfined,
-        LogLevelController({ Result.success(Unit) }, scope) { 0L },
+        LogLevelController(HonkLevel(), scope) { 0L },
         testFlowEvents(Dispatchers.Unconfined),
         { emptyList() },
     ) { 0L }

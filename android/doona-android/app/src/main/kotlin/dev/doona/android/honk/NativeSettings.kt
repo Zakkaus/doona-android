@@ -126,15 +126,9 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
     /** The level honk logs at and its override's version; null when honk reports no log settings. */
     fun logSettings(): LogSettings? = api.read("GET", SETTINGS, RuntimeSettings.serializer()).log
 
-    /** Sets the level honk logs at until it restarts or activates a configuration; the configuration file keeps its own. */
-    fun setLogLevel(level: RvLogLevel) {
-        val _ = overrideLogLevel(level)
-    }
-
     /**
-     * [setLogLevel], returning the version honk gives the override. With [ifMatch], an earlier such version, honk changes
-     * the level only while that override still stands and otherwise fails with [ErrorCode.Conflict]: the level was set
-     * elsewhere, or a configuration was activated.
+     * Sets the runtime log level and returns the override's version. With [ifMatch], honk changes the level only
+     * while that override still stands. A newer override or configuration activation fails with [ErrorCode.Conflict].
      */
     fun overrideLogLevel(level: RvLogLevel, ifMatch: String? = null): String? {
         val body = buildJsonObject { putJsonObject("log") { put("level", level.name.lowercase()) } }.toString()

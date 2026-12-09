@@ -110,7 +110,7 @@ class ReportExportTest : ExportFixture() {
     fun `the capture ends once the report is written`() = runTest {
         val engine = fixtureEngine()
         val honk = HonkLevel()
-        val logLevels = LogLevelController(honk::set, backgroundScope) { testScheduler.currentTime }
+        val logLevels = LogLevelController(honk, backgroundScope) { testScheduler.currentTime }
         logLevels.set(RvLogLevel.Debug).getOrThrow()
 
         assertTrue(ReportExport.REPORT_ENTRY in entries(export(engine, logLevels = logLevels).build()!!.file))
@@ -142,16 +142,16 @@ class ReportExportTest : ExportFixture() {
     @Test
     fun `a report is ready even while Info is blocked`() = runTest {
         val engine = fixtureEngine()
-        val honk = HonkLevel()
         val resetStarted = CompletableDeferred<Unit>()
         val resetAllowed = CompletableDeferred<Unit>()
-        val levels = LogLevelController({ level ->
+        val honk = HonkLevel { level ->
             if (level == RvLogLevel.Info) {
                 resetStarted.complete(Unit)
                 resetAllowed.await()
             }
-            honk.set(level)
-        }, backgroundScope) { testScheduler.currentTime }
+            Result.success(Unit)
+        }
+        val levels = LogLevelController(honk, backgroundScope) { testScheduler.currentTime }
         levels.set(RvLogLevel.Debug).getOrThrow()
 
         val building = async { export(engine, logLevels = levels).build() }
@@ -167,9 +167,10 @@ class ReportExportTest : ExportFixture() {
     }
 
     @Test
-    fun `cancellation returning from IO keeps a completed report`() = runTest {
+    fun `cancellation returning from IO discards the zip and its token but keeps the crash`() = runTest {
         val engine = fixtureEngine()
-        val levels = LogLevelController(HonkLevel()::set, backgroundScope) { testScheduler.currentTime }
+        val crash = appCrash(1_795_300_150_000)
+        val levels = LogLevelController(HonkLevel(), backgroundScope) { testScheduler.currentTime }
         val files = CrashFiles(crashDir)
         // The build, cancelled from inside as it returns from IO.
         lateinit var building: Job
@@ -193,9 +194,9 @@ class ReportExportTest : ExportFixture() {
         building.join()
         runCurrent()
 
-        val zips = outDir.listFiles()!!.filter { it.extension == "zip" }
-        assertEquals("the completed zip was deleted", 1, zips.size)
-        assertTrue(ReportExport.REPORT_ENTRY in entries(zips.single()))
+        assertEquals(emptyList<String>(), outDir.list()!!.toList())
+        assertEquals("[]", tokensFile.readText())
+        assertTrue(crashDir.resolve(crash).isFile)
     }
 
     @Test
@@ -256,7 +257,7 @@ class ReportExportTest : ExportFixture() {
         val offer = CrashOffer(files, tmp.root.resolve("seen")).apply { check() }
         assertTrue(offer.offered.value)
         val engine = fixtureEngine()
-        val logLevels = LogLevelController(HonkLevel()::set, backgroundScope) { testScheduler.currentTime }
+        val logLevels = LogLevelController(HonkLevel(), backgroundScope) { testScheduler.currentTime }
         val io = StandardTestDispatcher(testScheduler)
         ReportExport(engine, ReportHonk.secrets(), files, offer, { outDir }, tokens, { app }, this, io, logLevels, testFlowEvents(io)).build()
         assertFalse(offer.offered.value)

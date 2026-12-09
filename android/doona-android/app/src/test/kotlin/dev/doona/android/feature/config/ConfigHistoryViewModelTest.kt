@@ -2,6 +2,7 @@ package dev.doona.android.feature.config
 
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
+import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.revisionNameAccepted
@@ -237,9 +238,42 @@ class ConfigHistoryViewModelTest {
     @Test
     fun anUnreadablePickedFileLeavesTheConfigurationUntouched() {
         val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined)
-        vm.import(null)
+        vm.import { null }
         assertEquals(RvConfigImport.Failed(null), vm.imported.value)
         assertTrue(honk.calls.none { it.method != "GET" })
+    }
+
+    @Test
+    fun importEnforcesSourceAndEncodedRequestLimitsBeforeReplacingTheEntry() = runTest {
+        val vm = ConfigOverviewViewModel(honk, reads = UnconfinedTestDispatcher(testScheduler))
+        val caps = HonkFixtures.body("capabilities/db-store").replace("\"max_bytes\": 61440", "\"max_bytes\": 128")
+        honk.on("GET", "/api/v1/capabilities", 200, caps)
+        vm.import { "é".repeat(65).byteInputStream() }
+        assertEquals(RvConfigImport.Failed(ErrorCode.SourceLimit), vm.imported.value)
+        assertTrue(honk.calls.none { it.method != "GET" })
+
+        vm.import { ByteArray(128) { 0xff.toByte() }.inputStream() }
+        assertEquals(RvConfigImport.Failed(ErrorCode.SourceLimit), vm.imported.value)
+        assertTrue(honk.calls.none { it.method == "PUT" })
+
+        honk.on("GET", "/api/v1/capabilities", 200, caps.replace("\"max_json_body_bytes\": 65536", "\"max_json_body_bytes\": 160"))
+        val before = honk.calls.count { it.method != "GET" }
+        vm.import { "\"".repeat(100).byteInputStream() }
+        assertEquals(RvConfigImport.Failed(ErrorCode.RequestTooLarge), vm.imported.value)
+        assertEquals(before, honk.calls.count { it.method != "GET" })
+
+        honk.on("GET", "/api/v1/capabilities", 200, caps)
+        honk.on("POST", "/api/v1/config/validate", 200, """{"valid":false,"diagnostics":[]}""")
+        vm.import { "global {}".byteInputStream() }
+        assertEquals(RvConfigImport.Rejected(null), vm.imported.value)
+        assertTrue(honk.calls.none { it.method == "PUT" })
+
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+        honk.on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+        vm.import { ("global {}\n# " + "é".repeat(58)).byteInputStream() }
+        advanceUntilIdle()
+        assertEquals(RvConfigImport.Done, vm.imported.value)
+        assertEquals("/api/v1/config/sources/source-f1", honk.calls.single { it.method == "PUT" }.path)
     }
 
     /**

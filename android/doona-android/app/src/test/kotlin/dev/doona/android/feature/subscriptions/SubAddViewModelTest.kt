@@ -397,8 +397,8 @@ class SubAddViewModelTest {
     @Test
     fun `what came in is counted by protocol`() = runTest {
         assertEquals(
-            listOf(RvProtocolCount("VLESS", 2), RvProtocolCount("Trojan", 1), RvProtocolCount("mystery", 1)),
-            rvProtocolCounts(listOf("trojan", "vless", "mystery", "vless")),
+            listOf(RvProtocolCount("VLESS", 2), RvProtocolCount("Trojan", 1), RvProtocolCount("MyStErY", 1), RvProtocolCount("SOCKS5", 1)),
+            rvProtocolCounts(listOf("trojan", "vless", "MyStErY", "vless", "socks5")),
         )
     }
 

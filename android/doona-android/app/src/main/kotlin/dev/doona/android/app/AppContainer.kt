@@ -12,6 +12,7 @@ import dev.doona.android.data.network.ownAddresses
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.DebugCaptureStore
 import dev.doona.android.data.settings.LogLevelController
+import dev.doona.android.data.settings.NativeLogLevel
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
@@ -39,7 +40,6 @@ import dev.doona.android.report.reportDir
 import dev.doona.android.vpn.GeoUpdateScheduler
 import dev.doona.android.vpn.QuickTile
 import dev.doona.android.vpn.active
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +53,6 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -141,15 +140,7 @@ class AppContainer(
     }
 
     internal val logLevels: LogLevelController by lazy {
-        LogLevelController({ level ->
-            try {
-                Result.success(withContext(io) { nativeSettings.setLogLevel(level) })
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }, uiScope, debugCaptures, clock = SystemClock::elapsedRealtime)
+        LogLevelController(NativeLogLevel(nativeSettings, io), uiScope, debugCaptures, clock = SystemClock::elapsedRealtime)
     }
 
     /** 除錯's saved end in [AppSettings], looked up at each read and write: the process builds [logLevels] at its start. */

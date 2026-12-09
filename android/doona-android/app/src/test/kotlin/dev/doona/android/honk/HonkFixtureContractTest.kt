@@ -120,7 +120,7 @@ class HonkFixtureContractTest {
             { NativeGroupConfig(api).write("group-proxy", config, edited) },
             { NativeSettings(api).setGeoInterval(RvGeoInterval.Weekly) },
             { NativeSettings(api).setGeoInterval(RvGeoInterval.Off) },
-            { NativeSettings(api).setLogLevel(RvLogLevel.Info) },
+            { val _ = NativeSettings(api).overrideLogLevel(RvLogLevel.Info) },
             { NativeProbes(api).node("node-hk-01") },
             { NativeProbes(api).groups(listOf(group)) },
             { NativeRouting(api).trace(HonkTraceInput(Transport.Tcp, 443, domain = "example.com")) },

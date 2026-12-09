@@ -87,12 +87,20 @@ class ExportedCrashTest {
     fun `the app writes only a version line the export keeps`() {
         val app = AppInfo("0.1", 1, "debug", listOf("arm64-v8a"), "16", 36, "Google", "Pixel 9")
         assertEquals("0.1 debug arm64-v8a-android", app.crashVersion)
+        val alpha = app.copy(version = "0.1.0-alpha.1", buildType = "release")
+        assertEquals("0.1.0-alpha.1 release arm64-v8a-android", alpha.crashVersion)
+        for (invalid in listOf("0.1.0-alpha.private", "0.1.0-alpha.1234567890", "0.1.0-beta.1")) {
+            assertEquals("unknown release arm64-v8a-android", alpha.copy(version = invalid).crashVersion)
+            assertEquals(file(head + rest), exported(head + "version: $invalid release arm64-v8a-android" + rest))
+        }
         val odd = app.copy(version = "customer.example.net", buildType = "staging", abis = listOf("hunter2"))
         assertEquals("unknown unknown unknown-android", odd.crashVersion)
         assertEquals("unknown release unknown-android", app.copy(version = "", buildType = "release", abis = emptyList()).crashVersion)
-        for (info in listOf(app, odd)) {
+        for (info in listOf(app, alpha, odd)) {
             val text = crashText("java.lang.IllegalStateException", null, true, info.crashVersion, 1_795_300_150_000)
             assertEquals(text, scrubber.crash(text.toByteArray(), KnownNames())!!.decodeToString())
         }
+        val core = "source: core\nversion: 0.1.0-alpha.1 release aarch64-android\nbacktrace:\n"
+        assertEquals("source: core\nbacktrace:\n", scrubber.crash(core.toByteArray(), KnownNames())!!.decodeToString())
     }
 }

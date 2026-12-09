@@ -12,6 +12,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkPolicyRead
+import dev.doona.android.honk.HonkValidation
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRevisions
@@ -26,6 +27,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 
 /** A page of the configuration that reads once and again on 重試: its [value] once read, why the last read failed. */
 @Immutable
@@ -109,35 +113,31 @@ internal class ConfigOverviewViewModel(
         return read.copy(canCreate = capabilities.create, canInclude = capabilities.includeIn)
     }
 
-    /**
-     * 匯入: honk checks [text] as the entry file ([NativeConfig.validate]); a file it accepts replaces the entry file and
-     * the page reads again, one it rejects changes nothing and says honk's first error (owner, q-import 2026-11-26).
-     * A null [text] means the chosen file could not be read.
-     */
-    fun import(text: String?, readError: ErrorCode? = null) {
-        if (text == null) {
-            _imported.value = RvConfigImport.Failed(readError)
-            return
-        }
+    /** 匯入: honk validates the picked file as the entry, then reloads it if accepted. */
+    fun import(open: () -> InputStream?) {
         _imported.value = null
         viewModelScope.launch(reads) {
             _imported.value = try {
                 val native = NativeConfig(api)
-                val main = native.config().main
-                val check = native.validate(listOf(main.path to text))
-                if (check.valid) {
-                    native.replace(main, text)
-                    retry()
-                    RvConfigImport.Done
-                } else {
-                    RvConfigImport.Rejected(check.diagnostics.firstOrNull { it.level == "error" }?.message ?: check.diagnostics.firstOrNull()?.message)
-                }
+                val limits = native.importLimits()
+                val text = open()?.use { readImport(it, limits.readBytes) }
+                if (text == null) RvConfigImport.Failed(null) else importOutcome(native.importEntry(text, limits))
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: IOException) {
+                RvConfigImport.Failed(null)
             } catch (error: Exception) {
                 RvConfigImport.Failed(error.errorCode())
             }
         }
+    }
+
+    private fun importOutcome(check: HonkValidation): RvConfigImport {
+        if (!check.valid) {
+            return RvConfigImport.Rejected(check.diagnostics.firstOrNull { it.level == "error" }?.message ?: check.diagnostics.firstOrNull()?.message)
+        }
+        retry()
+        return RvConfigImport.Done
     }
 
     /** The import's banner was read. */
@@ -236,6 +236,17 @@ internal class ConfigOverviewViewModel(
 
     companion object {
         fun factory(api: NativeApi): ViewModelProvider.Factory = viewModelFactory { initializer { ConfigOverviewViewModel(api) } }
+    }
+}
+
+private fun readImport(input: InputStream, limit: Int): String {
+    val bytes = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val n = input.read(buffer, 0, minOf(buffer.size, limit - bytes.size() + 1))
+        if (n < 0) return bytes.toString(Charsets.UTF_8.name())
+        if (bytes.size() + n > limit) throw EngineException(ErrorCode.SourceLimit)
+        bytes.write(buffer, 0, n)
     }
 }
 

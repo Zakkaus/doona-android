@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -39,7 +38,6 @@ import dev.doona.android.designsystem.rv.RvSheet
 import dev.doona.android.designsystem.rv.RvSheetBody
 import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvStatRow
-import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
@@ -54,10 +52,6 @@ import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
 import dev.doona.android.feature.settings.changeBanner
 import dev.doona.android.honk.NativeApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 
 internal val PRIMARY_TEMPLATE_IDS = listOf("cn-direct", "gfw", "global")
 internal val MORE_TEMPLATE_IDS = listOf("single", "services", "regions", "homebound")
@@ -130,7 +124,7 @@ internal fun ConfigOverviewRoute(api: NativeApi, onBack: () -> Unit, routes: Con
 
 /**
  * 設定檔 on a given [viewModel], for a caller (a test) that makes its own. 匯入設定檔 opens the system picker and hands
- * the picked file's text to [ConfigOverviewViewModel.import]; how it ended is the page's banner.
+ * the picked file to [ConfigOverviewViewModel.import]; how it ended is the page's banner.
  */
 @Composable
 internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () -> Unit, routes: ConfigRoutes) {
@@ -145,29 +139,11 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
     RvActionHaptic(imported) { _, now -> now?.let { if (it == RvConfigImport.Done) HapticFeedbackType.Confirm else HapticFeedbackType.Reject } }
     RvRejectHaptic(writeFailure)
     RvRejectHaptic(notIncluded)
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val resolver = LocalContext.current.contentResolver
     var newPath by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = ByteArrayOutputStream()
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            if (bytes.size() + n > RvConfigLimits.BYTES) throw EngineException(ErrorCode.SourceLimit)
-                            bytes.write(buffer, 0, n)
-                        }
-                        bytes.toString(Charsets.UTF_8.name())
-                    }
-                }
-            }
-            viewModel.import(result.getOrNull(), (result.exceptionOrNull() as? EngineException)?.code)
-        }
+        viewModel.import { resolver.openInputStream(uri) }
     }
     // One page from the first wait on: before the read it is the title, the read's failure and 範本.
     val config = ui.value

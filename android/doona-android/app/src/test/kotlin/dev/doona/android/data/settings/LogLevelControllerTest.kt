@@ -3,6 +3,9 @@ package dev.doona.android.data.settings
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.settings.RvLogLevel
+import dev.doona.android.honk.FakeHonk
+import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeSettings
 import dev.doona.android.report.AppEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,10 +46,8 @@ class LogLevelControllerTest {
         for (refusals in 1..2) {
             AppEvents.clear()
             var resets = 0
-            val engine = Honk()
-            val levels = LogLevelController({ level ->
-                if (level == RvLogLevel.Info && ++resets <= refusals) Result.failure(EngineException(ErrorCode.Busy)) else engine.set(level)
-            }, backgroundScope) { testScheduler.currentTime }
+            val engine = Honk { level -> level == RvLogLevel.Info && ++resets <= refusals }
+            val levels = levels(engine)
             levels.set(RvLogLevel.Debug).getOrThrow()
             advanceTimeBy(3_600_000)
             runCurrent()
@@ -73,12 +74,12 @@ class LogLevelControllerTest {
         val store = AppSettings(MemoryPreferences())
         val wall = { 1_700_000_000_000L + testScheduler.currentTime }
         val killed = CoroutineScope(StandardTestDispatcher(testScheduler))
-        LogLevelController(Honk()::set, killed, store, wall) { testScheduler.currentTime }.set(RvLogLevel.Debug).getOrThrow()
+        LogLevelController(Honk(), killed, store, wall) { testScheduler.currentTime }.set(RvLogLevel.Debug).getOrThrow()
         advanceTimeBy(hour / 2)
         killed.cancel()
 
         val engine = Honk()
-        val levels = LogLevelController(engine::set, backgroundScope, store, wall) { testScheduler.currentTime - hour / 2 }
+        val levels = LogLevelController(engine, backgroundScope, store, wall) { testScheduler.currentTime - hour / 2 }
         levels.restore().join()
         assertEquals(RvLogLevel.Debug, engine.level)
         assertEquals(RvLogLevel.Debug, levels.level.value)
@@ -92,36 +93,37 @@ class LogLevelControllerTest {
 
     @Test
     fun `Debug's end leaves a level set after it and shows that level`() = runTest {
-        var written = 0
-        val engine = object : HonkLogLevel {
-            var level = RvLogLevel.Info
-
-            override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> {
-                if (ifMatch != null && ifMatch != "v$written") return Result.failure(EngineException(ErrorCode.Conflict))
-                this.level = level
-                return Result.success("v${++written}")
-            }
-
-            override suspend fun level() = Result.success(level)
-        }
-        val levels = LogLevelController(engine, backgroundScope) { testScheduler.currentTime }
+        val path = "/api/v1/runtime/settings"
+        val engine = FakeHonk()
+        engine.on("PATCH", path, 200, HonkFixtures.body("runtime-settings/level-overridden"))
+        val honk = NativeLogLevel(NativeSettings(engine), StandardTestDispatcher(testScheduler))
+        val levels = LogLevelController(honk, backgroundScope) { testScheduler.currentTime }
         levels.set(RvLogLevel.Debug).getOrThrow()
-        engine.set(RvLogLevel.Warn, null).getOrThrow()
+        engine.on("PATCH", path, 412, HonkFixtures.body("errors/stale-revision"))
+        engine.on("GET", path, 200, """{"log":{"level":"warn","level_version":null}}""")
         advanceTimeBy(3_600_000)
         runCurrent()
 
-        assertEquals(RvLogLevel.Warn, engine.level)
+        assertEquals("\"6f1c2f4e-5b3a-4c1e-9a53-0d6f1f2b7a11\"", engine.calls[1].headers["If-Match"])
         assertEquals(RvLogLevel.Warn, levels.level.value)
         assertNull(levels.debugDeadlineMs.value)
-        assertEquals(2, written)
+        assertEquals(listOf("PATCH", "PATCH", "GET"), engine.calls.map { it.method })
     }
 
-    private fun TestScope.levels(engine: Honk) = LogLevelController(engine::set, backgroundScope) { testScheduler.currentTime }
+    private fun TestScope.levels(engine: Honk) = LogLevelController(engine, backgroundScope) { testScheduler.currentTime }
 
     /** The level honk logs at, as the controller's patches leave it. */
-    private class Honk {
+    private class Honk(private val refuses: (RvLogLevel) -> Boolean = { false }) : HonkLogLevel {
         var level = RvLogLevel.Info
+        private var version = 0
 
-        fun set(level: RvLogLevel): Result<Unit> = Result.success(Unit).also { this.level = level }
+        override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> {
+            if (refuses(level)) return Result.failure(EngineException(ErrorCode.Busy))
+            if (ifMatch != null && ifMatch != version.toString()) return Result.failure(EngineException(ErrorCode.Conflict))
+            this.level = level
+            return Result.success((++version).toString())
+        }
+
+        override suspend fun level(): Result<RvLogLevel> = Result.success(level)
     }
 }

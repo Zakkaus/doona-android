@@ -12,7 +12,7 @@ import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.feature.config.RvConfigHistoryData
+import dev.doona.android.feature.config.RvConfigImportData
 import dev.doona.android.feature.config.RvConfigImportPage
 import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.feature.model.RvNodeSort
@@ -130,10 +130,10 @@ class RvLayoutTest {
     fun rules() = measure("rules", Top.Title) { RvRulesPage(RvPolicyData.allRules, emptyList(), editing = false, onBack = {}) }
 
     @Test
-    fun importLimit() = measure("config-import-limit", Top.Title) { RvConfigImportPage(RvConfigHistoryData.limit, onBack = {}) }
+    fun importLimit() = measure("config-import-limit", Top.Title) { RvConfigImportPage(RvConfigImportData.limit, onBack = {}) }
 
     @Test
-    fun importEscape() = measure("config-import-escape", Top.Title) { RvConfigImportPage(RvConfigHistoryData.escape, onBack = {}) }
+    fun importEscape() = measure("config-import-escape", Top.Title) { RvConfigImportPage(RvConfigImportData.escape, onBack = {}) }
 
     /** 策略's value rows (範本, 設定檔) end their value a trailing gap before the chevron, as the node picker's row does. */
     @Test

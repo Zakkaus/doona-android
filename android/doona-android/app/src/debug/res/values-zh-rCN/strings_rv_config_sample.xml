@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="rv_config_import_limit">
+        <item quantity="other">每次导入最多 %1$d 个文件，共 %2$s。第 %3$s 版仍在使用。</item>
+    </plurals>
+    <string name="rv_config_escape_title">引入的文件在导入范围外</string>
+</resources>

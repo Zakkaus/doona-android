@@ -203,7 +203,8 @@ class ActivityModelTest {
         assertEquals("VLESS", protocolName("vless"))
         assertEquals("Hysteria2", protocolName("hysteria2"))
         assertEquals("Shadowsocks", protocolName("ss"))
-        assertEquals("wireguard", protocolName("wireguard"))
+        assertEquals("SOCKS5", protocolName("socks5"))
+        assertEquals("WireGuard", protocolName("WireGuard"))
     }
 
     @Test

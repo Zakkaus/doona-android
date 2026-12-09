@@ -113,25 +113,3 @@ internal data class RvRevision(
 /** The rename sheet over 版本紀錄: the revision [rev] being named and the [name] typed so far. */
 @Immutable
 internal data class RvRevisionRename(val rev: Long, val name: String)
-
-/**
- * What 匯入設定檔 shows after the picker: the picked [name]; refused at the budget (`source_limit`, before any parse: no
- * draft, the head unchanged), or staged as a draft whose [files] include one that reaches outside the staged root
- * (`include_escape` on [escapeLine], spelled [escapePath]): the draft stays editable and cannot be applied.
- */
-@Immutable
-internal data class RvImportState(
-    val name: String,
-    val headRev: Long?,
-    val refusedAtLimit: Boolean = false,
-    val files: List<RvConfigFile> = emptyList(),
-    val escapeLine: Int = 0,
-    val escapePath: String = "",
-)
-
-/** honk's check budget (`config_validate`): 32 files and 8 MiB, the entry, includes and dependencies together. */
-internal object RvConfigLimits {
-    const val FILES = 32
-    const val SIZE = "8 MiB"
-    const val BYTES = 8 * 1024 * 1024
-}

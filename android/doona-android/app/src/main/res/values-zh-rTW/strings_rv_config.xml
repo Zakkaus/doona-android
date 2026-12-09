@@ -60,11 +60,7 @@
     <string name="rv_config_import_done">已匯入設定檔</string>
     <string name="rv_config_import_done_reason">選取的檔案已取代主設定檔，honk 已重載。</string>
     <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，沒有任何變更。</string>
-    <plurals name="rv_config_import_limit">
-        <item quantity="other">每次匯入最多 %1$d 個檔案，共 %2$s。第 %3$s 版仍在使用。</item>
-    </plurals>
     <string name="rv_config_pick_again">選擇其他檔案</string>
-    <string name="rv_config_escape_title">引入的檔案在匯入範圍外</string>
     <string name="rv_config_edit_source">編輯原始碼</string>
     <string name="rv_template_global">全域代理</string>
     <string name="rv_template_global_line">區域網路以外的流量都經由代理</string>

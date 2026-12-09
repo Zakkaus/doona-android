@@ -3,9 +3,12 @@ package dev.doona.android.report
 import dev.doona.android.data.settings.LogLevelController
 import dev.doona.android.engine.Engine
 import dev.doona.android.honk.NativeApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -73,7 +76,7 @@ class ReportExport(
 
     /**
      * Writes the report and keeps its token, before any sheet can open for it: null when the zip or the token could not
-     * be written. Takes the crash offer down. The expiry check and the post-write reset never hold up the export.
+     * be written. Takes the crash offer down. If the dispatcher cannot hand the finished zip back, discard it.
      */
     suspend fun build(options: RedactionOptions = RedactionOptions(), failure: ReportFailure? = null): ReportZip? {
         offer.dismiss()
@@ -87,14 +90,20 @@ class ReportExport(
         val appEvents = AppEvents.reportSnapshot()
         val events = if (flows.isEmpty()) appEvents else (appEvents + flows).sortedBy(AppEvent::atEpochMs)
         val engineView = EngineView(engine.settings.value, withContext(io) { HonkView.read(api) })
+        var unpublished: ReportZip? = null
         return try {
             withContext(io) {
                 val addresses = if (options.showOwnAddresses) ownAddresses() else emptyList()
                 write(engineView, events, addresses, failure, ReportScrubber(options)).also {
+                    unpublished = it
                     logLevels.endCapture()
                     AppEvents.action("export", "write", "ok", "ok")
+                    currentCoroutineContext().ensureActive()
                 }
             }
+        } catch (e: CancellationException) {
+            unpublished?.let(::notOpened)
+            throw e
         } catch (_: IOException) {
             AppEvents.action("export", "write", "failed", "IOException")
             null

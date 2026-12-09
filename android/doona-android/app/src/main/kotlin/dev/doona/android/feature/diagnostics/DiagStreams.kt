@@ -20,6 +20,7 @@ import dev.doona.android.report.VpnDeaths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,7 @@ internal data class DiagStreamState<T>(val items: List<T> = emptyList(), val fai
 /**
  * A stream page's items, held by the process ([DiagStreams]) so they outlive the page: it follows honk's stream at
  * [path] in [scope] while a viewer holds it ([shown] to [hidden]) and keeps the newest [limit] of what [item] makes of
- * each event, or of the gap (null). Shown again, the stream resumes after the last event read, so what honk kept
+ * each event, or of the gap (null). Shown again, the stream resumes after the last event handled, so what honk kept
  * meanwhile (a minute) arrives too, without a second 串流就緒; a new [path] starts from honk's head.
  */
 internal class DiagStream<T>(
@@ -51,9 +52,8 @@ internal class DiagStream<T>(
     private val limit: Int,
     private val item: suspend (NativeEvent?) -> T?,
 ) {
-    private val cursor = StreamCursor()
+    private var cursor = StreamCursor()
     private var cursorPath: String? = null
-    private var lastId: String? = null
     private val state = MutableStateFlow(DiagStreamState<T>())
     val uiState: StateFlow<DiagStreamState<T>> = state.asStateFlow()
     private var job: Job? = null
@@ -91,18 +91,21 @@ internal class DiagStream<T>(
     private fun follow() {
         val at = path()
         if (at != cursorPath) {
-            cursor.id = null // honk binds a cursor to its stream's filter.
+            cursor = StreamCursor() // honk binds a cursor to its stream's filter.
             cursorPath = at
         }
+        val resume = cursor
         state.update { it.copy(failure = null) }
         job = scope.launch {
-            api.events(at, cursor)
+            api.events(at, resume)
                 .catch { e -> state.update { it.copy(failure = e.errorCode()) } }
                 .collect { event ->
                     // A resumed stream opens with 串流就緒 at the cursor it resumed after.
-                    val resumed = event != null && event.event == STREAM_READY && event.id == lastId
-                    lastId = if (event == null) null else event.id ?: lastId
-                    if (!resumed) item(event)?.let { new -> state.update { it.copy(items = (listOf(new) + it.items).take(limit)) } }
+                    val resumed = event != null && event.event == STREAM_READY && event.id == resume.id
+                    val new = if (resumed) null else item(event)
+                    ensureActive()
+                    if (new != null) state.update { it.copy(items = (listOf(new) + it.items).take(limit)) }
+                    resume.handled(event)
                 }
         }
     }

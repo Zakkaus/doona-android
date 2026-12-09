@@ -16,6 +16,7 @@ import dev.doona.android.report.AppReportExporter
 import dev.doona.android.report.CrashFiles
 import dev.doona.android.report.CrashOffer
 import dev.doona.android.report.ExportTokens
+import dev.doona.android.report.HonkLevel
 import dev.doona.android.report.REPORT_MIME
 import dev.doona.android.report.ReportExport
 import dev.doona.android.report.reportDir
@@ -74,7 +75,7 @@ class DebugExportTest {
         val offer = CrashOffer(files, File(data, "crash-offered"))
         val tokens = ExportTokens { File(data, "report-exports.json") }
         val engine = FakeEngine()
-        val logLevels = LogLevelController({ Result.success(Unit) }, backgroundScope) { testScheduler.currentTime }
+        val logLevels = LogLevelController(HonkLevel(), backgroundScope) { testScheduler.currentTime }
         val reports = ReportExport(engine, FakeHonk(), files, offer, { reportDir(app) }, tokens, { AppInfo.of(app) }, this, io, logLevels, testFlowEvents(io))
         val started = mutableListOf<Intent>()
         shareReport(AppReportExporter(app, reports, io)) { started += it }

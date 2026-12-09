@@ -70,15 +70,6 @@ class LogLevelController(
     private val wall: () -> Long = System::currentTimeMillis,
     private val clock: () -> Long,
 ) {
-    /** A level with no override versions: Debug's end then resets unconditionally. */
-    constructor(
-        applyLevel: suspend (RvLogLevel) -> Result<Unit>,
-        scope: CoroutineScope,
-        saved: DebugCaptureStore? = null,
-        wall: () -> Long = System::currentTimeMillis,
-        clock: () -> Long,
-    ) : this(unversioned(applyLevel), scope, saved, wall, clock)
-
     private val edits = Mutex()
     private var version: String? = null // Guarded by edits; the override the running capture set.
     private var expiry: Job? = null
@@ -124,7 +115,10 @@ class LogLevelController(
         expiry = if (debug) {
             scope.launch {
                 delay(remainingMs())
-                expireIfDue()
+                edits.withLock {
+                    expiry = null
+                    reset()
+                }
             }
         } else {
             null
@@ -180,9 +174,13 @@ class LogLevelController(
      * level honk has now is shown; a failed read of it counts as a failed reset, which asks again.
      */
     private suspend fun applyReset(): Result<Unit> {
-        val set = honk.set(RvLogLevel.Info, version)
-        val moved = (set.exceptionOrNull() as? EngineException)?.code == ErrorCode.Conflict
-        val now = if (moved) honk.level() else set.map { RvLogLevel.Info }
+        val expected = version
+        val now = if (expected == null) {
+            honk.level()
+        } else {
+            val set = honk.set(RvLogLevel.Info, expected)
+            if ((set.exceptionOrNull() as? EngineException)?.code == ErrorCode.Conflict) honk.level() else set.map { RvLogLevel.Info }
+        }
         return now.map {
             version = null
             deadline.value = null
@@ -194,11 +192,5 @@ class LogLevelController(
     companion object {
         private const val DEBUG_CAPTURE_MS = 60 * 60 * 1_000L
         private const val RESET_RETRY_MS = 1_000L
-
-        private fun unversioned(applyLevel: suspend (RvLogLevel) -> Result<Unit>) = object : HonkLogLevel {
-            override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> = applyLevel(level).map { null }
-
-            override suspend fun level() = Result.success(RvLogLevel.Info)
-        }
     }
 }

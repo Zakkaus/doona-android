@@ -2,10 +2,14 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,10 +48,23 @@ class NativeEventsTest {
             listOf(event("c")),
         )
         val cursor = StreamCursor()
-        val read = api.events(PATH, cursor, EmptyCoroutineContext, retryMs = 0).take(4).toList()
+        val read = api.events(PATH, cursor, EmptyCoroutineContext, retryMs = 0).onEach(cursor::handled).take(4).toList()
         assertEquals(listOf("a", "b", null, "c"), read.map { it?.id })
         assertEquals(listOf(null, "b", null), api.opened)
         assertEquals(3 to "c", api.closed to cursor.id)
+    }
+
+    @Test(timeout = 5_000)
+    fun cancellationBeforeHandlingReplaysBothEventsAndGaps() = runBlocking {
+        val expired = listOf(NativeResponse(409, refusal("event_cursor_expired")))
+        val api = Scripted(listOf(event("a"), event("b")), listOf(event("b")), expired, expired, listOf(event("c")))
+        val cursor = StreamCursor()
+        val stream = api.events(PATH, cursor, Dispatchers.IO, retryMs = 0)
+        stream.take(2).collect { if (it?.id == "a") cursor.handled(it) }
+        assertEquals("b", stream.onEach(cursor::handled).first()?.id)
+        assertEquals(null, stream.first())
+        assertEquals(listOf(null, "c"), stream.onEach(cursor::handled).take(2).toList().map { it?.id })
+        assertEquals(listOf(null, "a", "b", "b", null), api.opened)
     }
 
     /** Any other refusal ends the flow with honk's error, the stream closed. */
@@ -63,6 +80,7 @@ class NativeEventsTest {
     @Test(timeout = 5_000)
     fun aCancelClosesAWaitingRead() = runBlocking {
         val closed = CountDownLatch(1)
+        val waiting = CompletableDeferred<Unit>()
         val api = object : NativeApi {
             override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse = error("unary")
 
@@ -71,6 +89,7 @@ class NativeEventsTest {
 
                 override fun next(): NativeStreamItem? {
                     if (!read) return event("a").also { read = true }
+                    waiting.complete(Unit)
                     closed.await()
                     return null
                 }
@@ -78,7 +97,11 @@ class NativeEventsTest {
                 override fun close() = closed.countDown()
             }
         }
-        assertEquals("a", api.events(PATH, StreamCursor(), Dispatchers.IO).first()?.id)
+        val cursor = StreamCursor()
+        val collecting = launch { api.events(PATH, cursor, Dispatchers.IO).collect(cursor::handled) }
+        waiting.await()
+        collecting.cancelAndJoin()
+        assertEquals("a", cursor.id)
         assertTrue(closed.count == 0L)
     }
 

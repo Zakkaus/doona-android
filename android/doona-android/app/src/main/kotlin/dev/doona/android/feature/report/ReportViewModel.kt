@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -118,6 +119,10 @@ internal class ReportViewModel(
                 throw e
             } catch (_: Exception) {
                 null
+            }
+            if (!isActive) {
+                share?.notOpened()
+                return@launch
             }
             state.update {
                 if (share == null) it.copy(build = RvReportBuild.Failed) else it.copy(build = RvReportBuild.Ready(redaction), share = share)

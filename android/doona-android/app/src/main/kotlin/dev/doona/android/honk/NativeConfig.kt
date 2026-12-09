@@ -12,6 +12,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -30,6 +31,16 @@ internal class NativeConfig(private val api: NativeApi) {
             create = caps.flag("config", "writable") && caps.flag("config", "create"),
             rename = caps.flag("x-honk", "config_revision", "can_rename"),
             includeIn = caps.flag("config", "x-honk", "create_include_in"),
+        )
+    }
+
+    fun importLimits(): HonkImportLimits {
+        val caps = api.capabilities()
+        if (!caps.flag("config_validate", "available") || !caps.flag("config", "writable")) throw EngineException(ErrorCode.Unsupported)
+        return HonkImportLimits(
+            validateBytes = checkNotNull(caps.bytes("config_validate", "max_bytes")),
+            writeBytes = checkNotNull(caps.bytes("config", "max_bytes")),
+            jsonBytes = checkNotNull(caps.maxJsonBodyBytes),
         )
     }
 
@@ -74,8 +85,9 @@ internal class NativeConfig(private val api: NativeApi) {
     }
 
     /** [replace] by the source's [id] and the [sha256] of the bytes the edit started from. */
-    suspend fun replace(id: String, sha256: String, content: String) {
-        val body = buildJsonObject { put("content", content) }.toString()
+    suspend fun replace(id: String, sha256: String, content: String) = replaceBody(id, sha256, replacementBody(content))
+
+    private suspend fun replaceBody(id: String, sha256: String, body: String) {
         val accepted = api.expect("PUT", "/api/v1/config/sources/$id", body, headers = mapOf("If-Match" to "\"$sha256\""))
         api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
     }
@@ -85,21 +97,43 @@ internal class NativeConfig(private val api: NativeApi) {
      * each laid over the accepted file at its path (`POST /config/validate`, mode `full`). [includeDiff] asks for
      * [HonkValidation.diff] too.
      */
-    fun validate(candidates: List<Pair<String, String>>, includeDiff: Boolean = false): HonkValidation {
-        val body = buildJsonObject {
-            put("mode", "full")
-            if (includeDiff) put("include_diff", true)
-            putJsonArray("sources") {
-                candidates.forEachIndexed { index, (path, content) ->
-                    addJsonObject {
-                        put("id", "candidate-$index")
-                        put("path", path)
-                        put("content", content)
-                    }
+    fun validate(candidates: List<Pair<String, String>>, includeDiff: Boolean = false): HonkValidation =
+        validateBody(validationBody(candidates, includeDiff))
+
+    /** Applies the imported text only after honk validates it as the entry source. */
+    suspend fun importEntry(content: String, limits: HonkImportLimits): HonkValidation {
+        val bytes = content.encodeToByteArray().size
+        if (bytes > limits.validateBytes) throw EngineException(ErrorCode.SourceLimit)
+        val main = config().main
+        val check = validateBody(validationBody(listOf(main.path to content), false).withinJsonLimit(limits.jsonBytes))
+        if (check.valid) {
+            if (bytes > limits.writeBytes) throw EngineException(ErrorCode.SourceLimit)
+            replaceBody(main.id, main.sha256, replacementBody(content).withinJsonLimit(limits.jsonBytes))
+        }
+        return check
+    }
+
+    private fun validateBody(body: String): HonkValidation = api.read("POST", "/api/v1/config/validate", HonkValidation.serializer(), body)
+
+    private fun validationBody(candidates: List<Pair<String, String>>, includeDiff: Boolean): String = buildJsonObject {
+        put("mode", "full")
+        if (includeDiff) put("include_diff", true)
+        putJsonArray("sources") {
+            candidates.forEachIndexed { index, (path, content) ->
+                addJsonObject {
+                    put("id", "candidate-$index")
+                    put("path", path)
+                    put("content", content)
                 }
             }
-        }.toString()
-        return api.read("POST", "/api/v1/config/validate", HonkValidation.serializer(), body)
+        }
+    }.toString()
+
+    private fun replacementBody(content: String) = buildJsonObject { put("content", content) }.toString()
+
+    private fun String.withinJsonLimit(bytes: Long): String {
+        if (encodeToByteArray().size > bytes) throw EngineException(ErrorCode.RequestTooLarge)
+        return this
     }
 }
 
@@ -150,9 +184,24 @@ internal class HonkSource(
 /** [create]: a new include can be added; [rename]: a revision can be named; [includeIn]: the entry can take its include line. */
 internal data class HonkConfigCapabilities(val create: Boolean, val rename: Boolean, val includeIn: Boolean = false)
 
+/** The validation source budget, replacement content budget and shared encoded request limit. */
+internal data class HonkImportLimits(val validateBytes: Long, val writeBytes: Long, val jsonBytes: Long) {
+    val readBytes: Int get() = minOf(validateBytes, writeBytes, jsonBytes, LOCAL_IMPORT_BYTES).toInt()
+}
+
+private const val LOCAL_IMPORT_BYTES = 8L * 1024 * 1024
+
 /** `GET /capabilities`: honk's observability [profiles] and, by resource, what it lets the app do. */
 @Serializable
-internal class HonkCapabilities(val profiles: List<String> = emptyList(), val resources: JsonObject = JsonObject(emptyMap())) {
+internal class HonkCapabilities(
+    val profiles: List<String> = emptyList(),
+    val resources: JsonObject = JsonObject(emptyMap()),
+    private val limits: JsonObject = JsonObject(emptyMap()),
+) {
+    val maxJsonBodyBytes: Long? get() = (limits["max_json_body_bytes"] as? JsonPrimitive)?.longOrNull
+
+    fun bytes(vararg keys: String): Long? = value(keys)?.longOrNull
+
     /** Whether the value at [keys] under [resources] is true. */
     fun flag(vararg keys: String): Boolean = value(keys)?.booleanOrNull == true
 

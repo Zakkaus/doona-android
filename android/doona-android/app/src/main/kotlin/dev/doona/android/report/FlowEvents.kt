@@ -22,7 +22,7 @@ internal const val UDP_FLOW_EVENT = "flow udp"
 
 /**
  * Keeps the last 128 flow events, separately from the app's diagnostic actions and warnings: each flow honk recorded
- * (`GET /api/v1/flows`, with its addresses and domain) once, with the app that owns it while it is still open. A read
+ * (`GET /api/v1/flows`, with its addresses and domain) once, with the app that owns it when its UID is known. A read
  * starts honk's flow recording for a minute, so the first one after a quiet spell finds few flows. honk names each
  * run by its instance; a new one starts the dedupe again. Without honk (the VPN off) a read finds nothing.
  */
@@ -70,7 +70,7 @@ class FlowEvents internal constructor(
                     "udp" -> UDP_FLOW_EVENT
                     else -> continue
                 }
-                val owner = if (flow.state == "active") ownerPackage(flow) else null
+                val owner = ownerPackage(flow)
                 if (events.size == CAPACITY) events.removeFirst()
                 events.addLast(AppEvent(started, AppEventLevel.Info, text, flow.input?.domain, owner))
                 seen.add(flow.id)
@@ -81,13 +81,19 @@ class FlowEvents internal constructor(
     }
 
     private fun ownerPackage(flow: HonkFlow): String? = try {
-        val protocol = if (flow.network == "tcp") OsConstants.IPPROTO_TCP else OsConstants.IPPROTO_UDP
-        val local = flow.input?.src ?: return null
-        val remote = flow.input.dst ?: return null
-        val uid = ownerUid(protocol, local, remote)
-        if (uid == Process.INVALID_UID) null else packagesForUid(uid)?.singleOrNull()
+        val input = flow.input ?: return null
+        val uid = input.uid ?: liveOwnerUid(flow.network, flow.state, input)?.toLong() ?: return null
+        if (uid in 0..Int.MAX_VALUE.toLong()) packagesForUid(uid.toInt())?.singleOrNull() else null
     } catch (_: SecurityException) {
         null
+    }
+
+    private fun liveOwnerUid(network: String, state: String, input: HonkFlowInput): Int? {
+        if (state != "active") return null
+        val local = input.src ?: return null
+        val remote = input.dst ?: return null
+        val protocol = if (network == "tcp") OsConstants.IPPROTO_TCP else OsConstants.IPPROTO_UDP
+        return ownerUid(protocol, local, remote)
     }
 
     private companion object {
@@ -110,9 +116,9 @@ internal class HonkFlow(
     val input: HonkFlowInput? = null,
 )
 
-/** honk's `FlowInput`: numeric `address:port` endpoints, and the domain honk saw (null when it saw none). */
+/** honk's `FlowInput`: numeric `address:port` endpoints, the observed domain and the owner UID when known. */
 @Serializable
-internal class HonkFlowInput(val src: String?, val dst: String?, val domain: String?)
+internal class HonkFlowInput(val src: String?, val dst: String?, val domain: String?, val uid: Long? = null)
 
 internal fun connectionOwnerUid(
     protocol: Int,

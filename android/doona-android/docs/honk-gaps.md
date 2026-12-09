@@ -6,6 +6,7 @@ Keep the control or field in place until the client can populate it. Each row li
 
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
+| restore-head | `honk/NativeRevisions.kt` | Notification restore checks the active revision before activating an older one, but another write can commit between the two calls. The activation endpoint needs to compare the offered head atomically at commit. Pass the same head for every candidate and return `Moved` on a stale-head refusal, without activating another revision. |
 
 ## Approved scope
 

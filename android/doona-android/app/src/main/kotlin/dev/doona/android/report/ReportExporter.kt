@@ -5,6 +5,8 @@ import android.content.Intent
 import dev.doona.android.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
@@ -24,8 +26,7 @@ interface ReportExporter {
 
     /**
      * Writes the report and gives its share sheet; null when the zip, its token or the sheet could not be made. Takes the
-     * crash offer down. Reads the disk on its own dispatcher. If the caller leaves while the zip is being written,
-     * a completed zip remains for the next sweep.
+     * crash offer down. Reads the disk on its own dispatcher. Cancelling before the share is returned discards the zip.
      */
     suspend fun export(options: RedactionOptions = RedactionOptions(), failure: ReportFailure? = null): ReportShare?
 }
@@ -63,7 +64,7 @@ class AppReportExporter(
         val zip = reports.build(options, failure) ?: return null
         val title = context.getString(R.string.report_share_title)
         val intent = try {
-            withContext(io) { reportShareIntent(context, zip.file, title, zip.token) }
+            withContext(io) { reportShareIntent(context, zip.file, title, zip.token) }.also { currentCoroutineContext().ensureActive() }
         } catch (e: CancellationException) {
             reports.notOpened(zip)
             throw e

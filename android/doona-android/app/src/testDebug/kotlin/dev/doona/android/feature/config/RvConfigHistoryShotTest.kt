@@ -169,28 +169,28 @@ class RvConfigHistoryShotTest {
     fun revisionLongNameFs200() = compose.rvShot("config-revision-longname", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RevisionLongNamed() }
 
     @Test
-    fun limitLight() = compose.rvShot("config-import-limit", dark = false) { Import(RvConfigHistoryData.limit) }
+    fun limitLight() = compose.rvShot("config-import-limit", dark = false) { Import(RvConfigImportData.limit) }
 
     @Test
-    fun limitDark() = compose.rvShot("config-import-limit", dark = true) { Import(RvConfigHistoryData.limit) }
+    fun limitDark() = compose.rvShot("config-import-limit", dark = true) { Import(RvConfigImportData.limit) }
 
     @Test
-    fun limitFs115() = compose.rvShot("config-import-limit", dark = false, fontScale = RV_FS115) { Import(RvConfigHistoryData.limit) }
+    fun limitFs115() = compose.rvShot("config-import-limit", dark = false, fontScale = RV_FS115) { Import(RvConfigImportData.limit) }
 
     @Test
-    fun limitFs200() = compose.rvShot("config-import-limit", dark = false, fontScale = RV_FS200) { Import(RvConfigHistoryData.limit) }
+    fun limitFs200() = compose.rvShot("config-import-limit", dark = false, fontScale = RV_FS200) { Import(RvConfigImportData.limit) }
 
     @Test
-    fun escapeLight() = compose.rvShot("config-import-escape", dark = false) { Import(RvConfigHistoryData.escape) }
+    fun escapeLight() = compose.rvShot("config-import-escape", dark = false) { Import(RvConfigImportData.escape) }
 
     @Test
-    fun escapeDark() = compose.rvShot("config-import-escape", dark = true) { Import(RvConfigHistoryData.escape) }
+    fun escapeDark() = compose.rvShot("config-import-escape", dark = true) { Import(RvConfigImportData.escape) }
 
     @Test
-    fun escapeFs115() = compose.rvShot("config-import-escape", dark = false, fontScale = RV_FS115) { Import(RvConfigHistoryData.escape) }
+    fun escapeFs115() = compose.rvShot("config-import-escape", dark = false, fontScale = RV_FS115) { Import(RvConfigImportData.escape) }
 
     @Test
-    fun escapeFs200() = compose.rvShot("config-import-escape", dark = false, fontScale = RV_FS200) { Import(RvConfigHistoryData.escape) }
+    fun escapeFs200() = compose.rvShot("config-import-escape", dark = false, fontScale = RV_FS200) { Import(RvConfigImportData.escape) }
 
     @Test
     fun aRevisionOpensItsDiff() {
@@ -310,7 +310,7 @@ class RvConfigHistoryShotTest {
 
     @Test
     fun anImportWithAnEscapingIncludeCannotGoOn() {
-        compose.setContent { Themed { Import(RvConfigHistoryData.escape) } }
+        compose.setContent { Themed { Import(RvConfigImportData.escape) } }
         compose.onNodeWithText("檢視變更").assertIsNotEnabled()
     }
 

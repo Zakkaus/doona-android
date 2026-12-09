@@ -3,6 +3,7 @@ package dev.doona.android.feature.subscriptions
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.feature.model.RvSubscription
+import dev.doona.android.feature.model.protocolName
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.errorCode
@@ -48,15 +49,9 @@ internal fun rvAddFailure(code: ErrorCode): RvAddFailure = when (code) {
     else -> RvAddFailure.NotSaved(code)
 }
 
-/**
- * A protocol's name as a share link's reader knows it, from the core's lower-case scheme (`vless`, `hysteria2`); one
- * this build does not know keeps the core's spelling.
- */
-internal fun rvProtocolLabel(protocol: String): String = PROTOCOL_LABELS[protocol.lowercase()] ?: protocol
-
 /** How many of [protocols] speak each protocol, most first; equal counts keep the order they first appear in. */
 internal fun rvProtocolCounts(protocols: List<String>): List<RvProtocolCount> =
-    protocols.map(::rvProtocolLabel).groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { RvProtocolCount(it.key, it.value) }
+    protocols.groupingBy(::protocolName).eachCount().entries.sortedByDescending { it.value }.map { RvProtocolCount(it.key, it.value) }
 
 /**
  * The host of a subscription's link as written, without user info or port, cut from the authority as written and not
@@ -70,16 +65,3 @@ internal fun subscriptionHost(url: String): String {
     val host = authority.substringAfterLast('@')
     return if (host.startsWith('[')) host.substringBefore(']') + "]" else host.substringBefore(':')
 }
-
-private val PROTOCOL_LABELS = mapOf(
-    "trojan" to "Trojan",
-    "vless" to "VLESS",
-    "vmess" to "VMess",
-    "ss" to "Shadowsocks",
-    "shadowsocks" to "Shadowsocks",
-    "hysteria2" to "Hysteria2",
-    "hy2" to "Hysteria2",
-    "tuic" to "TUIC",
-    "socks5" to "SOCKS5",
-    "http" to "HTTP",
-)

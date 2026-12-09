@@ -213,10 +213,13 @@ private val FIXED_LINES = setOf(
     BACKTRACE,
 )
 
-/** A version name as the build sets it (`versionName`, `0.1`): up to four numbers joined by dots. */
-internal val VERSION_NAME = Regex("""\d{1,9}(?:\.\d{1,9}){0,3}""")
+private const val VERSION_NUMBERS = """\d{1,9}(?:\.\d{1,9}){0,3}"""
+internal val VERSION_NAME = Regex(VERSION_NUMBERS)
 
-private val CORE_VERSION = Regex("version: ${VERSION_NAME.pattern} (?:debug|release) (?:aarch64|arm|x86_64|x86|riscv64)-android")
+/** The APK version: up to four numeric components and an optional bounded alpha suffix. */
+internal val APK_VERSION_NAME = Regex("""$VERSION_NUMBERS(?:-alpha\.\d{1,9})?""")
+
+private val CORE_VERSION = Regex("version: $VERSION_NUMBERS (?:debug|release) (?:aarch64|arm|x86_64|x86|riscv64)-android")
 
 /** The build types the app is built as. */
 internal val BUILD_TYPES = setOf("debug", "release")
@@ -231,7 +234,7 @@ internal val ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86", "riscv64"
 private val CRASH_VERSION = run {
     // Letters, digits, `-` and `_` only: no part needs escaping.
     fun oneOf(parts: Collection<String>) = (parts + UNKNOWN).joinToString("|")
-    Regex("version: (?:${VERSION_NAME.pattern}|$UNKNOWN) (?:${oneOf(BUILD_TYPES)}) (?:${oneOf(ABIS)})-android")
+    Regex("version: (?:${APK_VERSION_NAME.pattern}|$UNKNOWN) (?:${oneOf(BUILD_TYPES)}) (?:${oneOf(ABIS)})-android")
 }
 
 /** The lines that state a value, by their place in an app crash file ([crashText]): the time, then the app's version. */

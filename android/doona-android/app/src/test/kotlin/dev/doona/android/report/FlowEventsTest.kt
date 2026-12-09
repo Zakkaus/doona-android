@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -55,16 +56,18 @@ class FlowEventsTest : ExportFixture() {
     }
 
     @Test
-    fun `only active flows are looked up and a shared UID does not identify a package`() = runTest {
+    fun `recorded UIDs work on closed flows while only active unowned flows use sockets`() = runTest {
         val closed = Flow("flow-1", domain = "closed.example", state = "closed", startedAt = "2026-08-15T09:59:40Z")
+        val owned = closed.copy(id = "flow-2", uid = 10124, domain = "owned.example", startedAt = "2026-08-15T09:59:41Z")
+        val shared = owned.copy(id = "flow-3", uid = 10123, domain = "shared.example", startedAt = "2026-08-15T09:59:42Z")
         val lookups = mutableListOf<Pair<String, String>>()
-        val producer = producer(honk(listOf(FLOW, closed)), { _, local, remote ->
+        val producer = producer(honk(listOf(FLOW, closed, owned, shared)), { _, local, remote ->
             lookups.add(local to remote)
             10123
-        }, { arrayOf("com.zulu.app", PACKAGE) })
+        }, { uid -> if (uid == 10124) arrayOf(PACKAGE) else arrayOf("com.zulu.app", PACKAGE) })
         producer.recordRecent()
         assertEquals(listOf(FLOW.src to FLOW.dst), lookups)
-        assertEquals(listOf("closed.example" to null, FLOW.domain to null), producer.snapshot().map { it.visitedDomain to it.appPackage })
+        assertEquals(listOf(null, PACKAGE, null, null), producer.snapshot().map { it.appPackage })
     }
 
     @Test
@@ -91,7 +94,7 @@ class FlowEventsTest : ExportFixture() {
     @Test
     fun `capture reads every two seconds only while Debug lasts`() = runTest {
         val honk = honk(listOf(FLOW))
-        val levels = LogLevelController({ Result.success(Unit) }, backgroundScope) { testScheduler.currentTime }
+        val levels = LogLevelController(HonkLevel(), backgroundScope) { testScheduler.currentTime }
         backgroundScope.launch { producer(honk).followCapture(levels) }
         advanceTimeBy(4_000)
         assertTrue(honk.reads().isEmpty())
@@ -113,9 +116,10 @@ class FlowEventsTest : ExportFixture() {
     @Test
     fun `capture stops at the elapsed deadline even if honk refuses to reset`() = runTest {
         val honk = honk(listOf(FLOW))
-        val levels = LogLevelController({ level ->
+        val refusing = HonkLevel { level ->
             if (level == RvLogLevel.Debug) Result.success(Unit) else Result.failure(IllegalStateException("refused"))
-        }, backgroundScope) { testScheduler.currentTime }
+        }
+        val levels = LogLevelController(refusing, backgroundScope) { testScheduler.currentTime }
         backgroundScope.launch { producer(honk).followCapture(levels) }
         levels.set(RvLogLevel.Debug).getOrThrow()
         advanceTimeBy(3_605_000)
@@ -189,6 +193,7 @@ class FlowEventsTest : ExportFixture() {
         val startedAt: String = "2026-08-15T09:59:50Z",
         val src: String = "192.168.1.100:12345",
         val dst: String = "1.2.3.4:443",
+        val uid: Int? = null,
     )
 
     private fun list(flows: List<Flow>, instance: String = "instance-7"): String {
@@ -203,7 +208,7 @@ class FlowEventsTest : ExportFixture() {
                     "network" to JsonPrimitive(f.network),
                     "state" to JsonPrimitive(f.state),
                     "started_at" to JsonPrimitive(f.startedAt),
-                    "input" to JsonObject(input + mapOf("src" to JsonPrimitive(f.src), "dst" to JsonPrimitive(f.dst), "domain" to JsonPrimitive(f.domain))),
+                    "input" to JsonObject(input + mapOf("src" to JsonPrimitive(f.src), "dst" to JsonPrimitive(f.dst), "domain" to JsonPrimitive(f.domain), "uid" to (f.uid?.let(::JsonPrimitive) ?: JsonNull))),
                 ),
             )
         }

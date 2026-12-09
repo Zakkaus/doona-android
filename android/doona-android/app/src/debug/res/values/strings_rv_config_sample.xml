@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="rv_config_import_limit">
+        <item quantity="one">An import holds at most %1$d file, %2$s in all. Revision %3$s is still in use.</item>
+        <item quantity="other">An import holds at most %1$d files, %2$s in all. Revision %3$s is still in use.</item>
+    </plurals>
+    <string name="rv_config_escape_title">An included file is outside the import</string>
+</resources>

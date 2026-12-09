@@ -1,9 +1,12 @@
 package dev.doona.android.report
 
 import android.os.Process
+import dev.doona.android.data.settings.HonkLogLevel
 import dev.doona.android.data.settings.LogLevelController
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
@@ -53,7 +56,7 @@ abstract class ExportFixture {
         engine: Engine,
         now: Long = 1_795_300_200_000,
         scope: CoroutineScope = this,
-        logLevels: LogLevelController = LogLevelController(HonkLevel()::set, scope) { testScheduler.currentTime },
+        logLevels: LogLevelController = LogLevelController(HonkLevel(), scope) { testScheduler.currentTime },
         ownAddresses: () -> List<InetAddress> = { emptyList() },
         flowEvents: FlowEvents = testFlowEvents(StandardTestDispatcher(testScheduler)),
         honk: NativeApi = ReportHonk.secrets(),
@@ -79,12 +82,18 @@ abstract class ExportFixture {
 internal fun testFlowEvents(io: CoroutineDispatcher): FlowEvents = FlowEvents(ReportHonk.down(), io, { _, _, _ -> Process.INVALID_UID }, { null })
 
 /** The level honk was last given, as a [LogLevelController] sets it; Info as honk opens. */
-internal class HonkLevel {
+internal class HonkLevel(private val apply: suspend (RvLogLevel) -> Result<Unit> = { Result.success(Unit) }) : HonkLogLevel {
     @Volatile var level = RvLogLevel.Info
+        private set
+    private var version = 0
 
-    @Suppress("RedundantSuspendModifier") // A LogLevelController's setter suspends.
-    suspend fun set(level: RvLogLevel): Result<Unit> {
-        this.level = level
-        return Result.success(Unit)
+    override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> {
+        if (ifMatch != null && ifMatch != version.toString()) return Result.failure(EngineException(ErrorCode.Conflict))
+        return apply(level).map {
+            this.level = level
+            (++version).toString()
+        }
     }
+
+    override suspend fun level(): Result<RvLogLevel> = Result.success(level)
 }

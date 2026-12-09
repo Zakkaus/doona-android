@@ -52,6 +52,7 @@ internal class NativeRevisions(private val api: NativeApi) {
      * 還原上一版 as [offer] made it: nothing once the active revision is not its head any more. Otherwise activates its
      * target, or after honk refuses one the next older revision, until honk accepts one or none is left.
      */
+    // honk-gap:restore-head The activation endpoint cannot yet require the offered head at commit.
     suspend fun restore(offer: RestoreOffer): RestoreOutcome {
         val list = revisions()
         if (list.active != offer.head) return RestoreOutcome.Moved

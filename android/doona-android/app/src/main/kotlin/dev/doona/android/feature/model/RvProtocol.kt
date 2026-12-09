@@ -1,7 +1,7 @@
 package dev.doona.android.feature.model
 
-/** A protocol as the pages name it (VLESS, Shadowsocks), from the core's lower-case id; an id not listed is shown as sent. */
-internal fun protocolName(id: String): String = PROTOCOLS[id] ?: id
+/** A protocol as the pages name it (VLESS, Shadowsocks); an id not listed is shown as sent. */
+internal fun protocolName(id: String): String = PROTOCOLS[id.lowercase()] ?: id
 
 private val PROTOCOLS = mapOf(
     "vless" to "VLESS",
@@ -10,5 +10,8 @@ private val PROTOCOLS = mapOf(
     "ss" to "Shadowsocks",
     "shadowsocks" to "Shadowsocks",
     "hysteria2" to "Hysteria2",
+    "hy2" to "Hysteria2",
     "tuic" to "TUIC",
+    "socks5" to "SOCKS5",
+    "http" to "HTTP",
 )

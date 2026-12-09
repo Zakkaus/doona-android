@@ -147,10 +147,10 @@ class NativeSettingsTest {
         api.on("PATCH", "/api/v1/runtime/settings", 200, SettingsHonk.RUNTIME_SETTINGS)
             .on("PATCH", "/api/v1/runtime/settings", 422, "")
 
-        utc.setLogLevel(RvLogLevel.Debug)
+        val _ = utc.overrideLogLevel(RvLogLevel.Debug)
 
         assertEquals(Json.parseToJsonElement("""{"log":{"level":"debug"}}"""), Json.parseToJsonElement(api.calls.single().body!!))
-        val thrown = assertThrows(EngineException::class.java) { utc.setLogLevel(RvLogLevel.Warn) }
+        val thrown = assertThrows(EngineException::class.java) { val _ = utc.overrideLogLevel(RvLogLevel.Warn) }
         assertEquals(ErrorCode.InvalidArgument, thrown.code)
     }
 }

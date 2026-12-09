@@ -60,11 +60,7 @@
     <string name="rv_config_import_done">已导入配置文件</string>
     <string name="rv_config_import_done_reason">所选文件已替换主配置文件，honk 已重载。</string>
     <string name="rv_config_import_rejected_reason">honk 未接受此文件，没有任何改动。</string>
-    <plurals name="rv_config_import_limit">
-        <item quantity="other">每次导入最多 %1$d 个文件，共 %2$s。第 %3$s 版仍在使用。</item>
-    </plurals>
     <string name="rv_config_pick_again">选择其他文件</string>
-    <string name="rv_config_escape_title">引入的文件在导入范围外</string>
     <string name="rv_config_edit_source">编辑源码</string>
     <string name="rv_template_global">全局代理</string>
     <string name="rv_template_global_line">局域网以外的流量都经由代理</string>
