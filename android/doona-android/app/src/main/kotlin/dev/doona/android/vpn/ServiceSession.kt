@@ -35,8 +35,10 @@ internal class ServiceSession(private val controller: TunnelController) {
     val open: Boolean get() = generation != NONE
 
     /** Takes the start the engine requested as [requested]; ignored when a stop or a newer command replaced it. */
-    fun start(host: TunHost, requested: Long, startBlock: VpnStartBlock? = null) {
-        if (controller.start(host, requested, startBlock)) generation = requested
+    fun start(host: TunHost, requested: Long, startBlock: VpnStartBlock? = null): Boolean {
+        if (!controller.start(host, requested, startBlock)) return false
+        generation = requested
+        return true
     }
 
     fun startSystem(host: TunHost, startBlock: VpnStartBlock? = null): Boolean {

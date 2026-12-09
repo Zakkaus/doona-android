@@ -127,6 +127,9 @@ internal class TunnelController(
             if (expected.trafficHeld) it.trafficHeld else it is Status.Running && _session.value.rebuildFailure == expected.reason
     }
 
+    /** Unlike the last published Session, this also reflects a disconnect after a failed start. */
+    val currentRequest: Long get() = synchronized(lock) { request }
+
     /** Retries the failed start [requested] after a restore, unless a stop or a newer start replaced it. */
     fun restartAfterRestore(requested: Long): Long? = synchronized(lock) {
         val status = _status.value

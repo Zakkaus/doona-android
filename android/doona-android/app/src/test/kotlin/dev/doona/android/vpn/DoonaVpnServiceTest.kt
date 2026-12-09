@@ -32,6 +32,7 @@ import dev.doona.android.engine.trafficHeld
 import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.testing.runBlockingWithMainLooper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +147,26 @@ class DoonaVpnServiceTest {
     }
 
     @Test
+    fun restoreDeliveredAfterDisconnectCannotMakeTheServiceSticky() = withService { service, app, engine ->
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 7)
+        val running = engine.awaitSession { it.status is Status.Running }
+        val restore = DoonaVpnService.restoreIntent(service, RestoreOffer(3, 2), running.request)
+        val release = CountDownLatch(1)
+        app.core.stopGate = release
+        try {
+            engine.disconnect()
+            assertEquals(Status.Stopping, engine.status.value)
+            assertEquals(Service.START_NOT_STICKY, service.onStartCommand(restore, 0, 8))
+            assertEquals(8, shadowOf(service).stopSelfResultId)
+        } finally {
+            release.countDown()
+        }
+        engine.awaitSession { it.status == Status.Stopped }
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(restore, 0, 9))
+        assertEquals(1, app.establishCalls)
+    }
+
+    @Test
     fun queuedLinkCallbackCannotRestoreCoverageAfterAnUnestablishedRetry() = withService { service, app, engine ->
         val connectivity = app.getSystemService(ConnectivityManager::class.java)
         val manager = shadowOf(connectivity)
@@ -174,13 +195,19 @@ class DoonaVpnServiceTest {
 
     /** A stop the user asked for ends as [Status.Stopped] (above); another VPN taking over is a failure the UI explains. */
     @Test
-    fun aRevokeForAnotherVpnEndsTheSessionAsRevoked() = withService { service, app, engine ->
+    fun aRevokeForAnotherVpnEndsTheSessionAsRevoked() = assertRevokeOutcome(notificationStop = false)
+
+    @Test
+    fun notificationStopWaitsForTheRevokeOutcome() = assertRevokeOutcome(notificationStop = true)
+
+    private fun assertRevokeOutcome(notificationStop: Boolean) = withService { service, app, engine ->
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         runBlockingWithMainLooper { AppSettings.get(app).setNotifyOnDrop(true) }
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE).setPackage(service.packageName), 0, 1)
         engine.awaitSession { it.status is Status.Running }
         service.onRevoke()
         assertEquals(Status.Stopping, engine.status.value)
+        if (notificationStop) assertEquals(Service.START_NOT_STICKY, service.onStartCommand(DoonaVpnService.stopIntent(service), 0, 2))
         assertEquals(0, shadowOf(service).stopSelfId)
         assertEquals(0, shadowOf(service).stopSelfResultId)
         assertEquals(listOf("start"), app.core.events)
@@ -199,7 +226,8 @@ class DoonaVpnServiceTest {
                 while (notifications.activeNotifications.none { it.notification.extras.getString(Notification.EXTRA_BIG_TEXT) == message }) delay(10)
             }
         }
-        assertEquals(1, shadowOf(service).stopSelfResultId)
+        assertEquals(listOf("start", "stop"), app.core.events)
+        assertEquals(if (notificationStop) 2 else 1, shadowOf(service).stopSelfResultId)
     }
 
     @Test

@@ -50,8 +50,9 @@ internal class DoonaVpnService :
     @Volatile
     private var foreground = false
 
-    @Volatile
-    private var lastStartId = 0
+    // The opening start owns subsequent IDs until disconnect or until its terminal notice has been posted.
+    private var openingId = 0
+    private var pendingId = 0
 
     /**
      * A second binding on the intent system_server's VPN binds with (Vpn.establish). When this process dies, the tun goes
@@ -83,55 +84,43 @@ internal class DoonaVpnService :
         notifications.seen().flatMapLatest { seen -> if (seen) engine.traffic else flowOf(null) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        lastStartId = startId
-        var restart = START_NOT_STICKY
+        pendingId = startId
+        var restart = START_STICKY
         when (intent?.action) {
             ACTION_START -> {
                 val block = goForeground()
-                session.start(this, intent.getLongExtra(EXTRA_GENERATION, 0), block)
-                if (session.open) {
-                    opened()
-                    // Android restarts the service with no intent after process death; that restart connects again.
-                    restart = START_STICKY
-                }
+                if (session.start(this, intent.getLongExtra(EXTRA_GENERATION, 0), block)) opened(startId)
             }
 
             // The restart START_STICKY asks for: this process's predecessor died in a session the user started and never
             // stopped. Without consent nothing connects, and the death notice Application.onCreate posts tells of the drop.
-            null -> if (!session.open && VpnService.prepare(this) == null) {
-                if (session.startSystem(this, goForeground())) {
-                    opened()
-                    restart = START_STICKY
-                }
-            }
+            null -> if (!session.open && VpnService.prepare(this) == null && session.startSystem(this, goForeground())) opened(startId)
 
             SERVICE_INTERFACE -> {
                 val block = if (session.open) null else goForeground()
                 if (session.startSystem(this, block)) {
-                    opened()
+                    opened(startId)
                     // Android redelivers the system start after process death; an explicit stop cancels it.
                     restart = START_REDELIVER_INTENT
                 }
             }
 
-            ACTION_STOP -> {
-                engine.disconnect()
-                stopSelfResult(startId)
-                return START_NOT_STICKY
-            }
+            ACTION_STOP -> engine.disconnect()
 
-            ACTION_RESTORE -> restoreRequest(intent)?.let { (offer, request) -> engine.restore(offer, request) }
+            ACTION_RESTORE -> restoreRequest(intent)?.let { (offer, request) ->
+                if (request == VpnNotifications.NO_REQUEST || request == engine.controller.currentRequest && engine.status.value != Status.Stopping) {
+                    engine.restore(offer, request)
+                }
+            }
         }
-        // Nothing of ours to follow: a stop with no session, or a start that a disconnect replaced on its way here.
-        if (!session.open) stopSelfResult(startId)
-        // Android keeps the latest start's answer. Any other start while a session is open, such as a repeated system start
-        // or a restore, must not answer START_NOT_STICKY, or a killed session stays down; a redelivery the opening start
-        // asked for stays queued.
-        return if (session.open && restart == START_NOT_STICKY) START_STICKY else restart
+        if (openingId == 0) stopPendingStart()
+        // A revoke invalidates the request now but keeps the service until end() reports its outcome.
+        return if (openingId != 0 && engine.controller.currentRequest != 0L) restart else START_NOT_STICKY
     }
 
     /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
-    private fun opened() {
+    private fun opened(startId: Int) {
+        openingId = startId
         notifications.cancelDrop()
         notifications.markSession(open = true)
         if (holding) return
@@ -169,8 +158,14 @@ internal class DoonaVpnService :
     }
 
     override fun cancelRestart() {
+        openingId = 0
         notifications.markSession(open = false)
-        stopSelfResult(lastStartId)
+        stopPendingStart()
+    }
+
+    private fun stopPendingStart() {
+        if (pendingId != 0) stopSelfResult(pendingId)
+        pendingId = 0
     }
 
     private suspend fun held(failed: Session?) {
@@ -185,15 +180,17 @@ internal class DoonaVpnService :
         // Also posted when startForeground was refused, in which case stopForeground leaves it.
         notifications.cancel()
         notifications.markSession(open = false)
-        val startId = lastStartId
+        val owner = openingId
         scope.launch {
             try {
                 notifications.showDrop(ended, AppSettings.get(this@DoonaVpnService), engine::restoreOffer) {
                     engine.controller.session.value == ended
                 }
             } finally {
-                // A start that arrived meanwhile has a newer id, which keeps the service alive.
-                stopSelfResult(startId)
+                if (openingId == owner) {
+                    openingId = 0
+                    stopPendingStart()
+                }
             }
         }
     }
