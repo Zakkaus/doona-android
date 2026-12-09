@@ -273,12 +273,23 @@ internal fun readHonkProfile(catalog: NativeCatalog, routing: NativeRouting): Ho
 internal data class MainOutbound(val mode: RvRouteMode?, val node: String?)
 
 /** [MainOutbound] read from honk, with no node in Direct. Blocks. */
-internal fun readMainOutbound(api: NativeApi, places: NodePlaces = CoreNodePlaces): MainOutbound {
-    val mode = NativeRuntime(api).mode()
-    val profile = readHonkProfile(NativeCatalog(api), NativeRouting(api))
-    val data = ActivityData(profile, mode.engineMode, rules = null, nowEpochMs = 0, nowHour = 0f, pin = mode.target)
-    val catalog = activityCatalog(data, honkActivityNodes(profile, places))
-    return MainOutbound(catalog.mode, catalog.node?.name)
+internal fun readMainOutbound(api: NativeApi): MainOutbound {
+    val runtime = NativeRuntime(api).mode()
+    val mode = runtime.engineMode?.routeMode()
+    if (mode == null || mode == RvRouteMode.Direct) return MainOutbound(mode, null)
+    val catalog = NativeCatalog(api)
+    val leaf = outboundLeaf(runtime.target.takeIf { mode == RvRouteMode.Global }, { id -> ifPresent { catalog.group(id) } }) {
+        val name = NativeRouting(api).fallbackOutbound()
+        if (name == "direct" || name == "block") null else catalog.summaries().firstOrNull { it.name == name }?.let { ifPresent { catalog.group(it.id) } }
+    }
+    return MainOutbound(mode, leaf?.let { id -> ifPresent { catalog.node(id).name } })
+}
+
+private inline fun <T> ifPresent(read: () -> T): T? = try {
+    read()
+} catch (e: EngineException) {
+    if (e.code != ErrorCode.NotFound) throw e
+    null
 }
 
 /** Where [epochMs] falls in its local day in [zone], in hours from midnight. */

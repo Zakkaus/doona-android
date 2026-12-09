@@ -45,7 +45,12 @@ internal object HonkFixtures {
             val name = "groups/$variant-$id".takeIf { exists(it) } ?: "groups/rv-sample-$id"
             on("GET", "/api/v1/groups/$id", 200, body(name))
         }
-        on("GET", "/api/v1/nodes", 200, body("nodes/rv-sample"))
+        val nodes = body("nodes/rv-sample")
+        on("GET", "/api/v1/nodes", 200, nodes)
+        for (node in Json.parseToJsonElement(nodes).jsonObject.getValue("nodes").jsonArray) {
+            val id = node.jsonObject.getValue("id").jsonPrimitive.content
+            on("GET", "/api/v1/nodes/$id", 200, node.toString())
+        }
         on("GET", "/api/v1/providers", 200, body("providers/rv-sample"))
         on("POST", "/api/v1/providers/s1/refresh", 202, body("operations/provider-refresh-accepted"))
         on("GET", "/api/v1/operations/op-refresh", 200, body("operations/provider-refresh-s1"))

@@ -81,6 +81,24 @@ class ActivityViewModelTest {
     private fun FakeHonk.reads(path: String) = calls.count { it.method == "GET" && it.path == path }
 
     @Test
+    fun notificationReadsOnlyTheSelectedOutbound() {
+        val honk = FakeHonk().apply { on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule").replace("\"rule\"", "\"direct\"")) }
+        assertEquals(MainOutbound(RvRouteMode.Direct, null), readMainOutbound(honk))
+        assertEquals(listOf(HonkFixtures.MODE_PATH), honk.calls.map { it.path })
+
+        val sample = HonkFixtures.rvSample()
+        sample.on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rv-sample-global"))
+        assertEquals(MainOutbound(RvRouteMode.Global, "Hong Kong 02 IPLC"), readMainOutbound(sample))
+        assertEquals(listOf(HonkFixtures.MODE_PATH, "/api/v1/groups/g-Proxy", "/api/v1/nodes/n-0001938f00000000"), sample.calls.map { it.path })
+
+        sample.calls.clear()
+        sample.on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule"))
+        sample.on("GET", "/api/v1/rules", 200, """{"fallback":{"outbound":"direct","source":null}}""")
+        assertEquals(MainOutbound(RvRouteMode.Rule, null), readMainOutbound(sample))
+        assertEquals(listOf(HonkFixtures.MODE_PATH, "/api/v1/rules"), sample.calls.map { it.path })
+    }
+
+    @Test
     fun noHistoryDoesNotHideAnIndependentLiveReading() = runTest {
         val honk = ActivityHonkFixtures.sample()
         honk.on("GET", ActivityHonkFixtures.HERO_HISTORY_PATH, 404, """{"error":{"code":"capability_not_supported","message":"History recording is disabled"},"request_id":"r1"}""")

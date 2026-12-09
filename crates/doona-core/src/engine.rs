@@ -424,7 +424,6 @@ pub(crate) struct JavaProtector {
     vm: JavaVM,
     target: Global<JObject<'static>>,
     protect: jni::objects::JMethodID,
-    protected: AtomicU64,
 }
 
 impl JavaProtector {
@@ -436,7 +435,6 @@ impl JavaProtector {
             vm: env.get_java_vm()?,
             target: env.new_global_ref(target)?,
             protect,
-            protected: AtomicU64::new(0),
         })
     }
 }
@@ -454,11 +452,7 @@ impl SocketProtector for JavaProtector {
             unsafe { env.call_method_unchecked(&self.target, self.protect, returns, &[fd]) }?.z()
         });
         match called {
-            Ok(true) => {
-                let n = self.protected.fetch_add(1, Relaxed) + 1;
-                log::debug!("sockets protected: {n}");
-                Ok(())
-            }
+            Ok(true) => Ok(()),
             Ok(false) => Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "VpnService.protect refused the socket",

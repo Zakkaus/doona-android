@@ -40,26 +40,26 @@ internal fun ownAddresses(context: Context): List<InetAddress> {
  * A default [network]'s handle, its resolvers as honk reads them and its NAT64 prefix as `address/length`; null [network]
  * when there is none, null [nat64] when it has no such prefix.
  */
-internal data class BootstrapDns(val network: Long?, val servers: List<String>, val nat64: String? = null)
+internal data class BootstrapDns(val network: Long?, val servers: List<String>, val nat64: String? = null, val validated: Boolean = false)
 
 internal fun ConnectivityManager.activeBootstrapDns(): BootstrapDns {
     val active = activeNetwork ?: return BootstrapDns(null, emptyList())
-    if (getNetworkCapabilities(active)?.isBootstrapNetwork() != true) return BootstrapDns(null, emptyList())
+    val capabilities = getNetworkCapabilities(active)?.takeIf { it.isBootstrapNetwork() } ?: return BootstrapDns(null, emptyList())
     val link = getLinkProperties(active)
-    return BootstrapDns(active.networkHandle, link?.bootstrapServers().orEmpty(), link?.nat64())
+    return BootstrapDns(active.networkHandle, link?.bootstrapServers().orEmpty(), link?.nat64(), capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
 }
 
 /**
  * Calls [refresh] with the default network's handle, its resolvers and its NAT64 prefix whenever its link changes; a
  * network lost with no other to take its place explicitly clears them.
  */
-internal suspend fun ConnectivityManager.followBootstrapDns(epochs: StateFlow<Long>, refresh: (Long, Long?, List<String>, String?) -> Unit) {
+internal suspend fun ConnectivityManager.followBootstrapDns(epochs: StateFlow<Long>, refresh: (Long, Long?, List<String>, String?, Boolean) -> Unit) {
     var registered: ConnectivityManager.NetworkCallback? = null
     try {
         epochs.collect { epoch ->
             registered?.let(::unregisterNetworkCallback)
             registered = null
-            val next = bootstrapCallback { network, servers, nat64 -> refresh(epoch, network, servers, nat64) }
+            val next = bootstrapCallback { network, servers, nat64, validated -> refresh(epoch, network, servers, nat64, validated) }
             registerBestMatchingNetworkCallback(underlyingRequest(), next, Handler(Looper.getMainLooper()))
             registered = next
         }
@@ -68,22 +68,37 @@ internal suspend fun ConnectivityManager.followBootstrapDns(epochs: StateFlow<Lo
     }
 }
 
-private fun bootstrapCallback(refresh: (Long?, List<String>, String?) -> Unit) =
+private fun bootstrapCallback(refresh: (Long?, List<String>, String?, Boolean) -> Unit) =
     object : ConnectivityManager.NetworkCallback() {
         private var current: Network? = null
+        private var validated = false
+        private var link: LinkProperties? = null
 
         override fun onAvailable(network: Network) {
             current = network
+            validated = false
+            link = null
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            if (network != current) return
+            val next = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            if (next == validated) return
+            validated = next
+            link?.let { onLinkPropertiesChanged(network, it) }
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-            if (network == current) refresh(network.networkHandle, linkProperties.bootstrapServers(), linkProperties.nat64())
+            if (network != current) return
+            link = linkProperties
+            refresh(network.networkHandle, linkProperties.bootstrapServers(), linkProperties.nat64(), validated)
         }
 
         override fun onLost(network: Network) {
             if (network != current) return
             current = null
-            refresh(null, emptyList(), null)
+            link = null
+            refresh(null, emptyList(), null, false)
         }
     }
 

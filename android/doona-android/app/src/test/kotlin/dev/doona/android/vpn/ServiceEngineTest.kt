@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.After
@@ -161,6 +162,38 @@ class ServiceEngineTest {
             engine.controller.session.first { it.generation == generation && (it.status.ended || it.status is Status.Running) }
         }
         return generation
+    }
+
+    @Test
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun ipv6ChangesRetainTheLastReadAcrossFailures() = runTest {
+        var reads = 0
+        val changes = mutableListOf<Boolean>()
+        flow {
+            when (++reads) {
+                1 -> throw IOException()
+                2, 3 -> {
+                    emit(true)
+                    throw IOException()
+                }
+
+                else -> emit(false)
+            }
+        }.changesAfterRetry(100).collect { changes += it }
+        assertEquals(300L, testScheduler.currentTime)
+        assertEquals(listOf(false), changes)
+    }
+
+    @Test
+    fun openDiagnosticsSurviveBothProcessStartupAndAConnectionAttempt() = runBlocking {
+        core.openError = REFUSAL
+        engine.launch(Dispatchers.IO.limitedParallelism(1))
+        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        assertEquals(REFUSAL, engine.controller.session.value.startError)
+        engine.controller.startSystem(NoHost)
+        withTimeout(5_000) { engine.controller.session.first { it.generation > 0 && it.status is Status.Failed } }
+        assertEquals(REFUSAL, engine.controller.session.value.startError)
+        assertFalse(engine.controller.session.value.recovering)
     }
 
     @Test

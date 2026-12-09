@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
  */
 class FakeEngine(status: Status = Status.Stopped, traffic: Traffic? = null) : Engine {
     override val ready = MutableStateFlow(true)
+    override val appliedPerformanceMode = MutableStateFlow<Boolean?>(false)
     override val status = MutableStateFlow(status)
     override val traffic = MutableStateFlow(traffic)
     override val settings: StateFlow<Settings> get() = settingsFlow

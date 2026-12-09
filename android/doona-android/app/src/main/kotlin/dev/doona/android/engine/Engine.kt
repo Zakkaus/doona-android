@@ -14,6 +14,10 @@ interface Engine {
      * answers do not say what the user saved. Pages that read honk once read it again when this turns true.
      */
     val ready: StateFlow<Boolean>
+
+    /** The mode honk actually opened with, or null before its first successful open. */
+    val appliedPerformanceMode: StateFlow<Boolean?>
+
     val status: StateFlow<Status>
 
     /** honk's rates while the tunnel runs and this is collected; null while honk has none to give. */

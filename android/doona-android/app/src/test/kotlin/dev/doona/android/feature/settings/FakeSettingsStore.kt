@@ -20,7 +20,7 @@ internal class FakeSettingsStore(
     override val tileAdded = MutableStateFlow(tileAdded)
     override val performanceMode = MutableStateFlow(performanceMode)
     override val subscriptionInterval = MutableStateFlow(86_400)
-    private val started = performanceMode
+    override val appliedPerformanceMode = MutableStateFlow<Boolean?>(performanceMode)
 
     override fun setSubscriptionInterval(seconds: Int, saved: (Boolean) -> Unit) {
         subscriptionInterval.value = seconds
@@ -61,8 +61,6 @@ internal class FakeSettingsStore(
         ipv6Off.value = off
         saved(true)
     }
-
-    override suspend fun performanceAtStart(): Boolean = started
 
     override fun setPerformanceMode(enabled: Boolean, saved: (Boolean) -> Unit) {
         performanceMode.value = enabled

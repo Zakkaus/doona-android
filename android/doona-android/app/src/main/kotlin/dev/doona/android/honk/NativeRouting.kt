@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 internal class NativeRouting(private val api: NativeApi) {
     fun rules(): HonkRules = api.read("GET", "/api/v1/rules", HonkRules.serializer())
 
+    fun fallbackOutbound(): String = api.read("GET", "/api/v1/rules", FallbackOnly.serializer()).fallback.outbound
+
     fun dnsRules(): HonkDnsRules = api.read("GET", "/api/v1/dns/rules", HonkDnsRules.serializer())
 
     fun dnsUpstreams(): HonkDnsUpstreams = api.read("GET", "/api/v1/x-honk/dns/upstreams", HonkDnsUpstreams.serializer())
@@ -48,6 +50,9 @@ internal class HonkRules(
     val fallback: HonkRuleFallback,
     @SerialName("fallback_anchor") val fallbackAnchor: HonkFallbackAnchor? = null,
 )
+
+@Serializable
+private class FallbackOnly(val fallback: HonkRuleFallback)
 
 /** [expression] displays the condition, or the whole fallback. It is not the rule's write format. */
 @Serializable

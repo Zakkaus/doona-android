@@ -52,8 +52,8 @@ class NetworkStateSourceTest {
     @Test
     @Config(shadows = [BestMatchingConnectivity::class])
     fun bootstrapDnsRequestOnlyMatchesNonVpnInternetNetworks() = runTest {
-        val seen = mutableListOf<List<String>>()
-        val follow = launch { connectivity.followBootstrapDns(MutableStateFlow(0L)) { _, _, servers, _ -> seen += servers } }
+        val seen = mutableListOf<Pair<List<String>, Boolean>>()
+        val follow = launch { connectivity.followBootstrapDns(MutableStateFlow(0L)) { _, _, servers, _, validated -> seen += servers to validated } }
         testScheduler.runCurrent()
 
         val request = Shadow.extract<BestMatchingConnectivity>(connectivity).request
@@ -73,14 +73,18 @@ class NetworkStateSourceTest {
         callback.onAvailable(wifi)
         callback.onCapabilitiesChanged(wifi, wifiInternet)
         callback.onLinkPropertiesChanged(wifi, LinkProperties().apply { setDnsServers(listOf(InetAddress.getByName("192.0.2.53"))) })
-        assertEquals(listOf(listOf("192.0.2.53:53")), seen)
+        val servers = listOf("192.0.2.53:53")
+        assertEquals(listOf(servers to false), seen)
+        shadowOf(wifiInternet).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        callback.onCapabilitiesChanged(wifi, wifiInternet)
+        assertEquals(listOf(servers to false, servers to true), seen)
         val next = ShadowNetwork.newInstance(101)
         callback.onAvailable(next)
         callback.onLost(wifi)
         callback.onLinkPropertiesChanged(wifi, LinkProperties())
-        assertEquals(1, seen.size)
+        assertEquals(2, seen.size)
         callback.onLost(next)
-        assertEquals(listOf(listOf("192.0.2.53:53"), emptyList()), seen)
+        assertEquals(listOf(servers to false, servers to true, emptyList<String>() to false), seen)
         follow.cancelAndJoin()
     }
 

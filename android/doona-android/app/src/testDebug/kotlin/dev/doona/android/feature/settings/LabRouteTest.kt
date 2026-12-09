@@ -40,6 +40,15 @@ class LabRouteTest {
     }
 
     @Test
+    fun firstVisitShowsTheRestartHintWhenHonkOpenedWithTheModeOff() {
+        val store = FakeSettingsStore(performanceMode = true)
+        store.appliedPerformanceMode.value = false
+        compose.rvContent(dark = false) { LabRoute(store, onBack = {}, onRestart = {}) }
+        compose.onNode(isToggleable()).assertIsOn()
+        compose.onNodeWithText(HINT).assertExists()
+    }
+
+    @Test
     fun anAppThatStartedWithTheModeOnOffersARestartWhenItIsTurnedOff() {
         compose.rvContent(dark = false) { LabRoute(FakeSettingsStore(performanceMode = true), onBack = {}, onRestart = {}) }
         compose.onNodeWithText(HINT).assertDoesNotExist()

@@ -126,7 +126,7 @@ class AppContainer(
     private val uiScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
 
     /** 設定's store; its writes run in [uiScope], so a choice made just before leaving a page is still stored. */
-    internal val settingsStore: SettingsStore by lazy { AppSettingsStore(application, AppSettings.get(application), quickTile, uiScope) }
+    internal val settingsStore: SettingsStore by lazy { AppSettingsStore(application, AppSettings.get(application), quickTile, uiScope, engine.appliedPerformanceMode) }
 
     /** What node, group and mode switches tell, so the connections they leave on the old route close. */
     internal val afterSwitch: AfterSwitch by lazy { CloseSwitched(nativeApi, AppSettings.get(application).closeOnSwitch, uiScope, io) }

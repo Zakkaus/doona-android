@@ -61,6 +61,10 @@ class ToggleTileService : TileService() {
     }
 
     override fun onClick() {
+        if (isLocked) unlockAndRun(::toggle) else toggle()
+    }
+
+    private fun toggle() {
         when {
             engine.status.value.active -> engine.disconnect()
 

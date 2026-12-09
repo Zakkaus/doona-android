@@ -130,7 +130,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             .setContentTitle(text.title)
             .setContentText(text.body)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, text.disconnect, stop).build())
+            .addAction(Notification.Action.Builder(null, text.disconnect, stop).setAuthenticationRequired(true).build())
             .build()
     }
 
@@ -239,7 +239,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
                 DoonaVpnService.restoreIntent(context, restore, request),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-            builder.addAction(Notification.Action.Builder(null, context.getString(R.string.vpn_action_restore), action).build())
+            builder.addAction(Notification.Action.Builder(null, context.getString(R.string.vpn_action_restore), action).setAuthenticationRequired(true).build())
         }
         manager.notify(DROP_ID, builder.build())
     }

@@ -81,10 +81,14 @@ class CoreOpenerTest {
 
     @Test
     fun `performance mode gives honk four worker threads and an unreadable one two`() {
-        runBlocking { opener { true }.open() }
+        val enabled = opener { true }
+        runBlocking { enabled.open() }
+        assertEquals(true, enabled.appliedPerformanceMode.value)
         assertEquals(4, core.opens.single().workerThreads)
         core.opens.clear()
-        runBlocking { CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles()) { throw IOException("corrupt") }.open() }
+        val unreadable = opener { throw IOException("corrupt") }
+        runBlocking { unreadable.open() }
+        assertEquals(false, unreadable.appliedPerformanceMode.value)
         assertEquals(2, core.opens.single().workerThreads)
     }
 

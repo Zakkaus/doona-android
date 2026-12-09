@@ -34,10 +34,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retryWhen
@@ -77,6 +79,7 @@ class ServiceEngine internal constructor(
     internal val openedApi = OpenedNativeApi(opener, api)
     private val _ready = MutableStateFlow(false)
     override val ready: StateFlow<Boolean> = _ready.asStateFlow()
+    override val appliedPerformanceMode = opener.appliedPerformanceMode
     override val status: StateFlow<Status> get() = controller.status
 
     private val _traffic = MutableStateFlow<Traffic?>(null)
@@ -114,7 +117,7 @@ class ServiceEngine internal constructor(
         }
         opener.state.collect { opened ->
             _ready.value = opened == CoreState.Ready
-            if (opened is CoreState.Failed) controller.unavailable(opened.reason)
+            if (opened is CoreState.Failed) controller.unavailable(opened)
         }
     }
 
@@ -329,7 +332,7 @@ class ServiceEngine internal constructor(
                 ipv6Off = { settings.ipv6Off.first() },
             )
             // A new IPv6 choice rebuilds a running or held tunnel, as a new per-app policy does.
-            scope.launch { settings.ipv6Off.drop(1).collect { controller.rebuild() } }
+            scope.launch { settings.ipv6Off.changesAfterRetry(PER_APP_RETRY_MS).collect { controller.rebuild() } }
             val engine = ServiceEngine(
                 core,
                 opener,
@@ -349,3 +352,9 @@ class ServiceEngine internal constructor(
         }
     }
 }
+
+internal fun Flow<Boolean>.changesAfterRetry(delayMs: Long): Flow<Boolean> = retryWhen { cause, _ ->
+    if (cause !is IOException) return@retryWhen false
+    delay(delayMs)
+    true
+}.distinctUntilChanged().drop(1)

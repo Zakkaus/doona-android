@@ -162,10 +162,10 @@ internal class TunnelController(
     }
 
     /** Updates capture coverage immediately; the lane installs missing NAT64 routes and updates honk's resolvers. */
-    fun refreshBootstrapDns(epoch: Long, network: Long?, servers: List<String>, nat64: String? = null) {
+    fun refreshBootstrapDns(epoch: Long, network: Long?, servers: List<String>, nat64: String? = null, validated: Boolean = false) {
         synchronized(lock) {
             if (epoch != _networkEpoch.value) return
-            val next = BootstrapDns(network, servers, nat64)
+            val next = BootstrapDns(network, servers, nat64, validated)
             if (awaitingLink) {
                 awaitingLink = false
                 if (next == this.network) return
@@ -217,11 +217,11 @@ internal class TunnelController(
     }
 
     /**
-     * The core cannot be opened: shows [reason] before any session, so the UI does not wait for it; a start retries. Once
+     * Shows an open failure before any session, so the UI does not wait for the core; a start retries. Once
      * a command took a generation, that session's own terminal status stands.
      */
-    fun unavailable(reason: FailureReason) = synchronized(lock) {
-        if (generation == 0L) show(generation, Status.Failed(reason))
+    fun unavailable(failure: CoreState.Failed) = synchronized(lock) {
+        if (generation == 0L) show(generation, Status.Failed(failure.reason), startError = failure.error)
     }
 
     /** Rebuilds with the current per-app policy and IPv6 choice, keeping a usable capture until replacement. */
@@ -428,7 +428,7 @@ internal class TunnelController(
         } finally {
             opening.value = false
         }
-        if (opened is CoreState.Failed) return StartFailure(opened.reason)
+        if (opened is CoreState.Failed) return StartFailure(opened.reason, opened.error)
         val routing = AppRouting.resolve(perApp(), host.selfPackage, host::installed) ?: return StartFailure(FailureReason.NoAllowedApps)
         val mtu = host.mtu
         val noIpv6 = ipv6Off()
@@ -486,10 +486,15 @@ internal class TunnelController(
 
     private fun updateDns(next: BootstrapDns) {
         val last = dns
-        if (next == last || (last != null && next.network == last.network && next.servers.isEmpty())) return
+        val effective = if (last != null && next.network == last.network && next.servers.isEmpty()) next.copy(servers = last.servers) else next
+        if (effective == last) return
+        if (last != null && !effective.validated && effective == last.copy(validated = false)) {
+            dns = effective
+            return
+        }
         try {
-            core.networkChanged(next.servers.joinToString(","))
-            dns = next
+            core.networkChanged(effective.servers.joinToString(","))
+            dns = effective
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

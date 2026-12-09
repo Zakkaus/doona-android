@@ -106,8 +106,7 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
     val main = profile?.groups?.firstOrNull { it.name == profile.mainGroup }
     val byId = profileNodes.byId
     val pin = data.pin?.takeIf { mode == RvRouteMode.Global }
-    val pinned = if (pin?.kind == "node") pin.id else pin?.let { groups[it.id] }?.runtime?.selection?.tcp?.resolvedLeafNodeId
-    val mainLeaf = (pinned ?: main?.runtime?.selection?.tcp?.resolvedLeafNodeId)?.let(byId::get)
+    val mainLeaf = outboundLeaf(pin, groups::get) { main }?.let(byId::get)
     val cards = RvActivityCards(
         today = data.today,
         nowHour = data.nowHour,
@@ -132,6 +131,11 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
         mapped = profile != null,
         stranded = mainStranded(mode, pin, main, groups),
     )
+}
+
+internal inline fun outboundLeaf(pin: HonkModeTarget?, group: (String) -> Group?, fallback: () -> Group?): String? {
+    if (pin?.kind == "node") return pin.id
+    return pin?.let { group(it.id)?.runtime?.selection?.tcp?.resolvedLeafNodeId } ?: fallback()?.runtime?.selection?.tcp?.resolvedLeafNodeId
 }
 
 /**

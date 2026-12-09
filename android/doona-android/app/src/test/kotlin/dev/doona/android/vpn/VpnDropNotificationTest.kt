@@ -119,6 +119,7 @@ class VpnDropNotificationTest {
         assertEquals("Connection failed", note.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Traffic routed through the VPN is paused.", note.extras.getString(Notification.EXTRA_TEXT))
         assertEquals("Disconnect", note.actions.single().title)
+        assertTrue(note.actions.single().isAuthenticationRequired)
         assertTrue(note.flags and Notification.FLAG_ONGOING_EVENT != 0)
     }
 
@@ -282,6 +283,7 @@ class VpnDropNotificationTest {
 
         notifications.showDrop(refused, settings, { RestoreOffer(head = 3, target = 2) }) { true }
         val action = manager.activeNotifications.single().notification.actions.single()
+        assertTrue(action.isAuthenticationRequired)
         assertEquals(context.getString(R.string.vpn_action_restore), action.title)
         val sent = shadowOf(action.actionIntent).savedIntent
         assertTrue(sent.filterEquals(DoonaVpnService.restoreIntent(context, RestoreOffer(3, 2), 4)))

@@ -57,8 +57,8 @@ internal interface SettingsStore {
     /** 實驗室's 效能模式 as stored, which the core reads only when it starts. */
     val performanceMode: Flow<Boolean>
 
-    /** 效能模式 as this run of the app started with it: the stored value read once per process. */
-    suspend fun performanceAtStart(): Boolean
+    /** Null until honk has opened successfully. */
+    val appliedPerformanceMode: Flow<Boolean?>
 
     fun setPerformanceMode(enabled: Boolean, saved: (Boolean) -> Unit = {})
 }

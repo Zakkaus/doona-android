@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -49,7 +50,7 @@ class AppSettingsStoreTest {
     private val settings: AppSettings by lazy { AppSettings(AppSettings.store(io) { folder.root.resolve("app_settings.preferences_pb") }) }
 
     private val store: AppSettingsStore by lazy {
-        AppSettingsStore(ApplicationProvider.getApplicationContext(), settings, tile, writes)
+        AppSettingsStore(ApplicationProvider.getApplicationContext(), settings, tile, writes, flowOf(false))
     }
 
     @After
@@ -115,7 +116,7 @@ class AppSettingsStoreTest {
                 return disk.updateData(transform)
             }
         }
-        val subject = AppSettingsStore(ApplicationProvider.getApplicationContext(), AppSettings(prefs), tile, writes)
+        val subject = AppSettingsStore(ApplicationProvider.getApplicationContext(), AppSettings(prefs), tile, writes, flowOf(false))
         val previous = subject.notifyOnDrop.first()
         for (success in listOf(false, true)) {
             refuse = !success

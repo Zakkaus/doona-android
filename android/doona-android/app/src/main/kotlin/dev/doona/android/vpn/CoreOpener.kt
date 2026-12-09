@@ -45,6 +45,8 @@ internal class CoreOpener(
 ) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow<CoreState?>(null)
+    private val _appliedPerformanceMode = MutableStateFlow<Boolean?>(null)
+    val appliedPerformanceMode = _appliedPerformanceMode.asStateFlow()
 
     /** Null until `open` returned. */
     val state: StateFlow<CoreState?> = _state.asStateFlow()
@@ -75,10 +77,12 @@ internal class CoreOpener(
     private suspend fun openCore(): CoreState = try {
         val dir = noBackupDir()
         val dataDir = dir.resolve(DATA_DIR)
-        val workers = if (storedPerformanceMode()) PERFORMANCE_WORKERS else WORKERS
+        val performance = storedPerformanceMode()
+        val workers = if (performance) PERFORMANCE_WORKERS else WORKERS
         val opened = guarded("open", CoreState.Failed(null)) {
             val config = files.prepare(dataDir)
             val error = core.open(dataDir.path, dir.resolve(CRASH_DIR).path, config.path, workers)
+            if (error == null) _appliedPerformanceMode.value = performance
             when {
                 error != null -> CoreState.Failed(coreStartError(error))
                 core.state() == HonkState.RECOVERY -> CoreState.Recovery

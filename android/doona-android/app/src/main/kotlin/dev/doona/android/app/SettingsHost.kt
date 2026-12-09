@@ -63,7 +63,6 @@ import dev.doona.android.vpn.QuickTileResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -79,6 +78,7 @@ internal class AppSettingsStore(
     private val settings: AppSettings,
     private val tile: QuickTile,
     private val writes: CoroutineScope,
+    override val appliedPerformanceMode: Flow<Boolean?>,
 ) : SettingsStore {
     override val shippedGeoDate: String = BuildInfo.GEO_SHIPPED_DATE
     override val notifyOnDrop: Flow<Boolean> = settings.notifyOnDrop
@@ -111,8 +111,6 @@ internal class AppSettingsStore(
 
     override val performanceMode: Flow<Boolean> = settings.performanceMode
 
-    override suspend fun performanceAtStart(): Boolean = startedPerformance ?: settings.performanceMode.first().also { startedPerformance = it }
-
     override fun setPerformanceMode(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setPerformanceMode(enabled) }
 
     private fun write(saved: (Boolean) -> Unit, edit: suspend () -> Unit) {
@@ -125,15 +123,6 @@ internal class AppSettingsStore(
             }
             saved(success)
         }
-    }
-
-    companion object {
-        /**
-         * 效能模式 as first read in this process. The core reads the stored value when it starts, at the app's start and
-         * before 實驗室 can open, and a turn of the switch is stored only after 實驗室 has read this, so the two agree.
-         */
-        @Volatile
-        private var startedPerformance: Boolean? = null
     }
 }
 
