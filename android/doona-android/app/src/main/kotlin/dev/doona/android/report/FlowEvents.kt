@@ -127,7 +127,8 @@ internal fun connectionOwnerUid(
 }
 
 private fun numericSocketAddress(address: String): InetSocketAddress? = try {
-    InetSocketAddress(InetAddresses.parseNumericAddress(address.substringBeforeLast(':')), address.substringAfterLast(':').toInt())
+    val host = address.substringBeforeLast(':').removeSurrounding("[", "]")
+    InetSocketAddress(InetAddresses.parseNumericAddress(host), address.substringAfterLast(':').toInt())
 } catch (_: IllegalArgumentException) {
     null
 }
