@@ -17,24 +17,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.tokens.SizeScale
 
 @Immutable
 class DoonaTokens(val colors: DoonaColors)
 
 private val LocalDoona = staticCompositionLocalOf<DoonaTokens> { error("DoonaTheme is not set") }
 
-/** The roles every component and screen reads: colours follow the theme, the rest is the same in both. */
+/** The theme's colour roles and the window's insets and height class. */
 object DoonaTheme {
     val colors: DoonaColors
         @Composable @ReadOnlyComposable
         get() = LocalDoona.current.colors
-    val spacing = DoonaSpacing
-    val shape = DoonaShape
-    val size = DoonaSize
-    val chart = DoonaChart
-    val chrome = DoonaChrome
-    val elevation = DoonaElevation
-    val glass = DoonaGlass
 
     val insets: WindowInsets
         @Composable
@@ -43,7 +37,7 @@ object DoonaTheme {
     /** Whether the window is too short for a bar at the bottom: the shell puts a rail at the start edge instead. */
     val compactHeight: Boolean
         @Composable @ReadOnlyComposable
-        get() = LocalConfiguration.current.screenHeightDp < size.compactHeight.value
+        get() = LocalConfiguration.current.screenHeightDp < SizeScale.compactHeight.value
 }
 
 /**

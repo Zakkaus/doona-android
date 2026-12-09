@@ -28,13 +28,6 @@ object AlphaScale {
     /** A latency's chip: its hue at this alpha over the card (N02). */
     const val STATUS_CHIP = 0.14f
 
-    /** A value pill's soft shadow in light: two steps of black under it (S5-26, T04). */
-    const val PILL_SHADOW_NEAR = 0.08f
-    const val PILL_SHADOW_FAR = 0.04f
-
-    /** The floating call to action's soft shadow in light (S7-16). */
-    const val CTA_SHADOW = 0.2f
-
     /** The segmented control's track: the text colour at 6 % in light, white at 8 % in dark (S7-02, T02). */
     const val SEGMENT_LIGHT = 0.06f
     const val SEGMENT_DARK = 0.08f
@@ -80,10 +73,6 @@ object AlphaScale {
     const val BACK_RING = 0.06f
     const val FLAG_RING_LIGHT = 0.08f
     const val FLAG_RING_DARK = 0.1f
-
-    /** The soft shadows under the capsule and the top bar's controls, in light (measured §4, §9). */
-    const val NAV_SHADOW = 0.16f
-    const val CONTROL_SHADOW = 0.06f
 
     // U1 alphas the sample has no match for, kept while the old dialog and buttons draw with them.
 
