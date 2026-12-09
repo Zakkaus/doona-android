@@ -191,7 +191,6 @@ private const val FASTEST = 3
 /** The mode's word; 「—」 while honk publishes no mode, implying none. */
 @Composable
 internal fun modeText(mode: RvRouteMode?): String =
-    // honk-gap:runtime-mode
     mode?.let { stringResource(it.label) } ?: RV_NO_VALUE
 
 internal val RvRouteMode.label: Int

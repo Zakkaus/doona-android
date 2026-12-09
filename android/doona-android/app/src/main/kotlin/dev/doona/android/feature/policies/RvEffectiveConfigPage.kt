@@ -141,7 +141,6 @@ private const val DNS_PORT = ":53"
 @Composable
 private fun ModeCard(policy: RvPolicyState, main: RvPolicyGroup?) {
     RvCard {
-        // honk-gap:runtime-mode
         RvStatRow(stringResource(R.string.rv_effective_mode), policy.mode?.let { stringResource(it.label) } ?: RV_NO_VALUE)
         main?.let { RvStatRow(stringResource(R.string.rv_main_node), policy.group(it).selected?.name ?: RV_NO_VALUE, valueKeepWords = false) }
     }

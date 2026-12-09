@@ -231,7 +231,6 @@ internal data class RvPolicyProfile private constructor(
  */
 @Composable
 private fun ModeCard(mode: RvRouteMode?, enabled: Boolean, onMode: (RvRouteMode) -> Unit) {
-    // honk-gap:runtime-mode
     RvControlCard(mode?.let { stringResource(it.line) } ?: RV_NO_VALUE) {
         RvSegmented(MODES.map { stringResource(it.label) }, MODES.indexOfFirst { it == mode }, { onMode(MODES[it]) }, glyphs = MODES.map { it.glyph }, enabled = enabled)
     }
