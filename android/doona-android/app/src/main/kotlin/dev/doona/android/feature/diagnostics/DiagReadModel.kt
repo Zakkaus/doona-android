@@ -90,10 +90,14 @@ internal class DiagReadModel<T>(private val read: () -> T, startImmediately: Boo
                 val answer = withContext(reads) { runCatching { if (refresh == null) read() else refresh(held) } }
                 state.update { s ->
                     // A reload or a page appended while polling supersedes this snapshot.
-                    if (job !== reading || s.busy || s.value !== held) s else answer.fold(
-                        { s.copy(value = it, failure = null, answered = true) },
-                        { s.copy(failure = it.errorCode(), answered = true) },
-                    )
+                    if (job !== reading || s.busy || s.value !== held) {
+                        s
+                    } else {
+                        answer.fold(
+                            { s.copy(value = it, failure = null, answered = true) },
+                            { s.copy(failure = it.errorCode(), answered = true) },
+                        )
+                    }
                 }
             }
             delay(DNS_REFRESH_MS)
