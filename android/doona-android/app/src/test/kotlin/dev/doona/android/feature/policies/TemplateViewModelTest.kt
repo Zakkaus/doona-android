@@ -3,6 +3,8 @@
 package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.model.RvChange
+import dev.doona.android.feature.model.RvRuleMatch
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.honk.FakeHonk
@@ -30,6 +32,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -84,7 +87,6 @@ class TemplateViewModelTest {
         val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
         assertEquals(RvRuleSource.File, vm.uiState.value.impact?.from)
-        val reads = honk.calls.count { it.path == "/api/v1/config" }
         var left = 0
         vm.apply { left++ }
         advanceUntilIdle()
@@ -92,7 +94,6 @@ class TemplateViewModelTest {
         assertEquals(0, left)
 
         honk.on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
-        assertEquals(reads, honk.calls.count { it.path == "/api/v1/config" })
         vm.apply { left++ }
         advanceUntilIdle()
         assertEquals(2, honk.calls.count { it.method == "PUT" })
@@ -158,7 +159,7 @@ class TemplateViewModelTest {
     }
 
     @Test
-    fun `套用 writes nothing honk's check refuses, and a second file refused puts the first back`() = runTest {
+    fun `套用 writes nothing for an invalid review and retries only the files that did not land`() = runTest {
         val ads = "qname(geosite:category-ads-all) -> reject"
         val honk = PolicyHonkFixtures.rvSample().apply {
             on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups(include = ads))
@@ -183,15 +184,21 @@ class TemplateViewModelTest {
         honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/rv-sample-hand"))
         vm.load()
         advanceUntilIdle()
-        val (main, written) = vm.uiState.value.edits.first()
-        // honk holds the first file's new text when the second is refused.
-        honk.on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups(edit = { written }, include = ads))
+        val written = vm.uiState.value.edits.first().second
         vm.apply {}
         advanceUntilIdle()
         assertEquals(ErrorCode.Busy, vm.uiState.value.failure)
-        val puts = honk.calls.filter { it.method == "PUT" }
-        assertEquals(listOf("source-main", "source-extra", "source-main"), puts.map { it.path.substringAfterLast('/') })
-        assertEquals(main.content, Json.parseToJsonElement(puts.last().body!!).jsonObject.getValue("content").jsonPrimitive.content)
+        val ids = { honk.calls.filter { it.method == "PUT" }.map { it.path.substringAfterLast('/') } }
+        assertEquals(listOf("source-main", "source-extra"), ids())
+        // honk keeps the first file's new text when the second is refused.
+        honk.on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups(edit = { written }, include = ads))
+
+        honk.on("PUT", "/api/v1/config/sources/source-extra", 202, HonkFixtures.body("config-replace/queued"))
+        var applied = 0
+        vm.apply { applied++ }
+        advanceUntilIdle()
+        assertEquals(listOf("source-main", "source-extra", "source-extra"), ids())
+        assertEquals(1, applied)
     }
 
     @Test
@@ -211,6 +218,108 @@ class TemplateViewModelTest {
         assertEquals(false, vm.uiState.value.applying)
         assertNull(vm.uiState.value.failure)
         assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
+    fun `a stale second file refreshes the review before writing anything`() = runTest {
+        val original = PolicyHonkFixtures.namedGroups(include = "routing {\n    domain(old.example) -> direct\n}\n")
+        val honk = PolicyHonkFixtures.handWritten().apply {
+            on("GET", "/api/v1/config", 200, original)
+            on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+            on("PUT", "/api/v1/config/sources/source-extra", 412, HonkFixtures.body("errors/stale-revision"))
+            on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+        }
+        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        advanceUntilIdle()
+
+        val config = Json.parseToJsonElement(original).jsonObject
+        val (main, extra) = config.getValue("sources").jsonArray.map { it.jsonObject }
+        val changed = extra.getValue("content").jsonPrimitive.content.replace("old.example", "new.example")
+        val updated = JsonObject(extra + mapOf("content" to JsonPrimitive(changed), "content_sha256" to JsonPrimitive("1".repeat(64))))
+        honk.on("GET", "/api/v1/config", 200, JsonObject(config + ("sources" to JsonArray(listOf(main, updated)))).toString())
+        var applied = 0
+        vm.apply { applied++ }
+        advanceUntilIdle()
+
+        assertTrue(honk.calls.none { it.method == "PUT" })
+        assertEquals(0, applied)
+        assertEquals(changed, vm.uiState.value.edits.last().first.content)
+    }
+
+    @Test
+    fun `the review names the removed rule after a multiline rule in another file`() = runTest {
+        val honk = PolicyHonkFixtures.handWritten().apply {
+            val content = PolicyHonkFixtures.namedGroups(
+                edit = { it.replace("domain(geosite:openai, geosite:anthropic)", "domain(geosite:openai,\n        geosite:anthropic)") },
+                include = "routing {\n    domain(suffix: corp.example) -> direct\n}\n",
+            )
+            on("GET", "/api/v1/config", 200, content)
+        }
+        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        advanceUntilIdle()
+
+        val removed = checkNotNull(vm.uiState.value.impact).rules.single { it.change == RvChange.Remove }.rule
+        assertEquals("corp.example", (removed.match as RvRuleMatch.Value).value)
+    }
+
+    @Test
+    fun `套用 replaces split routing and writes each changed source in order`() = runTest {
+        val kept = "node { lab: 'socks5://10.0.0.2:1080' }\n"
+        val extra = kept + "routing { domain(corp.example) -> direct }\nrouting {\n    l4proto(udp) && dport(443) -> block\n    fallback: block\n}\n"
+        val honk = PolicyHonkFixtures.handWritten().apply {
+            on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups(edit = { "include { extra.dae }\n$it" }, include = extra))
+            on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+            on("PUT", "/api/v1/config/sources/source-extra", 202, HonkFixtures.body("config-replace/queued"))
+            on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+        }
+        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        var applied = 0
+        vm.apply { applied++ }
+        advanceUntilIdle()
+
+        val puts = honk.calls.filter { it.method == "PUT" }
+        assertEquals(listOf("source-main", "source-extra"), puts.map { it.path.substringAfterLast('/') })
+        val (main, include) = puts.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("content").jsonPrimitive.content }
+        assertTrue(main.contains("include { extra.dae }"))
+        assertTrue(main.contains("l4proto(udp) && dport(443) -> block"))
+        assertEquals(HonkTemplates.routing.getValue("services"), routingEntries(main).drop(1))
+        assertEquals(kept + "routing {\n}\nrouting {\n}\n", include)
+        val checked = honk.calls.single { it.path == "/api/v1/config/validate" }
+        val candidates = Json.parseToJsonElement(checked.body!!).jsonObject.getValue("sources").jsonArray
+        assertEquals(listOf(main, include), candidates.map { it.jsonObject.getValue("content").jsonPrimitive.content })
+        assertEquals(1, applied)
+    }
+
+    @Test
+    fun `套用 seeds DNS request rules when honk only reports the implicit fallback`() = runTest {
+        val original = "dns {\n    upstream {\n        default: 'udp://192.0.2.2:53'\n        alidns: 'udp://192.0.2.1:53'\n    }\n    routing {\n        request {\n        }\n        response {\n            fallback: accept\n        }\n    }\n}"
+        for (dns in listOf("", original)) {
+            val honk = PolicyHonkFixtures.handWritten().apply {
+                val content = PolicyHonkFixtures.namedGroups(edit = { it.substringBefore("\ndns {") + "\n$dns" })
+                on("GET", "/api/v1/config", 200, content)
+                on("GET", "/api/v1/dns/rules", 200, """{"generation_id":"generation-42","request":[{"rule_id":"dns_request:fallback","index":0,"expression":"fallback: default","action":"upstream","upstream":"default","source":null,"kind":"fallback"}],"response":[]}""")
+                on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+                on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+            }
+            val options = TemplateOptions(blockAds = true, blockQuic = false).takeIf { dns.isNotEmpty() }
+            val vm = TemplateImpactViewModel(honk, "gfw", io = UnconfinedTestDispatcher(testScheduler), options = options)
+            advanceUntilIdle()
+            var applied = 0
+            vm.apply { applied++ }
+            advanceUntilIdle()
+
+            val put = honk.calls.single { it.method == "PUT" }
+            val written = Json.parseToJsonElement(put.body!!).jsonObject.getValue("content").jsonPrimitive.content
+            assertTrue(written.contains("qname(geosite:telegram, geosite:gfw) -> cloudflare"))
+            assertTrue(written.contains("fallback: alidns"))
+            assertTrue(written.contains("cloudflare: 'https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com' -> proxy"))
+            assertEquals(1, written.lineSequence().count { it.trimStart().startsWith("alidns:") })
+            val adRules = written.lineSequence().count { it.trim() == "qname(geosite:category-ads-all) -> reject" }
+            assertEquals(if (options?.blockAds == true) 1 else 0, adRules)
+            if (dns.isEmpty()) assertTrue(written.contains("default: 'udp://223.5.5.5:53'")) else assertTrue(written.contains(dns))
+            assertEquals(1, applied)
+        }
     }
 
     private fun config(honk: FakeHonk) = NativeConfig(honk).config()

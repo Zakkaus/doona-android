@@ -72,7 +72,7 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
                     val geosite = async { loadsGeosite() }
                     val ads = async { blocksAds(NativeRouting(api).dnsRules()) }
                     val routing = HonkRouting.of(NativeConfig(api).config())
-                    val options = TemplateOptions(ads.await(), routing?.blockQuic ?: false)
+                    val options = TemplateOptions(ads.await(), routing.blockQuic)
                     TemplateUiState(honkRuleSource(routing), HonkTemplates.listed(geosite.await()), options = options)
                 }
             } catch (cancelled: CancellationException) {
@@ -102,13 +102,14 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
 internal data class TemplateOptions(val blockAds: Boolean, val blockQuic: Boolean)
 
 /**
- * What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the files 套用
- * writes (the routing's first) with their diffs; [valid] requires a successful check from honk.
+ * What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the changed
+ * files and their diffs. [valid] requires a successful check from honk.
  */
 internal data class TemplateImpactUiState(
     val impact: RvImpact? = null,
     val failure: ErrorCode? = null,
     val edits: List<Pair<HonkSource, String>> = emptyList(),
+    val sourceHashes: Map<String, String> = emptyMap(),
     val diffs: List<RvDiffFile> = emptyList(),
     val valid: Boolean = false,
     val applying: Boolean = false,
@@ -118,8 +119,8 @@ internal data class TemplateImpactUiState(
 
 /**
  * The review before the template [templateId] replaces the rules, and its 套用: what honk says the text 套用 would write
- * changes ([rvTemplateImpact]) and the files' line diffs, which stand alone when honk gives no comparison. 建立 brings its
- * [options]; without them 封鎖廣告 and 封鎖 QUIC stay as they are. Applying uses the reviewed source hashes; a conflict
+ * changes ([rvTemplateImpact]) and each file's line diff. 建立 brings its [options]; without them 封鎖廣告 and 封鎖 QUIC
+ * stay as they are. Applying uses the reviewed source hashes; a conflict
  * requires a fresh review, and a text honk's check refuses is not written.
  */
 internal class TemplateImpactViewModel(
@@ -146,15 +147,22 @@ internal class TemplateImpactViewModel(
                 try {
                     val config = NativeConfig(api).config()
                     val routing = HonkRouting.of(config)
-                    val existing = routing?.let { NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name } }.orEmpty()
-                    val edits = routing?.let { edits(config, it, existing) }.orEmpty()
+                    val existing = NativeCatalog(api).summaries().mapTo(mutableSetOf()) { it.name }
+                    val edits = edits(config, routing, existing)
                     val checked = edits.takeIf { it.isNotEmpty() }?.let { validation(config, it) }
-                    val impact = edits.firstOrNull()?.let { (source, candidate) ->
-                        rvTemplateImpact(honkRuleSource(routing), templateId, checked?.diff, source.content, candidate, existing)
-                    }
+                    val impact = rvTemplateImpact(
+                        honkRuleSource(routing),
+                        templateId,
+                        checked?.diff,
+                        checked?.diff?.let { NativeRouting(api).rules() },
+                        config.files.map { it.content },
+                        edits.firstOrNull { it.first == routing.source }?.second ?: routing.source.content,
+                        existing,
+                    )
                     TemplateImpactUiState(
-                        impact ?: rvTemplateImpact(honkRuleSource(routing), templateId),
+                        impact,
                         edits = edits,
+                        sourceHashes = config.files.associate { it.id to it.sha256 },
                         diffs = edits.mapNotNull { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
                         valid = checked?.valid == true,
                     )
@@ -167,16 +175,17 @@ internal class TemplateImpactViewModel(
         }
     }
 
-    /**
-     * The files 套用 writes: the routing's with the template, and, when 建立's 封鎖廣告 changes a DNS rule kept in another
-     * file, that file too.
-     */
     private fun edits(config: HonkConfig, routing: HonkRouting, existing: Set<String>): List<Pair<HonkSource, String>> {
-        val ads = options?.let { adsEdit(config, NativeRouting(api).dnsRules(), it.blockAds) }
-        val (same, other) = listOfNotNull(ads).partition { it.first.id == routing.source.id }
-        val content = same.singleOrNull()?.second ?: routing.source.content
-        val written = routing.withTemplate(templateId, existing, options?.blockQuic ?: routing.blockQuic, content)
-        return listOf(routing.source to written) + other
+        val template = HonkTemplates.text(templateId)
+        val native = NativeRouting(api)
+        val dns = native.dnsRules()
+        val dnsEdit = if (hasDnsRequests(dns)) {
+            options?.let { adsEdit(config, dns, it.blockAds) }
+        } else {
+            val source = routing.source
+            source to (source.content + templateDns(config, template, native.dnsUpstreams(), options?.blockAds == true))
+        }
+        return routing.withTemplate(template, existing, options?.blockQuic ?: routing.blockQuic, dnsEdit)
     }
 
     /** honk's check of [edits] in their files' places against the running configuration. */
@@ -187,7 +196,7 @@ internal class TemplateImpactViewModel(
         return NativeConfig(api).validate(candidates, includeDiff = true)
     }
 
-    /** 套用, once the review is read; a tap while one runs does nothing. */
+    /** Writes the routing destination first, then the other routing files by path, then any DNS-only edit. Not atomic until honk M7. */
     fun apply(onApplied: () -> Unit) {
         val review = state.value
         if (!review.writable) return
@@ -203,13 +212,14 @@ internal class TemplateImpactViewModel(
                 // Leaving the page must not stop between two files.
                 val landed = withContext(io + NonCancellable) {
                     val config = NativeConfig(api)
-                    var pending = review.edits
-                    if (review.failure != null) {
-                        val current = config.config().sources.associateBy { it.id }
-                        pending = pending.filterNot { (source, candidate) -> current[source.id]?.content == candidate }
-                        if (pending.any { (source, _) -> current[source.id]?.sha256 != source.sha256 }) return@withContext false
+                    val current = config.config().files.associateBy { it.id }
+                    val alreadyWritten = if (review.failure == null) emptySet() else review.edits.mapNotNullTo(HashSet()) { (source, candidate) ->
+                        source.id.takeIf { current[it]?.content == candidate }
                     }
-                    write(config, pending, review.edits)
+                    if (current.keys != review.sourceHashes.keys || review.sourceHashes.any { (id, hash) -> id !in alreadyWritten && current[id]?.sha256 != hash }) {
+                        return@withContext false
+                    }
+                    review.edits.forEach { (source, candidate) -> if (source.id !in alreadyWritten) config.replace(source, candidate) }
                     true
                 }
                 if (!landed) return@launch load()
@@ -222,32 +232,6 @@ internal class TemplateImpactViewModel(
             } finally {
                 state.update { it.copy(applying = false) }
             }
-        }
-    }
-
-    /**
-     * Writes [pending] in turn. honk replaces one file at a time, so a failure among two puts back each [reviewed] file
-     * that holds its new text, the last first.
-     */
-    private suspend fun write(config: NativeConfig, pending: List<Pair<HonkSource, String>>, reviewed: List<Pair<HonkSource, String>>) {
-        try {
-            pending.forEach { (source, candidate) -> config.replace(source, candidate) }
-        } catch (error: Exception) {
-            if (reviewed.size > 1) {
-                try {
-                    restore(config, reviewed)
-                } catch (restoring: Exception) {
-                    error.addSuppressed(restoring)
-                }
-            }
-            throw error
-        }
-    }
-
-    private suspend fun restore(config: NativeConfig, reviewed: List<Pair<HonkSource, String>>) {
-        val current = config.config().sources.associateBy { it.id }
-        reviewed.asReversed().forEach { (source, candidate) ->
-            current[source.id]?.takeIf { it.content == candidate && candidate != source.content }?.let { config.replace(it, source.content) }
         }
     }
 

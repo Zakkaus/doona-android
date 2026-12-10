@@ -7,15 +7,17 @@ import dev.doona.android.feature.model.RvTemplate
 import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsUpstreams
+import dev.doona.android.honk.HonkRules
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.daeBlock
+import dev.doona.android.honk.daeBraces
 import dev.doona.android.honk.daeChildren
 import dev.doona.android.honk.daeCode
 import dev.doona.android.honk.daeEntries
 
 /**
- * doona's starting configurations: ordinary honk files, whose routing and groups 套用 writes
- * ([HonkRouting.withTemplate]). Their ids are the ones [rvTemplate] names, in the order the template page lists them.
+ * doona's starting configurations, in the order the template page lists them. Their ids are the ones [rvTemplate] names.
  */
 internal object HonkTemplates {
     val ids = listOf("cn-direct", "services", "regions", "homebound", "gfw")
@@ -27,59 +29,64 @@ internal object HonkTemplates {
     fun listed(geosite: Boolean): List<RvTemplate> = ids.map { rvTemplate(it, needsGeosite = !geosite && GEOSITE in text(it)) }
 
     /** Each template's routing entries, read once. */
-    val routing: Map<String, List<String>> by lazy { ids.associateWith { routingEntries(text(it)).orEmpty() } }
+    val routing: Map<String, List<String>> by lazy { ids.associateWith { routingEntries(text(it)) } }
 }
 
 /**
- * The file that holds honk's routing, when one file holds all of it (routing split over files is the user's own): the
- * template whose routing it is, apart from 阻擋 QUIC's rule, and whether that rule is in it.
+ * The files with routing and the one receiving the template. A template in one file is recognized even when other
+ * files still have empty routing blocks.
  */
-internal class HonkRouting(val source: HonkSource, val template: String?, val blockQuic: Boolean) {
-    /** The file with 阻擋 QUIC's rule first in its routing when [on], and without it when not. */
-    fun withBlockQuic(on: Boolean): String {
-        val lines = source.content.lines().filterNot { daeCode(it) == QUIC }
-        if (!on) return lines.joinToString("\n")
-        val body = daeBlock(lines.joinToString("\n"), ROUTING) ?: throw EngineException(ErrorCode.Busy)
-        return (lines.take(body.first) + "$INDENT$QUIC" + lines.drop(body.first)).joinToString("\n")
+internal class HonkRouting private constructor(
+    val source: HonkSource,
+    val template: String?,
+    val blockQuic: Boolean,
+    private val holders: List<HonkSource>,
+) {
+    fun withBlockQuic(): String {
+        val text = source.content
+        val body = routingBodies(text).first { daeEntries(text.substring(it).lines()).isNotEmpty() }
+        val separator = if (text.startsWith("\n", body.first)) "" else "\n"
+        return text.replaceRange(body.first, body.first, "\n$INDENT$QUIC$separator")
     }
 
-    /**
-     * The file with the template [id] in it, as doona web writes one: the template's routing in place of the file's,
-     * 阻擋 QUIC as [quic] says (as it was, unless given), and each of the template's groups honk does not have yet
-     * ([existing], its group names) added to its groups. The file's own groups and DNS stay as they are in [content],
-     * the file's text unless another edit of it came first.
-     */
-    fun withTemplate(id: String, existing: Set<String>, quic: Boolean = blockQuic, content: String = source.content): String {
-        val template = HonkTemplates.text(id)
-        val templateLines = template.lines()
-        val added = daeChildren(template, GROUP).filter { it.first !in existing }.flatMap { templateLines.slice(it.second) }
-        var lines = content.lines()
-        val routing = daeBlock(content, ROUTING) ?: throw EngineException(ErrorCode.Busy)
-        lines = lines.take(routing.first) + templateLines.slice(checkNotNull(daeBlock(template, ROUTING))) + lines.drop(routing.last + 1)
-        val groups = daeBlock(lines.joinToString("\n"), GROUP)
-        lines = when {
-            added.isEmpty() -> lines
-            groups == null -> listOf("group {") + added + listOf("}", "") + lines
-            else -> lines.take(groups.last + 1) + added + lines.drop(groups.last + 1)
+    /** Replaces routing in [holders], adds missing groups to [source], and folds in the DNS edit, if any. */
+    fun withTemplate(template: String, existing: Set<String>, quic: Boolean = blockQuic, dns: Pair<HonkSource, String>? = null): List<Pair<HonkSource, String>> = buildList {
+        val body = template.substring(routingBodies(template).single())
+        val rules = if (quic) "\n$INDENT$QUIC$body" else body
+        val content = if (dns?.first == source) dns.second else source.content
+        val written = addGroups(replaceRouting(content, rules), template, existing)
+        if (source.content != written) add(source to written)
+        for (other in holders.sortedBy { it.path }) {
+            if (other == source) continue
+            val cleared = replaceRouting(if (dns?.first == other) dns.second else other.content, null)
+            if (other.content != cleared) add(other to cleared)
         }
-        val written = HonkRouting(HonkSource(source.id, source.path, source.kind, source.sha256, lines.joinToString("\n"), source.writable, lines.size, source.loadedAt), id, false)
-        return if (quic) written.withBlockQuic(true) else written.source.content
+        if (dns != null && dns.first !in holders && dns.first != source) add(dns)
     }
 
     companion object {
-        fun of(config: HonkConfig): HonkRouting? {
+        fun of(config: HonkConfig): HonkRouting {
             val holders = config.files.mapNotNull { source ->
-                routingEntries(source.content)?.let { source to it }
+                val bodies = routingBodies(source.content)
+                if (bodies.isEmpty()) null else source to routingEntries(source.content, bodies)
             }
-            val (source, entries) = holders.singleOrNull() ?: return null
-            val rules = entries.filterNot { it == QUIC }
-            return HonkRouting(source, HonkTemplates.routing.entries.firstOrNull { it.value == rules }?.key, QUIC in entries)
+            val nonempty = holders.filter { it.second.isNotEmpty() }
+            val source = (nonempty.firstOrNull() ?: holders.firstOrNull())?.first ?: config.main
+            val template = nonempty.singleOrNull()?.second?.filterNot { it == QUIC }?.let { rules ->
+                HonkTemplates.routing.entries.firstOrNull { it.value == rules }?.key
+            }
+            return HonkRouting(source, template, holders.any { QUIC in it.second }, holders.map { it.first })
         }
     }
 }
 
 /** Where the rules of [routing] come from: the template it is, else the user's own files. */
-internal fun honkRuleSource(routing: HonkRouting?): RvRuleSource = routing?.template?.let { RvRuleSource.Template(rvTemplate(it)) } ?: RvRuleSource.File
+internal fun honkRuleSource(routing: HonkRouting): RvRuleSource = routing.template?.let { RvRuleSource.Template(rvTemplate(it)) } ?: RvRuleSource.File
+
+internal fun withoutBlockQuic(config: HonkConfig, rules: HonkRules): Pair<HonkSource, String> {
+    val rule = rules.rules.firstOrNull { it.expression == QUIC_MATCH && it.outbound == "block" && !it.must }
+    return statementAt(config, rule?.source).removed()
+}
 
 /** Whether 封鎖廣告's DNS rule is among honk's running request rules. */
 internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expression == ADS }
@@ -99,7 +106,7 @@ internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<H
         return source to lines.filterIndexed { index, _ -> index != at.line - 1 }.joinToString("\n")
     }
     if (blocksAds(dns)) return null
-    val at = dns.request.lastOrNull()?.source ?: throw EngineException(ErrorCode.InvalidArgument)
+    val at = dns.request.lastOrNull { it.source != null }?.source ?: throw EngineException(ErrorCode.InvalidArgument)
     val source = sources[at.sourceId] ?: throw EngineException(ErrorCode.Busy)
     val lines = source.content.lines()
     val body = daeBlock(source.content, "dns", ROUTING, "request") ?: throw EngineException(ErrorCode.Busy)
@@ -107,10 +114,87 @@ internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<H
     return source to (lines.take(body.first) + "$indent$ADS" + lines.drop(body.first)).joinToString("\n")
 }
 
-private fun routingEntries(text: String): List<String>? = daeBlock(text, ROUTING)?.let { daeEntries(text.lines().slice(it)) }
+/** Empty request blocks and an implicit fallback do not provide rules to keep. */
+internal fun hasDnsRequests(dns: HonkDnsRules): Boolean = dns.request.any { !it.isFallback || it.source != null }
+
+/** The template's request rules and missing upstreams; keep the built-in server when declaring the first upstreams. */
+internal fun templateDns(config: HonkConfig, template: String, upstreams: HonkDnsUpstreams, ads: Boolean): String {
+    val declared = upstreams.upstreams.filter { it.source != null }.mapTo(mutableSetOf()) { it.name }
+    val lines = template.lines()
+    val servers = lines.slice(checkNotNull(daeBlock(template, "dns", "upstream")))
+        .filter { daeCode(it).substringBefore(':') !in declared }
+    val requests = lines.slice(checkNotNull(daeBlock(template, "dns", ROUTING, "request")))
+    return buildString {
+        append("\n\ndns {\n")
+        if (servers.isNotEmpty()) {
+            append("    upstream {\n")
+            if (declared.isEmpty()) builtInUpstream(config)?.let { (name, address) -> appendLine("        $name: '$address'") }
+            servers.forEach { appendLine(it) }
+            append("    }\n")
+        }
+        append("    routing {\n        request {\n")
+        if (ads) appendLine("            $ADS")
+        requests.filterNot { ads && it.trimEnd().endsWith(ADS) }.forEach { appendLine(it) }
+        append("        }\n    }\n}\n")
+    }
+}
+
+private fun addGroups(content: String, template: String, existing: Set<String>): String {
+    val templateLines = template.lines()
+    val added = daeChildren(template, GROUP).filter { it.first !in existing }.flatMap { templateLines.slice(it.second) }
+    if (added.isEmpty()) return content
+    val groups = daeBlock(content, GROUP) ?: return (listOf("group {") + added + listOf("}", "", content)).joinToString("\n")
+    val lines = content.lines()
+    return (lines.take(groups.last + 1) + added + lines.drop(groups.last + 1)).joinToString("\n")
+}
+
+private fun replaceRouting(content: String, rules: String?): String {
+    val bodies = routingBodies(content)
+    if (bodies.isEmpty() && rules != null) return "$content\n\nrouting {$rules}\n"
+    val text = StringBuilder(content)
+    for (i in bodies.indices.reversed()) {
+        val body = bodies[i]
+        val replacement = if (i == 0 && rules != null) rules else "\n"
+        if (replacement == "\n" && content.substring(body).isBlank()) continue
+        val closingIndent = content.substring(body).substringAfterLast('\n', "").takeWhile { it == ' ' || it == '\t' }
+        text.replace(body.first, body.last + 1, replacement + closingIndent)
+    }
+    return text.toString()
+}
+
+/** The bodies of top-level routing blocks, including inline and repeated blocks. */
+private fun routingBodies(text: String): List<IntRange> = buildList {
+    var depth = 0
+    var offset = 0
+    var body = -1
+    var header = ""
+    for (line in text.split('\n')) {
+        val code = daeCode(line)
+        val at = offset + line.indexOf(code)
+        var start = 0
+        daeBraces(code).forEachIndexed { i, brace ->
+            when (brace) {
+                '{' -> if (depth++ == 0 && code.substring(start, i).trim().ifEmpty { header } == ROUTING) body = at + i + 1
+                '}' -> if (--depth == 0) {
+                    if (body >= 0) add(body until at + i)
+                    body = -1
+                    start = i + 1
+                    header = ""
+                }
+            }
+        }
+        if (depth == 0) header = code.substring(start).trim().ifEmpty { header }
+        offset += line.length + 1
+    }
+}
+
+internal fun routingEntries(text: String): List<String> = routingEntries(text, routingBodies(text))
+
+private fun routingEntries(text: String, bodies: List<IntRange>): List<String> = bodies.flatMap { daeEntries(text.substring(it).lines()) }
 
 /** 阻擋 QUIC: UDP to port 443 is refused, so apps fall back to TCP (doona web's templates write the same rule). */
-private const val QUIC = "l4proto(udp) && dport(443) -> block"
+private const val QUIC_MATCH = "l4proto(udp) && dport(443)"
+private const val QUIC = "$QUIC_MATCH -> block"
 
 /** 封鎖廣告: ad domains get an empty answer. */
 private const val ADS = "qname(geosite:category-ads-all) -> reject"

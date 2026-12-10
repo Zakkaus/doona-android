@@ -48,6 +48,7 @@ internal object PolicyHonkFixtures {
      */
     fun handWritten(): FakeHonk = rvSample().apply {
         on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand"))
+        on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand"))
         on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/rv-sample-hand"))
     }
 

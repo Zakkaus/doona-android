@@ -15,37 +15,40 @@ import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.honk.HonkConfigDiff
 import dev.doona.android.honk.HonkRuleChanges
-import dev.doona.android.honk.daeBlock
+import dev.doona.android.honk.HonkRules
 import dev.doona.android.honk.daeChildren
 import dev.doona.android.honk.daeCode
-import dev.doona.android.honk.daeEntries
 
 /**
- * The review of moving [from] to the template [templateId], as honk compares the file 套用 would write with the running
- * configuration ([diff]). honk names the groups that change but gives rules by position alone, so those rows are read
- * from the routing file's text before ([current]) and after ([candidate]). A rule removed and one added that match the
- * same thing are one rule changed, and so is a rule honk reorders; a group of the template among [existing], honk's group
- * names, is kept unless honk reports it. Without a [diff] (no one file holds the routing, or honk gave none) the review
- * counts and lists nothing.
+ * The review of moving [from] to the template [templateId], as honk compares the candidate to the running configuration
+ * ([diff]). Its old rule indices refer to [running]; its new ones refer to the routing in [candidate]. A removed and
+ * added rule with the same condition counts as one changed rule. [files] supply the kinds of groups already declared.
  */
 internal fun rvTemplateImpact(
     from: RvRuleSource,
     templateId: String,
     diff: HonkConfigDiff? = null,
-    current: String = "",
+    running: HonkRules? = null,
+    files: List<String> = emptyList(),
     candidate: String = "",
     existing: Set<String> = emptySet(),
 ): RvImpact {
     val to = rvTemplate(templateId)
-    if (diff == null) return RvImpact(from, to, null, null, null, null, emptyList(), emptyList())
+    if (diff == null || running == null || running.generationId != diff.baseGenerationId) {
+        return RvImpact(from, to, null, null, null, null, emptyList(), emptyList())
+    }
     val template = HonkTemplates.text(templateId)
-    val kinds = groupKinds(current) + groupKinds(template) + groupKinds(candidate)
+    val kinds = buildMap {
+        putAll(groupKinds(template))
+        files.forEach { putAll(groupKinds(it)) }
+        putAll(groupKinds(candidate))
+    }
     val reported = diff.groups.items.associate { it.name to groupChange(it.kind) }
     val templated = daeChildren(template, GROUP).map { it.first }
     val groups = (templated.filter { it in reported || it in existing } + (reported.keys - templated.toSet())).map {
         RvImpactGroup(RvLabel.Text(it), kinds[it] ?: RvGroupKind.Select, null, reported[it] ?: RvChange.Keep)
     }
-    val rules = ruleDiff(diff.routing, routingRules(current), routingRules(candidate))
+    val rules = ruleDiff(diff.routing, running, routingRules(candidate))
     return RvImpact(
         from = from,
         to = to,
@@ -69,11 +72,13 @@ internal data class ImpactStatement(val condition: String?, val target: String)
  */
 internal class RuleDiff(val added: List<ImpactStatement>, val changed: List<Pair<ImpactStatement, String?>>, val removed: List<ImpactStatement>, val retargeted: Int, val kept: Int)
 
-/** honk's [changes] over the statements [before] and [after] it; its positions count the rules without the fallback. */
-private fun ruleDiff(changes: HonkRuleChanges, before: List<ImpactStatement>, after: List<ImpactStatement>): RuleDiff {
-    val old = before.filter { it.condition != null }
+/** The diff indices count the rules without the fallback. */
+private fun ruleDiff(changes: HonkRuleChanges, before: HonkRules, after: List<ImpactStatement>): RuleDiff {
+    val old = before.rules.filterNot { it.isFallback }
     val new = after.filter { it.condition != null }
-    val removed = changes.items.filter { it.kind == REMOVED }.mapNotNull { it.before?.let(old::getOrNull) }.toMutableList()
+    val removed = changes.items.filter { it.kind == REMOVED }.mapNotNull { item ->
+        item.before?.let(old::getOrNull)?.let { ImpactStatement(it.expression, it.outbound) }
+    }.toMutableList()
     val added = mutableListOf<ImpactStatement>()
     val changed = mutableListOf<Pair<ImpactStatement, String?>>()
     var retargeted = 0
@@ -94,7 +99,7 @@ private fun ruleDiff(changes: HonkRuleChanges, before: List<ImpactStatement>, af
         }
     }
     val fallback = after.firstOrNull { it.condition == null }
-    if (changes.fallbackChanged && fallback != null) changed += fallback to before.firstOrNull { it.condition == null }?.target
+    if (changes.fallbackChanged && fallback != null) changed += fallback to before.fallback.outbound
     val keptFallback = if (!changes.fallbackChanged && fallback != null) 1 else 0
     return RuleDiff(added, changed, removed, retargeted, new.size - changes.added.toInt() - moved + keptFallback)
 }
@@ -105,15 +110,12 @@ private fun groupChange(kind: String): RvChange = when (kind) {
     else -> RvChange.Change
 }
 
-/** The statements of [text]'s routing block, in order. */
-internal fun routingRules(text: String): List<ImpactStatement> {
-    val body = daeBlock(text, ROUTING) ?: return emptyList()
-    return daeEntries(text.lines().slice(body)).map { entry ->
-        if (entry.startsWith(FALLBACK)) {
-            ImpactStatement(null, entry.substringAfter(':').trim())
-        } else {
-            ImpactStatement(ruleCondition(entry).trim(), entry.substringAfterLast(ARROW, "").trim())
-        }
+/** The statements of [text]'s routing blocks, in order. */
+private fun routingRules(text: String): List<ImpactStatement> = routingEntries(text).map { entry ->
+    if (entry.startsWith("fallback:") || entry.startsWith("default:")) {
+        ImpactStatement(null, entry.substringAfter(':').trim())
+    } else {
+        ImpactStatement(ruleCondition(entry).trim(), entry.substringAfterLast(ARROW, "").trim())
     }
 }
 
@@ -146,10 +148,8 @@ private fun targetLabel(target: String): RvLabel = when (target) {
     else -> RvLabel.Text(target)
 }
 
-private const val ROUTING = "routing"
 private const val GROUP = "group"
 private const val POLICY = "policy"
-private const val FALLBACK = "fallback"
 private const val ARROW = "->"
 private const val ADDED = "added"
 private const val REMOVED = "removed"

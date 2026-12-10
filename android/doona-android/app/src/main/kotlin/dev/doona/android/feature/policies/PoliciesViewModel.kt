@@ -133,8 +133,11 @@ internal class PoliciesViewModel(
             perform(PolicyAction.Ads) { adsEdit(read.config, read.dns, next.blockAds)?.let { (source, text) -> NativeConfig(api).replace(source, text) } }
         }
         val routing = read.routing
-        if (next.blockQuic != shown.state.blockQuic && routing?.template != null) {
-            perform(PolicyAction.Quic) { NativeConfig(api).replace(routing.source, routing.withBlockQuic(next.blockQuic)) }
+        if (next.blockQuic != shown.state.blockQuic && routing.template != null) {
+            perform(PolicyAction.Quic) {
+                val (source, text) = if (next.blockQuic) routing.source to routing.withBlockQuic() else withoutBlockQuic(read.config, read.policies.rules)
+                NativeConfig(api).replace(source, text)
+            }
         }
         val main = shown.profile?.main ?: return
         val picked = next.choices[main.id]
@@ -283,7 +286,7 @@ private class PolicyRead(
     val policies: HonkPolicyRead,
     val config: HonkConfig,
     val dns: HonkDnsRules,
-    val routing: HonkRouting?,
+    val routing: HonkRouting,
     val profile: RvPolicyProfile,
 )
 

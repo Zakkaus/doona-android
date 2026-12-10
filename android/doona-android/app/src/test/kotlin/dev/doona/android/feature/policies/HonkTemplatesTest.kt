@@ -21,23 +21,22 @@ class HonkTemplatesTest {
     @Test
     fun aTemplateWrittenWholeIsThatTemplateWithOrWithoutQuic() {
         for (id in HonkTemplates.ids) {
-            val routing = checkNotNull(HonkRouting.of(config(HonkTemplates.text(id))))
+            val routing = HonkRouting.of(config(HonkTemplates.text(id)))
             assertEquals(id, routing.template)
             assertFalse(routing.blockQuic)
-            val quic = checkNotNull(HonkRouting.of(config(routing.withBlockQuic(true))))
+            val quic = HonkRouting.of(config(routing.withBlockQuic()))
             assertEquals(id, quic.template)
             assertTrue(quic.blockQuic)
-            assertEquals(HonkTemplates.text(id), quic.withBlockQuic(false))
         }
     }
 
     @Test
     fun routingEditedByHandOrSplitOverFilesIsNoTemplate() {
         val edited = HonkTemplates.text("gfw").replace("fallback:", "domain(example.com) -> direct\n    fallback:")
-        assertNull(checkNotNull(HonkRouting.of(config(edited))).template)
+        assertNull(HonkRouting.of(config(edited)).template)
         val split = HonkConfig(listOf(source("a", HonkTemplates.text("gfw")), source("b", "routing {\n    fallback: direct\n}\n", "include")), "g")
-        assertNull(HonkRouting.of(split))
-        assertNull(HonkRouting.of(config("global {\n    log_level: info\n}\n")))
+        assertNull(HonkRouting.of(split).template)
+        assertNull(HonkRouting.of(config("global {\n    log_level: info\n}\n")).template)
     }
 
     @Test
@@ -62,10 +61,10 @@ class HonkTemplatesTest {
     @Test
     fun aTemplateTakesTheRoutingKeepsTheFilesGroupsAddsItsOwnAndKeepsQuic() {
         val hand = HonkTemplates.text("cn-direct").replace("    fallback: proxy\n", "    domain(suffix: corp.example) -> direct\n    fallback: proxy\n")
-        val routing = checkNotNull(HonkRouting.of(config(checkNotNull(HonkRouting.of(config(hand))).withBlockQuic(true))))
+        val routing = HonkRouting.of(config(HonkRouting.of(config(hand)).withBlockQuic()))
         assertNull(routing.template)
-        val written = routing.withTemplate("services", daeChildren(hand, "group").map { it.first }.toSet())
-        val after = checkNotNull(HonkRouting.of(config(written)))
+        val written = routing.withTemplate(HonkTemplates.text("services"), daeChildren(hand, "group").map { it.first }.toSet()).single().second
+        val after = HonkRouting.of(config(written))
         assertEquals("services", after.template)
         assertTrue(after.blockQuic)
         val groups = daeChildren(written, "group").map { it.first }
@@ -78,8 +77,8 @@ class HonkTemplatesTest {
     @Test
     fun aFileWithNoGroupsGetsTheTemplatesGroupBlock() {
         val bare = "routing {\n    fallback: direct\n}\n"
-        val written = checkNotNull(HonkRouting.of(config(bare))).withTemplate("gfw", setOf("proxy"))
-        assertEquals("gfw", checkNotNull(HonkRouting.of(config(written))).template)
+        val written = HonkRouting.of(config(bare)).withTemplate(HonkTemplates.text("gfw"), setOf("proxy")).single().second
+        assertEquals("gfw", HonkRouting.of(config(written)).template)
         assertEquals(daeChildren(HonkTemplates.text("gfw"), "group").map { it.first } - "proxy", daeChildren(written, "group").map { it.first })
     }
 

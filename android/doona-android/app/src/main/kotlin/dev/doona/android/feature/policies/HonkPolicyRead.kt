@@ -66,7 +66,7 @@ internal class HonkPolicyRead(
     val subscriptions: List<Provider> = providers.filter { it.kind == ProviderKind.Subscription }
 
     /** 策略's profile at [nowEpochMs]: [routing] names the template the rules come from, if any. */
-    fun profile(places: NodePlaces, nowEpochMs: Long, routing: HonkRouting?, paused: List<HonkPausedRule>): RvPolicyProfile {
+    fun profile(places: NodePlaces, nowEpochMs: Long, routing: HonkRouting, paused: List<HonkPausedRule>): RvPolicyProfile {
         val nodes = nodes(places)
         val groups = policyGroups(nodes)
         val main = mainGroupId?.let(groups::get)

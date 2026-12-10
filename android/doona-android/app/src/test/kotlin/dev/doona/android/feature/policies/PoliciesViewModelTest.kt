@@ -157,6 +157,34 @@ class PoliciesViewModelTest {
     }
 
     @Test
+    fun `turning QUIC off removes its inline rule without touching other rules`() = runTest {
+        val quic = "l4proto(udp) && dport(443) -> block"
+        val profile = Json.parseToJsonElement(HonkFixtures.body("config/rv-sample")).jsonObject
+        val main = profile.getValue("sources").jsonArray.single().jsonObject
+        val text = main.getValue("content").jsonPrimitive.content.replaceFirst("routing {\n", "routing { $quic\n")
+        val sha = main.getValue("content_sha256").jsonPrimitive.content
+        val source = JsonObject(main + ("content" to JsonPrimitive(text)))
+        honk.on("GET", "/api/v1/config", 200, JsonObject(profile + ("sources" to JsonArray(listOf(source)))).toString())
+        val line = text.lineSequence().indexOfFirst { it.startsWith("routing { $quic") } + 1
+        val rules = Json.parseToJsonElement(HonkFixtures.body("rules/rv-sample")).jsonObject
+        val rule = Json.parseToJsonElement(
+            """
+            {"rule_id":"quic","index":0,"expression":"${quic.substringBefore(" -> ")}","outbound":"block",
+             "must":false,"kind":"rule","upload_bytes":"0","download_bytes":"0",
+             "source":{"file":"config.dae","source_id":"source-main","line":$line,"column":11,"content_sha256":"$sha",
+                       "span":{"start_line":$line,"start_column":11,"end_line":$line,"end_column":${11 + quic.length}}}}
+            """.trimIndent(),
+        )
+        honk.on("GET", "/api/v1/rules", 200, JsonObject(rules + ("rules" to JsonArray(listOf(rule) + rules.getValue("rules").jsonArray))).toString())
+
+        val vm = collected()
+        vm.onChange(vm.uiState.value.state.copy(blockQuic = false))
+        advanceUntilIdle()
+
+        assertEquals(text.replace(quic, ""), replaced())
+    }
+
+    @Test
     fun `封鎖廣告 off takes its DNS rule out of the file, and a failed write shows in the banner`() = runTest {
         val vm = collected()
         honk.on("PUT", "/api/v1/config/sources/source-main", 412, HonkFixtures.body("errors/stale-revision"))

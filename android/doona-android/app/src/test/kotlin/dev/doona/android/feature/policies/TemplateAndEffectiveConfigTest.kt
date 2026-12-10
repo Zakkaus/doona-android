@@ -19,8 +19,11 @@ import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.honk.HonkConfigDiff
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkRuleChange
 import dev.doona.android.honk.HonkRuleChanges
+import dev.doona.android.honk.HonkRuleFallback
+import dev.doona.android.honk.HonkRules
 import dev.doona.android.honk.HonkValidation
 import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.Dispatchers
@@ -55,10 +58,13 @@ class TemplateAndEffectiveConfigTest {
     }
 
     @Test
-    fun `the review names honk's changes from the two texts, a rule sent elsewhere as one changed`() {
-        val current = "group {\n    proxy {\n        policy: select\n    }\n}\nrouting {\n    domain(geosite:cn) -> proxy\n    dip(geoip:private) -> direct\n    domain(old.example) -> block\n    fallback: direct\n}\n"
+    fun `the review counts a rule sent elsewhere as one changed`() {
+        val files = listOf("group {\n    proxy {\n        policy: select\n    }\n}\n")
         val candidate = "routing {\n    dip(geoip:private) -> direct\n    domain(geosite:cn) -> direct\n    domain(new.example) -> proxy\n    fallback: direct\n}\n"
         val diff = checkNotNull(nativeJson.decodeFromString(HonkValidation.serializer(), HonkFixtures.body("config-validate/diff")).diff)
+        val rules = listOf("domain(geosite:cn)" to "proxy", "dip(geoip:private)" to "direct", "domain(old.example)" to "block")
+            .mapIndexed { index, (condition, target) -> HonkRule("rule-$index", index, condition, target, false, null, "rule", "0", "0") }
+        val running = HonkRules(diff.baseGenerationId, rules, HonkRuleFallback("direct", null))
         val routing = HonkRuleChanges(
             added = 2,
             removed = 2,
@@ -84,7 +90,7 @@ class TemplateAndEffectiveConfigTest {
             diff.datapath,
             diff.assets,
         )
-        val impact = rvTemplateImpact(RvRuleSource.File, "services", changes, current, candidate, setOf("proxy"))
+        val impact = rvTemplateImpact(RvRuleSource.File, "services", changes, running, files, candidate, setOf("proxy"))
         assertEquals(listOf(1, 1, 1, 2), listOf(impact.added, impact.changed, impact.removed, impact.kept))
         assertEquals(listOf(RvChange.Add, RvChange.Change, RvChange.Remove), impact.rules.map { it.change })
         assertEquals(listOf("proxy" to RvChange.Keep), impact.groups.map { (it.name as RvLabel.Text).text to it.change })
