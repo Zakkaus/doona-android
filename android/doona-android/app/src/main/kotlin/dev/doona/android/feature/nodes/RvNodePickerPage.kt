@@ -136,12 +136,12 @@ internal fun RvMainChoices(apply: RvApplyTo?, onApply: (RvApplyTo) -> Unit, memb
 /** Whether a node page hides its chips: with no node, or over a first read that failed, there is nothing to pick or order. */
 internal fun rvNoChips(empty: Boolean, loading: Boolean, banner: RvNotice?): Boolean = empty || (loading && banner != null)
 
-/** The node lists' empty state: no subscription yet, and 新增訂閱 ([onAdd]). One for the main node's page and the pickers. */
+/** The node lists' empty state: no subscription yet, 新增訂閱 ([onAdd]) and, with [onAddNode], 新增節點. One for the main node's page and the pickers. */
 @Composable
 internal fun RvNoSubscription(onAdd: () -> Unit, onAddNode: (() -> Unit)?) = RvEmptyState(
     stringResource(R.string.rv_no_nodes_yet),
     stringResource(R.string.rv_welcome_line),
     stringResource(R.string.rv_add_subscription),
     onAdd,
-    RvAddEntry(stringResource(R.string.rv_addnode), onAddNode),
+    onAddNode?.let { RvAddEntry(stringResource(R.string.rv_addnode), it) },
 )

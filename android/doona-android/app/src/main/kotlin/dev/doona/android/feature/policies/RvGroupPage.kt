@@ -310,7 +310,7 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
                     stringResource(R.string.rv_group_empty_line),
                     stringResource(R.string.rv_add_subscription),
                     addSubscription,
-                    RvAddEntry(stringResource(R.string.rv_addnode), actions.addNode),
+                    actions.addNode?.let { RvAddEntry(stringResource(R.string.rv_addnode), it) },
                 )
             } else {
                 RvEmptyCaption(stringResource(R.string.rv_group_empty), stringResource(R.string.rv_group_empty_line))

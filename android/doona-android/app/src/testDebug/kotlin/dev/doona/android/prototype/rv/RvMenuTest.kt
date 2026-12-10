@@ -6,7 +6,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -125,7 +124,7 @@ class RvMenuTest {
         compose.onNodeWithText(rvText(R.string.rv_menu_delete)).performClick()
         compose.mainClock.advanceTimeBy(RvMotion.MOVE_MS * 2L)
         compose.onAllNodesWithText(last.name).assertCountIs(0, "the last subscription is gone")
-        compose.onNode(hasTestTag(dev.doona.android.designsystem.rv.RvEditPart.ADD) and hasText(rvText(R.string.rv_addnode)) and hasAnyAncestor(hasTestTag(RV_PICKER))).assertIsNotEnabled()
+        inPicker(rvText(R.string.rv_addnode)).assertDoesNotExist()
         inPicker(rvText(R.string.rv_add_subscription)).performClick()
         compose.mainClock.advanceTimeBy(RvMotion.TAB_MS * 2L)
         compose.onNodeWithText(rvText(R.string.rv_add_clipboard)).performClick()

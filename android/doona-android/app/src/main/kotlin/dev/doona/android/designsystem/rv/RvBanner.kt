@@ -162,10 +162,10 @@ private val BANNER = Any()
 
 /**
  * An empty state where a section is not set up yet (活動 with no subscription), as Revolut's product that is not opened
- * (revolut-ux3 §4): no glyph and no disc, the [title] over one [line], centred, then one card on the caller's gutter
- * whose rows are the [add] row and, with a [second] way in (訂閱's 新增節點 under 新增訂閱, owner q-p5d-empty
- * 2026-11-26), a second add row ([RvAddRow], owner 2026-11-26: every 新增 X entry is that row); with no [add] the page's
- * own 新增 adds (訂閱's bottom 新增, owner 2026-11-26 21:58) and there is no card. The title keeps the row
+ * (revolut-ux3 §4): no glyph and no disc, the [title] over one [line], centred, then 歡迎's big button on the caller's
+ * gutter ([RvPrimaryButton], owner q1211a 2026-12-11), or, with a [second] way in (新增節點 under 新增訂閱, owner
+ * q-p5d-empty 2026-11-26), 歡迎's [RvButtonPair]; with no [add] the page's own 新增 adds (訂閱's bottom 新增, owner
+ * 2026-11-26 21:58) and there is no button. The title keeps the row
  * title's step: Revolut's 44 sp is the hero's, not a notice's. It is a page's first block: the head's gap is above it and
  * it adds nothing there, as a first section title adds nothing ([RvSpace.headerGap]). For data that is empty inside a
  * card, [RvEmptyCaption].
@@ -184,15 +184,12 @@ internal fun RvEmptyState(
         RvText(line, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.Center, maxLines = BANNER_REASON_LINES)
         if (add == null) return@Column
         Spacer(Modifier.height(RvSpace.chartGap))
-        RvCard {
-            RvAddRow(add, onAdd)
-            second?.let { RvAddRow(it.label, it.onClick) }
-        }
+        if (second == null) RvPrimaryButton(add, onAdd) else RvButtonPair(add, onAdd, second.label, second.onClick)
     }
 }
 
-/** A second 新增 X row of [RvEmptyState]'s card: its [label], and what a tap opens. */
-internal class RvAddEntry(val label: String, val onClick: (() -> Unit)?)
+/** [RvEmptyState]'s second button: its [label], and what a tap opens. */
+internal class RvAddEntry(val label: String, val onClick: () -> Unit)
 
 /**
  * An empty state inside a card (連線 with the tunnel off, a search that matches nothing), as Revolut's tile with no data
