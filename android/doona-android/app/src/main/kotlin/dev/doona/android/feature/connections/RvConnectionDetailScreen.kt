@@ -20,7 +20,6 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvAppDisc
 import dev.doona.android.designsystem.rv.RvBarSpacer
 import dev.doona.android.designsystem.rv.RvCard
@@ -36,6 +35,7 @@ import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
+import dev.doona.android.designsystem.rv.RvSettingsAddRow
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonDisc
@@ -99,7 +99,7 @@ internal fun RvConnectionDetail(
                     RvSectionTitle(stringResource(R.string.rv_conn_path), Modifier.padding(horizontal = RvSpace.gutter))
                     RvGutter {
                         PathCard(connection)
-                        RvCard { RvAddRow(stringResource(R.string.rv_policy_new_rule), onNewRule) }
+                        RvCard { RvSettingsAddRow(stringResource(R.string.rv_policy_new_rule), onNewRule, disc = true) }
                         RvCard { RvRow({ RvIconDisc(R.drawable.rv_sym_close, destructive = true) }, stringResource(R.string.rv_conn_close), closeNotice, onClick = onClose, enabled = onClose != null) }
                     }
                 }
