@@ -247,8 +247,8 @@ class AppRvConnectionsShotTest {
 
         /** The prototype's windows, as tall as each whole page. */
         const val WHOLE_LIST = "+h958dp"
-        const val WHOLE_DETAIL = "+h1193dp"
-        const val WHOLE_WRAPPED = "+h1173dp"
-        const val WHOLE_WRAPPED_FS200 = "+h1544dp"
+        const val WHOLE_DETAIL = "+h1217dp"
+        const val WHOLE_WRAPPED = "+h1197dp"
+        const val WHOLE_WRAPPED_FS200 = "+h1556dp"
     }
 }

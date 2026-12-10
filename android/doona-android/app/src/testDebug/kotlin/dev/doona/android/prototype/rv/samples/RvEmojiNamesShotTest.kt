@@ -27,34 +27,34 @@ class RvEmojiNamesShotTest {
     val utc = Utc()
 
     @Test
-    @Config(qualifiers = "+h1332dp")
+    @Config(qualifiers = "+h1340dp")
     fun todayLight() = compose.rvShot("samples-emoji-today", dark = false, before = { assertWhole() }) { RvEmojiNamesPage(false) }
 
     @Test
-    @Config(qualifiers = "+h1332dp")
+    @Config(qualifiers = "+h1340dp")
     fun proposedLight() = compose.rvShot("samples-emoji-proposed", dark = false, before = { assertWhole() }) { RvEmojiNamesPage(true) }
 
     @Test
-    @Config(qualifiers = "+h1332dp")
+    @Config(qualifiers = "+h1340dp")
     fun todayDark() = compose.rvShot("samples-emoji-today", dark = true, before = { assertWhole() }) { RvEmojiNamesPage(false) }
 
     @Test
-    @Config(qualifiers = "+h1332dp")
+    @Config(qualifiers = "+h1340dp")
     fun proposedDark() = compose.rvShot("samples-emoji-proposed", dark = true, before = { assertWhole() }) { RvEmojiNamesPage(true) }
 
     @Test
-    @Config(qualifiers = "+h1763dp")
+    @Config(qualifiers = "+h1771dp")
     fun todayFs200() = compose.rvShot("samples-emoji-today", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvEmojiNamesPage(false) }
 
     @Test
-    @Config(qualifiers = "+h1686dp")
+    @Config(qualifiers = "+h1694dp")
     fun proposedFs200() = compose.rvShot("samples-emoji-proposed", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvEmojiNamesPage(true) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1331dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1339dp-notnight-xhdpi")
     fun todayEn() = compose.rvShot("samples-emoji-today-en", dark = false, before = { assertWhole() }) { RvEmojiNamesPage(false) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h1331dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1339dp-notnight-xhdpi")
     fun proposedEn() = compose.rvShot("samples-emoji-proposed-en", dark = false, before = { assertWhole() }) { RvEmojiNamesPage(true) }
 }
