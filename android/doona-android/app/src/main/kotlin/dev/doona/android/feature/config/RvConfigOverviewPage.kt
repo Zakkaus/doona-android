@@ -140,7 +140,7 @@ internal fun RvConfigTemplateForm(
             }
         }
         RvConfigSection(R.string.rv_policy_groups, groups)
-        RvFootnote(rvConfigPhrase(listOf(stringResource(R.string.rv_config_kind_note, stringResource(R.string.policy_kind_score), stringResource(R.string.group_policy_score_hint)))))
+        RvFootnote(rvConfigPhrase(listOf(stringResource(R.string.rv_config_kind_note, stringResource(R.string.policy_kind_score), stringResource(R.string.group_policy_score_hint)))), whole = true)
     }
 }
 
@@ -265,10 +265,10 @@ private fun ContentsCard(summary: RvConfigSummary, onEffective: () -> Unit) {
         RvStatRow(stringResource(R.string.rv_settings_group_subscription), summary.subscriptions.toString())
         RvStatRow(stringResource(R.string.rv_policy_nodes), summary.nodes.toString())
         RvStatRow(stringResource(R.string.rv_policy_groups), summary.groups.toString())
-        RvStatRow(stringResource(R.string.rv_policy_rules), summary.trafficRules.toString())
+        RvStatRow(stringResource(R.string.rv_policy_rules), pluralStringResource(R.plurals.rv_rules_count, summary.trafficRules, summary.trafficRules))
         RvStatRow(stringResource(R.string.rv_config_dns_servers), summary.dnsUpstreams.toString())
-        RvStatRow(stringResource(R.string.rv_config_dns_queries), summary.dnsRequestRules.toString())
-        RvStatRow(stringResource(R.string.rv_config_dns_answers), summary.dnsResponseRules.toString())
+        RvStatRow(stringResource(R.string.rv_config_dns_queries), pluralStringResource(R.plurals.rv_rules_count, summary.dnsRequestRules, summary.dnsRequestRules))
+        RvStatRow(stringResource(R.string.rv_config_dns_answers), pluralStringResource(R.plurals.rv_rules_count, summary.dnsResponseRules, summary.dnsResponseRules))
         RvSeeAll(stringResource(R.string.rv_effective_open), onClick = onEffective)
     }
 }

@@ -12,7 +12,7 @@ import dev.doona.android.feature.messageRes
 /** The tools of 統計 whose failure shows as a banner (plan 8, M8). */
 internal enum class StatsTool { TestAll, UpdateAll }
 
-/** A tool that failed: which one, the engine's [code], and for 更新所有訂閱 the [subscription] that failed first. */
+/** A tool that failed: which one, the engine's [code], and for 更新全部訂閱 the [subscription] that failed first. */
 @Immutable
 internal data class StatsFailure(val tool: StatsTool, val code: ErrorCode, val subscription: String? = null)
 

@@ -64,7 +64,7 @@
     <string name="rv_config_import_refused">Could not import</string>
     <string name="rv_config_import_done">Config imported</string>
     <string name="rv_config_import_done_reason">The picked file replaced the entry file, and honk reloaded it.</string>
-    <string name="rv_config_import_rejected_reason">honk did not accept this file. Nothing was changed.</string>
+    <string name="rv_config_import_rejected_reason">honk did not accept this file. Nothing changed.</string>
     <string name="rv_config_pick_again">Choose another file</string>
     <string name="rv_config_edit_source">Edit source</string>
     <string name="rv_template_global">Global proxy</string>
@@ -84,19 +84,19 @@
     <string name="rv_template_group_apple" translatable="false">Apple</string>
     <string name="rv_template_group_openai" translatable="false">OpenAI</string>
     <string name="rv_template_group_netflix" translatable="false">Netflix</string>
-    <string name="rv_config_read_failed">Couldn’t read the configuration</string>
+    <string name="rv_config_read_failed">Could not read the configuration</string>
     <string name="rv_config_diff_limit_title">Too many changes to preview</string>
     <string name="rv_config_diff_limit">Go back and apply fewer changes at a time.</string>
     <string name="rv_config_no_changes">No changes</string>
     <string name="rv_config_same_as_head">Same as the revision in use</string>
-    <string name="rv_config_restore_failed">Couldn’t restore the revision</string>
+    <string name="rv_config_restore_failed">Could not restore the revision</string>
     <string name="rv_config_restored">Revision %1$d restored</string>
-    <string name="rv_config_apply_failed">Couldn’t apply</string>
+    <string name="rv_config_apply_failed">Could not apply</string>
     <string name="rv_config_export_title">Export configuration?</string>
     <string name="rv_config_export_done">Configuration exported</string>
     <string name="rv_config_export_failed">Could not export configuration</string>
     <string name="rv_config_export_denied">A full archive holds honk\'s API secret, which honk does not give this app. Export the portable copy instead.</string>
-    <string name="rv_config_rename_failed">Couldn’t rename the revision</string>
+    <string name="rv_config_rename_failed">Could not rename the revision</string>
     <string name="rv_config_export_body">Both kinds are one .dae file with node passwords, keys and subscription URLs.</string>
     <string name="rv_config_export_confirm">Export</string>
     <string name="rv_config_export_archive">Full archive</string>

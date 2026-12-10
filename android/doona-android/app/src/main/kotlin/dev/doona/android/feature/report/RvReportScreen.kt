@@ -87,7 +87,6 @@ internal fun RvReportScreen(
             // report never holds is never cut, however many lines it takes.
             RvFootnote(stringResource(R.string.rv_redact_footer), whole = true)
         }
-        Spacer(Modifier.height(RvSettingsSpace.bottom))
     }
 }
 

@@ -108,7 +108,7 @@ internal fun RvScrollPage(
     bottomAction: (@Composable () -> Unit)? = null,
     overlay: @Composable BoxScope.(RvGlass) -> Unit = {},
     field: (@Composable (RvGlass, Modifier) -> Unit)? = null,
-    end: RvPageEnd = RvPageEnd.Inset(),
+    end: RvPageEnd = RvPageEnd.Inset,
     content: @Composable ColumnScope.(titleBlock: Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -146,7 +146,7 @@ internal fun RvScrollPage(
                     content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.then(settle.title).underBar({ titleBottom }, barBottom, collapse))
                 }
                 // The gap between the last content and the action, whose own room the page keeps outside its scroll.
-                if (acted) Spacer(Modifier.height(RvSpace.gutter)) else RvPageEndRoom(end, if (end is RvPageEnd.Inset) foot else insets)
+                if (acted) Spacer(Modifier.height(RvSpace.gutter)) else RvPageEndRoom(end, if (end == RvPageEnd.Inset) foot else insets)
             }
         }
         RvBar(glass, insets, rvShade(scroll), Modifier.align(Alignment.TopStart), barTop, room::headFade) {
@@ -383,8 +383,8 @@ internal fun RvLazyTabPage(
  * bottom action keeps the action's room instead ([RvScrollPage]).
  */
 internal sealed interface RvPageEnd {
-    /** [gap] under the last card, then the navigation bar's inset (the gesture handle's strip or three-button bar). */
-    class Inset(val gap: Dp = RvSpace.cardGap) : RvPageEnd
+    /** [RvSpace.pageEnd] under the last card, then the navigation bar's inset (the gesture handle's strip or three-button bar). */
+    data object Inset : RvPageEnd
 
     /** The floating nav's clearance ([rvNavClearance]): over the inset, the capsule, then [RvChrome.navGap]. */
     data object Nav : RvPageEnd
@@ -394,8 +394,8 @@ internal sealed interface RvPageEnd {
 @Composable
 internal fun RvPageEndRoom(end: RvPageEnd, insets: WindowInsets) {
     when (end) {
-        is RvPageEnd.Inset -> {
-            Spacer(Modifier.height(end.gap))
+        RvPageEnd.Inset -> {
+            Spacer(Modifier.height(RvSpace.pageEnd))
             Spacer(Modifier.windowInsetsBottomHeight(insets))
         }
 

@@ -2,7 +2,7 @@
 <resources>
     <string name="rv_list_remove">删除 %1$s</string>
     <string name="rv_list_delete_failed_title">无法删除 %1$s</string>
-    <string name="rv_list_delete_failed_storage">手机存储空间不足，没有任何变动。</string>
+    <string name="rv_list_delete_failed_storage">设备存储空间不足，没有任何变动。</string>
     <string name="rv_group_edit_title">编辑组</string>
     <string name="rv_group_edit_name">名称</string>
     <string name="rv_group_edit_policy">策略</string>

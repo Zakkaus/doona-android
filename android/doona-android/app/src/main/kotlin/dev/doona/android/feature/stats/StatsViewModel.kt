@@ -98,7 +98,7 @@ internal class StatsViewModel(
     private val failed = MutableStateFlow<StatsFailure?>(null)
     private val running = MutableStateFlow(emptySet<StatsTool>())
 
-    /** The tools running now; 更新所有訂閱 also while honk reports a subscription refreshing. */
+    /** The tools running now; 更新全部訂閱 also while honk reports a subscription refreshing. */
     val runningTools: StateFlow<Set<StatsTool>> = combine(running, profile) { tools, read -> if (read.refreshing()) tools + StatsTool.UpdateAll else tools }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
@@ -143,7 +143,7 @@ internal class StatsViewModel(
         runCatching { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }.exceptionOrNull()?.let { StatsFailure(StatsTool.TestAll, it.errorCode()) }
     }
 
-    /** 更新所有訂閱: each provider refreshed in turn ([refreshInTurn]); the first that failed names the banner. */
+    /** 更新全部訂閱: each provider refreshed in turn ([refreshInTurn]); the first that failed names the banner. */
     fun updateAll() = attempt(StatsTool.UpdateAll) {
         val providers = (profile.value?.providers ?: catalog.providers()).filter { it.kind == ProviderKind.Subscription }
         refreshInTurn(providers) { catalog.refreshOrJoin(api, it.id, localNetwork) }

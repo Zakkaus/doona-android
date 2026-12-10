@@ -16,7 +16,7 @@
     <string name="rv_bg_always_on_sub">重启后自动连接</string>
     <string name="rv_bg_prompt_title">让 VPN 在后台持续连接</string>
     <string name="rv_bg_prompt_body">部分系统会在应用进入后台时停止 VPN。完成后台运行设置可避免中断。</string>
-    <string name="rv_bg_prompt_open">前往设置</string>
+    <string name="rv_bg_prompt_open">打开设置</string>
     <string name="rv_bg_stopped">系统已停止 VPN</string>
     <string name="rv_bg_prompt_dismiss">知道了</string>
     <string name="rv_bg_oem_other">其他系统</string>

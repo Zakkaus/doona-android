@@ -135,7 +135,7 @@ internal fun RvRulesPage(
                             open,
                             { open = false },
                             listOf(
-                                RvMenuItem(stringResource(R.string.rv_policy_new_rule), R.drawable.rv_sym_edit, enabled = !applying, onClick = routes.newRule),
+                                RvMenuItem(stringResource(R.string.rv_policy_new_rule), R.drawable.rv_sym_add, enabled = !applying, onClick = routes.newRule),
                                 RvMenuItem(stringResource(R.string.rv_service_add), R.drawable.rv_sym_apps, enabled = !applying, onClick = routes.service),
                             ),
                         )
@@ -190,9 +190,9 @@ private fun BottomAction(held: Int, editing: Boolean, routes: RvRulesRoutes, app
 
         // 新增 adds a rule or service rules (owner, q-service-rules 2026-11-26).
         else -> RvAddMenuButton(
-            stringResource(R.string.rv_list_create),
+            stringResource(R.string.rv_list_add),
             listOf(
-                RvMenuItem(stringResource(R.string.rv_rules_add_rule), R.drawable.rv_sym_edit, onClick = routes.newRule),
+                RvMenuItem(stringResource(R.string.rv_rules_add_rule), R.drawable.rv_sym_add, onClick = routes.newRule),
                 RvMenuItem(stringResource(R.string.rv_rules_add_service), R.drawable.rv_sym_apps, onClick = routes.service),
             ),
         )

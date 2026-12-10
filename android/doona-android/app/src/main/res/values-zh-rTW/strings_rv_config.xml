@@ -59,7 +59,7 @@
     <string name="rv_config_import_refused">無法匯入</string>
     <string name="rv_config_import_done">已匯入設定檔</string>
     <string name="rv_config_import_done_reason">選取的檔案已取代主設定檔，honk 已重載。</string>
-    <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，沒有任何變更。</string>
+    <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，沒有任何變動。</string>
     <string name="rv_config_pick_again">選擇其他檔案</string>
     <string name="rv_config_edit_source">編輯原始碼</string>
     <string name="rv_template_global">全域代理</string>

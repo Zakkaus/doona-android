@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rv_list_remove">Delete %1$s</string>
-    <string name="rv_list_delete_failed_title">Couldn’t delete %1$s</string>
-    <string name="rv_list_delete_failed_storage">The phone is out of storage. Nothing changed.</string>
+    <string name="rv_list_delete_failed_title">Could not delete %1$s</string>
+    <string name="rv_list_delete_failed_storage">The device is out of storage. Nothing changed.</string>
     <string name="rv_group_edit_title">Edit group</string>
     <string name="rv_group_edit_name">Name</string>
     <string name="rv_group_edit_policy">Policy</string>
@@ -41,9 +41,9 @@
     <string name="rv_config_file_delete_body_nested">The include is removed from %1$s immediately. The file and the files it includes (%2$s) stay on disk.</string>
     <string name="rv_config_file_remove_title">Remove the include of %1$s?</string>
     <string name="rv_config_file_remove_label">Remove the include of %1$s</string>
-    <string name="rv_list_create_failed_title">Couldn’t create %1$s</string>
+    <string name="rv_list_create_failed_title">Could not create %1$s</string>
     <string name="rv_group_name_taken">A group already has this name.</string>
-    <string name="rv_group_create_failed">Couldn’t create group</string>
+    <string name="rv_group_create_failed">Could not create group</string>
     <string name="rv_dns_server_new">Add server</string>
     <string name="rv_dns_server_address">Address</string>
     <string name="rv_dns_server_delete_body">The server is removed from the configuration.</string>

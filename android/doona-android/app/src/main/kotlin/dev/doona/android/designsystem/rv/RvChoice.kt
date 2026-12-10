@@ -70,7 +70,7 @@ internal fun rvBoldWidth(text: String, bold: TextStyle): Dp {
  * The label of one choice of a segmented control or a range row, centred in [modifier]: when [chosen], in [bold] (the
  * size the whole row was fitted at) after a check; else in the same size at [plain]'s weight. The semantics are the
  * choice's own (selected, role tab), so the check and the weight add nothing for a screen reader to read. The check's
- * room opens and closes in [RvMotion.SLIDE_MS] as the pill slides, the check fading with it.
+ * room opens and closes in [RvMotion.SLIDE_MS] as the pill slides, the check fading with it. [lineBox] is [RvText]'s.
  */
 @Composable
 internal fun RvChoiceLabel(
@@ -82,6 +82,7 @@ internal fun RvChoiceLabel(
     modifier: Modifier = Modifier,
     @DrawableRes glyph: Int? = null,
     check: Boolean = true,
+    lineBox: Boolean = false,
 ) {
     val shown by animateFloatAsState(if (chosen && check) 1f else 0f, Rv.motion.tween(RvMotion.SLIDE_MS), label = "check")
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -98,6 +99,6 @@ internal fun RvChoiceLabel(
             RvGlyph(glyph, RvChartSize.segmentGlyph, color)
             Spacer(Modifier.width(RvChartSize.segmentGlyphGap))
         }
-        RvText(text, if (chosen) bold else bold.copy(fontWeight = plain.fontWeight), color = color)
+        RvText(text, if (chosen) bold else bold.copy(fontWeight = plain.fontWeight), color = color, lineBox = lineBox)
     }
 }

@@ -141,7 +141,7 @@
     <string name="rv_rule_edit_match_in_source">这条规则的条件只能在源码中修改，点一行即可打开。</string>
     <string name="rv_rule_edit_multiline">这条规则写在多行，只能在源码中修改，点一行即可打开。</string>
     <string name="rv_rule_delete_title">删除这条规则？</string>
-    <string name="rv_rule_delete_body">“%1$s”会从列表移除。</string>
+    <string name="rv_rule_delete_body">“%1$s”会从配置文件移除。</string>
     <string name="rv_rule_delete_confirm">删除</string>
     <string name="rv_rule_menu_edit">编辑</string>
     <string name="rv_rule_menu_off">停用</string>
@@ -178,7 +178,7 @@
     <string name="rv_policy_failed_quic">无法更改“屏蔽 QUIC”</string>
     <string name="rv_policy_failed_update">无法更新订阅</string>
     <string name="rv_policy_failed_ads">无法更改“屏蔽广告”</string>
-    <string name="rv_group_no_match">找不到符合的节点</string>
+    <string name="rv_group_no_match">没有匹配的节点</string>
     <string name="rv_group_empty">这个策略组没有节点</string>
     <string name="rv_group_empty_line">订阅和分享链接中的节点会显示在这里。</string>
     <string name="rv_group_apart">分开选择 TCP/UDP</string>
@@ -218,6 +218,6 @@
     <string name="rv_trace_skipped_reason">%1$s 第 %2$d 行缺少判断所需的输入。</string>
     <string name="rv_trace_failed">无法执行追踪模拟</string>
     <plurals name="rv_groups_empty">
-        <item quantity="other">%1$d 个群组没有节点</item>
+        <item quantity="other">%1$d 个策略组没有节点</item>
     </plurals>
 </resources>

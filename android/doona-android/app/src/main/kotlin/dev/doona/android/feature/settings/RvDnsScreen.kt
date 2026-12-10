@@ -1,6 +1,5 @@
 package dev.doona.android.feature.settings
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -11,10 +10,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvBusy
+import dev.doona.android.designsystem.rv.RvBusySlot
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvFootnote
-import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvInputSheet
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvRadioRow
@@ -25,7 +23,6 @@ import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSettingsSection
 import dev.doona.android.designsystem.rv.RvSkeletonFade
-import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
@@ -57,7 +54,7 @@ internal fun RvDnsScreen(
     val title = stringResource(R.string.rv_settings_dns)
     RvSettingsPage(title, onBack) {
         RvBannerSlot(banner)
-        if (saving) RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
+        RvBusySlot(saving)
         RvSkeletonFade(loading, {}) { DnsCards(selected, editable, onSelect, onCustom, onServers, onRules) }
     }
 }

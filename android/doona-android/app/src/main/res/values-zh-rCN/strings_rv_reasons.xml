@@ -19,7 +19,7 @@
     <string name="rv_reason_probe_incomplete">honk 未能完成这次延迟测试。</string>
     <string name="rv_reason_local_network">无法连接局域网中的地址。</string>
     <string name="rv_reason_dns_failed">DNS 查询失败。</string>
-    <string name="rv_reason_storage_full">手机存储空间不足。</string>
+    <string name="rv_reason_storage_full">设备存储空间不足。</string>
     <string name="rv_reason_write_failed">无法写入 doona 的数据文件。</string>
     <string name="rv_reason_conflict">读取后配置文件已更改。</string>
     <string name="rv_reason_source_limit">文件过多或过大。</string>

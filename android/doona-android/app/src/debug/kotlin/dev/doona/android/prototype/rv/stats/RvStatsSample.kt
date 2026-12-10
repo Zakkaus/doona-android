@@ -78,7 +78,7 @@ private fun rvStatsPeriod(range: RvStatsRange, firstDay: DayOfWeek): RvStatsPeri
 
 /**
  * 統計 in the running sample, answered as the app's: the chips pick the range and the subscription, and the tools run on
- * [run] as on honk, 測試所有節點 a test of every node and 更新所有訂閱 an update of every subscription, each taking no
+ * [run] as on honk, 測試所有節點 a test of every node and 更新全部訂閱 an update of every subscription, each taking no
  * tap while it runs. A week starts on the locale's first day, as the app's.
  */
 @Composable

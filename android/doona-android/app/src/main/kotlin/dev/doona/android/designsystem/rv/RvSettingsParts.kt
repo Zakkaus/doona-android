@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.Dp
 
 /**
  * A page pushed from 設定: the back disc and the large [title], then [content] from the window's edges (the page's banner
- * slot, then its [RvSettingsColumn]), ending [RvSettingsSpace.bottom] over the window's foot.
+ * slot, then its [RvSettingsColumn]).
  */
 @Composable
 internal fun RvSettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    RvScrollPage(title, insets, onBack = onBack, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
+    RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         content()
     }

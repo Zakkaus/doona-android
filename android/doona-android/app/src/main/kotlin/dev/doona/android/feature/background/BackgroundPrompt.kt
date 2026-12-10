@@ -19,7 +19,7 @@ class BackgroundOffer(val due: Flow<Boolean>, val open: () -> Unit, val dismiss:
 fun backgroundDue(offer: BackgroundOffer?): Boolean = offer?.due?.collectAsStateWithLifecycle(false)?.value == true
 
 /**
- * The offer in the confirm sheet while it is [visible] (the host shows one sheet at a time): 前往設定 opens the page,
+ * The offer in the confirm sheet while it is [visible] (the host shows one sheet at a time): 開啟設定 opens the page,
  * 知道了 and a tap outside close it, and both are remembered: the host shows it only while it is [BackgroundOffer.due], which the answer ends. [onGone] once the sheet has closed all the way.
  */
 @Composable

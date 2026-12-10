@@ -17,7 +17,7 @@
     <string name="rv_geodata_failed">无法更新</string>
     <string name="rv_geodata_reason_download">下载失败</string>
     <string name="rv_geodata_reason_checksum">文件校验失败</string>
-    <string name="rv_geodata_reason_group">下载用的群组无法使用</string>
+    <string name="rv_geodata_reason_group">下载用的策略组无法使用</string>
 
     <string name="rv_settings_interval_footer">适用于之后添加的订阅。单个订阅可在订阅详情中更改。</string>
     <plurals name="rv_interval_minutes">

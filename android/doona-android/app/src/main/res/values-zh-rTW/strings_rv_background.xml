@@ -16,7 +16,7 @@
     <string name="rv_bg_always_on_sub">重新開機後自動連線</string>
     <string name="rv_bg_prompt_title">讓 VPN 在背景持續連線</string>
     <string name="rv_bg_prompt_body">部分系統會在 App 進入背景時停止 VPN。完成背景執行設定可避免中斷。</string>
-    <string name="rv_bg_prompt_open">前往設定</string>
+    <string name="rv_bg_prompt_open">開啟設定</string>
     <string name="rv_bg_stopped">系統已停止 VPN</string>
     <string name="rv_bg_prompt_dismiss">知道了</string>
     <string name="rv_bg_oem_other">其他系統</string>

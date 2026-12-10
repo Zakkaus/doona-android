@@ -233,7 +233,7 @@ class RvPolicyPagesMotionTest {
         val picked = sample.subscriptions[MERIDIAN].name
         val other = sample.subscriptions[ORCHARD].name
         assertEquals("a folded section shows no node", 0, shown(sample.group.members[MERIDIAN_NODE].name))
-        compose.onNode(hasText(ALL) and hasClickAction(), useUnmergedTree = false).performClick()
+        compose.onNode(hasText(ALL) and hasClickAction(), useUnmergedTree = false).performScrollTo().performClick()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         compose.onNode(hasText(picked) and hasAnyAncestor(hasTestTag(RV_MENU))).performClick()

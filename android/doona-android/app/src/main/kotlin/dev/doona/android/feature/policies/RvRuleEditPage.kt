@@ -190,7 +190,7 @@ internal fun RvRuleFormPage(
                         MatchFields(form)
                     } else {
                         RvGutter { RvSourceExcerpt(statement.source, statement.hunks.first(), onOpenSource) }
-                        RvFootnote(stringResource(if (sourceOnly) R.string.rv_rule_edit_multiline else R.string.rv_rule_edit_match_in_source))
+                        RvFootnote(stringResource(if (sourceOnly) R.string.rv_rule_edit_multiline else R.string.rv_rule_edit_match_in_source), whole = true)
                     }
                     if (!sourceOnly) {
                         action { Toggles(form) { confirming = true } }

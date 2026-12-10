@@ -133,7 +133,7 @@ internal object RvControlSize {
  * label on the segment track's fill and a chevron that says it opens a choice. The 40 dp pill is its layout box, so the
  * header measures from its visible edge (spacing audit row 3); its target reaches 48 dp (S7-07) through Compose's touch
  * target expansion, which does not move the layout. While a [filter] is on, a check stands before the label, as on a
- * chosen range chip.
+ * chosen range chip. The label takes its role's line box, so chips side by side are one height in any script.
  */
 @Composable
 internal fun RvFilterChip(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, filter: String? = null) {
@@ -158,7 +158,7 @@ internal fun RvFilterChip(label: String, onClick: (() -> Unit)?, modifier: Modif
     ) {
         // A new choice fades its label through; the chip and its chevron stay.
         RvFadeThrough(label, "chip label", Modifier.weight(1f, fill = false), Alignment.CenterStart) {
-            RvChoiceLabel(it, filter != null, Rv.type.rowTitle, Rv.type.rowTitle, Rv.colors.text)
+            RvChoiceLabel(it, filter != null, Rv.type.rowTitle, Rv.type.rowTitle, Rv.colors.text, lineBox = true)
         }
         RvGlyph(R.drawable.rv_sym_keyboard_arrow_down, size.chipGlyph, Rv.colors.text)
     }
@@ -285,7 +285,8 @@ private data class RvSegmentLook(val style: TextStyle, val weights: List<Float>,
 
 /**
  * Labels' size, bold as the chosen one is set, and parts' weights: full size in equal parts, else in parts as wide as the
- * labels, else the same without their glyphs (a large font keeps the words at their size), else [rvRowFit]'s.
+ * labels, else the same without their glyphs (a large font keeps the words at their size), shrunk together
+ * ([rvChipRowFit]) where even those do not fit side by side.
  */
 @Composable
 private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): RvSegmentLook {
@@ -296,17 +297,16 @@ private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): R
     val pad = if (glyph) bare + RvChartSize.segmentGlyph + RvChartSize.segmentGlyphGap else bare
     val part = with(density) { (width / maxOf(1, options.size)).toDp() }
     val fit = rvRowFit(options, style, maxOf(RvSpace.none, part - pad))
-    val bareFit = rvRowFit(options, style, maxOf(RvSpace.none, part - bare))
+    val bareFit = rvChipRowFit(options, style, bare / 2, RvSpace.none, with(density) { width.toDp() })
     val measurer = rememberTextMeasurer()
-    val words = remember(options, style, measurer, density) { options.map { measurer.measure(style.scripted(it), style, maxLines = 1).size.width } }
-    val need = words.map { it + with(density) { pad.toPx() } }
-    val bareNeed = words.map { it + with(density) { bare.toPx() } }
+    fun needs(style: TextStyle, pad: Dp) = options.map { measurer.measure(style.scripted(it), style, maxLines = 1).size.width + with(density) { pad.toPx() } }
+    val need = remember(options, style, pad, measurer, density) { needs(style, pad) }
+    val bareNeed = remember(options, bareFit, measurer, density) { needs(bareFit, bare) }
     fun wide(need: List<Float>) = need.map { it + (width - need.sum()) / options.size }
     return when {
         width == 0 || options.isEmpty() || fit == style -> RvSegmentLook(style, options.map { 1f }, glyph)
         need.sum() <= width -> RvSegmentLook(style, wide(need), glyph)
-        bareNeed.sum() <= width -> RvSegmentLook(style, wide(bareNeed), false)
-        else -> RvSegmentLook(bareFit, options.map { 1f }, false)
+        else -> RvSegmentLook(bareFit, wide(bareNeed), false)
     }
 }
 
@@ -466,7 +466,12 @@ internal fun RvTag(text: String, modifier: Modifier = Modifier) {
 internal class RvPillInk(val fill: Color, val shadow: Boolean)
 
 /** The size of the value pill round [text]. */
-internal fun DrawScope.rvPillSize(text: TextLayoutResult) = Size(text.size.width + 2 * RvChartSize.pillPadH.toPx(), RvChartSize.pill.toPx())
+internal fun DrawScope.rvPillSize(text: TextLayoutResult) =
+    Size(text.size.width + 2 * RvChartSize.pillPadH.toPx(), maxOf(RvChartSize.pill.toPx(), text.size.height + 2 * RvChartSize.pillPadV.toPx()))
+
+/** The value pill's height at this font size. */
+@Composable
+internal fun rvPillHeight(): Dp = maxOf(RvChartSize.pill, rvOneLine("0", Rv.type.pill) + RvChartSize.pillPadV * 2)
 
 /**
  * The value pill drawn on a canvas at [topLeft], with [text] centred in it; the shadow is two soft steps under it. The

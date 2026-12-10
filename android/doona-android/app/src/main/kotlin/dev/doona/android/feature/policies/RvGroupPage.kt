@@ -24,7 +24,7 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAddEntry
-import dev.doona.android.designsystem.rv.RvBusy
+import dev.doona.android.designsystem.rv.RvBusySlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
@@ -171,7 +171,7 @@ internal fun RvGroupPage(
                 }
             }
         })
-        if (selecting) RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
+        RvBusySlot(selecting)
         RvSkeletonFade(waiting, {}) {
             if (content != null) {
                 Column(Modifier.fillMaxWidth()) { GroupBody(content, actions, banner, typed, picked, sorted) }

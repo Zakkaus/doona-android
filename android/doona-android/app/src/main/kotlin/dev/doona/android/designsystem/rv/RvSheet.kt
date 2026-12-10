@@ -482,11 +482,10 @@ private fun SheetHead(head: RvSheetHead) {
     }
 }
 
-/** A sheet's words, on the card-content line. */
+/** A sheet's words, on the card-content line: every line they need, as a body taller than the window scrolls. */
 @Composable
 private fun SheetWords(text: String, keepWords: Boolean) {
-    RvText(text, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary, maxLines = BODY_LINES, keepWords = keepWords)
+    RvText(text, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE, keepWords = keepWords)
 }
 
 private const val TITLE_LINES = 2
-private const val BODY_LINES = 6

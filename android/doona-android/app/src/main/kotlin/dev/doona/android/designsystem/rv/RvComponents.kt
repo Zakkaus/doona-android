@@ -492,10 +492,11 @@ private val SEE_ALL = listOf(Unit)
  * whole row, label included, when the row does not show all of it, such as the direction a figure is for
  * (q-a11y-wording); without it the label and the value are read. A row merged with a description of its own would
  * still be read part by part, so a spoken row stands in for its parts. A total that grows while it is read ([fades], such as
- * a connection's bytes) cross-fades to each new figure shown ([RvValueFade]); a value that counts time does not.
+ * a connection's bytes) cross-fades to each new figure shown ([RvValueFade]); a value that counts time does not. With an
+ * [onClick] the row opens what it states and ends in a chevron. It stands as tall as its card's rows ([rvCardRow]).
  */
 @Composable
-internal fun RvStatRow(label: String, value: String, valueKeepWords: Boolean = true, spoken: String? = null, fades: Boolean = false) {
+internal fun RvStatRow(label: String, value: String, valueKeepWords: Boolean = true, spoken: String? = null, fades: Boolean = false, onClick: (() -> Unit)? = null) {
     // Laid out once more when the value moves under the label, as RvText's cut is: its lines then start on the edge.
     var stacked by remember { mutableStateOf(false) }
     Layout(
@@ -507,14 +508,19 @@ internal fun RvStatRow(label: String, value: String, valueKeepWords: Boolean = t
             } else {
                 RvText(value, Rv.type.stat, align = align, maxLines = Int.MAX_VALUE, keepWords = valueKeepWords)
             }
+            if (onClick != null) RvChevron()
         },
         // One stop either way: the label and the value, or what [spoken] says in their place.
-        (if (spoken == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clearAndSetSemantics { contentDescription = spoken })
+        (onClick?.let { Modifier.rvRowPress(Role.Button, it) } ?: Modifier)
+            .then(if (spoken == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clearAndSetSemantics { contentDescription = spoken })
             .testTag(RvPart.STAT)
             .fillMaxWidth()
+            .then(rvCardRow(tall = false))
             .padding(horizontal = RvSpace.rowPadding),
-    ) { (labelPart, valuePart), constraints ->
-        val width = constraints.maxWidth
+    ) { parts, constraints ->
+        val (labelPart, valuePart) = parts
+        val chevron = parts.getOrNull(2)?.measure(Constraints())
+        val width = constraints.maxWidth - (chevron?.let { it.width + RvSpace.trailingGap.roundToPx() } ?: 0)
         val oneLine = labelPart.maxIntrinsicWidth(Constraints.Infinity) + RvSpace.trailingGap.roundToPx() + valuePart.maxIntrinsicWidth(Constraints.Infinity) <= width
         if (stacked == oneLine) stacked = !oneLine
         val free = Constraints(maxWidth = width)
@@ -522,17 +528,19 @@ internal fun RvStatRow(label: String, value: String, valueKeepWords: Boolean = t
         val valueLine = valuePart.measure(free)
         if (oneLine) {
             val height = max(RvSize.rowOneLine.roundToPx(), max(labelLine.height, valueLine.height) + RvSpace.rowTextInset.roundToPx() * 2)
-            layout(width, height) {
+            layout(constraints.maxWidth, height) {
                 labelLine.place(0, Alignment.CenterVertically.align(labelLine.height, height))
                 valueLine.place(width - valueLine.width, Alignment.CenterVertically.align(valueLine.height, height))
+                chevron?.place(constraints.maxWidth - chevron.width, Alignment.CenterVertically.align(chevron.height, height))
             }
         } else {
             val text = labelLine.height + valueLine.height
             val height = max(RvSize.rowTwoLine.roundToPx(), text + RvSpace.rowTextInset.roundToPx() * 2)
             val top = Alignment.CenterVertically.align(text, height)
-            layout(width, height) {
+            layout(constraints.maxWidth, height) {
                 labelLine.place(0, top)
                 valueLine.place(0, top + labelLine.height)
+                chevron?.place(constraints.maxWidth - chevron.width, Alignment.CenterVertically.align(chevron.height, height))
             }
         }
     }

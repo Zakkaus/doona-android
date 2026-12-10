@@ -59,7 +59,7 @@
     <string name="rv_config_import_refused">无法导入</string>
     <string name="rv_config_import_done">已导入配置文件</string>
     <string name="rv_config_import_done_reason">所选文件已替换主配置文件，honk 已重载。</string>
-    <string name="rv_config_import_rejected_reason">honk 未接受此文件，没有任何改动。</string>
+    <string name="rv_config_import_rejected_reason">honk 未接受此文件，没有任何变动。</string>
     <string name="rv_config_pick_again">选择其他文件</string>
     <string name="rv_config_edit_source">编辑源码</string>
     <string name="rv_template_global">全局代理</string>

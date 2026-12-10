@@ -32,7 +32,7 @@
     <string name="rv_stats_direct">直連</string>
     <string name="rv_stats_tools">工具</string>
     <string name="rv_stats_test_all">測試全部延遲</string>
-    <string name="rv_stats_update_all">更新所有訂閱</string>
+    <string name="rv_stats_update_all">更新全部訂閱</string>
     <string name="rv_stats_export">匯出診斷</string>
     <string name="rv_stats_export_detail">日誌與連線狀態</string>
     <plurals name="rv_stats_subscriptions">

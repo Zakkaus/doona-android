@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +99,16 @@ internal fun <T> RvItems(
         rvStack(measurables, constraints, gap.roundToPx()) { rows.getOrNull(it)?.progress?.value ?: 1f }
     }
 }
+
+/** A page's busy bar while [busy], over its cards: it comes and goes as a row does, with the gap under it, so the cards move instead of jumping. */
+@Composable
+internal fun RvBusySlot(busy: Boolean) {
+    RvItems(if (busy) BUSY else emptyList(), { it }) {
+        RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
+    }
+}
+
+private val BUSY = listOf(Unit)
 
 /**
  * A lazy item's coming, going and moving, as [RvItems]' rows: one leaving fades out in [RvMotion.ITEM_OUT_MS], one

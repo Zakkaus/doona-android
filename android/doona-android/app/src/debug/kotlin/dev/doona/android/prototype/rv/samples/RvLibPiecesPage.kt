@@ -66,7 +66,7 @@ internal enum class RvLibPiece(val title: String) {
 @Composable
 internal fun RvLibPiecesPage(piece: RvLibPiece, schemes: RvSchemes) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    RvScrollPage(piece.title, insets, onBack = {}, end = RvPageEnd.Inset(RvSettingsSpace.bottom)) { titleBlock ->
+    RvScrollPage(piece.title, insets, onBack = {}) { titleBlock ->
         RvLargeTitle(piece.title, titleBlock, insets)
         RvSettingsColumn {
             when (piece) {

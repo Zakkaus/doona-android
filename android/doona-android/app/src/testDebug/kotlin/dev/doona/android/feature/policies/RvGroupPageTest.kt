@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.doona.android.designsystem.rv.rvShownName
 import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvGroupKind
@@ -46,6 +47,7 @@ class RvGroupPageTest {
     @Test
     fun `the two chips stand under the search field`() {
         page(RvGroupFullSample.two, apart = true)
+        compose.onNode(hasText("依延遲"), useUnmergedTree = true).performScrollTo()
         val field = compose.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val chips = listOf("全部訂閱", "依延遲").map { compose.onNode(hasText(it), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
         chips.forEach { assertTrue("a chip at ${it.top} is under the field ending at ${field.bottom}", it.top >= field.bottom) }

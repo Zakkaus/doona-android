@@ -89,12 +89,12 @@ internal class RvSubsActions(
 )
 
 /**
- * 訂閱: a pushed page with the large title and 更新所有訂閱 in the bar. A failed update or delete shows the banner first,
+ * 訂閱: a pushed page with the large title and 更新全部訂閱 in the bar. A failed update or delete shows the banner first,
  * with 重試; a failed delete, the latest thing the user asked for, takes the place.
  * Each subscription is a card: its row (name, node count and last update, chevron to its page), then what it has used
  * of its quota and when it ends over the progress bar. A long press on a card opens 更新, 編輯 and 刪除; 刪除 asks in
  * the confirm sheet. 新增 floats at the bottom, a menu of 新增訂閱 and, with [addNode], 新增節點 (owner, 2026-11-26 21:58).
- * With no subscription there is nothing to update: the bar's 更新所有訂閱 gives way, and the empty state shows. While [loading]
+ * With no subscription there is nothing to update: the bar's 更新全部訂閱 gives way, and the empty state shows. While [loading]
  * (before the engine is ready) the cards are skeletons of subscription cards ([SubsSkeleton]), and the cards fade in
  * over them in place; the title and the bar's actions are there from the start. [extra] (the 組態內 card) follows the
  * subscription cards once they are loaded, as the list's last row while [extraShown] (leaving, it draws what it last

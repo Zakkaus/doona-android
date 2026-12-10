@@ -15,7 +15,7 @@
     <string name="rv_sub_format_links">分享链接列表</string>
     <string name="rv_sub_format_records">Surge 格式列表</string>
     <string name="rv_sub_updates">更新</string>
-    <string name="rv_sub_auto_update">自动更新</string>
+    <string name="rv_sub_auto_update">更新间隔</string>
     <string name="rv_sub_user_agent">User-Agent</string>
     <string name="rv_sub_user_agent_default">默认</string>
     <string name="rv_sub_user_agent_invalid">最多 256 个可打印的 ASCII 字符</string>
@@ -112,7 +112,7 @@
     <string name="rv_addnode_group_every">已含全部节点</string>
     <string name="rv_addnode_group_readonly">只读文件</string>
     <string name="rv_node_delete">删除节点</string>
-    <string name="rv_node_delete_body">节点会从配置和它所在的组中移除。</string>
+    <string name="rv_node_delete_body">节点会从配置文件和它所在的组中移除。</string>
     <string name="rv_subs_add_subscription">订阅</string>
     <string name="rv_subs_add_node">节点</string>
     <string name="rv_addnode_chain_help">依次选择两到四个节点，从入口节点到出口节点。</string>

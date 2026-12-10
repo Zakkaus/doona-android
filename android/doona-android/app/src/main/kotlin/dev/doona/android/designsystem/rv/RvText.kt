@@ -339,9 +339,9 @@ internal fun TextMeasurer.rvLayoutCut(text: String, style: TextStyle, width: Int
 private fun TextMeasurer.rvMeasure(wrap: RvWrap, text: String, style: TextStyle, maxLines: Int, width: Int) =
     measure(style.scripted(wrap.text(text)), style, TextOverflow.Ellipsis, maxLines = maxLines, constraints = Constraints(maxWidth = (width - wrap.narrower.coerceAtLeast(0)).coerceAtLeast(0)))
 
-/** Whether [layout] reads well: whole (no ellipsis, nothing past its box), no word broken, no last line of one or two letters. */
+/** Whether [layout] reads well: whole (no ellipsis, nothing past its box), no word broken, no number apart from its unit, no last line of one or two letters. */
 internal fun rvReadsWell(layout: TextLayoutResult): Boolean =
-    !layout.hasVisualOverflow && (0 until layout.lineCount).none(layout::isLineEllipsized) && !rvTorn(layout) && (layout.lineCount < 2 || rvLastLetters(layout) >= LAST_LINE_LETTERS)
+    !layout.hasVisualOverflow && (0 until layout.lineCount).none(layout::isLineEllipsized) && !rvTorn(layout) && !rvUnitApart(layout) && (layout.lineCount < 2 || rvLastLetters(layout) >= LAST_LINE_LETTERS)
 
 /** More steps than [RvWrap] can take, which ends each step after one try. */
 private const val WRAP_STEPS = 6

@@ -8,8 +8,6 @@ import androidx.compose.ui.unit.dp
 // screen width). Only the components of this folder read them.
 
 internal object RvSettingsSpace {
-    val bottom = 24.dp
-
     /** The hero's two round actions; the first section title sits its usual 24 dp under them, as under any content. */
     val actionColumn = 96.dp
     val actionGap = 8.dp

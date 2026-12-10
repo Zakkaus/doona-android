@@ -41,6 +41,20 @@ internal fun rvTornInWord(layout: TextLayoutResult): Boolean {
     }
 }
 
+/** Whether a line of [layout] but the last ends on a number whose unit starts the next (`200` over `GB`, 「3」 over 「項」). */
+internal fun rvUnitApart(layout: TextLayoutResult): Boolean {
+    val text = layout.layoutInput.text.text
+    return (0 until layout.lineCount - 1).any { line ->
+        val end = layout.getLineEnd(line)
+        val before = text.substring(0, end).lastOrNull { !it.isWhitespace() && it != WORD_JOINER_CHAR }
+        val after = text.substring(end).dropWhile { it.isWhitespace() || it == WORD_JOINER_CHAR }
+        before?.isDigit() == true && after.isNotEmpty() && (rvCjkLetter(after.codePointAt(0)) || UNIT.matchesAt(after, 0))
+    }
+}
+
+/** The app's Latin units after a number: bytes, a rate of them, milliseconds. A name's own word (`Hong Kong 02 IPLC`) is none. */
+private val UNIT = Regex("([kMGTPE]?B(/s)?|MiB|ms)\\b")
+
 /** [text] with a break allowed after a hyphen between two letters or digits. */
 internal fun rvHyphenBreaks(text: String): String = buildString {
     text.forEachIndexed { i, c ->

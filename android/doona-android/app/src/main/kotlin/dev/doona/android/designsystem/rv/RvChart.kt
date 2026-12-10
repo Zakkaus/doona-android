@@ -263,8 +263,7 @@ internal const val RV_CHART = "rv-chart"
  * on the chart moves [scrub] to the second under it, shows a line in the series' colour and a dot there and hides the
  * pills; lifting it calls [onScrub] with null, and [onHold] is true while it is down. The scrub ticks as it reaches the peak sample or either end (G5). A new
  * [set] (another range or direction; the samples that follow are the same set) cross-fades from the old series to the new
- * one while the axis moves to the new peak, with no placeholder.
- * With fewer than two known samples the grid stays alone, with the [empty] line on it when one is given.
+ * one while the axis moves to the new peak, with no placeholder. With fewer than two known samples the grid stays alone, with the [empty] line on it when one is given.
  */
 @Composable
 internal fun RvDetailChart(
@@ -332,7 +331,7 @@ internal fun RvDetailChart(
             event.type == KeyEventType.KeyDown && (event.key == Key.DirectionLeft || event.key == Key.DirectionRight) && move(event.key == Key.DirectionRight)
         }.indication(source, rvFocusIndication(RoundedCornerShape(Rv.cardRadius))).focusable(interactionSource = source)
     }
-    Box(Modifier.fillMaxWidth().height(RvChartSize.detail + RvChartSize.pill + RvChartSize.pillClear)) {
+    Box(Modifier.fillMaxWidth().height(RvChartSize.detail + rvPillHeight() + RvChartSize.pillClear)) {
         Canvas(modifier.matchParentSize().testTag(RV_CHART).then(browse).scrubbing(values, glide::drawnShift, hold, follow)) {
             hairlineGrid(colors.grid, RvChartSize.detail.toPx())
             val top = if (change.moving) change.top.value else (stats?.third ?: 0f) * RvChartSize.DETAIL_HEADROOM
@@ -372,7 +371,10 @@ private fun DrawScope.detailSeries(values: List<Float>, stats: Triple<Float, Flo
     val plot = RvChartSize.detail.toPx()
     val stroke = RvChartSize.detailStroke.toPx()
     val line = ink.series.line
-    val scale = Scale(top, 0f, plot - stroke)
+    // A pill past its default height, at a large font size, keeps its own room over the peak, so it has a place off the line.
+    val pill = rvPillSize(ink.measurer.measure(ink.label(peak), ink.pillStyle)).height
+    val over = if (pill > RvChartSize.pill.toPx()) plot - stroke - (plot - stroke - pill - RvChartSize.pillClear.toPx() * 2) * RvChartSize.DETAIL_HEADROOM else 0f
+    val scale = Scale(top, over, plot - stroke)
     val right = size.width - RvChartSize.detailEnd.toPx()
     gliding(glide, values, right) {
         drawPath(areaUnder(values, glide.lead, scale, right, plot), Brush.verticalGradient(listOf(ink.series.area, Color.Transparent), scale.y(peak), plot), alpha)
@@ -389,9 +391,7 @@ private fun DrawScope.detailSeries(values: List<Float>, stats: Triple<Float, Flo
         return
     }
     val pills = PillPlacer(this, values, scale, right, live)
-    pills.place(ink.measurer.measure(ink.label(peak), ink.pillStyle), scale.y(peak), end = true, ink.pill, alpha)
-    pills.place(ink.measurer.measure(ink.label(low), ink.pillStyle), scale.y(low), end = true, ink.pill, alpha)
-    pills.place(ink.measurer.measure(ink.label(opening), ink.pillStyle), scale.y(opening), end = false, ink.pill, alpha)
+    for ((value, end) in listOf(peak to true, low to true, opening to false)) pills.place(ink.measurer.measure(ink.label(value), ink.pillStyle), scale.y(value), end, ink.pill, alpha)
 }
 
 private fun chartStats(values: List<Float>): Triple<Float, Float, Float>? {
@@ -492,7 +492,7 @@ private class PillPlacer(val scope: DrawScope, val values: List<Float>, val scal
         val pill = rvPillSize(text)
         val inset = RvChartSize.pillInset.toPx()
         val edge = if (end) size.width - inset - pill.width else inset
-        val tops = listOf(y - pill.height / 2, y - clear - pill.height, y + clear).map { it.coerceIn(0f, size.height - pill.height) }
+        val tops = listOf(y - pill.height / 2, y - clear - pill.height - 1f, y + clear).map { it.coerceIn(0f, size.height - pill.height) }
         val steps = maxOf(0, ((size.width / 2 - inset - pill.width / 2) / pill.height).toInt())
         val spots = (0..steps).flatMap { k -> tops.map { Offset(if (end) edge - k * pill.height else edge + k * pill.height, it) } }
         val rect = Rect(spots.firstOrNull { free(Rect(it, pill)) } ?: Offset(edge, tops.last()), pill)

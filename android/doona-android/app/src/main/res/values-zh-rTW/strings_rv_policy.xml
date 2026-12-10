@@ -141,7 +141,7 @@
     <string name="rv_rule_edit_match_in_source">這條規則的條件只能在原始碼中修改，點一行即可開啟。</string>
     <string name="rv_rule_edit_multiline">這條規則寫在多行，只能在原始碼中修改，點一行即可開啟。</string>
     <string name="rv_rule_delete_title">刪除這條規則？</string>
-    <string name="rv_rule_delete_body">「%1$s」會從清單移除。</string>
+    <string name="rv_rule_delete_body">「%1$s」會從設定檔移除。</string>
     <string name="rv_rule_delete_confirm">刪除</string>
     <string name="rv_rule_menu_edit">編輯</string>
     <string name="rv_rule_menu_off">停用</string>

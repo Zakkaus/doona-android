@@ -118,11 +118,14 @@ internal object RvSpace {
      */
     val controlGap = 24.dp
 
+    /** Under a page's last card, over the window's foot ([RvPageEnd.Inset]). */
+    val pageEnd = 24.dp
+
     /** Between the two pills of a button pair ([RvButtonPair]) and between a license text's paragraphs. */
     val controlStack = 12.dp
 
     /** From a page's mark (a node's flag) to the large title under it. */
-    val markToTitle = 12.dp
+    val markToTitle = 16.dp
 
     /** Between a card's lines of text and its progress bar. */
     val barGap = 14.dp
@@ -297,12 +300,13 @@ internal object RvChartSize {
     val dottedPitch = 6.dp
 
     /**
-     * The one value pill (measured §10.1: 28 dp tall, 15 sp, a soft shadow; fully round, as every pill, revolut-ux3 §2),
+     * The one value pill (measured §10.1: 28 dp tall, more where a large font's line and [pillPadV] take it; 15 sp, a soft shadow; fully round, as every pill, revolut-ux3 §2),
      * on a chart [pillInset] in from its edge, the page's gutter (owner, 2026-12-01: no pill past the side margin), and
      * [pillClear] off the line it labels.
      */
     val pill = 28.dp
     val pillPadH = 8.dp
+    val pillPadV = 3.dp
     val pillShadow = 2.dp
     val pillInset = RvSpace.gutter
     val pillClear = 6.dp
