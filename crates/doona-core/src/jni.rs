@@ -264,8 +264,12 @@ fn response<'local>(env: &mut Env<'local>, reply: Reply) -> Result<JObject<'loca
     let text = env.new_string(reply.body)?;
     env.new_object(
         jni_str!("dev/doona/android/honk/NativeResponse"),
-        jni_sig!("(ILjava/lang/String;)V"),
-        &[JValue::Int(jint::from(reply.status)), JValue::Object(&text)],
+        jni_sig!("(ILjava/lang/String;J)V"),
+        &[
+            JValue::Int(jint::from(reply.status)),
+            JValue::Object(&text),
+            JValue::Long(i64::from(reply.retry_after_secs)),
+        ],
     )
 }
 

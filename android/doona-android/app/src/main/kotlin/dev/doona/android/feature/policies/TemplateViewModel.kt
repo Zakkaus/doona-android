@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,9 +69,11 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
         reading = viewModelScope.launch {
             try {
                 state.value = withContext(io) {
+                    val geosite = async { loadsGeosite() }
+                    val ads = async { blocksAds(NativeRouting(api).dnsRules()) }
                     val routing = HonkRouting.of(NativeConfig(api).config())
-                    val options = TemplateOptions(blocksAds(NativeRouting(api).dnsRules()), routing?.blockQuic ?: false)
-                    TemplateUiState(honkRuleSource(routing), HonkTemplates.listed(loadsGeosite()), options = options)
+                    val options = TemplateOptions(ads.await(), routing?.blockQuic ?: false)
+                    TemplateUiState(honkRuleSource(routing), HonkTemplates.listed(geosite.await()), options = options)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -108,6 +111,7 @@ internal data class TemplateImpactUiState(
     val edits: List<Pair<HonkSource, String>> = emptyList(),
     val diffs: List<RvDiffFile> = emptyList(),
     val valid: Boolean = true,
+    val applying: Boolean = false,
 ) {
     val writable: Boolean get() = edits.isNotEmpty() && edits.all { it.first.writable }
 }
@@ -194,6 +198,7 @@ internal class TemplateImpactViewModel(
             return
         }
         if (applying?.isActive == true) return
+        state.update { it.copy(applying = true) }
         applying = viewModelScope.launch {
             try {
                 // Leaving the page must not stop between two files.
@@ -215,6 +220,8 @@ internal class TemplateImpactViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 state.update { it.copy(failure = error.errorCode()) }
+            } finally {
+                state.update { it.copy(applying = false) }
             }
         }
     }

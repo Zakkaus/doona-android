@@ -64,6 +64,21 @@ class PoliciesViewModelTest {
     private fun replaced(): String = Json.parseToJsonElement(honk.calls.last { it.method == "PUT" }.body!!).jsonObject.getValue("content").jsonPrimitive.content
 
     @Test
+    fun refusedModeRollsBackAfterShowingThePendingChoice() = runTest {
+        val vm = PoliciesViewModel(honk, io = StandardTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.load()
+        advanceUntilIdle()
+        honk.on("PUT", HonkFixtures.MODE_PATH, 409, HonkFixtures.body("errors/stale-revision"))
+        vm.onChange(vm.uiState.value.state.copy(mode = RvRouteMode.Direct))
+        assertEquals(RvRouteMode.Direct, vm.uiState.value.state.mode)
+        assertFalse(vm.uiState.value.state.modeWritable)
+        advanceUntilIdle()
+        assertEquals(RvRouteMode.Rule, vm.uiState.value.state.mode)
+        assertEquals(PolicyAction.Mode, vm.uiState.value.failure?.action)
+    }
+
+    @Test
     fun `the profile is honk's groups, subscriptions, template and switches`() = runTest {
         val state = collected().uiState.value
 

@@ -30,6 +30,7 @@ import dev.doona.android.designsystem.rv.RV_NAV_ACTIVITY
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvEmptyState
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvGutter
@@ -87,6 +88,7 @@ internal fun RvActivityScreen(
     rules: List<RvActivityRule>?,
     cards: RvActivityCards,
     pickMode: ((Mode) -> Unit)? = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { state.mode != null },
+    switching: Boolean = false,
 ) {
     val mode = state.mode
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -127,6 +129,7 @@ internal fun RvActivityScreen(
                 }
                 RvBannerSlot(captureBanner)
                 RvGutter(Modifier, banner) {
+                    if (switching) RvBusy()
                     // One host: the skeleton only while the cards are still waiting; a failed read, the empty state and
                     // the cards all fade in over it in its place.
                     RvSkeletonCards(loading && subscriptions != null && noSubscription == null, { ActivitySkeleton(mode, steady.node?.name ?: RV_NO_VALUE) }) {

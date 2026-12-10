@@ -99,7 +99,6 @@ class GeoUpdateSchedulerTest {
             assertEquals(listOf(SETTINGS, GEO), host.api.calls.map { it.path })
             host.advance(1)
             assertEquals(1, host.posts)
-            host.advance(1_000)
             assertTrue(host.api.calls.any { it.path == SettingsHonk.GEODATA_OPERATION })
             // The data can be byte-identical; completing the check must not trigger another POST.
             host.advance(HOUR)
@@ -185,7 +184,6 @@ class GeoUpdateSchedulerTest {
         host.data(null)
         host.api.now("GET", SettingsHonk.GEODATA_OPERATION, 200, SettingsHonk.geoUpdate(status = "failed"))
         host.run()
-        host.advance(1_000)
         val reads = host.api.calls.size
         host.advance(HOUR - 1)
         assertEquals(reads, host.api.calls.size)

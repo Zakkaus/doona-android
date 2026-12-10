@@ -184,6 +184,7 @@ class ActivityViewModelTest {
         val work = UnconfinedTestDispatcher(testScheduler)
         val engine = FakeEngine(status = Status.Running(0))
         val vm = ActivityViewModel(engine, honk, MutableStateFlow(false), work, { NOW }, { ZoneOffset.UTC }, io = StandardTestDispatcher(testScheduler))
+        vm.load()
         val shown = backgroundScope.launch(work) { vm.ui.collect {} }
         advanceTimeBy(ActivityViewModel.USAGE_MS * 3 + 1)
         assertEquals(4, honk.reads(RULES))
@@ -200,6 +201,7 @@ class ActivityViewModelTest {
     fun `the profile is read once per load, not on each read of the rules' bytes`() = runTest {
         val honk = ActivityHonkFixtures.sample()
         shown(honk)
+        assertEquals(1, honk.reads(RULES))
         advanceTimeBy(ActivityViewModel.USAGE_MS * 3 + 1)
         assertEquals(1, honk.reads("/api/v1/nodes"))
         assertEquals(1, honk.reads(HonkFixtures.MODE_PATH))

@@ -38,7 +38,7 @@ class ActivityModelTest {
     private val profile = profile(honk)
     private val rules = NativeRouting(honk).rules().rules
 
-    private fun profile(honk: FakeHonk) = readHonkProfile(NativeCatalog(honk), NativeRouting(honk))
+    private fun profile(honk: FakeHonk) = kotlinx.coroutines.runBlocking { readHonkProfile(NativeCatalog(honk), NativeRouting(honk)) }
 
     private fun data(profile: HonkProfile? = this.profile, mode: Mode = Mode.Rule) = ActivityData(profile, mode, rules, nowEpochMs = 1_000, nowHour = 13.5f)
 

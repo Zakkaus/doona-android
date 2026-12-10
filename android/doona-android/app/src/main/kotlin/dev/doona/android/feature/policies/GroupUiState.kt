@@ -30,5 +30,6 @@ internal data class GroupUiState(
     val score: ScoreGroup? = null,
     val nowEpochMs: Long = 0L,
     val testing: Boolean = false,
+    val selecting: Boolean = false,
     val failure: GroupFailure? = null,
 )

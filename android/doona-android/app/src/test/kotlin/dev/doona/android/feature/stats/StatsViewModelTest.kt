@@ -32,9 +32,9 @@ class StatsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** 統計 over [honk], its profile read once and its page collected, as the route shows it. */
-    private fun TestScope.shown(honk: FakeHonk = ActivityHonkFixtures.sample()): StatsViewModel {
+    private fun TestScope.shown(honk: FakeHonk = ActivityHonkFixtures.sample(), io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)): StatsViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
-        val vm = StatsViewModel(honk, clock = { SAMPLE_NOW }, zone = { ZoneOffset.UTC }, work = work, io = work)
+        val vm = StatsViewModel(honk, clock = { SAMPLE_NOW }, zone = { ZoneOffset.UTC }, work = work, io = io)
         vm.load()
         backgroundScope.launch(work) { vm.uiState.collect {} }
         return vm
@@ -68,16 +68,17 @@ class StatsViewModelTest {
     @Test
     fun `a refused test shows until the test next succeeds, which probes every group and every node and reads the profile again`() = runTest {
         val honk = ActivityHonkFixtures.sample().refusingProbes()
-        val vm = shown(honk)
+        val vm = shown(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
+        testScheduler.runCurrent()
         vm.testAll()
+        testScheduler.runCurrent()
         assertEquals(StatsFailure(StatsTool.TestAll, ErrorCode.Busy), vm.failure.value)
         honk.on("POST", ActivityHonkFixtures.PROBES_PATH, ACCEPTED, HonkFixtures.body("probes/queued"))
         honk.on("GET", "/api/v1/operations/op-01HZX4K8W9", OK, HonkFixtures.body("operations/probe-complete"))
         val probes = honk.posts(ActivityHonkFixtures.PROBES_PATH)
         vm.retry()
         vm.testAll()
-        // honk's operations are polled a second apart, four probes at a time: the 8 groups, then the 48 nodes on their own.
-        advanceTimeBy((8 / 4 + 48 / 4) * 1_000L + 1)
+        testScheduler.runCurrent()
         assertNull(vm.failure.value)
         assertEquals(8 + 48, honk.posts(ActivityHonkFixtures.PROBES_PATH) - probes)
         assertEquals(3, honk.reads("/api/v1/providers"))
@@ -89,10 +90,11 @@ class StatsViewModelTest {
         honk.on("POST", "/api/v1/providers/s1/refresh", ACCEPTED, HonkFixtures.body("operations/provider-refresh-accepted"))
         honk.on("GET", "/api/v1/operations/op-refresh", OK, HonkFixtures.body("operations/provider-refresh-s1"))
         honk.on("POST", "/api/v1/providers/s2/refresh", CONFLICT, """{"error":{"code":"state_conflict","message":"A refresh for this provider is already in flight.","details":null}}""")
-        val vm = shown(honk)
+        val vm = shown(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
+        testScheduler.runCurrent()
         vm.updateAll()
         vm.updateAll()
-        advanceTimeBy(1_001)
+        testScheduler.runCurrent()
         assertEquals(StatsFailure(StatsTool.UpdateAll, ErrorCode.Busy, "Lantern Net"), vm.failure.value)
         assertEquals(1, honk.reads("/api/v1/operations/op-refresh"))
         assertEquals(0, honk.posts("/api/v1/providers/inline/refresh"))

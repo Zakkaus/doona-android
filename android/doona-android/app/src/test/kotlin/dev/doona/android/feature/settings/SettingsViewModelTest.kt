@@ -84,6 +84,13 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun openingSettingsReadsTheRuntimeSettingsOnce() = runTest {
+        val honk = SettingsHonk.running()
+        vm(honk = honk)
+        assertEquals(1, honk.calls.count { it.path == "/api/v1/runtime/settings" })
+    }
+
+    @Test
     fun `a refused notification preference keeps its stored value until retry succeeds`() = runTest {
         val fake = FakeSettingsStore(notifyOnDrop = true)
         var first = true
@@ -325,9 +332,7 @@ class SettingsViewModelTest {
 
         vm.updateGeo()
         assertEquals(RvGeoUpdate.Updating, vm.uiState.value.geoData.update)
-        advanceTimeBy(1.seconds)
-        runCurrent()
-        assertEquals("the first read finds the operation still running", RvGeoUpdate.Updating, vm.uiState.value.geoData.update)
+        assertEquals(1, honk.calls.count { it.path == SettingsHonk.GEODATA_OPERATION })
         advanceTimeBy(1.seconds)
         runCurrent()
         assertEquals(RvGeoData(LocalDate.of(2026, 8, 15), RvGeoUpdate.Updated), vm.uiState.value.geoData)

@@ -18,6 +18,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RvAddEntry
 import dev.doona.android.designsystem.rv.RvBannerSlot
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvEmptyState
 import dev.doona.android.designsystem.rv.RvGlassButton
@@ -76,6 +77,7 @@ internal fun RvNodePickerPage(
     apply: RvApplyTo? = null,
     onApply: (RvApplyTo) -> Unit = {},
     loading: Boolean = false,
+    selecting: Boolean = false,
     memberGroups: (@Composable () -> Unit)? = null,
     onDetail: ((String) -> Unit)? = null,
     onAddNode: (() -> Unit)?,
@@ -101,6 +103,7 @@ internal fun RvNodePickerPage(
         }
         RvPageHeader(title, titleBlock, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = controls)
         RvBannerSlot(banner)
+        if (selecting) RvBusy()
         // The list's skeleton fades into the list (or the empty state) in its place, under the same controls and scroll;
         // a failed read leaves the banner alone.
         RvSkeletonFade(loading && banner == null, { RvNodeSectionSkeleton() }) {

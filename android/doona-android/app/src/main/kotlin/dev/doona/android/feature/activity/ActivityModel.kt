@@ -52,6 +52,7 @@ internal class HonkProfile(
     val groups: List<Group>,
     val mainGroup: String?,
     val ruleCount: Int,
+    val rules: List<HonkRule> = emptyList(),
 )
 
 /**

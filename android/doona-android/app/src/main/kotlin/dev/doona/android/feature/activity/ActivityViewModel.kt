@@ -100,10 +100,10 @@ class ActivityViewModel internal constructor(
         var rules: List<HonkRule>? = null
         var today: RvDay? = null
         while (true) {
-            rules = runCatching { routing.rules().rules }.getOrNull() ?: rules
             today = runCatching { rvUsageToday(rvUsageDays(runtime.usage(), zone()), Instant.ofEpochMilli(clock()).atZone(zone())) }.getOrNull() ?: today
             emit(rules to today)
             delay(USAGE_MS)
+            rules = runCatching { routing.rules().rules }.getOrNull() ?: rules
         }
     }.flowOn(io).distinctUntilChanged()
 
@@ -124,7 +124,9 @@ class ActivityViewModel internal constructor(
     }
 
     /** honk's mode and 全域's pin while it publishes them; none until then, as the engine's own mode may not be what honk runs. */
-    private val mode: Flow<Pair<Mode?, HonkModeTarget?>> = native.map { it?.engineMode to it?.target }
+    private val pendingMode = MutableStateFlow<Mode?>(null)
+    internal val switchingTo: StateFlow<Mode?> = pendingMode
+    private val mode = combine(native, pendingMode) { confirmed, pending -> (pending ?: confirmed?.engineMode) to confirmed?.target }
 
     /** Whether the mode action can switch honk's mode now. */
     internal val modeWritable: StateFlow<Boolean> = native.map { it?.writable == true }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -132,7 +134,8 @@ class ActivityViewModel internal constructor(
     private val lists =
         combine(profileNodes, mode, usage) { (result, nodes), (mode, pin), (rules, today) ->
             val now = clock()
-            activityCatalog(ActivityData(result?.getOrNull(), mode, rules, now, hourOf(now, zone()), pin, today), nodes) to result?.exceptionOrNull()?.errorCode()
+            val profile = result?.getOrNull()
+            activityCatalog(ActivityData(profile, mode, rules ?: profile?.rules, now, hourOf(now, zone()), pin, today), nodes) to result?.exceptionOrNull()?.errorCode()
         }.flowOn(work)
 
     /** The steadied network as the notices last saw it, to tell when it came back. */
@@ -167,7 +170,7 @@ class ActivityViewModel internal constructor(
         reading?.cancel()
         if (profile.value?.isFailure == true) profile.value = null
         reading = viewModelScope.launch {
-            readMode()
+            launch { readMode() }
             val result = withContext(io) { runCatching { readHonkProfile(catalog, routing) } }
             if (result.isSuccess || profile.value?.isSuccess != true) profile.value = result
         }
@@ -182,7 +185,14 @@ class ActivityViewModel internal constructor(
     fun onAction(action: ActivityAction) {
         when (action) {
             ActivityAction.Disconnect -> engine.disconnect()
-            is ActivityAction.SetMode -> attempt(RvActivityAttempt.SwitchMode, action) { switchMode(action.mode) }
+            is ActivityAction.SetMode -> attempt(RvActivityAttempt.SwitchMode, action) {
+                pendingMode.value = action.mode
+                try {
+                    switchMode(action.mode)
+                } finally {
+                    pendingMode.value = null
+                }
+            }
             ActivityAction.TestLatency -> attempt(RvActivityAttempt.TestLatency, action) { testAll() }
             ActivityAction.Retry -> failure.value?.let { onAction(it.retry) }
         }
@@ -257,15 +267,17 @@ class ActivityViewModel internal constructor(
 }
 
 /** honk's profile as 活動 reads it, through [catalog] and [routing]. Blocks. */
-internal fun readHonkProfile(catalog: NativeCatalog, routing: NativeRouting): HonkProfile {
+internal suspend fun readHonkProfile(catalog: NativeCatalog, routing: NativeRouting): HonkProfile {
     val rules = routing.rules()
-    val groups = catalog.groups()
+    val snapshot = catalog.snapshot()
+    val groups = snapshot.groups
     return HonkProfile(
-        providers = catalog.providers(),
-        nodes = catalog.nodes(),
+        providers = snapshot.providers,
+        nodes = snapshot.nodes,
         groups = groups,
         mainGroup = rules.fallback.outbound.takeIf { name -> groups.any { it.name == name } },
         ruleCount = rules.rules.size,
+        rules = rules.rules,
     )
 }
 

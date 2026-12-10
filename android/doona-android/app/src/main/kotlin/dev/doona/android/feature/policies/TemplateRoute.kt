@@ -73,7 +73,7 @@ internal fun TemplateImpactRoute(viewModel: TemplateImpactViewModel, onBack: () 
         val title = if (impact == null) R.string.rv_template_read_failed else R.string.rv_template_apply_failed
         RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(if (impact == null) it.readMessageRes() else it.messageRes()), stringResource(R.string.rv_retry), if (impact == null) viewModel::load else apply)
     }
-    RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner) {
+    RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner, applying = ui.applying) {
         if (ui.diffs.isNotEmpty()) RvGutter { ui.diffs.forEach { RvSourceDiff(it, onOpen = null) } }
     }
 }

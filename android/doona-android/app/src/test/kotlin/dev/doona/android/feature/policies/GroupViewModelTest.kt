@@ -37,8 +37,8 @@ class GroupViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** `WhileSubscribed` only maps while someone collects, as the screen does; honk is read in the test. */
-    private fun TestScope.collected(honk: Honk, groupId: String = SELECTOR) =
-        GroupViewModel(honk, groupId, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler)).also { vm ->
+    private fun TestScope.collected(honk: Honk, groupId: String = SELECTOR, io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) =
+        GroupViewModel(honk, groupId, clock = { NOW }, io = io).also { vm ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
             vm.onResume()
         }
@@ -281,7 +281,8 @@ class GroupViewModelTest {
     @Test
     fun `testing probes this group, and the page knows while it runs`() = runTest {
         val honk = Honk()
-        val vm = collected(honk)
+        val vm = collected(honk, io = StandardTestDispatcher(testScheduler))
+        runCurrent()
         vm.onTest()
         assertTrue(vm.uiState.value.testing)
         advanceUntilIdle()
@@ -292,9 +293,14 @@ class GroupViewModelTest {
     @Test
     fun `a failure shows until the next action succeeds`() = runTest {
         val honk = Honk()
-        val vm = collected(honk)
+        val vm = collected(honk, io = StandardTestDispatcher(testScheduler))
+        runCurrent()
         honk.status = 404
         vm.onTap("n2")
+        assertEquals("n2", vm.uiState.value.choice!!.tcpId)
+        assertTrue(vm.uiState.value.selecting)
+        runCurrent()
+        assertFalse(vm.uiState.value.selecting)
         assertEquals(GroupFailure(GroupAction.Select, ErrorCode.NotFound), vm.uiState.value.failure)
         assertEquals("n1", vm.uiState.value.choice!!.tcpId)
         honk.status = null

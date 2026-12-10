@@ -105,15 +105,29 @@ class NodesViewModel internal constructor(
      * its activity, which this outlives, so they come with each call and are not kept.
      */
     private var lastPick: Pick? = null
+    private val pending = MutableStateFlow<Pick?>(null)
 
-    private class Pick(val nodeId: String, val network: SelectionNetwork)
+    private class Pick(val nodeId: String, val network: SelectionNetwork, val member: String) {
+        fun shown(state: NodesState): NodesState {
+            val tcp = network != SelectionNetwork.Udp
+            val udp = network != SelectionNetwork.Tcp
+            val leaf = state.main?.groups?.firstOrNull { it.id == nodeId }?.node?.id ?: nodeId
+            return state.copy(
+                currentId = if (tcp) leaf else state.currentId,
+                udpId = if (udp) leaf else state.udpId,
+                main = if (tcp) state.main?.choosing(member) else state.main,
+                udpMemberId = if (udp) member else state.udpMemberId,
+            )
+        }
+    }
 
     /** One read: the pages' state, every group and node, for [test], and the providers honk reports [refreshing]. */
     private class Read(val state: NodesState, val groups: List<Group>, val nodes: List<Node>, val refreshing: Set<String>, val score: RvScoreMarks? = null)
 
-    internal val ui: StateFlow<NodesUi> = combine(read, running, failure, updating) { read, testing, failure, updating ->
+    internal val ui: StateFlow<NodesUi> = combine(read, running, failure, updating, pending) { read, testing, failure, updating, pick ->
         NodesUi(
-            read?.state ?: NodesState.Empty,
+            state = read?.state?.let { pick?.shown(it) ?: it } ?: NodesState.Empty,
+            selecting = pick != null,
             loaded = read != null,
             testing = testing,
             score = read?.score,
@@ -148,10 +162,8 @@ class NodesViewModel internal constructor(
     /** Node [id] with honk's recent samples, for its page; null when honk does not answer, and the page keeps the last probe. */
     internal suspend fun detail(id: String): Node? = withContext(io) { runCatching { catalog.node(id) }.getOrNull() }
 
-    private fun readAll(tested: Map<String, HealthObservation>): Read {
-        val groups = catalog.groups()
-        val nodes = catalog.nodes()
-        val providers = catalog.providers()
+    private suspend fun readAll(tested: Map<String, HealthObservation>): Read {
+        val (groups, nodes, providers) = catalog.snapshot()
         val state = nodesState(nodes, providers, mainGroup(groups, NativeRouting(api).rules()), places, tested, groups.associateBy { it.id })
         val scoring = groups.filter { it.policy.kind == PolicyKind.Score }
         val marks = scoring.takeIf { it.isNotEmpty() }?.let {
@@ -174,15 +186,19 @@ class NodesViewModel internal constructor(
         val main = shown.state.main?.id ?: return
         val groups = shown.groups.associateBy { it.id }
         val member = groups[main]?.let { memberFor(it, nodeId, groups) } ?: nodeId
-        val pick = Pick(nodeId, network).also { lastPick = it }
+        val pick = Pick(nodeId, network, member).also { lastPick = it }
+        pending.value = pick
         viewModelScope.launch {
             val done = attempt(NodesAction.Select) { withContext(io) { catalog.select(main, member, network) } }
             if (done) after.switched(RouteSwitch.Member(main, member, network))
             // A pick a later one superseded does not close the page while the later one is still switching.
-            if (!done || lastPick !== pick) return@launch
-            lastPick = null
-            load()
-            onPicked()
+            if (done && lastPick === pick) {
+                lastPick = null
+                load()
+                onPicked()
+                reading?.join()
+            }
+            pending.compareAndSet(pick, null)
         }
     }
 

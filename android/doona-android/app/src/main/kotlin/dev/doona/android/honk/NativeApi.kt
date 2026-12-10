@@ -29,8 +29,8 @@ interface NativeStream : AutoCloseable {
 /** What [NativeStream.next] gives. */
 sealed interface NativeStreamItem
 
-/** The HTTP status and the response body, empty when honk sent none. */
-data class NativeResponse(val status: Int, val body: String) : NativeStreamItem
+/** The HTTP status, body and Retry-After polling floor in seconds (zero when absent). */
+data class NativeResponse(val status: Int, val body: String, val retryAfterSeconds: Long = 0) : NativeStreamItem
 
 /** One SSE event: its id, the cursor to resume after, its name and its data. */
 data class NativeEvent(val id: String?, val event: String, val data: String) : NativeStreamItem

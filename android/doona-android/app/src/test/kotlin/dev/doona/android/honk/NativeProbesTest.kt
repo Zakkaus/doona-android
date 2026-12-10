@@ -3,7 +3,6 @@ package dev.doona.android.honk
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.policies.tcpLatencyMs
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -35,7 +34,7 @@ class NativeProbesTest {
         val group = Group(source.id, source.name, source.icon, source.policy, members, source.runtime, source.capabilities)
         fun node(id: String, provider: String?) = Node(id, id, null, subscriptionTag = null, providerId = provider, groupIds = emptyList(), health = emptyList())
         val targets = members.map { it.id }.chunked(64) + listOf(listOf("unlisted"))
-        val job = launch { NativeProbes(api).groups(listOf(group), listOf(node("unlisted", "inline"), node("builtin", null))) }
+        val api = SettingsHonk()
         for ((i, ids) in targets.withIndex()) {
             val href = "/api/v1/operations/op-$i"
             api.on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued").replace("op-01HZX4K8W9", "op-$i"))
@@ -46,10 +45,8 @@ class NativeProbesTest {
             val selections = """{"tcp":null,"udp":null}"""
             val result = """{"target":$target,"selection_changed":{"tcp":false,"udp":false},"selection_before":$selections,"selection_after":$selections,"results":[$results]}"""
             api.on("GET", href, 200, """{"operation_id":"op-$i","kind":"probe","status":"succeeded","created_at":"2026-08-15T09:59:59Z","started_at":"2026-08-15T10:00:00Z","finished_at":"2026-08-15T10:00:01Z","result":$result,"error":null}""")
-            testScheduler.runCurrent()
-            testScheduler.advanceTimeBy(1_000)
         }
-        job.join()
+        NativeProbes(api).groups(listOf(group), listOf(node("unlisted", "inline"), node("builtin", null)))
         assertEquals(targets.indices.flatMap { listOf("/api/v1/probes", "/api/v1/operations/op-$it") }, api.calls.map { it.path })
         val bodies = api.calls.filter { it.method == "POST" }.map { Json.parseToJsonElement(it.body!!).jsonObject }
         assertEquals(members.map { it.id }.chunked(64), bodies.take(2).map { it.getValue("members").jsonArray.map { id -> id.jsonPrimitive.content } })

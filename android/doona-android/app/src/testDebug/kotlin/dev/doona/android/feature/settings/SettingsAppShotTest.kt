@@ -288,7 +288,7 @@ class SettingsAppShotTest {
     private fun DnsCustom(text: String, customError: ErrorCode? = null) {
         val state = remember(text, customError) {
             DnsUiState(
-                upstream = checkNotNull(readDns(api = PolicyHonkFixtures.rvSample())),
+                upstream = runBlocking { checkNotNull(readDns(api = PolicyHonkFixtures.rvSample())) },
                 customOpen = true,
                 customText = text,
                 customError = customError,

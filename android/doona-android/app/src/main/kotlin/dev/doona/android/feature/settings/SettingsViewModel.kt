@@ -209,14 +209,14 @@ internal class SettingsViewModel(
             local.update { it.copy(dnsServer = dns, configRev = revision) }
         }
         viewModelScope.launch {
-            val read = runCatching { withContext(io) { honk.geoData() to honk.geoInterval() } }.getOrNull()
+            val geo = runCatching { withContext(io) { honk.geoData() } }.getOrNull()
             // An update under way keeps its own state until it ends.
             if (geoJob?.isActive == true) return@launch
-            local.update { it.copy(geo = read?.first, geoInterval = read?.second, geoAsked = null) }
+            local.update { it.copy(geo = geo, geoAsked = null) }
         }
         viewModelScope.launch {
-            val auto = runCatching { withContext(io) { honk.subscriptionAutoUpdate() } }.getOrNull()
-            local.update { it.copy(subscriptionAutoUpdate = auto) }
+            val settings = runCatching { withContext(io) { honk.settings() } }.getOrNull()
+            local.update { it.copy(geoInterval = honk.geoInterval(settings?.geodata?.autoUpdate), subscriptionAutoUpdate = settings?.subscriptions?.autoUpdate) }
         }
     }
 

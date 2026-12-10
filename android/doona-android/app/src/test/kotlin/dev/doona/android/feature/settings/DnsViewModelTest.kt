@@ -78,13 +78,16 @@ class DnsViewModelTest {
 
     @Test
     fun `a rejected preset retries against the newly read source`() = runTest {
-        val vm = page()
+        val vm = DnsViewModel(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)).apply { refresh() }
+        advanceUntilIdle()
         val source = "/api/v1/config/sources/source-main"
         val fresh = "b".repeat(64)
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace(honkSha(), fresh))
         honk.on("PUT", source, 412, HonkFixtures.body("errors/stale-revision"))
         vm.select(RvDnsUpstream.Quad9)
+        assertEquals(RvDnsUpstream.Quad9, vm.state.pending)
         advanceUntilIdle()
+        assertNull(vm.state.pending)
         val failure = checkNotNull(vm.state.presetFailure)
         assertEquals(RvDnsUpstream.Quad9 to ErrorCode.Busy, failure)
         honk.on("PUT", source, 202, HonkFixtures.body("config-replace/queued"))
@@ -96,14 +99,19 @@ class DnsViewModelTest {
 
     @Test
     fun `自訂 opens on the server as typed and writes a typed address as plain DNS`() = runTest {
-        val vm = page()
+        val vm = DnsViewModel(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)).apply { refresh() }
+        advanceUntilIdle()
         vm.openCustom()
         assertTrue(vm.state.customOpen)
         assertEquals("1.1.1.1", vm.state.customText)
 
         vm.editCustom(" 2606:4700:4700::1111 ")
         vm.saveCustom()
+        assertTrue(vm.state.savingCustom)
+        vm.saveCustom()
         advanceUntilIdle()
+        assertFalse(vm.state.savingCustom)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
         assertFalse(vm.state.customOpen)
         assertEquals("cloudflare: 'udp://[2606:4700:4700::1111]:53' -> Proxy", written("cloudflare"))
 

@@ -23,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -60,11 +61,26 @@ class NodesViewModelTest {
         }
     }
 
-    private fun TestScope.collected(api: FakeHonk, places: NodePlaces = CoreNodePlaces) =
-        NodesViewModel(api, UnconfinedTestDispatcher(testScheduler), places, clock = { NOW }).also { vm ->
+    private fun TestScope.collected(api: FakeHonk, places: NodePlaces = CoreNodePlaces, io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) =
+        NodesViewModel(api, io, places, clock = { NOW }).also { vm ->
             vm.load()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.ui.collect {} }
         }
+
+    @Test
+    fun refusedPickRestoresTheConfirmedNode() = runTest {
+        val api = HonkFixtures.rvSample().apply { on("PUT", "/api/v1/groups/g-Proxy/selection", 409, ERROR) }
+        val vm = collected(api, io = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        val confirmed = vm.ui.value.state.currentId
+        vm.pick(TOKYO)
+        assertTrue(vm.ui.value.selecting)
+        assertEquals(TOKYO, vm.ui.value.state.currentId)
+        advanceUntilIdle()
+        assertEquals(confirmed, vm.ui.value.state.currentId)
+        assertEquals(NodesAction.Select, vm.ui.value.failure?.action)
+        assertFalse(vm.ui.value.selecting)
+    }
 
     @Test
     fun aSortPickedIsTheOneTheNextViewModelOpensWith() = runTest {
@@ -216,7 +232,8 @@ class NodesViewModelTest {
     @Test
     fun aTestProbesEveryGroupThenEveryNodeAndShowsAsRunningUntilHonkHasTheResults() = runTest {
         val api = probing(HonkFixtures.rvSample())
-        val vm = collected(api)
+        val vm = collected(api, io = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
         vm.test()
         assertEquals(emptySet<String>(), vm.ui.value.testing)
         advanceUntilIdle()
@@ -242,7 +259,8 @@ class NodesViewModelTest {
     @Test
     fun aOneNodeTestProbesThatNodeAndRetriesItself() = runTest {
         val api = HonkFixtures.rvSample().apply { on("POST", "/api/v1/probes", 503, ERROR) }
-        val vm = collected(api)
+        val vm = collected(api, io = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
         vm.testNode(TOKYO)
         advanceUntilIdle()
         assertEquals(NodesFailure(NodesAction.Test, ErrorCode.Busy), vm.ui.value.failure)

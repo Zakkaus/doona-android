@@ -23,6 +23,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
@@ -143,6 +144,7 @@ internal fun RvGroupPage(
     banner: RvNotice? = null,
     filter: RvGroupFilter = RvGroupFilter(),
     title: String = "",
+    selecting: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val name = content?.group?.name?.text() ?: title
@@ -171,6 +173,7 @@ internal fun RvGroupPage(
                 }
             }
         })
+        if (selecting) RvGutter { RvBusy() }
         RvSkeletonFade(waiting, {}) {
             if (content != null) {
                 Column(Modifier.fillMaxWidth()) { GroupBody(content, actions, banner, typed, picked, sorted) }

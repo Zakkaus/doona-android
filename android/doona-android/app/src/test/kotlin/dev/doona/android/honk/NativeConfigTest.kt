@@ -7,6 +7,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NativeConfigTest {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun onlyNonterminalPollsWaitForRetryAfter() = runTest {
+        val times = mutableListOf<Long>()
+        val api = object : NativeApi {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                times += testScheduler.currentTime
+                val running = times.size == 1
+                return NativeResponse(200, HonkFixtures.body(if (running) "operations/reload-running" else "operations/reload-complete"), if (running) 3 else 0)
+            }
+        }
+        api.changed("/api/v1/operations/op-config-01")
+        assertEquals(listOf(0L, 3_000L), times)
+    }
+
     private val honk = FakeHonk().apply {
         on("GET", "/api/v1/config", 200, HonkFixtures.body("config/editable"))
         on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))

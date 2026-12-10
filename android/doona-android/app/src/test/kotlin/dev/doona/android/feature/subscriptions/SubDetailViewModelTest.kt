@@ -6,6 +6,7 @@ import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -132,8 +133,16 @@ class SubDetailViewModelTest {
         honk.on("GET", "/api/v1/providers", 200, providers { it.replace("\"refreshing\": false", "\"refreshing\": true") })
         // The providers stop answering once honk's reload is done, so the read by the new name fails.
         val failing = object : NativeApi by honk {
-            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) = honk.call(method, path, body, headers).also {
-                if (path == "/api/v1/operations/op-config-01") honk.on("GET", "/api/v1/providers", 503, BUSY)
+            private var running = true
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (path == "/api/v1/operations/op-config-01") {
+                    if (running) {
+                        running = false
+                        return NativeResponse(200, HonkFixtures.body("operations/reload-running"), 1)
+                    }
+                    honk.on("GET", "/api/v1/providers", 503, BUSY)
+                }
+                return honk.call(method, path, body, headers)
             }
         }
         val vm = SubDetailViewModel(failing, "s1", io = UnconfinedTestDispatcher(testScheduler))

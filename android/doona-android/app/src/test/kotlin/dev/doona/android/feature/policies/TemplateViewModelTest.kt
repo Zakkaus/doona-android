@@ -142,10 +142,20 @@ class TemplateViewModelTest {
     @Test
     fun `套用 does nothing before the review is read`() = runTest {
         val honk = PolicyHonkFixtures.handWritten()
+        honk.on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+        honk.on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         val vm = TemplateImpactViewModel(honk, "services", io = StandardTestDispatcher(testScheduler))
         vm.apply {}
         assertEquals(emptyList<String>(), honk.calls.filter { it.method == "PUT" }.map { it.path })
         assertNull(vm.uiState.value.impact)
+        advanceUntilIdle()
+        vm.apply {}
+        assertEquals(true, vm.uiState.value.applying)
+        vm.apply {}
+        advanceUntilIdle()
+        assertEquals(false, vm.uiState.value.applying)
+        assertNull(vm.uiState.value.failure)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
     }
 
     private fun config(honk: FakeHonk) = NativeConfig(honk).config()

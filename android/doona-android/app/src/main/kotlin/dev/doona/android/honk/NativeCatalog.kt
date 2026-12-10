@@ -2,6 +2,9 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.serialization.KSerializer
@@ -129,6 +132,16 @@ internal class NativeCatalog(private val api: NativeApi) {
     fun summaries(): List<GroupSummary> = api.read("GET", "/api/v1/groups", ListSerializer(GroupSummary.serializer()))
 
     fun groups(): List<Group> = summaries().map { group(it.id) }
+
+    data class Snapshot(val groups: List<Group>, val nodes: List<Node>, val providers: List<Provider>)
+
+    /** Reads independent lists together; bound the number of group documents being built in honk. */
+    suspend fun snapshot(): Snapshot = coroutineScope {
+        val nodes = async { nodes() }
+        val providers = async { providers() }
+        val groups = summaries().chunked(4).flatMap { batch -> batch.map { async { group(it.id) } }.awaitAll() }
+        Snapshot(groups, nodes.await(), providers.await())
+    }
 
     /** One group in full; one honk does not have fails with [ErrorCode.NotFound]. */
     fun group(id: String): Group = api.read("GET", "/api/v1/groups/$id", Group.serializer())

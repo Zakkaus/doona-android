@@ -16,6 +16,24 @@ class NativeCatalogTest {
     private val catalog = NativeCatalog(api)
 
     @Test
+    fun independentListsCanFinishWhileAnotherListIsWaiting() = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+        val lists = java.util.concurrent.CountDownLatch(2)
+        val slow = object : NativeApi by api {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (path == "/api/v1/nodes" || path == "/api/v1/providers") {
+                    lists.countDown()
+                    check(lists.await(2, java.util.concurrent.TimeUnit.SECONDS))
+                }
+                return api.call(method, path, body, headers)
+            }
+        }
+        val snapshot = NativeCatalog(slow).snapshot()
+        assertEquals(48, snapshot.nodes.size)
+        assertEquals(listOf("s1", "s2"), snapshot.providers.filter { it.kind == ProviderKind.Subscription }.map { it.id })
+        assertEquals(snapshot.groups.map { it.id }, catalog.summaries().map { it.id })
+    }
+
+    @Test
     fun providersDecodeTrafficAndExpiryAsHonkSendsThem() {
         val (harbor, lantern) = catalog.providers().filter { it.kind == ProviderKind.Subscription }
 

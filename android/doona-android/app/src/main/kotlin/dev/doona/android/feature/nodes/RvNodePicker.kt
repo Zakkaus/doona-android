@@ -47,6 +47,7 @@ import dev.doona.android.designsystem.rv.LocalRvShown
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBackDisc
 import dev.doona.android.designsystem.rv.RvBannerSlot
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvBar
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvChrome
@@ -128,6 +129,7 @@ internal fun RvNodePicker(
     onApply: (RvApplyTo) -> Unit = {},
     onAdd: () -> Unit = {},
     loading: Boolean = false,
+    selecting: Boolean = false,
     memberGroups: RvPickerGroups? = null,
     onAddNode: (() -> Unit)?,
 ) {
@@ -178,6 +180,7 @@ internal fun RvNodePicker(
                     val chips: (@Composable () -> Unit)? = if (rvNoChips(empty, loading, banner)) null else ({ RvFilterChipRow(subChip, rvHidingFailed(orderChip, hideFailed) { hideFailed = !hideFailed }) })
                     RvPageHeader(title, Modifier, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = chips)
                     RvBannerSlot(banner)
+                    if (selecting) RvBusy()
                 }
                 // The list's skeleton fades into the list in its place, under the same field and scroll.
                 if (!loading || banner == null) {

@@ -94,6 +94,7 @@ internal fun PoliciesRoute(
             loading = ui.loading,
             skeletonHeld = held,
             banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes.config) },
+            changing = PolicyAction.Mode in ui.running || PolicyAction.MainNode in ui.running,
             profile = ui.profile,
             configRev = ui.configRev,
             groupsEdit = RvListEdit(

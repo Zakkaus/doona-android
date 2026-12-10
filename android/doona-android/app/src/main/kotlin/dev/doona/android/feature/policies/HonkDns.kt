@@ -11,15 +11,18 @@ import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeCode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import java.net.URI
 
-internal fun readDns(api: NativeApi, config: HonkConfig = NativeConfig(api).config()): HonkUpstream? {
+internal suspend fun readDns(api: NativeApi, config: HonkConfig = NativeConfig(api).config()): HonkUpstream? = coroutineScope {
     val routing = NativeRouting(api)
+    val servers = async { routing.dnsUpstreams() }
     val dns = routing.dnsRules()
     if (config.generationId != dns.generationId) throw EngineException(ErrorCode.Busy)
-    val upstreams = routing.dnsUpstreams()
+    val upstreams = servers.await()
     if (config.generationId != upstreams.generationId) throw EngineException(ErrorCode.Busy)
-    return fallbackUpstream(honkUpstreams(config, upstreams), dns)
+    fallbackUpstream(honkUpstreams(config, upstreams), dns)
 }
 
 /**

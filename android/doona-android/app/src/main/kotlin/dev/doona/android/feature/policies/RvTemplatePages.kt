@@ -104,14 +104,14 @@ internal fun RvTemplateRow(template: RvTemplate, selected: Boolean, inUse: Boole
  * under the rules waits for them; the page fades in over the skeleton. A first read that failed shows its [banner] alone.
  */
 @Composable
-internal fun RvTemplateImpactPage(impact: RvImpact?, onBack: () -> Unit, onApply: (() -> Unit)?, banner: RvNotice? = null, source: @Composable () -> Unit = {}) {
+internal fun RvTemplateImpactPage(impact: RvImpact?, onBack: () -> Unit, onApply: (() -> Unit)?, banner: RvNotice? = null, applying: Boolean = false, source: @Composable () -> Unit = {}) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_template_review)
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply ?: {}, enabled = impact != null && onApply != null) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply ?: {}, enabled = impact != null && onApply != null && !applying, busy = applying) }
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)

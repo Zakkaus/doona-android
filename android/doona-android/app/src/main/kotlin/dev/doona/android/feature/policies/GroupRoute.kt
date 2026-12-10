@@ -63,7 +63,7 @@ internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -
     val read = group != null && choice != null
     // A pick is felt once honk has switched to it (a Score group picks its own; the switch ticks by itself); a refused action rejects.
     val picked = rememberSaveable { booleanArrayOf(false) }
-    RvActionHaptic(choice?.let { it.tcpId to it.udpId }) { _, _ -> HapticFeedbackType.Confirm.takeIf { picked[0] }.also { picked[0] = false } }
+    RvActionHaptic(group?.let { it.selectedId to it.udpId }) { _, _ -> HapticFeedbackType.Confirm.takeIf { picked[0] }.also { picked[0] = false } }
     RvActionHaptic(failure?.takeIf { it.action != GroupAction.Read }) { _, now -> now?.let { HapticFeedbackType.Reject.also { picked[0] = false } } }
     val pick = { id: String ->
         picked[0] = !ui.isScore && choice?.let { id == it.tcpId && id == it.udpId } != true
@@ -76,7 +76,11 @@ internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -
     // The group as 策略's list read it, until honk answers: drawn by the same page as the read group, so its rows,
     // sections and scroll carry over and only what the read changed moves.
     val shown = when {
-        read -> RvGroupContent(group, ui.subscriptions, choice, ui.apply, ui.isScore, ui.nowEpochMs, ui.score, group.tcpLeaf, group.udpLeaf)
+        read -> RvGroupContent(
+            group, ui.subscriptions, choice, ui.apply, ui.isScore, ui.nowEpochMs, ui.score,
+            if (ui.selecting && choice.tcpId != group.selectedId) group.nodeOf(choice.tcpId) else group.tcpLeaf,
+            if (ui.selecting && choice.udpId != group.udpId) group.nodeOf(choice.udpId) else group.udpLeaf,
+        )
         failure?.action == GroupAction.Read -> null
         ui.loading -> seen
         else -> null
@@ -94,6 +98,7 @@ internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -
                 },
                 banner = failure?.takeIf { read }?.let { groupBanner(it, viewModel::retry) },
                 title = groupId.removePrefix(GROUP_ID_PREFIX),
+                selecting = ui.selecting,
             )
         }
 

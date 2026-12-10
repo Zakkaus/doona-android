@@ -31,6 +31,7 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvBannerSlot
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvCardNote
@@ -145,6 +146,7 @@ internal fun RvPolicyScreen(
     profile: RvPolicyProfile?,
     groupsEdit: RvListEdit? = null,
     skeletonHeld: Boolean = false,
+    changing: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val scroll = rememberScrollState()
@@ -173,6 +175,7 @@ internal fun RvPolicyScreen(
     ) {
         RvTabHeader(insets)
         RvBannerSlot(banner)
+        if (changing) RvGutter { RvBusy() }
         // One host: the skeleton only while the cards are still waiting; the empty state and the cards fade in over it.
         RvSkeletonFade(loading && noSubscription == null, { if (!skeletonHeld) Column { PolicySkeleton(state, profile) } }) {
             Column {

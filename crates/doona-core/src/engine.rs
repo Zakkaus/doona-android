@@ -43,6 +43,7 @@ pub struct Options {
 #[derive(Debug)]
 pub struct Reply {
     pub status: u16,
+    pub retry_after_secs: u32,
     pub body: String,
 }
 
@@ -252,9 +253,18 @@ pub fn api(
 /// The status and the body as text, up to [`MAX_BODY`].
 async fn reply(response: axum::response::Response) -> Result<Reply, axum::Error> {
     let status = response.status().as_u16();
+    let retry_after_secs = response
+        .headers()
+        .get(header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok()?.parse().ok())
+        .unwrap_or_default();
     let bytes = axum::body::to_bytes(response.into_body(), MAX_BODY).await?;
     let body = String::from_utf8_lossy(&bytes).into_owned();
-    Ok(Reply { status, body })
+    Ok(Reply {
+        status,
+        body,
+        retry_after_secs,
+    })
 }
 
 /// What [`stream_next`] gives.
@@ -405,6 +415,7 @@ fn unavailable() -> Reply {
     );
     Reply {
         status: StatusCode::SERVICE_UNAVAILABLE.as_u16(),
+        retry_after_secs: 0,
         body: serde_json::to_string(&error).unwrap_or_default(),
     }
 }

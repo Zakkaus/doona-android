@@ -91,6 +91,20 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
     );
 }
 
+#[test]
+fn operation_reply_keeps_the_polling_floor() {
+    let response = axum::response::Response::builder()
+        .header(header::RETRY_AFTER, "3")
+        .body(Body::from("running"))
+        .unwrap();
+    let mut cx = Context::from_waker(Waker::noop());
+    let Poll::Ready(Ok(reply)) = std::pin::pin!(reply(response)).as_mut().poll(&mut cx) else {
+        panic!("in-memory response did not complete");
+    };
+    assert_eq!(reply.retry_after_secs, 3);
+    assert_eq!(reply.body, "running");
+}
+
 /// honk's event stream through the handles: it opens with `stream.ready`, whose id resumes it; a
 /// close from another thread ends a waiting read; a cursor honk never gave is refused as expired.
 fn streams_resume_and_close() {

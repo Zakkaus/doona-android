@@ -12,9 +12,10 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Polls honk's operation at [href] until it ends, and returns it, succeeded or failed. */
 internal suspend fun NativeApi.finished(href: String): Operation<JsonElement> {
     while (true) {
-        delay(OPERATION_POLL_MS)
-        val operation = read("GET", href, Operation.serializer(JsonElement.serializer()))
+        val response = call("GET", href, null)
+        val operation = nativeJson.decodeFromString(Operation.serializer(JsonElement.serializer()), response.expectOk("GET", href))
         if (operation.status == OperationStatus.Succeeded || operation.status == OperationStatus.Failed) return operation
+        delay(response.retryAfterSeconds.coerceAtLeast(1) * 1_000L)
     }
 }
 
@@ -49,6 +50,3 @@ internal fun landed(details: JsonObject?): Boolean {
     val committed = details?.get("committed") ?: return false
     return committed.jsonPrimitive.booleanOrNull != false || details["written"]?.jsonPrimitive?.booleanOrNull == true
 }
-
-/** honk's operations ask to be polled no more than once a second (`Retry-After: 1`). */
-private const val OPERATION_POLL_MS = 1_000L

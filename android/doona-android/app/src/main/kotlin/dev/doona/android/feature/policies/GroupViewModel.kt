@@ -32,6 +32,8 @@ import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -105,7 +107,9 @@ internal class GroupViewModel(
             else -> SelectionNetwork.Both
         }
         val member = memberFor(group, memberId, shown.groups)
-        perform(GroupAction.Select) {
+        val current = local.value
+        val choice = (current.pending ?: RvApplyChoice(shown.tcpId, shown.udpId, current.apart)).tapped(member, current.apply)
+        perform(GroupAction.Select, choice) {
             withContext(io) { catalog.select(groupId, member, network) }
             after.switched(RouteSwitch.Member(groupId, member, network))
         }
@@ -176,13 +180,15 @@ internal class GroupViewModel(
     }
 
     /** Runs a change after those before it, then shows its failure or reads again if it did not already read back. */
-    private fun perform(action: GroupAction, call: suspend () -> Unit) {
+    private fun perform(action: GroupAction, choice: RvApplyChoice? = null, call: suspend () -> Unit) {
+        if (choice != null) local.update { it.copy(pending = choice) }
         viewModelScope.launch {
             changes.withLock {
                 val error = attempt { call() }.exceptionOrNull()
-                retry = error?.let { { perform(action, call) } }
+                retry = error?.let { { perform(action, choice, call) } }
                 failure.value = error?.let { GroupFailure(action, it.errorCode()) }
                 if (error == null && action != GroupAction.Apart) load()
+                if (choice != null) local.update { if (it.pending === choice) it.copy(pending = null) else it }
             }
         }
     }
@@ -201,17 +207,19 @@ internal class GroupViewModel(
      * The page's one read of honk: the group, the groups among its members (for the nodes they end on), every node and
      * every provider. A group honk no longer has reads as none, and the page leaves.
      */
-    private fun readGroup(tested: Map<String, HealthObservation> = emptyMap()): Read {
-        val group = groupOrNull(groupId) ?: return Read.None
+    private suspend fun readGroup(tested: Map<String, HealthObservation> = emptyMap()): Read = coroutineScope {
+        val group = groupOrNull(groupId) ?: return@coroutineScope Read.None
+        val providerList = async { catalog.providers() }
+        val nodeList = async { catalog.nodes() }
         val groups = (group.members.filter { it.kind == MemberKind.Group }.mapNotNull { groupOrNull(it.id) } + group).associateBy { it.id }
-        val nodes = catalog.nodes()
-        val providers = catalog.providers()
+        val nodes = nodeList.await()
+        val providers = providerList.await()
         val byProvider = providers.associateBy { it.id }
         val mapped = rvPolicyGroup(group, groups, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id]) })
         val members = mapped.members.map { it.id } + mapped.groups.map { it.id }
         val own = group.members.filter { it.kind == MemberKind.Node }.mapTo(HashSet()) { it.id }
         val held = nodes.filter { it.id in own }.mapNotNullTo(HashSet()) { it.providerId }
-        return Read(
+        Read(
             source = group,
             groups = groups,
             group = mapped,
@@ -243,7 +251,7 @@ internal class GroupViewModel(
     }
 
     /** The 分開選擇 switch and the network 套用到 names: the page's own. */
-    private data class Local(val apart: Boolean, val apply: RvApplyTo)
+    private data class Local(val apart: Boolean, val apply: RvApplyTo, val pending: RvApplyChoice? = null)
 
     /**
      * One read: [source] is honk's group, null when honk has no such group, and [groups] it and its member groups by id.
@@ -269,7 +277,8 @@ internal class GroupViewModel(
         loading = read == null && failure?.action != GroupAction.Read,
         group = read?.group,
         subscriptions = read?.subscriptions.orEmpty(),
-        choice = read?.takeIf { it.group != null }?.let { RvApplyChoice(it.tcpId, it.udpId, local.apart) },
+        choice = local.pending ?: read?.takeIf { it.group != null }?.let { RvApplyChoice(it.tcpId, it.udpId, local.apart) },
+        selecting = local.pending != null,
         apply = local.apply,
         isScore = read?.isScore ?: false,
         nowEpochMs = read?.nowEpochMs ?: 0L,

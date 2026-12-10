@@ -64,6 +64,7 @@ internal data class NodesUi(
     val score: RvScoreMarks? = null,
     val nowEpochMs: Long = 0L,
     val updating: Set<String> = emptySet(),
+    val selecting: Boolean = false,
 )
 
 /**

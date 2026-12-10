@@ -10,6 +10,7 @@ import dev.doona.android.R
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
+import dev.doona.android.feature.attempt
 import dev.doona.android.feature.connections.AfterSwitch
 import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
@@ -38,6 +39,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -84,7 +87,7 @@ internal class PoliciesViewModel(
         reading?.cancel()
         watching?.cancel()
         reading = viewModelScope.launch {
-            native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.getOrNull() }
+            launch { native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.getOrNull() } }
             try {
                 read.value = withContext(io) { readPolicies() }
                 failure.update { it?.takeIf { failed -> failed.action != PolicyAction.Read } }
@@ -118,8 +121,9 @@ internal class PoliciesViewModel(
         val read = read.value ?: return
         val pinned = next.globalTarget.takeIf { it != shown.state.globalTarget }
         val mode = next.mode
-        if (shown.state.modeWritable && mode != null && (mode != shown.state.mode || pinned != null)) {
+        if (PolicyAction.Mode !in running.value && shown.state.modeWritable && mode != null && (mode != shown.state.mode || pinned != null)) {
             val kind = if (read.policies.groups.any { it.id == pinned }) "group" else "node"
+            local.update { it.copy(mode = mode, globalTarget = next.globalTarget) }
             perform(PolicyAction.Mode, reread = false) {
                 switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) })
                 after.switched(RouteSwitch.Mode)
@@ -134,9 +138,10 @@ internal class PoliciesViewModel(
         }
         val main = shown.profile?.main ?: return
         val picked = next.choices[main.id]
-        if (picked != null && picked != main.selectedId) {
+        if (PolicyAction.MainNode !in running.value && picked != null && picked != main.selectedId) {
             val groups = read.policies.groups.associateBy { it.id }
             val member = groups[main.id]?.let { memberFor(it, picked, groups) } ?: picked
+            local.update { it.copy(choices = mapOf(main.id to member)) }
             perform(PolicyAction.MainNode) {
                 NativeCatalog(api).select(main.id, member, SelectionNetwork.Both)
                 after.switched(RouteSwitch.Member(main.id, member, SelectionNetwork.Both))
@@ -183,19 +188,17 @@ internal class PoliciesViewModel(
     private fun perform(action: PolicyAction, reread: Boolean = true, call: suspend () -> Unit) {
         running.update { it + action }
         viewModelScope.launch {
-            val error = try {
-                withContext(io) { call() }
-                null
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                error
+            try {
+                val error = attempt { withContext(io) { call() } }.exceptionOrNull()
+                retry = error?.let { { perform(action, reread, call) } }
+                failure.value = error?.let { PolicyFailure(action, it.errorCode(), (it as? GroupRefused)?.reason) }
+                if (reread) {
+                    load()
+                    reading?.join()
+                }
             } finally {
                 running.update { it - action }
             }
-            retry = error?.let { { perform(action, reread, call) } }
-            failure.value = error?.let { PolicyFailure(action, it.errorCode(), (it as? GroupRefused)?.reason) }
-            if (reread) load()
         }
     }
 
@@ -249,12 +252,15 @@ internal class PoliciesViewModel(
         retry?.invoke()
     }
 
-    private fun readPolicies(): PolicyRead {
-        val policies = HonkPolicyRead.read(api)
-        val config = NativeConfig(api).config()
-        val dns = NativeRouting(api).dnsRules()
+    private suspend fun readPolicies(): PolicyRead = coroutineScope {
+        val configRead = async { NativeConfig(api).config() }
+        val dns = async { NativeRouting(api).dnsRules() }
+        val rules = async { NativeRouting(api).rules() }
+        val snapshot = NativeCatalog(api).snapshot()
+        val policies = HonkPolicyRead(snapshot.groups, snapshot.nodes, snapshot.providers, rules.await())
+        val config = configRead.await()
         val routing = HonkRouting.of(config)
-        return PolicyRead(policies, config, dns, routing, policies.profile(places, clock(), routing, pausedRules(config)))
+        PolicyRead(policies, config, dns.await(), routing, policies.profile(places, clock(), routing, pausedRules(config)))
     }
 
     private fun current() = policiesUiState(native.value, read.value, local.value, failure.value, running.value)
@@ -289,12 +295,13 @@ private fun policiesUiState(native: HonkRuntimeMode?, read: PolicyRead?, local: 
             it.rules.fallback.source == null && read.profile.rules.all { rule -> rule.match == RvRuleMatch.Rest }
     } == true,
     state = RvPolicyState(
-        mode = native?.engineMode?.let(::rvRouteMode),
+        mode = if (PolicyAction.Mode in running) local.mode else native?.engineMode?.let(::rvRouteMode),
         blockAds = read?.dns?.let(::blocksAds) ?: false,
         blockQuic = read?.routing?.blockQuic ?: false,
         nodeSort = local.nodeSort,
-        globalTarget = native?.target?.id,
-        modeWritable = native?.writable == true,
+        choices = if (PolicyAction.MainNode in running) local.choices else emptyMap(),
+        globalTarget = if (PolicyAction.Mode in running) local.globalTarget else native?.target?.id,
+        modeWritable = native?.writable == true && PolicyAction.Mode !in running,
     ),
     profile = read?.profile,
     configRev = read?.config?.revision,

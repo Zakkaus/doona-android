@@ -19,6 +19,7 @@ import dev.doona.android.honk.NativeRouting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +36,8 @@ internal data class DnsUiState(
     val customText: String = "",
     val customError: ErrorCode? = null,
     val presetFailure: Pair<RvDnsUpstream, ErrorCode>? = null,
+    val pending: RvDnsUpstream? = null,
+    val savingCustom: Boolean = false,
 ) {
     val writable: HonkUpstream? get() = upstream?.takeIf { it.source.writable }
 }
@@ -53,8 +56,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     fun refresh() = viewModelScope.launch { reload() }
 
     fun select(preset: RvDnsUpstream) {
-        val upstream = state.value?.writable ?: return
-        state.update { it?.copy(presetFailure = null) }
+        val upstream = state.value?.takeIf { it.pending == null }?.writable ?: return
+        state.update { it?.copy(presetFailure = null, pending = preset) }
         viewModelScope.launch {
             try {
                 save(upstream, preset.endpoint, preset.name.lowercase())
@@ -64,6 +67,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
             } catch (e: Exception) {
                 reload()
                 state.update { current -> if (current?.writable != null) current.copy(presetFailure = preset to e.errorCode()) else current }
+            } finally {
+                state.update { it?.copy(pending = null) }
             }
         }
     }
@@ -78,16 +83,22 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     fun dismissCustom() = state.update { it?.copy(customOpen = false) }
 
     fun saveCustom() {
-        val current = state.value ?: return
+        val current = state.value?.takeUnless { it.savingCustom } ?: return
         val upstream = current.writable ?: return
         val typed = current.customText
+        state.update { it?.copy(savingCustom = true, customError = null) }
         viewModelScope.launch {
-            runCatching { save(upstream, honkAddress(typed.trim()) ?: throw EngineException(ErrorCode.InvalidArgument)) }
-                .onSuccess {
-                    state.update { it?.copy(customOpen = false, presetFailure = null) }
-                    reload()
-                }
-                .onFailure { e -> state.update { it?.copy(customError = e.errorCode()) } }
+            try {
+                save(upstream, honkAddress(typed.trim()) ?: throw EngineException(ErrorCode.InvalidArgument))
+                state.update { it?.copy(customOpen = false, presetFailure = null) }
+                reload()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                state.update { it?.copy(customError = error.errorCode()) }
+            } finally {
+                state.update { it?.copy(savingCustom = false) }
+            }
         }
     }
 
@@ -96,8 +107,9 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         withContext(io) {
             val config = NativeConfig(api)
             val text = name?.let {
+                val current = async { config.config() }
                 val names = NativeRouting(api).dnsUpstreams().upstreams.mapTo(HashSet()) { server -> server.name }
-                upstreamRenamed(config.config(), names, upstream, it, address)
+                upstreamRenamed(current.await(), names, upstream, it, address)
             } ?: upstreamReaddressed(upstream, address)
             config.replace(upstream.source, text)
         }

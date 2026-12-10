@@ -27,8 +27,9 @@ internal fun RvInputSheet(
     hint: String,
     error: String?,
     keyboardType: KeyboardType,
+    saving: Boolean = false,
 ) {
-    RvSheet(open, onDismiss, RvSheetHead(title)) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType) }
+    RvSheet(open, onDismiss, RvSheetHead(title)) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType, saving) }
 }
 
 /** What [RvInputSheet] shows under its head; [title] names the field. */
@@ -43,8 +44,9 @@ internal fun ColumnScope.RvInputContent(
     hint: String,
     error: String?,
     keyboardType: KeyboardType,
+    saving: Boolean = false,
 ) {
-    val canSave = text.isNotBlank()
+    val canSave = !saving && text.isNotBlank()
     // Done on the keyboard saves as 儲存 does, felt as its yes is (RvConfirmContent).
     val haptic = LocalHapticFeedback.current
     RvConfirmContent(
@@ -55,6 +57,7 @@ internal fun ColumnScope.RvInputContent(
         onDismiss = onDismiss,
         confirmEnabled = canSave,
     ) {
+        if (saving) RvBusy()
         RvTextField(
             value = text,
             onValueChange = onText,
@@ -64,6 +67,7 @@ internal fun ColumnScope.RvInputContent(
             supporting = hint,
             error = error,
             input = RvFieldInputOptions(
+                enabled = !saving,
                 keyboard = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
                 onAction = {
                     if (canSave) {

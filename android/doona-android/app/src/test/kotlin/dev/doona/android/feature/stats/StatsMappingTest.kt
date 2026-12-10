@@ -29,7 +29,7 @@ import java.time.ZoneOffset
 class StatsMappingTest {
     private val profile = profile(ActivityHonkFixtures.sample())
 
-    private fun profile(honk: FakeHonk) = readHonkProfile(NativeCatalog(honk), NativeRouting(honk))
+    private fun profile(honk: FakeHonk) = kotlinx.coroutines.runBlocking { readHonkProfile(NativeCatalog(honk), NativeRouting(honk)) }
 
     private fun input(
         profile: HonkProfile? = this.profile,

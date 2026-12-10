@@ -79,14 +79,14 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
         }
     }
 
-    fun geoSchedule(): GeoDataAutoUpdate? = api.read("GET", SETTINGS, RuntimeSettings.serializer()).geodata?.autoUpdate
+    fun geoSchedule(): GeoDataAutoUpdate? = settings().geodata?.autoUpdate
 
     /**
      * honk's automatic update as 自動更新's choice: off; 每天 for honk's default cron or 24 hours; 每週 for 168 hours;
      * 自訂 for any other cron or interval. Null when honk reports no schedule.
      */
-    fun geoInterval(): RvGeoInterval? {
-        val auto = geoSchedule() ?: return null
+    fun geoInterval(auto: GeoDataAutoUpdate? = geoSchedule()): RvGeoInterval? {
+        if (auto == null) return null
         return when {
             !auto.enabled -> RvGeoInterval.Off
             auto.cron == "0 3 * * *" -> RvGeoInterval.Daily
@@ -118,7 +118,9 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
      * Whether honk fetches subscriptions on their intervals; null when honk keeps no such switch, which needs its state
      * database. Off pauses the scheduled fetches only: each interval stays, and 立即更新 still fetches.
      */
-    fun subscriptionAutoUpdate(): Boolean? = api.read("GET", SETTINGS, RuntimeSettings.serializer()).subscriptions?.autoUpdate
+    fun subscriptionAutoUpdate(): Boolean? = settings().subscriptions?.autoUpdate
+
+    fun settings(): RuntimeSettings = api.read("GET", SETTINGS, RuntimeSettings.serializer())
 
     /** Turns honk's scheduled subscription fetches on or off; honk keeps the choice in its state database. */
     fun setSubscriptionAutoUpdate(on: Boolean) = patch(buildJsonObject { putJsonObject("subscriptions") { put("auto_update", on) } })

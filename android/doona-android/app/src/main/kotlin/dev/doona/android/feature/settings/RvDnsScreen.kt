@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvBannerSlot
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvInputSheet
@@ -48,10 +49,12 @@ internal fun RvDnsScreen(
     banner: RvNotice? = null,
     loading: Boolean = false,
     editable: Boolean = true,
+    saving: Boolean = false,
 ) {
     val title = stringResource(R.string.rv_settings_dns)
     RvSettingsPage(title, onBack) {
         RvBannerSlot(banner)
+        if (saving) RvBusy()
         RvSkeletonFade(loading, {}) { DnsCards(selected, editable, onSelect, onCustom, onServers, onRules) }
     }
 }
@@ -94,7 +97,7 @@ internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit,
     RvRejectHaptic(state?.customError)
     val banner = state?.readFailure?.let { readBanner(it) { viewModel.refresh() } }
         ?: state?.presetFailure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { viewModel.select(choice) } }
-    RvDnsScreen(rvDnsUpstream(state?.upstream?.address), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null, editable = state?.writable != null)
+    RvDnsScreen(state?.pending ?: rvDnsUpstream(state?.upstream?.address), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null, editable = state?.writable != null && state.pending == null, saving = state?.pending != null)
     if (state != null) RvDnsCustomSheet(state, viewModel::editCustom, viewModel::saveCustom, viewModel::dismissCustom)
 }
 
@@ -105,7 +108,7 @@ internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit,
 @Composable
 internal fun RvDnsCustomSheet(state: DnsUiState, onText: (String) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
     val (title, hint, error) = dnsCustomWords(state)
-    RvInputSheet(state.customOpen, title, state.customText, onText, onSave, onDismiss, DNS_PLACEHOLDER, hint, error, KeyboardType.Uri)
+    RvInputSheet(state.customOpen, title, state.customText, onText, onSave, onDismiss, DNS_PLACEHOLDER, hint, error, KeyboardType.Uri, saving = state.savingCustom)
 }
 
 /** 自訂's title, hint and, once a save failed, why. */

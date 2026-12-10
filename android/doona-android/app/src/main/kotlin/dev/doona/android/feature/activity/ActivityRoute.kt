@@ -104,6 +104,7 @@ internal fun ActivityRoute(
 @Composable
 internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffer?, onConnect: () -> Unit, routes: ActivityRoutes, pull: RvPullLook = RvPullLook.None) {
     val live by viewModel.ui.collectAsStateWithLifecycle()
+    val switchingTo by viewModel.switchingTo.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val writable by viewModel.modeWritable.collectAsStateWithLifecycle()
     val ui = rememberHeldWhileCovered(pull) { live }
@@ -146,7 +147,8 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         loading = ui.loading,
         rules = ui.rules,
         cards = ui.cards,
-        pickMode = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { writable && ui.state.mode != null },
+        pickMode = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { writable && switchingTo == null && ui.state.mode != null },
+        switching = switchingTo != null,
     )
 }
 

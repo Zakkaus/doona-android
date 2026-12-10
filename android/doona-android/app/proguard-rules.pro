@@ -9,7 +9,7 @@
 # The core builds NativeResponse and NativeEvent and calls SocketProtector.protect and ConnectionOwners.owner by
 # name and JNI descriptor.
 -keep class dev.doona.android.honk.NativeResponse {
-    <init>(int, java.lang.String);
+    <init>(int, java.lang.String, long);
 }
 -keep class dev.doona.android.honk.NativeEvent {
     <init>(java.lang.String, java.lang.String, java.lang.String);

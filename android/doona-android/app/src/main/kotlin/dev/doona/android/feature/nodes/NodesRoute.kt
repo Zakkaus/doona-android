@@ -135,6 +135,7 @@ internal fun NodeSearchRoute(viewModel: NodesViewModel, onClose: () -> Unit, onD
             onAdd = onAdd,
             onAddNode = onAddNode,
             loading = !ui.loaded,
+            selecting = ui.selecting,
             memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network(), onClose) },
         )
     }
@@ -172,6 +173,7 @@ internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSear
             apply = apply,
             onApply = { applyTo = it },
             loading = !ui.loaded,
+            selecting = ui.selecting,
             memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network()) }?.let { groups -> { groups.card(groups.groups) } },
         )
     }
@@ -217,6 +219,7 @@ internal fun NodesPull(
                 onAdd = onAdd,
                 onAddNode = onAddNode,
                 loading = !ui.loaded,
+                selecting = ui.selecting,
                 memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network(), motion.close) },
             )
         }

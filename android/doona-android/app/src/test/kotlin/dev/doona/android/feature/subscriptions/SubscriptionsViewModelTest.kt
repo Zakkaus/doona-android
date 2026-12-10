@@ -39,7 +39,7 @@ class SubscriptionsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.list() = SubscriptionsViewModel(honk, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler)).also { vm ->
+    private fun TestScope.list(io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) = SubscriptionsViewModel(honk, clock = { NOW }, io = io).also { vm ->
         vm.load()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
     }
@@ -97,7 +97,8 @@ class SubscriptionsViewModelTest {
     fun `an update in flight keeps its card's bar until it ends, and the list is read again`() = runTest {
         refreshes("s1", "provider-refresh-s1")
         refreshes("s2", "provider-refresh-s1")
-        val vm = list()
+        val vm = list(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
         vm.update("s1")
         assertEquals(setOf("s1"), vm.uiState.value.updating)
         val reads = providerReads()
