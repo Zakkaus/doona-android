@@ -2,6 +2,8 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -108,6 +110,7 @@ internal class NativeConfig(private val api: NativeApi) {
         val check = validateBody(validationBody(listOf(main.path to content), false).withinJsonLimit(limits.jsonBytes))
         if (check.valid) {
             if (bytes > limits.writeBytes) throw EngineException(ErrorCode.SourceLimit)
+            currentCoroutineContext().ensureActive()
             replaceBody(main.id, main.sha256, replacementBody(content).withinJsonLimit(limits.jsonBytes))
         }
         return check

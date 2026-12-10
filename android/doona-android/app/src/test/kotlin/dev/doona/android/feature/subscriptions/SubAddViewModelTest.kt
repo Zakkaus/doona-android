@@ -6,6 +6,8 @@ import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -197,7 +199,7 @@ class SubAddViewModelTest {
     }
 
     @Test
-    fun `retry with clash meta recreates the failed provider and preserves the name URL and interval`() = runTest {
+    fun `retry with clash meta edits the failed provider and refreshes its new id`() = runTest {
         val url = "http://sub.example/api?token=secret"
         val created = honk.provide(url)
         val lastError = Json.parseToJsonElement("""{"code":"fetch_failed","message":"refused","details":{"stage":"http_status_rejected","http_status":403}}""")
@@ -211,18 +213,20 @@ class SubAddViewModelTest {
         advanceUntilIdle()
         assertEquals(RvAddPhase.Failed(RvAddFailure.Refused(403), "s9"), vm.uiState.value.phase)
         assertEquals(null, sent("user_agent"))
+        val edited = JsonObject(created + mapOf("id" to JsonPrimitive("s10"), "user_agent" to JsonPrimitive("clash.meta")))
+        honk.on("PATCH", "/api/v1/x-honk/providers/s9", 200, """{"provider":$edited,"nodes_cleared":false}""")
+        val result = Json.parseToJsonElement(HonkFixtures.body("operations/provider-refresh-s1")).jsonObject
+        honk.on("POST", "/api/v1/providers/s10/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, JsonObject(result + ("result" to edited)).toString())
 
-        honk.on("DELETE", "/api/v1/providers/s9", 200, """{"deleted":1}""")
-        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-s1"))
         vm.retryWithClashMeta()
         advanceUntilIdle()
         assertTrue(vm.uiState.value.phase is RvAddPhase.Done)
         assertFalse(vm.uiState.value.confirmHttp)
-        assertEquals(2, adds().size)
-        assertEquals(url, sent("url"))
-        assertEquals("Harbor", sent("name"))
-        assertEquals("7200", sent("update_interval"))
-        assertEquals("clash.meta", sent("user_agent"))
+        assertEquals(1, adds().size)
+        assertEquals("""{"user_agent":"clash.meta"}""", honk.calls.single { it.method == "PATCH" }.body)
+        assertEquals("/api/v1/providers/s10/refresh", honk.calls.last { it.method == "POST" }.path)
+        assertTrue(honk.calls.none { it.method == "DELETE" })
         assertEquals("clash.meta", vm.uiState.value.userAgent)
     }
 
@@ -267,7 +271,7 @@ class SubAddViewModelTest {
     }
 
     @Test
-    fun `retry recreates only after a missing provider or a changed request, which removes the kept one`() = runTest {
+    fun `retry recreates only after a missing provider`() = runTest {
         val imports = imports()
         val request = ImportRequest(LINK, null, null)
         honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
@@ -282,38 +286,35 @@ class SubAddViewModelTest {
         honk.on("GET", "/api/v1/providers/s9", 404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
         submit(request.copy())
         assertEquals(2, adds().size)
-        honk.on("GET", "/api/v1/providers/s9", 200, honk.provide().toString())
-        honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
-        honk.on("DELETE", "/api/v1/providers/s9", 200, HonkFixtures.body("providers/deleted"))
-        submit(request.copy(name = "Other"))
-        assertEquals(3, adds().size)
-        assertEquals("Other", sent("name"))
-        assertEquals("the provider kept for the old request is removed before the add", listOf("DELETE", "POST"), honk.calls.takeLast(3).take(2).map { it.method })
+        honk.on("POST", "/api/v1/providers/s9/refresh", 404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
+        submit(request)
+        assertEquals(null, imports.state.value.providerId)
     }
 
     @Test
-    fun `a changed link keeps the provider to remove until honk removed it`() = runTest {
-        val imports = imports()
-        val request = ImportRequest(LINK, "Harbor", null)
-        // Never fetched: the one the failed import left behind.
-        honk.on("GET", "/api/v1/providers/s9", 200, honk.provide().toString())
-        honk.on("POST", "/api/v1/providers/s9/refresh", 404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
-        imports.start(request)
-        advanceUntilIdle()
-        assertEquals("a provider honk no longer has is not kept", null, imports.state.value.providerId)
-        honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
-        imports.start(request.copy())
-        advanceUntilIdle()
-        assertEquals("s9", imports.state.value.providerId)
-        honk.on("DELETE", "/api/v1/providers/s9", 503, HonkFixtures.body("errors/temporarily-unavailable"))
-        imports.start(request.copy(name = "Other"))
-        advanceUntilIdle()
-        assertEquals("s9", imports.state.value.stale)
-        honk.on("DELETE", "/api/v1/providers/s9", 200, HonkFixtures.body("providers/deleted"))
-        imports.start(request.copy(name = "Other"))
-        advanceUntilIdle()
-        assertEquals(2, honk.calls.count { it.method == "DELETE" })
-        assertEquals(null, imports.state.value.stale)
+    fun `a corrected link can reuse the name of its failed provider`() = runTest {
+        for (name in listOf(null, "Harbor")) {
+            val catalog = ProvidersHonk()
+            val api = object : NativeApi by catalog {
+                override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse =
+                    if (method == "GET" && path == "/api/v1/operations/op-p1") {
+                        NativeResponse(200, HonkFixtures.body("operations/provider-refresh-failed").replace("op-refresh", "op-p1"))
+                    } else {
+                        catalog.call(method, path, body, headers)
+                    }
+            }
+            val imports = SubscriptionImports(api, LocalNetworkAccess { true }, backgroundScope, StandardTestDispatcher(testScheduler))
+            val request = ImportRequest(LINK, name, null)
+            imports.start(request)
+            testScheduler.runCurrent()
+            assertEquals(ErrorCode.FetchFailed, imports.state.value.error)
+
+            val corrected = "https://sub.example/fixed"
+            imports.start(request.copy(url = corrected))
+            testScheduler.runCurrent()
+            assertEquals(name ?: "sub.example", imports.state.value.added?.name)
+            assertEquals(JsonPrimitive(corrected), catalog.providers.values.single()["url_redacted"])
+        }
     }
 
     @Test

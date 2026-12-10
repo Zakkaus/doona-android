@@ -51,6 +51,7 @@ import dev.doona.android.feature.policies.TemplateViewModel
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
 import dev.doona.android.feature.settings.changeBanner
+import dev.doona.android.feature.subscriptions.SubscriptionHttpWarning
 import dev.doona.android.honk.NativeApi
 
 internal val PRIMARY_TEMPLATE_IDS = listOf("cn-direct", "gfw", "global")
@@ -135,8 +136,13 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
     val imported by viewModel.imported.collectAsStateWithLifecycle()
     val writeFailure by viewModel.writeFailure.collectAsStateWithLifecycle()
     val notIncluded by viewModel.notIncluded.collectAsStateWithLifecycle()
-    // 匯入 is felt when honk answers; a file's add and delete confirmed on their sheets' yes, and reject when refused.
-    RvActionHaptic(imported) { _, now -> now?.let { if (it == RvConfigImport.Done) HapticFeedbackType.Confirm else HapticFeedbackType.Reject } }
+    RvActionHaptic(imported) { _, now ->
+        when (now) {
+            RvConfigImport.Done -> HapticFeedbackType.Confirm
+            is RvConfigImport.Failed, is RvConfigImport.Rejected -> HapticFeedbackType.Reject
+            else -> null
+        }
+    }
     RvRejectHaptic(writeFailure)
     RvRejectHaptic(notIncluded)
     val resolver = LocalContext.current.contentResolver
@@ -158,7 +164,7 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
         onTemplate = routes.template,
         edit = RvListEdit(onAdd = { newPath = "" }, onRemove = viewModel::removeFile),
         addFile = newPath?.takeIf { config != null }?.let { RvConfigAddFile(it, { path -> newPath = path }, viewModel::createFile.takeIf { config?.canCreate == true }) },
-        banner = readFailed(ui.failure, viewModel::retry) ?: imported?.let { importBanner(it, viewModel::importSeen) { picker.launch(arrayOf("*/*")) } }
+        banner = readFailed(ui.failure, viewModel::retry) ?: imported?.let { importBanner(it, { viewModel.importSeen(it) }) { picker.launch(arrayOf("*/*")) } }
             ?: notIncluded?.let { path ->
                 val entry = config?.files?.firstOrNull { it.parent == null }?.path.orEmpty()
                 notIncludedBanner(path, entry) {
@@ -168,6 +174,8 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
             }
             ?: writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retry) },
     )
+    val pending = imported as? RvConfigImport.AwaitingHttpConsent
+    SubscriptionHttpWarning(pending != null, { pending?.let(viewModel::confirmHttpImport) }, { pending?.let(viewModel::importSeen) })
 }
 
 /** 新增檔案 left [path] with no include loading it: the include to add to [entry], and 開啟設定檔 on it ([onOpen]). */
@@ -184,7 +192,9 @@ private fun notIncludedBanner(path: String, entry: String, onOpen: () -> Unit) =
 
 /** How 匯入 ended: done (read, it closes), or rejected or failed with 選擇其他檔案. */
 @Composable
-private fun importBanner(imported: RvConfigImport, onSeen: () -> Unit, onPick: () -> Unit): RvNotice = when (imported) {
+private fun importBanner(imported: RvConfigImport, onSeen: () -> Unit, onPick: () -> Unit): RvNotice? = when (imported) {
+    is RvConfigImport.AwaitingHttpConsent -> null
+
     RvConfigImport.Done -> RvNotice(
         RvNoticeKind.Info,
         stringResource(R.string.rv_config_import_done),

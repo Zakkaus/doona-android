@@ -442,8 +442,9 @@ class TunnelControllerTest {
         val running = startRunning()
         perApp = PerApp(AppPolicy.OnlyListed, setOf("gone.app"))
         controller.rebuild()
-        runBlocking { withTimeout(5_000) { controller.session.first { it.rebuildFailure == FailureReason.NoAllowedApps } } }
-        assertEquals(running, controller.status.value)
+        val kept = awaitStatus { it is Status.Running && it.rebuildFailure != null } as Status.Running
+        assertEquals(running.sinceEpochMs, kept.sinceEpochMs)
+        assertEquals(FailureReason.NoAllowedApps, kept.rebuildFailure?.reason)
         assertEquals(listOf("start"), core.events)
         // The capture kept is still watched.
         core.failure.complete("""{"epoch":1}""")

@@ -12,12 +12,16 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkPolicyRead
+import dev.doona.android.feature.subscriptions.needsHttpConsent
+import dev.doona.android.honk.HonkImportLimits
 import dev.doona.android.honk.HonkValidation
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRevisions
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.daeCode
+import dev.doona.android.honk.nativeJson
+import dev.doona.android.vpn.NativeCore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -99,10 +104,12 @@ internal class ConfigOverviewViewModel(
     private val api: NativeApi,
     private val now: () -> Long = System::currentTimeMillis,
     reads: CoroutineDispatcher = Dispatchers.IO,
+    private val httpOrigins: (String) -> List<String> = { nativeJson.decodeFromString(NativeCore.daeHttpOrigins(it)) },
 ) : ConfigReadViewModel<RvConfigState>(reads) {
     private val _imported = MutableStateFlow<RvConfigImport?>(null)
+    private var importing: Job? = null
 
-    /** How the last 匯入 ended, until its banner is read. */
+    /** The picked file awaiting consent, or the result of its import until its banner is read. */
     val imported: StateFlow<RvConfigImport?> = _imported.asStateFlow()
 
     override suspend fun load(): RvConfigState {
@@ -113,22 +120,38 @@ internal class ConfigOverviewViewModel(
         return read.copy(canCreate = capabilities.create, canInclude = capabilities.includeIn)
     }
 
-    /** 匯入: honk validates the picked file as the entry, then reloads it if accepted. */
-    fun import(open: () -> InputStream?) {
+    fun import(open: () -> InputStream?) = importAction { native ->
+        val limits = native.importLimits()
+        val text = open()?.use { readImport(it, limits.readBytes) } ?: return@importAction RvConfigImport.Failed(null)
+        if (httpOrigins(text).any(::needsHttpConsent)) {
+            RvConfigImport.AwaitingHttpConsent(text, limits)
+        } else {
+            importOutcome(native.importEntry(text, limits))
+        }
+    }
+
+    fun confirmHttpImport(pending: RvConfigImport.AwaitingHttpConsent) {
+        if (_imported.value !== pending) return
+        importAction { importOutcome(it.importEntry(pending.text, pending.limits)) }
+    }
+
+    private fun importAction(action: suspend (NativeConfig) -> RvConfigImport) {
+        importing?.cancel()
         _imported.value = null
-        viewModelScope.launch(reads) {
-            _imported.value = try {
-                val native = NativeConfig(api)
-                val limits = native.importLimits()
-                val text = open()?.use { readImport(it, limits.readBytes) }
-                if (text == null) RvConfigImport.Failed(null) else importOutcome(native.importEntry(text, limits))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: IOException) {
-                RvConfigImport.Failed(null)
-            } catch (error: Exception) {
-                RvConfigImport.Failed(error.errorCode())
+        importing = viewModelScope.launch {
+            val result = withContext(reads) {
+                try {
+                    action(NativeConfig(api))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: IOException) {
+                    RvConfigImport.Failed(null)
+                } catch (error: Exception) {
+                    RvConfigImport.Failed(error.errorCode())
+                }
             }
+            _imported.value = result
+            if (result == RvConfigImport.Done) retry()
         }
     }
 
@@ -136,13 +159,11 @@ internal class ConfigOverviewViewModel(
         if (!check.valid) {
             return RvConfigImport.Rejected(check.diagnostics.firstOrNull { it.level == "error" }?.message ?: check.diagnostics.firstOrNull()?.message)
         }
-        retry()
         return RvConfigImport.Done
     }
 
-    /** The import's banner was read. */
-    fun importSeen() {
-        _imported.value = null
+    fun importSeen(result: RvConfigImport) {
+        _imported.compareAndSet(result, null)
     }
 
     private val _writeFailure = MutableStateFlow<ErrorCode?>(null)
@@ -266,8 +287,9 @@ internal fun includeLine(lines: List<String>, path: String): Int? {
 
 private val INCLUDE_OPEN = Regex("""include\s*\{""")
 
-/** How 匯入 ended: the file replaced the entry file, honk rejected it, or the read or write failed. */
 internal sealed interface RvConfigImport {
+    class AwaitingHttpConsent(val text: String, val limits: HonkImportLimits) : RvConfigImport
+
     data object Done : RvConfigImport
 
     data class Rejected(val message: String?) : RvConfigImport

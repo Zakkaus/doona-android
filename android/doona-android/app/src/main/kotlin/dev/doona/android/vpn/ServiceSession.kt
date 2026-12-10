@@ -1,6 +1,5 @@
 package dev.doona.android.vpn
 
-import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import kotlinx.coroutines.flow.collectLatest
@@ -11,7 +10,7 @@ internal val Status.active: Boolean get() = this is Status.Starting || this is S
 /**
  * A status and the generation that set it: a later session that repeats a status is still a new value. [startError] is
  * honk's `EmbedStartError` JSON when honk refused the start. [request] names the last session requested, or 0 after
- * a stop. [rebuildFailure] is why a rebuild kept the previous running tunnel.
+ * a stop.
  */
 internal data class Session(
     val generation: Long,
@@ -20,7 +19,6 @@ internal data class Session(
     val recovering: Boolean = false,
     val startError: String? = null,
     val request: Long = 0,
-    val rebuildFailure: FailureReason? = null,
 )
 
 /**

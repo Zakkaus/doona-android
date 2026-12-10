@@ -326,6 +326,36 @@ fn network_changed<'local>(
 #[allow(deprecated)]
 const _: NativeMethod = native_method! {
     java_type = "dev.doona.android.vpn.NativeCore",
+    fn dae_http_origins(text: JString) -> JString,
+    export = "Java_dev_doona_android_vpn_NativeCore_daeHttpOrigins",
+    error_policy = ThrowInternal,
+};
+
+fn dae_http_origins<'local>(
+    env: &mut Env<'local>,
+    _this: JObject<'local>,
+    text: JString<'local>,
+) -> Result<JString<'local>> {
+    let origins = http_origins(&text.try_to_string(env)?);
+    env.new_string(serde_json::json!(origins).to_string())
+}
+
+// This parses the picked file only; honk's store resolves includes during validation.
+fn http_origins(text: &str) -> Vec<String> {
+    use honk_config::parser::parse_dae_config_with_detailed_diagnostics;
+
+    parse_dae_config_with_detailed_diagnostics(text, &mut Vec::new())
+        .into_iter()
+        .flat_map(|config| config.subscriptions)
+        .filter_map(|subscription| url::Url::parse(&subscription.url).ok())
+        .filter(|url| url.scheme() == "http")
+        .map(|url| url.origin().ascii_serialization())
+        .collect()
+}
+
+#[allow(deprecated)]
+const _: NativeMethod = native_method! {
+    java_type = "dev.doona.android.vpn.NativeCore",
     fn api(method: JString, path: JString, body: JString, headers: JMap) -> JObject,
     export = "Java_dev_doona_android_vpn_NativeCore_api",
     error_policy = ThrowInternal,
@@ -460,4 +490,23 @@ fn pairs(env: &mut Env<'_>, map: &JMap<'_>) -> Result<Vec<(String, String)>> {
         pairs.push((key.try_to_string(env)?, value.try_to_string(env)?));
     }
     Ok(pairs)
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::http_origins;
+
+    #[test]
+    fn an_unquoted_probe_with_a_brace_does_not_hide_a_public_subscription() {
+        let text = "global { tcp_check_url: http://probe.example/{path }\n\
+                    subscription { feed: 'http://feed.example/sub' }";
+        assert_eq!(http_origins(text), ["http://feed.example"]);
+    }
+
+    #[test]
+    fn a_malformed_subscription_url_has_no_http_origin() {
+        let text =
+            "subscription {\n  broken: 'http://[invalid/sub'\n  feed: 'http://feed.example/sub'\n}";
+        assert_eq!(http_origins(text), ["http://feed.example"]);
+    }
 }

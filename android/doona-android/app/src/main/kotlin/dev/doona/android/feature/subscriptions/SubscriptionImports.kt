@@ -33,7 +33,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 import kotlin.time.TimeSource
 
 /**
@@ -44,14 +46,15 @@ import kotlin.time.TimeSource
 data class ImportRequest(val url: String, val name: String?, val userAgent: String?, val interval: Int? = null) {
     // The link and the User-Agent stay out of logs (D21).
     override fun toString() = "ImportRequest([redacted])"
+
+    internal val providerName: String get() = name ?: subscriptionHost(url)
 }
 
 /**
  * The import in flight and how the last one ended. [lastId] names the latest import started, which a page compares
  * with the one it follows; [request] is what that import fetches; [error] is how it failed and [added] the
  * subscription it added, once it ended, [degraded] when honk published its nodes while it runs degraded. [providerId]
- * is the provider the import created; [stale] is one a failed import of another request left in honk, which stays
- * named until honk removed it or it has fetched since.
+ * is the provider the import created.
  */
 @Immutable
 internal data class ImportState(
@@ -62,7 +65,7 @@ internal data class ImportState(
     val request: ImportRequest? = null,
     val added: RvSubscription? = null,
     val providerId: String? = null,
-    val stale: String? = null,
+    val providerRequest: ImportRequest? = null,
     val degraded: Boolean = false,
 )
 
@@ -71,10 +74,9 @@ internal data class ImportState(
  * that is left during a slow import must neither lose it nor let the page it returns to start a second one that also
  * commits. The import adds a provider to honk on [io] and runs in [scope], which outlives every page. honk requires a
  * name, so a request with none is named by its link's host; a name already in use fails with
- * [ErrorCode.DuplicateProviderName]. Creating the provider commits it; a failed first fetch retries that provider, and an
- * import with a changed request removes it before adding the new one, unless it has fetched since: it is the user's
- * subscription then. A first fetch honk published while it runs
- * degraded added the subscription. A create whose operation was lost is looked up by its name, not sent again.
+ * [ErrorCode.DuplicateProviderName]. A failed first fetch can be retried on its provider. A corrected link replaces
+ * an unfetched provider of the same name; other failed providers stay in the list. A create whose operation was lost
+ * is looked up by its name, not sent again.
  */
 internal class SubscriptionImports(
     private val api: NativeApi,
@@ -128,12 +130,12 @@ internal class SubscriptionImports(
         return withContext(io) {
             val catalog = NativeCatalog(api)
             val provider = catalog.target(request, lostCreate, request.interval ?: defaultInterval())
-            current.update { it.copy(providerId = provider.id) }
+            current.update { it.copy(providerId = provider.id, providerRequest = request) }
             try {
                 catalog.refreshRetrying(provider.id, localNetwork) to false
             } catch (error: EngineException) {
                 when (error.code) {
-                    ErrorCode.NotFound -> current.update { it.copy(providerId = null) }
+                    ErrorCode.NotFound -> current.update { it.copy(providerId = null, providerRequest = null) }
 
                     // honk published the new nodes: the subscription is added, and only its count is read again.
                     ErrorCode.PublicationDegraded -> return@withContext (runCatching { catalog.provider(provider.id) }.getOrNull() ?: provider) to true
@@ -145,31 +147,30 @@ internal class SubscriptionImports(
         }
     }
 
-    /**
-     * The provider [request] fetches, once the stale one is gone: the one kept from a failed first fetch while honk has
-     * it, the one a lost create made, found by its name, or a new one.
-     */
     private suspend fun NativeCatalog.target(request: ImportRequest, lostCreate: Boolean, interval: Int?): Provider {
-        current.value.stale?.let { stale ->
-            try {
-                if (provider(stale).updatedAt == null) removeProvider(stale)
-            } catch (error: EngineException) {
-                if (error.code != ErrorCode.NotFound) throw error
-            }
-            current.update { it.copy(stale = null) }
-        }
-        val kept = current.value.providerId?.let { id ->
+        val previous = current.value
+        val kept = previous.providerId?.let { id ->
             try {
                 provider(id)
             } catch (error: EngineException) {
                 if (error.code != ErrorCode.NotFound) throw error
-                current.update { it.copy(providerId = null) }
                 null
             }
         }
-        val name = request.name ?: subscriptionHost(request.url)
+        if (kept != null) {
+            val original = checkNotNull(previous.providerRequest).copy(name = request.name)
+            if (original == request) return kept
+            if (kept.updatedAt == null) {
+                if (original.copy(userAgent = request.userAgent) == request) {
+                    return editProvider(kept.id, buildJsonObject { put("user_agent", request.userAgent) }).provider
+                }
+                removeProvider(kept.id)
+            }
+        }
+        if (previous.providerId != null) current.update { it.copy(providerId = null, providerRequest = null) }
+        val name = request.providerName
         val listed = { providers().firstOrNull { it.kind == ProviderKind.Subscription && it.name == name } }
-        return kept ?: (if (lostCreate) listed() else null) ?: try {
+        return (if (lostCreate) listed() else null) ?: try {
             addProvider(name, request.url, request.userAgent, interval)
         } catch (error: EngineException) {
             // honk took the create; a name honk lists now is the provider it made.
@@ -180,17 +181,16 @@ internal class SubscriptionImports(
 
     /**
      * The new import's id and whether the last try of the same request lost its create's answer, or null while one runs.
-     * A provider a failed import with another request left in honk becomes [ImportState.stale].
      */
     private fun claim(request: ImportRequest): Pair<Long, Boolean>? {
         while (true) {
             val seen = current.value
             if (seen.busy) return null
             val id = seen.lastId + 1
-            val kept = seen.providerId.takeIf { seen.error != null }
-            val same = seen.request == request
-            val next = ImportState(busy = true, lastId = id, request = request, providerId = kept.takeIf { same }, stale = if (same) seen.stale else kept ?: seen.stale)
-            if (current.compareAndSet(seen, next)) return id to (same && kept == null && seen.error == ErrorCode.Unconfirmed)
+            val previous = seen.providerRequest?.takeIf { seen.error != null && it.providerName == request.providerName }
+            val kept = seen.providerId.takeIf { previous != null }
+            val next = ImportState(busy = true, lastId = id, request = request, providerId = kept, providerRequest = previous)
+            if (current.compareAndSet(seen, next)) return id to (seen.request == request && kept == null && seen.error == ErrorCode.Unconfirmed)
         }
     }
 }

@@ -109,6 +109,38 @@ class AppRvConfigShotTest {
     }
 
     @Test
+    @Config(qualifiers = WHOLE_OVERVIEW_EN)
+    fun importedPublicHttpUsesTheSubscriptionWarningBeforeReplacingTheEntry() {
+        val api = PolicyHonkFixtures.configTree().apply {
+            on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+            on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+        }
+        val public = "subscription { feed: 'http://feed.example/sub' }"
+        val safe = "subscription { lan: 'http://192.168.1.20/sub' }"
+        val vm = ConfigOverviewViewModel(api, reads = Dispatchers.Unconfined, httpOrigins = {
+            listOf(if (it == public) "http://feed.example" else "http://192.168.1.20")
+        })
+        compose.setContent {
+            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) {
+                ConfigOverviewRoute(vm, onBack = {}, ConfigRoutes())
+            }
+        }
+        val warning = compose.onNodeWithText("Unencrypted HTTP subscription")
+        compose.runOnIdle { vm.import { public.byteInputStream() } }
+        warning.assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        warning.assertDoesNotExist()
+        assertEquals(0, api.calls.count { it.method == "PUT" })
+        compose.runOnIdle { vm.import { public.byteInputStream() } }
+        compose.onNodeWithText("Add anyway").performClick()
+        compose.runOnIdle { assertEquals(1, api.calls.count { it.method == "PUT" }) }
+
+        compose.runOnIdle { vm.import { safe.byteInputStream() } }
+        warning.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(2, api.calls.count { it.method == "PUT" }) }
+    }
+
+    @Test
     fun restoreReturnsToTheNewActiveRevision() {
         val honk = PolicyHonkFixtures.configTree()
         val history = ConfigHistoryViewModel(honk, reads = Dispatchers.Unconfined)

@@ -259,7 +259,7 @@ class ServiceEngine internal constructor(
     private suspend fun awaitRebuilt(generation: Long): Result<Unit> {
         val settled = controller.session.first { it.generation != generation || it.status != Status.Starting }
         if (settled.generation != generation) return Result.success(Unit)
-        val failure = settled.status as? Status.Failed ?: settled.rebuildFailure?.let { Status.Failed(it, captureRequest = settled.request) }
+        val failure = settled.status as? Status.Failed ?: (settled.status as? Status.Running)?.rebuildFailure
         return failure?.let { Result.failure(RebuildFailedException(it)) } ?: Result.success(Unit)
     }
 

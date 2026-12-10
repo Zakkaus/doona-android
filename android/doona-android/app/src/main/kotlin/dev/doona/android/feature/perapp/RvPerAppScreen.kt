@@ -148,7 +148,13 @@ internal fun RvPerAppPolicyCard(state: RvPerAppState, actions: RvPerAppActions) 
 private fun failure(state: RvPerAppState, actions: RvPerAppActions): RvNotice? = when {
     state.save == RvSave.Saving -> null
     state.save == RvSave.Failed -> notice(R.string.rv_save_failed, R.string.perapp_save_failed_reason, R.string.rv_retry, actions.save)
-    state.rebuildFailed -> notice(R.string.rv_perapp_rebuild_failed, state.rebuildReason, state.rebuildFix.label, actions.fix(state.rebuildFix))
+    state.rebuildFailed -> {
+        // Only a retained running tunnel reports its capture request without holding traffic.
+        val kept = state.retryFailure?.let { it.captureRequest != 0L && !it.trafficHeld } == true
+        val title = if (kept) R.string.rv_perapp_rebuild_kept else R.string.rv_perapp_rebuild_failed
+        notice(title, state.rebuildReason, state.rebuildFix.label, actions.fix(state.rebuildFix))
+    }
+
     state.readFailed -> notice(R.string.perapp_read_failed, null, R.string.rv_retry, actions.reload)
     else -> null
 }

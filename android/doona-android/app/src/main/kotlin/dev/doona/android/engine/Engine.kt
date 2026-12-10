@@ -124,7 +124,8 @@ sealed interface Status {
 
     data object Starting : Status
 
-    data class Running(val sinceEpochMs: Long) : Status
+    /** [rebuildFailure] belongs to the capture that stayed up when its replacement failed. */
+    data class Running(val sinceEpochMs: Long, internal val rebuildFailure: Failed? = null) : Status
 
     data object Stopping : Status
 

@@ -181,7 +181,7 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
             if (it.trafficHeld) {
                 status is Status.Failed && status.trafficHeld && status.captureRequest == it.captureRequest
             } else {
-                it.captureRequest == 0L || status is Status.Running
+                it.captureRequest == 0L || (status as? Status.Running)?.rebuildFailure == it
             }
         }
         return rvPerAppState(saved, local.draft, apps, local.query, local.busy, local.saveFailed, loaded, failure, local.readFailed)

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -45,6 +46,7 @@ import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.onboarding.FirstRunGate
 import dev.doona.android.feature.onboarding.FirstRunViewModel
+import dev.doona.android.feature.reasonRes
 import dev.doona.android.honk.ActivityHonkFixtures.empty
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
@@ -130,6 +132,33 @@ class SubscriptionFlowsTest {
         compose.onAllNodesWithText(string(R.string.rv_menu_delete)).onLast().performClick()
         compose.runOnIdle { assertTrue(honk.providers.isEmpty()) }
         compose.onNodeWithText(string(R.string.rv_empty_subscription)).assertExists()
+    }
+
+    @Test
+    fun aFailedAddStaysInTheListWithItsErrorAfterAddingAnotherSubscription() {
+        val honk = ProvidersHonk()
+        val failed = HonkFixtures.body("operations/provider-refresh-failed").replace("op-refresh", "op-p1")
+        val error = Json.parseToJsonElement(failed).jsonObject.getValue("error")
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (method != "GET" || path != "/api/v1/operations/op-p1") return honk.call(method, path, body, headers)
+                honk.providers["p1"] = JsonObject(honk.providers.getValue("p1") + ("last_error" to error))
+                return NativeResponse(200, failed)
+            }
+        }
+        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = api)
+        addFromSubscriptions()
+        typeUrl()
+        compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
+        compose.onNodeWithText(string(R.string.rv_add_unreachable)).assertExists()
+        compose.onAllNodes(hasSetTextAction() and isEnabled())[0].performTextReplacement("https://other.invalid/sub")
+        compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
+        compose.waitUntil(READ_MS) { shows(string(R.string.rv_done)) }
+        compose.onNodeWithText(string(R.string.rv_done)).performClick()
+
+        compose.onNodeWithText("other.invalid").assertExists()
+        compose.onNodeWithText("example.invalid").assertExists()
+        compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(ErrorCode.FetchFailed.reasonRes()))).assertExists()
     }
 
     @Test
@@ -281,13 +310,17 @@ internal class ProvidersHonk(val gate: CountDownLatch? = null) : NativeApi {
 
         method == "POST" && path == "/api/v1/providers" -> {
             val request = Json.parseToJsonElement(body!!).jsonObject
-            val url = request.getValue("url").jsonPrimitive.content
-            added += url
-            val id = "p$adds"
-            val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
-            val provider = JsonObject(created + mapOf("id" to JsonPrimitive(id), "name" to request.getValue("name"), "url_redacted" to request.getValue("url")))
-            providers[id] = provider
-            NativeResponse(201, provider.toString())
+            if (providers.values.any { it.getValue("name") == request.getValue("name") }) {
+                NativeResponse(409, """{"error":{"code":"state_conflict","message":"Name in use"},"request_id":"r1"}""")
+            } else {
+                val url = request.getValue("url").jsonPrimitive.content
+                added += url
+                val id = "p$adds"
+                val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
+                val provider = JsonObject(created + mapOf("id" to JsonPrimitive(id), "name" to request.getValue("name"), "url_redacted" to request.getValue("url")))
+                providers[id] = provider
+                NativeResponse(201, provider.toString())
+            }
         }
 
         method == "POST" && path.endsWith("/refresh") -> NativeResponse(202, HonkFixtures.body("operations/provider-refresh-accepted").replace("op-refresh", "op-${path.split('/')[4]}"))

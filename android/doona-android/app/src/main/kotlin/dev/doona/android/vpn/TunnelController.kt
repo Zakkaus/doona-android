@@ -111,7 +111,7 @@ internal class TunnelController(
             retryNow()
             return null
         }
-        if (_session.value.rebuildFailure != null || _status.value.trafficHeld) {
+        if ((_status.value as? Status.Running)?.rebuildFailure != null || _status.value.trafficHeld) {
             rebuild()
             return null
         }
@@ -125,7 +125,7 @@ internal class TunnelController(
 
     fun retryHeld(expected: Status.Failed) = rebuild {
         expected.captureRequest != 0L && expected.captureRequest == request &&
-            if (expected.trafficHeld) it.trafficHeld else it is Status.Running && _session.value.rebuildFailure == expected.reason
+            if (expected.trafficHeld) it.trafficHeld else (it as? Status.Running)?.rebuildFailure == expected
     }
 
     /** Unlike the last published Session, this also reflects a disconnect after a failed start. */
@@ -359,7 +359,7 @@ internal class TunnelController(
         if (runningSinceMs == null || captureFailed || reason == FailureReason.IncompatibleCore) return false
         // A superseded rebuild leaves the capture to the command that replaced it.
         if (g == generation) {
-            show(g, Status.Running(since), rebuildFailure = reason)
+            show(g, Status.Running(since, Status.Failed(reason, captureRequest = request)))
             if (watcherJob == null) watch()
         }
         true
@@ -372,12 +372,11 @@ internal class TunnelController(
         startBlock: VpnStartBlock? = null,
         recovering: Boolean = false,
         startError: String? = null,
-        rebuildFailure: FailureReason? = null,
     ) {
         // A flow collector may miss a short-lived session or its terminal status before the next start.
         if (status.ended && !_status.value.ended) endDebugCapture()
         // Publish the session first: a status collector can read session.value as soon as it wakes.
-        _session.value = Session(g, status, startBlock, recovering, startError, request, rebuildFailure)
+        _session.value = Session(g, status, startBlock, recovering, startError, request)
         _status.value = status
     }
 

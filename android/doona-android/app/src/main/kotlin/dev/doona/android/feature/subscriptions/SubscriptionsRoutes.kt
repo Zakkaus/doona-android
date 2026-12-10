@@ -223,14 +223,19 @@ internal fun SubAddRoute(
         onDismissSharedFileError = viewModel::dismissSharedFileError,
         onRetryWithClashMeta = viewModel::retryWithClashMeta,
     )
+    SubscriptionHttpWarning(state.confirmHttp, viewModel::confirmHttp, viewModel::dismissHttp)
+}
+
+@Composable
+internal fun SubscriptionHttpWarning(visible: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     RvConfirmSheet(
-        visible = state.confirmHttp,
+        visible = visible,
         title = stringResource(R.string.rv_add_http_title),
         body = stringResource(R.string.rv_add_http_body),
         confirm = stringResource(R.string.rv_add_http_confirm),
         dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = viewModel::confirmHttp,
-        onDismiss = viewModel::dismissHttp,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 

@@ -19,6 +19,8 @@ internal object NativeCore : HonkCore, NativeApi {
 
     external fun validGeoAsset(path: String): Boolean
 
+    external fun daeHttpOrigins(text: String): String
+
     external override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int): String?
 
     external override fun state(): String

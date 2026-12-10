@@ -65,6 +65,27 @@ class PerAppRouteTest {
         assertEquals(saved.single(), fake.settings.value.perApp)
     }
 
+    @Test
+    fun aNewTunnelDoesNotShowThePreviousCapturesRebuildFailure() {
+        val fake = FakeEngine(Status.Running(1))
+        val failure = Status.Failed(FailureReason.NoAllowedApps, captureRequest = 17)
+        val engine = object : Engine by fake {
+            override suspend fun setPerApp(perApp: PerApp): Result<Unit> {
+                fake.setPerApp(perApp)
+                fake.status.value = Status.Running(1, failure)
+                return Result.failure(RebuildFailedException(failure))
+            }
+        }
+        show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onBack = {}) }
+        compose.onNodeWithText("All but checked").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Still using the previous per-app rules").assertExists()
+        compose.onNodeWithText(NOTICE).assertDoesNotExist()
+
+        compose.runOnIdle { fake.status.value = Status.Running(2) }
+        compose.onNodeWithText("Still using the previous per-app rules").assertDoesNotExist()
+    }
+
     /**
      * Saves on an engine whose rebuild fails with [failure], taps [action] on the notice and returns what reached the
      * outside: a scoped retry, subscription, update, or the action of an intent the page's activity started. The notice

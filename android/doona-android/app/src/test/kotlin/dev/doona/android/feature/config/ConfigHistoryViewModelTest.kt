@@ -8,6 +8,7 @@ import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.revisionNameAccepted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -245,7 +246,7 @@ class ConfigHistoryViewModelTest {
 
     @Test
     fun importEnforcesSourceAndEncodedRequestLimitsBeforeReplacingTheEntry() = runTest {
-        val vm = ConfigOverviewViewModel(honk, reads = UnconfinedTestDispatcher(testScheduler))
+        val vm = ConfigOverviewViewModel(honk, reads = UnconfinedTestDispatcher(testScheduler), httpOrigins = { emptyList() })
         val caps = HonkFixtures.body("capabilities/db-store").replace("\"max_bytes\": 61440", "\"max_bytes\": 128")
         honk.on("GET", "/api/v1/capabilities", 200, caps)
         vm.import { "é".repeat(65).byteInputStream() }
@@ -274,6 +275,27 @@ class ConfigHistoryViewModelTest {
         advanceUntilIdle()
         assertEquals(RvConfigImport.Done, vm.imported.value)
         assertEquals("/api/v1/config/sources/source-f1", honk.calls.single { it.method == "PUT" }.path)
+    }
+
+    @Test
+    fun aSupersededPickCannotWriteOrReplaceTheFileAwaitingConsent() = runTest {
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+        honk.on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+        val latest = "subscription { feed: 'http://feed.example/sub' }"
+        val vm = ConfigOverviewViewModel(honk, reads = StandardTestDispatcher(testScheduler), httpOrigins = {
+            if (it == latest) listOf("http://feed.example") else emptyList()
+        })
+        vm.import {
+            vm.import { latest.byteInputStream() }
+            "global {}".byteInputStream()
+        }
+        advanceUntilIdle()
+        val pending = vm.imported.value as RvConfigImport.AwaitingHttpConsent
+        assertTrue(honk.calls.none { it.method == "PUT" })
+        vm.confirmHttpImport(pending)
+        advanceUntilIdle()
+        assertEquals(RvConfigImport.Done, vm.imported.value)
+        assertTrue(honk.calls.single { it.method == "PUT" }.body.orEmpty().contains(latest))
     }
 
     /**
