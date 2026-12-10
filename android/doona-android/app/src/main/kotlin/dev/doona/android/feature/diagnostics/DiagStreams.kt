@@ -5,8 +5,11 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.refused
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.settings.RvLogLevel
+import dev.doona.android.honk.HonkSocketError
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeEvent
 import dev.doona.android.honk.NativeRevisions
@@ -111,25 +114,31 @@ internal class DiagStream<T>(
     }
 }
 
-/**
- * 日誌檢視's and 事件's streams, one each for the process, so leaving the page keeps what it read and where. The logs
- * stream asks for records at [logLevel] and above, 日誌等級 as the app last set it; [tunnel] is the VPN's state, which
- * 事件's caption says. 事件 opens with the drop of a session the previous process died in ([deaths]), which honk
- * never saw.
- */
+/** The process-wide log and event streams, with the previous process's VPN drop and the current tunnel's LAN prompt. */
 internal class DiagStreams(
     api: NativeApi,
     scope: CoroutineScope,
     val logLevel: StateFlow<RvLogLevel>,
     val tunnel: StateFlow<Status>,
+    localNetwork: LocalNetworkAccess,
     deaths: Flow<VpnDeath?> = VpnDeaths.last,
 ) {
     private val lookup = NativeEventLookup(api)
+    private var lanNotice: Job? = null
     val logs = DiagStream(api, scope, { logsPath(logLevel.value.asRvLevel()) }, LOG_LIMIT) { rvLogRecord(it) }
-    val events = DiagStream(api, scope, { EVENTS_PATH }, EVENT_LIMIT) { event -> withContext(Dispatchers.IO) { rvEvent(event, lookup) } }
+    val events = DiagStream(api, scope, { EVENTS_PATH }, EVENT_LIMIT) { event ->
+        if (event?.event != "x-honk.socket_error") return@DiagStream withContext(Dispatchers.IO) { rvEvent(event, lookup) }
+        if (tunnel.value is Status.Running && lanNotice?.isActive != true &&
+            runCatching { nativeJson.decodeFromString<HonkSocketError>(event.data) }.getOrNull()?.refused() == true
+        ) {
+            lanNotice = scope.launch { localNetwork.noticed() }
+        }
+        null
+    }
 
     init {
         scope.launch { deaths.filterNotNull().collect { events.addOldest(rvDrop(it)) } }
+        scope.launch { tunnel.collect { if (it !is Status.Running) lanNotice?.cancel() } }
     }
 }
 

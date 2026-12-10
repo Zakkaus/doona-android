@@ -87,27 +87,17 @@ class AppContainer(
     /** Whether the quick settings tile is added; the tile reports it, and the settings page offers the tile until it is. */
     val quickTile: QuickTile by lazy { QuickTile.create(application) }
 
-    /**
-     * Builds [engine] with the process, which opens honk off the main thread, so pages read it while the VPN is off (plan D2),
-     * puts back a 除錯 the last process left running, and keeps flow and DNS history while the tunnel runs.
-     */
+    /** Opens honk in Standby, restores debug capture, and follows diagnostics for the running VPN. */
     internal fun startEngine() {
         engine
         logLevels.restore()
-        followEventsWhileConnected()
-        uiScope.launch { NativeRuntime(nativeApi).keepDiagnosticsRecordedWhile(engine.status.map { it is Status.Running }, io) }
-    }
-
-    /**
-     * Follows 事件 while the tunnel runs, as an open page does, so what honk reported while the page was closed is there
-     * when it opens (honk keeps a minute); the stream stops with the tunnel. [diagStreams] is built at the first start.
-     */
-    private fun followEventsWhileConnected() {
         uiScope.launch {
-            engine.status.map { it.active }.distinctUntilChanged().dropWhile { !it }.collect { running ->
-                if (running) diagStreams.events.shown() else diagStreams.events.hidden()
+            // Keep the event stream open even when the diagnostics page is closed.
+            engine.status.map { it.active }.distinctUntilChanged().dropWhile { !it }.collect { active ->
+                if (active) diagStreams.events.shown() else diagStreams.events.hidden()
             }
         }
+        uiScope.launch { NativeRuntime(nativeApi).keepDiagnosticsRecordedWhile(engine.status.map { it is Status.Running }, io) }
     }
 
     /** Posts 訂閱提醒 for the life of the process ([SubscriptionReminders]). */
@@ -149,16 +139,13 @@ class AppContainer(
     }
 
     /** 日誌檢視's and 事件's streams: leaving the page keeps what it read; 事件 reads on while the tunnel runs, 日誌檢視 when back within honk's minute. */
-    internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level, engine.status) }
+    internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level, engine.status, localNetwork) }
 
     /** What the user refused on the way to connecting; [MainActivity] sets it, 活動 shows it. */
     val connectRefusals = ConnectRefusals()
 
     /** The local network permission, asked for only when something on the local network failed (ARCH D26). */
     val localNetwork: LocalNetworkAccess by lazy { LocalNetworkAccess(::localNetworkGranted) }
-
-    // honk-gap:local-network honk reports no per-connection local-network cause, so a connection through the running
-    // tunnel that failed on the local network asks for nothing; imports, refreshes and probes still ask.
 
     /** The subscription import in flight, above every screen that can start one: a slow fetch survives leaving the page. */
     internal val imports: SubscriptionImports by lazy { SubscriptionImports(nativeApi, localNetwork, uiScope, io) { AppSettings.get(application).subscriptionInterval.first() } }

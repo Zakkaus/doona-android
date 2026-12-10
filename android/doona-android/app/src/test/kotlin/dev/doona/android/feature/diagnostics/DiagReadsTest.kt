@@ -7,6 +7,8 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.honk.FakeHonk
@@ -21,7 +23,7 @@ import dev.doona.android.report.VpnDeath
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
@@ -198,13 +200,8 @@ class DiagReadsTest {
         assertEquals("/api/v1/logs?level=debug", logsPath(RvLevel.Debug))
     }
 
-    /**
-     * 事件 kept by the process: hidden and shown again, its items stay and the stream resumes after the last id, whose
-     * 串流就緒 (honk's at the cursor) is not a second row. The drop of the session the previous process died in stays
-     * below what honk sends.
-     */
     @Test(timeout = 5_000)
-    fun aStreamShownAgainKeepsItsItemsAndResumes() = runBlocking {
+    fun aStreamResumesAndPromptsOnlyForLocalPermissionDenial() = runTest {
         val opened = mutableListOf<String?>()
         val api = object : NativeApi {
             override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse = error("unary")
@@ -212,7 +209,12 @@ class DiagReadsTest {
             override fun stream(path: String, lastEventId: String?): NativeStream {
                 opened += lastEventId
                 val n = opened.size
-                val items = ArrayDeque(listOf(streamEvent(lastEventId ?: "r$n", "stream.ready"), streamEvent("e$n", "flow.updated")))
+                val sockets = if (n == 1) {
+                    listOf(socketError("s1", "8.8.8.8", "permission_denied"), socketError("s2", "192.168.1.2", "network_unreachable"))
+                } else {
+                    listOf(socketError("s3", "fd00::1", "permission_denied"))
+                }
+                val items = ArrayDeque(listOf(streamEvent(lastEventId ?: "r$n", "stream.ready")) + sockets + streamEvent("e$n", "flow.updated"))
                 val closed = CountDownLatch(1)
                 return object : NativeStream {
                     override fun next(): NativeStreamItem? = items.removeFirstOrNull() ?: run {
@@ -225,12 +227,18 @@ class DiagReadsTest {
             }
         }
         val death = VpnDeath(1, ExitCause.ForceStopped)
-        val stream = DiagStreams(api, this, MutableStateFlow(RvLogLevel.Info), MutableStateFlow(Status.Stopped), flowOf(death)).events
+        val tunnel = MutableStateFlow<Status>(Status.Running(0))
+        val access = LocalNetworkAccess { false }
+        val stream = DiagStreams(api, backgroundScope, MutableStateFlow(RvLogLevel.Info), tunnel, access, flowOf(death)).events
         stream.shown()
         stream.uiState.first { it.items.size == 3 }
+        assertEquals(null, access.prompt.value)
         stream.hidden()
         stream.shown()
         val items = stream.uiState.first { it.items.size == 4 }.items
+        assertEquals(LocalNetworkPrompt.Ask, access.prompt.value)
+        tunnel.value = Status.Stopped
+        access.prompt.first { it == null }
         stream.hidden()
         assertEquals(listOf(null, "e1"), opened)
         val flow = RvLabel.Res(R.string.rv_diag_event_flow_updated)
@@ -240,6 +248,9 @@ class DiagReadsTest {
     }
 
     private fun streamEvent(id: String, name: String) = NativeEvent(id, name, """{"instance_id":"i","observed_at":"$AT_TEXT","resource_id":"f1","revision":1}""")
+
+    private fun socketError(id: String, ip: String, error: String) =
+        NativeEvent(id, "x-honk.socket_error", """{"instance_id":"i","observed_at":"$AT_TEXT","dialed_ip":"$ip","os_error":"$error"}""")
 
     private fun flows(next: String?, id: String): String {
         val step = """{"seq":1,"stage":"route","observed_at":null,"elapsed_us":100,"generation_id":"g","evidence":"observed","data":{"outbound":"proxy"}}"""
