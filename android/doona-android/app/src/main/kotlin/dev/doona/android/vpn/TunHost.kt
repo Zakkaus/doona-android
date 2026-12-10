@@ -8,6 +8,9 @@ internal interface Tun : Closeable {
     val fd: Int
 }
 
+/** What a tun is built from; [reinstalls] counts the listed apps installed again by then. */
+internal data class TunSetup(val routing: AppRouting, val ipv6Off: Boolean, val mtu: Int, val nat64: Ipv6Prefix?, val reinstalls: Int)
+
 /** What [TunnelController] needs from Android to build a tunnel; [DoonaVpnService] implements it. */
 internal interface TunHost {
     val selfPackage: String

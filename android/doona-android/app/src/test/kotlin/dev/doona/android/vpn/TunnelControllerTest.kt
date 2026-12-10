@@ -247,6 +247,7 @@ class TunnelControllerTest {
             stopped.countDown()
             exit.await()
         }
+        perApp = PerApp(AppPolicy.OnlyListed, setOf(FIREFOX))
         try {
             controller.rebuild()
             assertTrue(stopped.await(3, TimeUnit.SECONDS))

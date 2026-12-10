@@ -170,14 +170,13 @@ class ServiceEngine internal constructor(
     override fun disconnect() = controller.stop()
 
     internal suspend fun rebuildForInstalledPackage(name: String) {
-        if (!status.value.active) return
         val perApp = try {
             perAppSettings.perApp.first()
         } catch (e: IOException) {
             VpnLog.warn("package added: per-app policy unreadable (${e.javaClass.simpleName})")
             return
         }
-        if (perApp.policy != AppPolicy.All && name in perApp.packages) controller.rebuild()
+        if (perApp.policy != AppPolicy.All && name in perApp.packages) controller.rebuildForReinstall()
     }
 
     override suspend fun setPerApp(perApp: PerApp): Result<Unit> =

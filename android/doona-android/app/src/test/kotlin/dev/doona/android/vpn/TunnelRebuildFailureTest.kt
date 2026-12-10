@@ -79,20 +79,20 @@ class TunnelRebuildFailureTest {
             assertFalse(first.recovering)
             assertEquals(first, withTimeout(5_000) { observed.await() })
             assertTrue(service.open)
-            assertTrue(host.tuns.first().closed)
-            val held = host.tuns.last()
+            val held = host.tuns.single()
             assertFalse(held.closed)
             assertEquals(listOf("start", "stop", "start"), core.events)
 
             assertFalse(service.startSystem(host))
             assertEquals(first, controller.session.value)
+            perApp = PerApp(AppPolicy.ExceptListed, setOf(FakeHost.FIREFOX)) // The retries below need a new tun.
             host.establishAllowed = false
             controller.retryHeld(first.status as Status.Failed)
             val missed = await { it.generation > first.generation && it.status.trafficHeld }
             assertEquals(Status.Failed(FailureReason.VpnNotEstablished, trafficHeld = true, captureRequest = first.request), missed.status)
             assertEquals(REFUSAL, missed.startError)
             assertEquals(0, held.closeCount)
-            assertEquals(listOf(40, 41), core.starts.map { it.tunFd })
+            assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
 
             host.establishError = IllegalStateException("establish")
             controller.retryHeld(missed.status as Status.Failed)
@@ -100,7 +100,7 @@ class TunnelRebuildFailureTest {
             assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = first.request), thrown.status)
             assertEquals(REFUSAL, thrown.startError)
             assertEquals(0, held.closeCount)
-            assertEquals(listOf(40, 41), core.starts.map { it.tunFd })
+            assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
             host.establishError = null
 
             host.establishAllowed = true
@@ -124,8 +124,8 @@ class TunnelRebuildFailureTest {
             await { it.status is Status.Running }
             assertEquals(AppRouting.Allow(setOf(FakeHost.FIREFOX)), host.routings.last())
             assertTrue(host.ipv6Choices.last())
-            assertEquals(listOf(40, 41, 42, 43), core.starts.map { it.tunFd })
-            assertEquals(listOf(1, 1, 1, 0), host.tuns.map { it.closeCount })
+            assertEquals(listOf(40, 40, 41, 42), core.starts.map { it.tunFd })
+            assertEquals(listOf(1, 1, 0), host.tuns.map { it.closeCount })
             assertTrue(ended.isEmpty())
         } finally {
             follower.cancelAndJoin()
@@ -152,7 +152,7 @@ class TunnelRebuildFailureTest {
     }
 
     @Test
-    fun coreDeathKeepsTheSameCaptureUntilRetryReplacesIt() = runBlocking {
+    fun coreDeathKeepsTheSameTunThroughTheRetry() = runBlocking {
         perApp = PerApp(AppPolicy.OnlyListed, setOf(FakeHost.FIREFOX))
         ipv6Off = true
         startRunning()
@@ -166,14 +166,66 @@ class TunnelRebuildFailureTest {
         assertEquals(listOf(AppRouting.Allow(setOf(FakeHost.FIREFOX))), host.routings)
         assertEquals(listOf(true), host.ipv6Choices)
 
-        host.beforeEstablish = { assertFalse(initial.closed) }
         controller.retryHeld(held.status as Status.Failed)
         await { it.generation > held.generation && it.status is Status.Running }
+        assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
+        assertEquals("one establish in all", 1, host.routings.size)
+        assertFalse(initial.closed)
+        controller.stop()
+        await { it.status == Status.Stopped }
+        assertEquals(1, initial.closeCount)
+        assertEquals(listOf("start", "stop", "start", "stop"), core.events)
+    }
+
+    @Test
+    fun aRetryWithAChangedAppListBuildsANewTun() = retryBuildsANewTun { perApp = PerApp(AppPolicy.ExceptListed, setOf(FakeHost.FIREFOX)) }
+
+    @Test
+    fun aRetryWithAChangedIpv6ChoiceBuildsANewTun() = retryBuildsANewTun { ipv6Off = true }
+
+    @Test
+    fun aRetryWithAChangedNat64PrefixBuildsANewTun() = retryBuildsANewTun { host.network = BootstrapDns(6, emptyList(), "fd00:64::/96") }
+
+    @Test
+    fun aReinstalledAppGetsANewTunOnTheRetryAfterAHold() = retryBuildsANewTun(whileStopping = { assertNull(controller.rebuildForReinstall()) }) {}
+
+    @Test
+    fun aReinstalledAppGetsANewTunWhileRunning() = runBlocking {
+        startRunning()
+        host.beforeEstablish = { assertFalse(host.tuns.single().closed) }
+        val reinstalled = checkNotNull(controller.rebuildForReinstall())
+        await { it.generation == reinstalled && it.status is Status.Running }
+        assertEquals(listOf(1, 0), host.tuns.map { it.closeCount })
+        val again = checkNotNull(controller.rebuild())
+        await { it.generation == again && it.status is Status.Running }
+        assertEquals("one new tun for one reinstall", listOf(40, 41, 41), core.starts.map { it.tunFd })
+    }
+
+    private fun retryBuildsANewTun(whileStopping: () -> Unit = {}, change: () -> Unit) = runBlocking {
+        startRunning()
+        val stopping = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        core.beforeWatcherExit = {
+            stopping.countDown()
+            assertTrue(release.await(5, TimeUnit.SECONDS))
+        }
+        controller.coreStopped(controller.session.value)
+        try {
+            assertTrue(stopping.await(5, TimeUnit.SECONDS))
+            whileStopping()
+        } finally {
+            release.countDown()
+        }
+        val held = await { it.status.trafficHeld }
+        change()
+        host.beforeEstablish = { assertFalse(host.tuns.single().closed) }
+        controller.retryHeld(held.status as Status.Failed)
+        await { it.generation > held.generation && it.status is Status.Running }
+        assertEquals(listOf(40, 41), core.starts.map { it.tunFd })
         assertEquals(listOf(1, 0), host.tuns.map { it.closeCount })
         controller.stop()
         await { it.status == Status.Stopped }
         assertEquals(listOf(1, 1), host.tuns.map { it.closeCount })
-        assertEquals(listOf("start", "stop", "start", "stop"), core.events)
     }
 
     @Test
@@ -318,7 +370,7 @@ class TunnelRebuildFailureTest {
         controller.refreshBootstrapDns(controller.networkEpoch.value, 6, emptyList(), "fd00:64::/96")
         await { it.generation > missingRoute.generation && it.status.vpnTrafficPaused }
         assertEquals(Ipv6Prefix.parse("fd00:64::/96"), host.lastNat64)
-        assertEquals(listOf(1, 1, 0), host.tuns.map { it.closeCount })
+        assertEquals(listOf(1, 0), host.tuns.map { it.closeCount })
     }
 
     @Test
@@ -347,14 +399,14 @@ class TunnelRebuildFailureTest {
         val firstWait = await { it.recovering && it.status is Status.Failed }
         assertTrue(firstWait.status.vpnTrafficPaused)
         assertEquals(listOf(0), host.tuns.map { it.closeCount })
-        host.beforeEstablish = { assertFalse(host.tuns.last().closed) }
         val failedRetry = await { (it.status as? Status.Failed)?.reason == FailureReason.StartFailed }
         assertTrue(failedRetry.recovering)
         assertTrue(failedRetry.status.vpnTrafficPaused)
-        assertEquals(listOf(1, 0), host.tuns.map { it.closeCount })
+        assertEquals(listOf(0), host.tuns.map { it.closeCount })
         core.startError = null
         await { it.status is Status.Running }
-        assertEquals(listOf(1, 1, 0), host.tuns.map { it.closeCount })
+        assertEquals(listOf(40, 40, 40), core.starts.map { it.tunFd })
+        assertEquals(listOf(0), host.tuns.map { it.closeCount })
     }
 
     @Test
@@ -399,7 +451,7 @@ class TunnelRebuildFailureTest {
         await { it.status == Status.Failed(FailureReason.Revoked) }
         controller.retryHeld(failed)
         assertEquals(Status.Failed(FailureReason.Revoked), controller.status.value)
-        assertEquals(listOf(1, 1), host.tuns.map { it.closeCount })
+        assertEquals(listOf(1), host.tuns.map { it.closeCount })
     }
 
     @Test
@@ -407,7 +459,7 @@ class TunnelRebuildFailureTest {
         startRunning()
         refuseRebuild()
         withTimeout(5_000) { lane.cancelAndJoin() }
-        assertEquals(listOf(1, 1), host.tuns.map { it.closeCount })
+        assertEquals(listOf(1), host.tuns.map { it.closeCount })
     }
 
     private fun closeDuringHandover(terminal: Status, close: () -> Unit) = runBlocking {
@@ -420,6 +472,7 @@ class TunnelRebuildFailureTest {
             assertTrue(release.await(5, TimeUnit.SECONDS))
         }
         core.startError = null
+        ipv6Off = true // So that the retry builds a new tun.
         controller.retryHeld(failed)
         try {
             assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -431,10 +484,10 @@ class TunnelRebuildFailureTest {
             release.countDown()
         }
         await { it.status == terminal }
-        assertEquals(listOf(40, 41), core.starts.map { it.tunFd })
+        assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
         controller.retryHeld(failed)
         assertEquals(terminal, controller.status.value)
-        assertEquals(listOf(1, 1, 1), host.tuns.map { it.closeCount })
+        assertEquals(listOf(1, 1), host.tuns.map { it.closeCount })
     }
 
     private suspend fun startRunning() {

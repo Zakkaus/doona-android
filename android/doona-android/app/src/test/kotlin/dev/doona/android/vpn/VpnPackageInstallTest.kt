@@ -13,6 +13,7 @@ import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.trafficHeld
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -28,6 +29,8 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowVpnService
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = DoonaVpnServiceTest.LifecycleApplication::class, shadows = [DoonaVpnServiceTest.VpnPolicy::class, DoonaVpnServiceTest.VpnBuilder::class])
@@ -64,6 +67,44 @@ class VpnPackageInstallTest {
         packageEvent(Intent.ACTION_PACKAGE_ADDED, LISTED)
         assertEquals(running, engine.controller.session.value)
         assertEquals(1, app.establishCalls)
+    }
+
+    @Test
+    fun reinstallingAListedPackageBuildsANewTun() = withService { service ->
+        val running = runListed(service)
+        packageEvent(Intent.ACTION_PACKAGE_ADDED, LISTED)
+        awaitSession { it.generation > running.generation && it.status is Status.Running }
+        assertEquals(2, app.establishCalls)
+    }
+
+    @Test
+    fun reinstallingAListedPackageWhileTheFailedCoreStopsBuildsANewTunOnTheRetry() = withService { service ->
+        val running = runListed(service)
+        val stopping = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        app.core.beforeWatcherExit = {
+            stopping.countDown()
+            assertTrue(release.await(5, TimeUnit.SECONDS))
+        }
+        engine.controller.coreStopped(running)
+        try {
+            assertTrue(stopping.await(5, TimeUnit.SECONDS))
+            packageEvent(Intent.ACTION_PACKAGE_ADDED, LISTED)
+            assertEquals(Status.Stopping, engine.status.value)
+        } finally {
+            release.countDown()
+        }
+        awaitSession { it.status.trafficHeld }
+        engine.connect()
+        awaitSession { it.generation > running.generation && it.status is Status.Running }
+        assertEquals(2, app.establishCalls)
+    }
+
+    private fun runListed(service: DoonaVpnService): Session {
+        install(LISTED)
+        savePolicy(AppPolicy.OnlyListed, setOf(LISTED))
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        return awaitSession { it.status is Status.Running }
     }
 
     private fun assertRebuildOnInstall(policy: AppPolicy) = withService { service ->

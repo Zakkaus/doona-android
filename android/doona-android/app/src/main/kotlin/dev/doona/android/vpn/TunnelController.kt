@@ -7,7 +7,6 @@ import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
-import dev.doona.android.honk.nativeJson
 import dev.doona.android.report.VpnStopCause
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -24,9 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 
 /** Serializes capture changes; accepting a command invalidates any older command before it can publish. */
 internal class TunnelController(
@@ -66,6 +62,8 @@ internal class TunnelController(
     private var lastEpoch = 0L // Guarded by lock.
     private var coreRunning = false // Touched only by run().
     private var laneTun: Tun? = null // Keep the original fd open so honk losing its duplicate cannot remove the VPN.
+    private var laneSetup: TunSetup? = null // Owned by run(): what laneTun was built from.
+    private var reinstalls = 0 // Guarded by lock; see TunSetup.reinstalls.
     private var heldStartError: String? = null // Owned by run(): the error from the start on laneTun, if any.
     private var capturedAtMs: Long? = null // Touched only by run(): when the capture honk runs started.
     private var captureFailed = false // Guarded by lock: honk reported that capture dead.
@@ -238,6 +236,12 @@ internal class TunnelController(
 
     /** Rebuilds with the current per-app policy and IPv6 choice, keeping a usable capture until replacement. */
     fun rebuild() = rebuild { it.active }
+
+    /** Rebuilds on a new tun, now or at the next start: a listed app installed again has a new uid, which the old tun does not capture. */
+    fun rebuildForReinstall() = synchronized(lock) {
+        reinstalls++
+        rebuild()
+    }
 
     private fun rebuild(accept: (Status) -> Boolean) = submit(Status.Starting, accept = { host != null && accept(it) }) { g ->
         recovery?.cancel()
@@ -463,15 +467,18 @@ internal class TunnelController(
 
     private suspend fun startWithTun(g: Long, host: TunHost, routing: AppRouting, noIpv6: Boolean, mtu: Int, snapshot: BootstrapDns): StartFailure? {
         if (!isCurrent(g)) return null
-        val nat64 = TunRoutes.nat64Route(snapshot.nat64)
-        val tun = host.establish(routing, noIpv6, mtu, nat64) ?: return StartFailure(FailureReason.VpnNotEstablished)
+        val nat64 = if (noIpv6) null else TunRoutes.nat64Route(snapshot.nat64)
+        val setup = TunSetup(routing, noIpv6, mtu, nat64, synchronized(lock) { reinstalls })
         val previous = laneTun
+        // While Android replaces a tun, traffic goes around both for some 40 ms, so one with the same setup stays.
+        val kept = previous?.takeIf { setup == laneSetup }
+        val tun = kept ?: host.establish(routing, noIpv6, mtu, nat64) ?: return StartFailure(FailureReason.VpnNotEstablished)
         laneTun = tun
+        laneSetup = setup
         heldStartError = null
         synchronized(lock) { tunRoutes6 = if (noIpv6) emptyList() else TunRoutes.IPV6 + listOfNotNull(nat64) }
-        // Android has switched to the new tun. Never pass the old tun's queued packets to a fresh core.
         try {
-            previous?.close()
+            if (previous !== tun) previous?.close()
         } finally {
             stopCore()
         }
@@ -523,7 +530,7 @@ internal class TunnelController(
             val epoch = try {
                 val event = core.awaitFailure(since)
                 if (event.isEmpty()) return@launch
-                nativeJson.parseToJsonElement(event).jsonObject.getValue("epoch").jsonPrimitive.long
+                failureEpoch(event)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: LinkageError) {
@@ -573,8 +580,6 @@ internal class TunnelController(
         synchronized(lock) { captureFailed = false }
     }
 
-    private class StartFailure(val reason: FailureReason, val error: String? = null)
-
     private sealed interface Command {
         data class Open(val generation: Long, val host: TunHost, val startBlock: VpnStartBlock? = null) : Command
 
@@ -584,8 +589,6 @@ internal class TunnelController(
     }
 
     companion object {
-        private val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.VpnNotEstablished)
-
         const val START_BOUND_MS = 10_000L
         const val STOP_DEADLINE_MS = 5_000L
         private const val TAKEOVER_WAIT_MS = 3_000L
