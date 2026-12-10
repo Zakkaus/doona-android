@@ -160,6 +160,8 @@ class ActivityRvShotTest {
 
     @Test fun notifyDeniedLight() = shot("activity-notify-denied", signals = ActivitySignals(notifyRefused = true)) { stop(Status.Stopped) }
 
+    @Test fun systemStoppedLight() = shot("activity-system-stopped", signals = ActivitySignals(systemStopped = true)) { stop(Status.Stopped) }
+
     /** A latency test the engine refused: its banner (無法測試延遲, 重試) stands where the notice would. */
     @Test fun failedTestLight() = shot("activity-failed-test", failTest = true)
 
@@ -242,7 +244,7 @@ class ActivityRvShotTest {
         if (failTest) api.refusingProbes()
         // The busy bar rests half full at animator scale 0, as in the prototype's starting and stopping goldens.
         if (engine.status.value == Status.Starting || engine.status.value == Status.Stopping) rvAnimatorScale(0f)
-        val refusals = ConnectRefusals().apply {
+        val refusals = ConnectRefusals(flowOf(signals.systemStopped)).apply {
             vpn.value = signals.vpnRefused
             notifications.value = signals.notifyRefused
         }

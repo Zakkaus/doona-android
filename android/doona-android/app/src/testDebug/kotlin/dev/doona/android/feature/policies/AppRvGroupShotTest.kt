@@ -212,7 +212,7 @@ class AppRvGroupShotTest {
     @Composable
     private fun Page(honk: () -> FakeHonk, groupId: String = STREAMING, io: CoroutineDispatcher = Dispatchers.Unconfined) {
         val vm = remember { GroupViewModel(honk(), groupId, clock = { SAMPLE_NOW }, io = io) }
-        GroupRoute(vm, groupId, onBack = {})
+        GroupRoute(vm, groupId, onBack = {}, onAddSubscription = {}, onAddNode = {})
     }
 
     /** The sample with 串流's UDP on its last member, so the switch starts on. */
