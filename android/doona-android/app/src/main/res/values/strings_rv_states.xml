@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rv_welcome_title">Welcome to doona</string>
-    <string name="rv_welcome_line">Add a subscription to get started.</string>
+    <string name="rv_welcome_line">Add a subscription or a node to connect.</string>
     <string name="rv_welcome_dismiss">Not now</string>
+    <string name="rv_paste_share_links">Paste share links</string>
+    <string name="rv_no_nodes_yet">No nodes yet</string>
     <string name="rv_welcome_core">Its own core</string>
     <string name="rv_welcome_core_sub">Written in Rust</string>
     <string name="rv_welcome_split">Separate nodes for TCP/UDP</string>

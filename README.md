@@ -12,7 +12,7 @@ English | [繁體中文](README.zh-TW.md)
 
 doona is an Android VPN client for the [honk](https://github.com/daeuniverse/honk) proxy engine. It runs honk in the app as a native library and requires an arm64 device with Android 12 (API 31) or later.
 
-[Build](#build) and install the APK. To use a subscription, tap **Add subscription**, enter the link, and tap **Add**. Public HTTP links require confirmation before downloading without encryption. When the subscription is ready, tap **Done**. On **Activity**, tap **Connect** and approve Android's VPN prompt.
+[Build](#build) and install the APK. If you have node share links, copy them one per line, tap **Paste share links**, review the nodes and tap **Add**. If you have a subscription URL, tap **Add subscription**, enter the URL and tap **Add**. Public HTTP links require confirmation before downloading without encryption. When the subscription is ready, tap **Done**. On **Activity**, tap **Connect** and approve Android's VPN prompt.
 
 On the welcome page, tap **Not now** to go straight to **Activity**. You can add a subscription later from Activity.
 

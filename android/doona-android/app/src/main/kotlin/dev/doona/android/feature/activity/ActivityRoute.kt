@@ -54,6 +54,7 @@ internal class ActivityRoutes(
     val diagnostics: () -> Unit,
     val report: () -> Unit,
     val addSubscription: () -> Unit,
+    val pasteLinks: () -> Unit,
     val perApp: () -> Unit,
     val checkUpdate: () -> Unit,
     val exportReport: (onReportHasOffer: () -> Unit) -> Unit,
@@ -169,6 +170,7 @@ private fun pageRoutes(routes: ActivityRoutes, modeWritable: Boolean, test: () -
     diagnostics = routes.diagnostics,
     report = routes.report,
     addSubscription = routes.addSubscription,
+    pasteLinks = routes.pasteLinks,
 )
 
 /** What a notice's action does by its [remedy]; 匯出報告 opens the report first and takes the offer down once the report holds it. */

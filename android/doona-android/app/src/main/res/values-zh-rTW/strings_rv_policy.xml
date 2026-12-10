@@ -180,7 +180,7 @@
     <string name="rv_policy_failed_ads">無法變更「封鎖廣告」</string>
     <string name="rv_group_no_match">找不到符合的節點</string>
     <string name="rv_group_empty">這個群組沒有節點</string>
-    <string name="rv_group_empty_line">請在設定檔中為這個群組新增節點。</string>
+    <string name="rv_group_empty_line">訂閱和分享連結中的節點會顯示在這裡。</string>
     <string name="rv_group_apart">分開選擇 TCP/UDP</string>
     <string name="rv_policy_reject">拒絕</string>
     <string name="rv_policy_target_missing">找不到群組</string>

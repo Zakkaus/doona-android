@@ -202,7 +202,7 @@
     <string name="rv_policy_failed_ads">Could not change Block ads</string>
     <string name="rv_group_no_match">No matching nodes</string>
     <string name="rv_group_empty">This group has no nodes</string>
-    <string name="rv_group_empty_line">Add nodes to this group in the configuration.</string>
+    <string name="rv_group_empty_line">Nodes from subscriptions and share links appear here.</string>
     <string name="rv_group_apart">Split TCP/UDP</string>
     <string name="rv_policy_reject">Reject</string>
     <string name="rv_policy_target_missing">Group not found</string>

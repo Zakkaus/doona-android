@@ -27,7 +27,9 @@ import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvAddEntry
 import dev.doona.android.designsystem.rv.RvEmptyCaption
+import dev.doona.android.designsystem.rv.RvEmptyState
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGutter
@@ -93,6 +95,9 @@ internal class RvGroupActions(
     val apply: ((RvApplyTo) -> Unit)? = {},
     val test: (() -> Unit)? = {},
     val edit: (() -> Unit)? = null,
+    /** An empty group offers both 新增訂閱 and 新增節點 when these are given. */
+    val addSubscription: (() -> Unit)? = null,
+    val addNode: (() -> Unit)? = null,
 )
 
 /**
@@ -303,7 +308,22 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
             }
         }
     }
-    if (group.members.isEmpty() && group.groups.isEmpty()) RvGutter { RvEmptyCaption(stringResource(R.string.rv_group_empty), stringResource(R.string.rv_group_empty_line)) }
+    if (group.members.isEmpty() && group.groups.isEmpty()) {
+        RvGutter {
+            val addSubscription = actions.addSubscription
+            if (addSubscription != null) {
+                RvEmptyState(
+                    stringResource(R.string.rv_group_empty),
+                    stringResource(R.string.rv_group_empty_line),
+                    stringResource(R.string.rv_add_subscription),
+                    addSubscription,
+                    RvAddEntry(stringResource(R.string.rv_addnode), actions.addNode),
+                )
+            } else {
+                RvEmptyCaption(stringResource(R.string.rv_group_empty), stringResource(R.string.rv_group_empty_line))
+            }
+        }
+    }
     RvItems(listOfNotNull(NO_MATCH.takeIf { group.members.isNotEmpty() && matching.isEmpty() }), { it }) {
         RvGutter { RvEmptyCaption(stringResource(R.string.rv_group_no_match), stringResource(R.string.rv_conn_none_line)) }
     }

@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.LocalRvCovered
 import dev.doona.android.designsystem.rv.RV_NAV_ACTIVITY
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvAddEntry
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvEmptyState
@@ -139,9 +140,10 @@ internal fun RvActivityScreen(
                         } else if (noSubscription != null) {
                             RvEmptyState(
                                 stringResource(R.string.rv_empty_subscription),
-                                stringResource(R.string.rv_empty_subscription_line),
+                                stringResource(R.string.rv_welcome_line),
                                 stringResource(R.string.rv_add_subscription),
                                 noSubscription,
+                                RvAddEntry(stringResource(R.string.rv_paste_share_links), routes.pasteLinks),
                             )
                         } else {
                             OutboundCard(steady, mode, routes, nodes, rules, cards)
@@ -186,6 +188,7 @@ internal class RvActivityRoutes(
     val diagnostics: () -> Unit,
     val report: () -> Unit,
     val addSubscription: () -> Unit,
+    val pasteLinks: () -> Unit,
 )
 
 /** Whether the hero [swipe]s to the main node, one of [nodes] (H1), and whether it waits for its figures ([loading]). */

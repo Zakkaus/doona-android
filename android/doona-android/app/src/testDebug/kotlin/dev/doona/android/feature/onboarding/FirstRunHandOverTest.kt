@@ -149,7 +149,7 @@ class FirstRunHandOverTest {
         compose.rvContent(dark = false) {
             val model = remember { FirstRunViewModel(engine, honk, imports, flowOf(false), Dispatchers.Unconfined) }
             DoonaTheme(false, seedColorScheme(Seed.Cyan.argb, false)) {
-                if (!covered) FirstRunGate(model, onAdd = {}, onDismiss = {}, frame = { scroll, page -> WelcomeFrame({ welcomeTaps += it }, { false }, scroll, page) }, content = activity)
+                if (!covered) FirstRunGate(model, onAdd = {}, onPasteLinks = {}, onDismiss = {}, frame = { scroll, page -> WelcomeFrame({ welcomeTaps += it }, { false }, scroll, page) }, content = activity)
             }
         }
         compose.waitForIdle()

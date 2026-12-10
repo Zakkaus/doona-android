@@ -138,8 +138,8 @@ internal fun rvNoChips(empty: Boolean, loading: Boolean, banner: RvNotice?): Boo
 /** The node lists' empty state: no subscription yet, and 新增訂閱 ([onAdd]). One for the main node's page and the pickers. */
 @Composable
 internal fun RvNoSubscription(onAdd: () -> Unit, onAddNode: (() -> Unit)?) = RvEmptyState(
-    stringResource(R.string.rv_empty_subscription),
-    stringResource(R.string.rv_empty_subscription_line),
+    stringResource(R.string.rv_no_nodes_yet),
+    stringResource(R.string.rv_welcome_line),
     stringResource(R.string.rv_add_subscription),
     onAdd,
     RvAddEntry(stringResource(R.string.rv_addnode), onAddNode),

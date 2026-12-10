@@ -86,6 +86,7 @@ internal fun FirstRunGate(
     engine: Engine,
     imports: SubscriptionImports,
     onAdd: () -> Unit,
+    onPasteLinks: () -> Unit,
     frame: @Composable (ScrollState, @Composable () -> Unit) -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -98,13 +99,14 @@ internal fun FirstRunGate(
     )
     var failure by remember { mutableIntStateOf(0) }
     RvRejectHaptic(failure.takeIf { it != 0 })
-    FirstRunGate(viewModel, onAdd, { settings.dismissWelcome { saved -> if (!saved) failure++ } }, frame, content)
+    FirstRunGate(viewModel, onAdd, onPasteLinks, { settings.dismissWelcome { saved -> if (!saved) failure++ } }, frame, content)
 }
 
 @Composable
 internal fun FirstRunGate(
     viewModel: FirstRunViewModel,
     onAdd: () -> Unit,
+    onPasteLinks: () -> Unit,
     onDismiss: () -> Unit,
     frame: @Composable (ScrollState, @Composable () -> Unit) -> Unit,
     content: @Composable () -> Unit,
@@ -119,7 +121,7 @@ internal fun FirstRunGate(
         Box(if (shown == page) Modifier else Modifier.clearAndSetSemantics {}) {
             if (shown == FirstRunPage.Welcome) {
                 val scroll = rememberScrollState()
-                frame(scroll) { RvWelcome(onAdd, onDismiss, scroll) }
+                frame(scroll) { RvWelcome(onAdd, onPasteLinks, onDismiss, scroll) }
             } else {
                 content()
             }

@@ -266,6 +266,7 @@ internal fun activityTestRoutes(
         diagnostics = to("diagnostics"),
         report = to("report"),
         addSubscription = to("addSubscription"),
+        pasteLinks = to("pasteLinks"),
         perApp = to("perApp"),
         checkUpdate = to("checkUpdate"),
         exportReport = exportReport,

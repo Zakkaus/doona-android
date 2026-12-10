@@ -62,7 +62,7 @@ class AppRvWelcomeShotTest {
     ) { Welcome() }
 
     @Composable
-    private fun Welcome() = FirstRunGate(remember { FirstRunViewModel(FakeEngine(), NO_NODES, MutableStateFlow(ImportState()), flowOf(false), Dispatchers.Unconfined) }, onAdd = {}, onDismiss = {}, frame = { _, page -> page() }) {}
+    private fun Welcome() = FirstRunGate(remember { FirstRunViewModel(FakeEngine(), NO_NODES, MutableStateFlow(ImportState()), flowOf(false), Dispatchers.Unconfined) }, onAdd = {}, onPasteLinks = {}, onDismiss = {}, frame = { _, page -> page() }) {}
 
     private companion object {
         /** honk with no subscription and no node: the first run's welcome page shows. */

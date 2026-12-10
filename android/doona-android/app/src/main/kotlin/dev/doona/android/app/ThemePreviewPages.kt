@@ -65,6 +65,7 @@ private val ACTIVITY_ROUTES = RvActivityRoutes(
     diagnostics = {},
     report = {},
     addSubscription = {},
+    pasteLinks = {},
 )
 
 private val SETTINGS_ROUTES = RvSettingsRoutes(

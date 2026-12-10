@@ -20,6 +20,7 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.honk.ActivityHonkFixtures
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.prototype.rv.RV_EN
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
@@ -128,6 +129,13 @@ class AppRvGroupShotTest {
 
     @Test
     fun emptyDark() = shot("group-empty", dark = true) { Page(::honkGroups, "g-空") }
+
+    @Test
+    fun emptyFs200() = shot("group-empty", dark = false, fontScale = RV_FS200) { Page(::honkGroups, "g-空") }
+
+    @Test
+    @Config(qualifiers = RV_EN)
+    fun emptyEn() = shot("group-empty-en", dark = false) { Page(::honkGroups, "g-空") }
 
     /** Score chooses the nodes, so a tap on a node opens its detail and chooses nothing. */
     @Test

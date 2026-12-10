@@ -180,7 +180,7 @@
     <string name="rv_policy_failed_ads">无法更改“屏蔽广告”</string>
     <string name="rv_group_no_match">找不到符合的节点</string>
     <string name="rv_group_empty">这个策略组没有节点</string>
-    <string name="rv_group_empty_line">请在配置文件中为这个策略组添加节点。</string>
+    <string name="rv_group_empty_line">订阅和分享链接中的节点会显示在这里。</string>
     <string name="rv_group_apart">分开选择 TCP/UDP</string>
     <string name="rv_policy_reject">拒绝</string>
     <string name="rv_policy_target_missing">找不到策略组</string>

@@ -1,5 +1,6 @@
 package dev.doona.android.app
 
+import android.content.ClipboardManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -21,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,12 +77,14 @@ import dev.doona.android.feature.policies.ServiceRulesRoute
 import dev.doona.android.feature.policies.TemplateImpactRoute
 import dev.doona.android.feature.policies.TemplateRoute
 import dev.doona.android.feature.stats.StatsRoute
+import dev.doona.android.feature.subscriptions.AndroidClipboardLinks
 import dev.doona.android.feature.subscriptions.IncomingImport
 import dev.doona.android.feature.subscriptions.SubAddRoute
 import dev.doona.android.feature.subscriptions.SubDetailRoute
 import dev.doona.android.feature.subscriptions.SubIntervalRoute
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.feature.subscriptions.SubscriptionsRoute
+import dev.doona.android.feature.subscriptions.classifyIncoming
 import dev.doona.android.feature.subscriptions.rememberSubscriptionImports
 import dev.doona.android.feature.traffic.TrafficRoute
 import dev.doona.android.report.CrashOffer
@@ -122,10 +126,17 @@ internal fun DoonaApp(
     val destination = backStack.lastOrNull()
     var openNodeSheet by rememberSaveable { mutableStateOf(false) }
     val prefill = remember { AddPrefill() }
-    val addNode: () -> Unit = {
-        prefill.nodeText = ""
+    val context = LocalContext.current
+    val openNodes: (String) -> Unit = { text ->
+        prefill.nodeText = text
         openNodeSheet = true
         backStack.push(SubscriptionsKey)
+    }
+    val addNode = { openNodes("") }
+    val pasteLinks = {
+        val clipboard = AndroidClipboardLinks(context.getSystemService(ClipboardManager::class.java))
+        val links = clipboard.text()?.let(::classifyIncoming) as? IncomingImport.Nodes
+        openNodes(links?.text.orEmpty())
     }
     val takeIncoming: (IncomingImport) -> Unit = { backStack.openIncoming(it, prefill) { openNodeSheet = true } }
     TakeIncoming(incoming, takeIncoming)
@@ -155,8 +166,8 @@ internal fun DoonaApp(
                 entry<ActivityKey> {
                     // 活動 draws its own floating nav; the gate's welcome page takes the welcome frame and its nav.
                     val releases = rememberOpenReleases { backStack.selectTab(Tab.Settings) }
-                    val routes = remember(backStack, onSystemSettings, releases) { activityRoutes(backStack, onSystemSettings, releases) }
-                    FirstRunGate(engine, imports, onAdd = { backStack.push(SubAddKey) }, frame = { scroll, page -> WelcomeFrame(onTab, onReselect, scroll, page) }) {
+                    val routes = remember(backStack, onSystemSettings, releases, pasteLinks) { activityRoutes(backStack, onSystemSettings, releases, pasteLinks) }
+                    FirstRunGate(engine, imports, onAdd = routes.addSubscription, onPasteLinks = routes.pasteLinks, frame = { scroll, page -> WelcomeFrame(onTab, onReselect, scroll, page) }) {
                         NodesPull(nodes, rememberRvPullState(), onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode) { look ->
                             ActivityRoute(engine, crashOffer, network, refusals, onConnect, routes, { nodes.load() }, look)
                         }
@@ -192,6 +203,8 @@ internal fun DoonaApp(
                         onEdit = { backStack.push(GroupEditKey(key.groupId)) },
                         onMissing = { if (backStack.lastOrNull() == key) backStack.selectTab(Tab.Policies) },
                         seen = seen,
+                        onAddSubscription = { backStack.push(SubAddKey) },
+                        onAddNode = addNode,
                     )
                 }
                 entry<GroupEditKey> { key ->
@@ -327,7 +340,7 @@ enum class SystemSettings { Network, Notifications }
  * Where 活動 leads: the pages with an entry here, among them those 更多 lists, [openReleases] for 檢查更新, 回報問題
  * for the crash notice's 匯出報告 too, and the system's settings for the notices that need them.
  */
-private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (SystemSettings) -> Unit, openReleases: () -> Unit) = ActivityRoutes(
+private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (SystemSettings) -> Unit, openReleases: () -> Unit, pasteLinks: () -> Unit) = ActivityRoutes(
     traffic = { backStack.push(TrafficKey(it)) },
     stats = { backStack.push(StatsKey) },
     search = { backStack.push(NodeSearchKey) },
@@ -341,6 +354,7 @@ private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (Sy
     diagnostics = { backStack.push(DiagnosticsKey) },
     report = { backStack.push(ReportKey) },
     addSubscription = { backStack.push(SubAddKey) },
+    pasteLinks = pasteLinks,
     perApp = { backStack.push(PerAppKey) },
     checkUpdate = openReleases,
     exportReport = { received ->

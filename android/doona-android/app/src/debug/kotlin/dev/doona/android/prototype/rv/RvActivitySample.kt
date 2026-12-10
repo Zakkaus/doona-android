@@ -174,6 +174,7 @@ internal fun rvSampleActivityRoutes() = RvActivityRoutes(
     diagnostics = {},
     report = {},
     addSubscription = {},
+    pasteLinks = {},
 )
 
 @Preview(name = "Light", locale = "zh-rTW", widthDp = 412, heightDp = 915)

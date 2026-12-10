@@ -29,6 +29,7 @@ import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
+import dev.doona.android.designsystem.rv.RvSecondaryButton
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
@@ -36,7 +37,7 @@ import dev.doona.android.designsystem.rv.RvTextAction
 
 /** [scroll] also drives the tab frame's navigation bar. */
 @Composable
-internal fun RvWelcome(onAdd: () -> Unit, onDismiss: () -> Unit, scroll: ScrollState = rememberScrollState()) {
+internal fun RvWelcome(onAdd: () -> Unit, onPasteLinks: () -> Unit, onDismiss: () -> Unit, scroll: ScrollState = rememberScrollState()) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val statusBar = with(LocalDensity.current) { insets.getTop(this).toDp() }
     RvScrollPage(
@@ -46,6 +47,7 @@ internal fun RvWelcome(onAdd: () -> Unit, onDismiss: () -> Unit, scroll: ScrollS
         bottomAction = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
                 RvPrimaryButton(stringResource(R.string.rv_add_subscription), onAdd)
+                RvSecondaryButton(stringResource(R.string.rv_paste_share_links), onPasteLinks)
                 RvTextAction(null, stringResource(R.string.rv_welcome_dismiss), onDismiss)
             }
         },

@@ -278,7 +278,7 @@ private fun OtherPage(route: String, run: RvSampleRun, options: RvMotionOptions,
 
         GALLERY -> RvGalleryScreen(onBack = pages.pop)
 
-        WELCOME -> RvWelcome(onAdd = { pages.push(RvSubsRoutes.ADD) }, onDismiss = { pages.tab(RV_NAV_ACTIVITY) })
+        WELCOME -> RvWelcome(onAdd = { pages.push(RvSubsRoutes.ADD) }, onPasteLinks = { pages.push("${RvSubsRoutes.LIST}:${RvSubsRoutes.ADD_NODE}") }, onDismiss = { pages.tab(RV_NAV_ACTIVITY) })
 
         CONNECTIONS -> ConnectionsPage(route, pages, run.status is Status.Running)
 
@@ -365,6 +365,7 @@ private fun ActivityPage(route: String, run: RvSampleRun, options: RvMotionOptio
         diagnostics = NOT_WIRED,
         report = { pages.push(REPORT) },
         addSubscription = add,
+        pasteLinks = { pages.push("${RvSubsRoutes.LIST}:${RvSubsRoutes.ADD_NODE}") },
     )
     val name = route.substringBefore(':')
     val notice = RvActivityNotice.entries.firstOrNull { name == STATE && it.route == route.substringAfter(':') }

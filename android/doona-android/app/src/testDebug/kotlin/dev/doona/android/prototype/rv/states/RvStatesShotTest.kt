@@ -134,7 +134,7 @@ class RvStatesShotTest {
     @Test
     fun theWelcomePageAddsASubscription() {
         var adds = 0
-        compose.setContent { Themed { RvWelcome(onAdd = { adds++ }, onDismiss = {}) } }
+        compose.setContent { Themed { RvWelcome(onAdd = { adds++ }, onPasteLinks = {}, onDismiss = {}) } }
         compose.onNodeWithText(ADD).performClick()
         assertEquals(1, adds)
     }
@@ -175,7 +175,7 @@ class RvStatesShotTest {
         compose.rvShot(name, dark, before = { if (whole) assertWhole() }, fontScale = fontScale, content = content)
 
     @Composable
-    private fun Welcome() = RvWelcome(onAdd = {}, onDismiss = {})
+    private fun Welcome() = RvWelcome(onAdd = {}, onPasteLinks = {}, onDismiss = {})
 
     @Composable
     private fun Themed(content: @Composable () -> Unit) = RvTheme(seedColorScheme(Seed.Cyan.argb, false), false, content)

@@ -165,7 +165,20 @@ class ActivityRvShotTest {
 
     @Test fun noNodeLight() = shot("activity-no-node", honk = { allUnavailable() }) { stop(Status.Stopped) }
 
-    @Test fun emptyLight() = shot("activity-empty", honk = { empty() }) { stop(Status.Stopped) }
+    @Test fun emptyLight() = emptyActivity()
+
+    @Test fun emptyDark() = emptyActivity(dark = true)
+
+    @Test
+    @Config(qualifiers = "+h1120dp")
+    fun emptyFs200() = emptyActivity(fontScale = RV_FS200)
+
+    @Test
+    @Config(qualifiers = RV_EN)
+    fun emptyEn() = emptyActivity("activity-empty-en")
+
+    private fun emptyActivity(screen: String = "activity-empty", dark: Boolean = false, fontScale: Float = 1f) =
+        shot(screen, dark, fontScale, honk = { empty() }) { stop(Status.Stopped) }
 
     /** 出站模式's menu over the action, 規則 checked. */
     @Test

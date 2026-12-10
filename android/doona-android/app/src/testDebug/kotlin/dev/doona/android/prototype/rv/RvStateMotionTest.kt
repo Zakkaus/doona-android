@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import dev.doona.android.R
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvMotion
@@ -127,7 +128,7 @@ class RvStateMotionTest {
         compose.rvChange { loading = false }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS / 2L)
         assertTrue("half way the skeleton is still there", compose.rvTagged(RvPart.SKELETON_DISC) > 0)
-        assertEquals("and the empty state under it", 1, compose.rvCount(EMPTY, unmerged = true))
+        assertEquals("and the empty state under it", 1, compose.rvCount(rvText(R.string.rv_no_nodes_yet), unmerged = true))
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS.toLong())
         assertEquals("the skeleton has gone", 0, compose.rvTagged(RvPart.SKELETON_DISC))
     }
@@ -177,7 +178,6 @@ class RvStateMotionTest {
         const val NODE = "Hong Kong 02"
         const val PLACE = "香港"
         const val LATENCY = "42 ms"
-        const val EMPTY = "尚未新增訂閱"
         const val FAILED = "讀取失敗"
         const val RETRY = "重試"
         const val QUERY = "香港"

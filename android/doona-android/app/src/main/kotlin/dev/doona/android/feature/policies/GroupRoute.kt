@@ -46,14 +46,16 @@ internal fun GroupRoute(
     onEdit: (() -> Unit)? = null,
     onMissing: () -> Unit = onBack,
     seen: RvGroupContent? = null,
+    onAddSubscription: (() -> Unit)? = null,
+    onAddNode: (() -> Unit)? = null,
 ) {
     val viewModel: GroupViewModel = viewModel(factory = GroupViewModel.factory(nativeApi(), groupId, seen, localNetwork(), afterSwitch()))
-    GroupRoute(viewModel, groupId, onBack, onNodeDetail, onEdit, onMissing)
+    GroupRoute(viewModel, groupId, onBack, onNodeDetail, onEdit, onMissing, onAddSubscription, onAddNode)
 }
 
 /** A group's page on a given [viewModel]: the page as [GroupRoute] draws it, for a caller (a test) that makes its own. */
 @Composable
-internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -> Unit, onNodeDetail: (String) -> Unit = {}, onEdit: (() -> Unit)? = null, onMissing: () -> Unit = onBack) {
+internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -> Unit, onNodeDetail: (String) -> Unit = {}, onEdit: (() -> Unit)? = null, onMissing: () -> Unit = onBack, onAddSubscription: (() -> Unit)? = null, onAddNode: (() -> Unit)? = null) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val group = ui.group
@@ -95,9 +97,9 @@ internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -
             RvGroupPage(
                 shown,
                 if (read) {
-                    RvGroupActions(onBack, pick, onNodeDetail, apart, viewModel::onApply, viewModel::onTest, onEdit)
+                    RvGroupActions(onBack, pick, onNodeDetail, apart, viewModel::onApply, viewModel::onTest, onEdit, onAddSubscription, onAddNode)
                 } else {
-                    RvGroupActions(onBack, tap = null, detail = onNodeDetail, apart = null, apply = null, test = null, edit = onEdit.takeUnless { headerOnly })
+                    RvGroupActions(onBack, tap = null, detail = onNodeDetail, apart = null, apply = null, test = null, edit = onEdit.takeUnless { headerOnly }, addSubscription = onAddSubscription, addNode = onAddNode)
                 },
                 banner = failure?.takeIf { read }?.let { groupBanner(it, viewModel::retry) },
                 title = groupId.removePrefix(GROUP_ID_PREFIX),
