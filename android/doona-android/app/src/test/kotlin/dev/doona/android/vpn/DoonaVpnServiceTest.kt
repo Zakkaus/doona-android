@@ -284,17 +284,18 @@ class DoonaVpnServiceTest {
     }
 
     @Test
-    fun serviceDestructionClosesTheHeldTun() {
+    fun serviceDestructionClosesTheOriginalTunHeldAfterCoreDeath() {
         val app = ApplicationProvider.getApplicationContext<LifecycleApplication>()
         val engine = app.container.engine as ServiceEngine
         val lifecycle = Robolectric.buildService(DoonaVpnService::class.java).create()
         val held = try {
             lifecycle.get().onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
             engine.awaitSession { it.status is Status.Running }
-            app.core.startError = """{"kind":"config_invalid","diagnostics":[]}"""
-            engine.controller.rebuild()
+            val original = checkNotNull(app.lastTun)
+            app.core.failure.complete("""{"epoch":1}""")
             engine.awaitSession { it.status.trafficHeld }
-            checkNotNull(app.lastTun).also { assertTrue(it.fileDescriptor.valid()) }
+            assertTrue(original.fileDescriptor.valid())
+            original
         } finally {
             lifecycle.destroy()
         }

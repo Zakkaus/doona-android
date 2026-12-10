@@ -102,7 +102,6 @@ class TunnelControllerTest {
         startRunning()
         assertEquals(listOf("start"), core.events)
         assertEquals(listOf(AppRouting.Exclude(setOf(SELF))), host.routings)
-        assertTrue(host.tuns.single().closed)
         assertEquals("bootstrap DNS read before establish", FakeCore.Start(40, TunRoutes.MTU, "192.168.8.1:53"), core.starts.single())
         assertSame(host.owners, core.owners)
     }
@@ -153,10 +152,12 @@ class TunnelControllerTest {
         startRunning()
         controller.revoke(host)
         assertEquals(Status.Failed(FailureReason.Revoked), awaitStatus(Status::ended))
+        assertTrue(host.tuns.single().closed)
 
         startRunning()
         controller.stop()
         awaitStatus(Status::ended)
+        assertTrue(host.tuns.last().closed)
         controller.revoke(host)
         assertEquals(Status.Stopped, awaitStatus(Status::ended))
     }
@@ -434,7 +435,7 @@ class TunnelControllerTest {
         awaitStatus { it is Status.Running }
         assertEquals(listOf("start", "stop", "start"), core.events)
         assertEquals(AppRouting.Exclude(setOf(FIREFOX, SELF)), host.routings.last())
-        assertTrue(host.tuns.all { it.closed })
+        assertEquals(listOf(1, 0), host.tuns.map { it.closeCount })
     }
 
     @Test
@@ -448,7 +449,7 @@ class TunnelControllerTest {
         assertEquals(listOf("start"), core.events)
         // The capture kept is still watched.
         core.failure.complete("""{"epoch":1}""")
-        assertEquals(Status.Failed(FailureReason.CoreStopped), awaitStatus { it is Status.Failed })
+        assertEquals(Status.Failed(FailureReason.CoreStopped, trafficHeld = true, captureRequest = controller.currentRequest), awaitStatus { it is Status.Failed })
     }
 
     @Test
@@ -478,17 +479,19 @@ class TunnelControllerTest {
         assertEquals(running, controller.status.value)
 
         controller.coreStopped(session)
-        assertEquals(Status.Failed(FailureReason.CoreStopped), awaitStatus { it is Status.Failed })
+        assertEquals(Status.Failed(FailureReason.CoreStopped, trafficHeld = true, captureRequest = session.request), awaitStatus { it is Status.Failed })
         assertEquals(listOf("start", "stop"), core.events)
         assertEquals("EngineFailure", lastVpnStopCause(AppEvents.snapshot()))
     }
 
     @Test
     fun aFatalNetworkUpdateRecordsWhyTheTunnelStopped() {
-        startRunning()
+        val request = checkNotNull(controller.startSystem(host))
+        awaitStatus { it is Status.Running }
         core.networkThrows = UnsatisfiedLinkError("missing JNI entry")
         controller.refreshBootstrapDns(controller.networkEpoch.value, 6, listOf("192.0.2.53:53"))
-        assertEquals(Status.Failed(FailureReason.IncompatibleCore), awaitStatus { it is Status.Failed })
+        assertEquals(Status.Failed(FailureReason.IncompatibleCore, trafficHeld = true, captureRequest = request), awaitStatus { it is Status.Failed })
+        assertFalse(controller.session.value.recovering)
         assertEquals("NetworkUpdateFailed", lastVpnStopCause(AppEvents.snapshot()))
     }
 

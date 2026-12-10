@@ -65,7 +65,7 @@ internal class TunnelController(
     private var watcherJob: Job? = null // Owned by the command lane; stop joins it before restarting.
     private var lastEpoch = 0L // Guarded by lock.
     private var coreRunning = false // Touched only by run().
-    private var laneTun: Tun? = null // Owned by run(): the original fd while starting or holding traffic.
+    private var laneTun: Tun? = null // Keep the original fd open so honk losing its duplicate cannot remove the VPN.
     private var heldStartError: String? = null // Owned by run(): the error from the start on laneTun, if any.
     private var capturedAtMs: Long? = null // Touched only by run(): when the capture honk runs started.
     private var captureFailed = false // Guarded by lock: honk reported that capture dead.
@@ -107,8 +107,8 @@ internal class TunnelController(
      * A held tunnel or recovery wait retries on the existing service without returning a new start request.
      */
     fun requestStart(): Long? = synchronized(lock) {
-        if (_session.value.recovering) {
-            retryNow()
+        if (_status.value is Status.Failed && _session.value.recovering) {
+            rebuild { true }
             return null
         }
         if ((_status.value as? Status.Running)?.rebuildFailure != null || _status.value.trafficHeld) {
@@ -183,7 +183,8 @@ internal class TunnelController(
             val held = _status.value as? Status.Failed
             if (held?.trafficHeld == true) {
                 val covered = coversNat64()
-                if (held.routesCovered != covered) show(generation, held.copy(routesCovered = covered), startError = _session.value.startError)
+                val session = _session.value
+                if (held.routesCovered != covered) show(generation, held.copy(routesCovered = covered), recovering = session.recovering, startError = session.startError)
             }
             commands.trySend(Command.RefreshDns(epoch, next))
         }
@@ -193,8 +194,9 @@ internal class TunnelController(
     fun stop(cause: VpnStopCause = VpnStopCause.InApp, expectedRequest: Long? = null) {
         close(accept = {
             if (expectedRequest != null && expectedRequest != request) return@close false
+            val stopping = canStop(it)
             request = 0
-            if (!canStop(it)) return@close false
+            if (!stopping) return@close false
             host?.cancelRestart()
             true
         }, terminal = Status.Stopped, cause = cause)
@@ -219,7 +221,7 @@ internal class TunnelController(
         return true
     }
 
-    private fun canStop(status: Status) = status.active || _session.value.recovering || (status == Status.Stopping && systemOwned)
+    private fun canStop(status: Status) = status.active || _session.value.recovering || (status == Status.Stopping && host != null && request != 0L)
 
     /** The start [requested] never reached the service: ends it, unless the service took it or a newer command replaced it. */
     fun abandon(requested: Long) {
@@ -238,17 +240,19 @@ internal class TunnelController(
     fun rebuild() = rebuild { it.active }
 
     private fun rebuild(accept: (Status) -> Boolean) = submit(Status.Starting, accept = { host != null && accept(it) }) { g ->
+        recovery?.cancel()
+        recovery = null
         Command.Open(g, checkNotNull(host))
     }
 
     /** Only the observed generation may fail; two generations may have the same running timestamp. */
     fun coreStopped(observed: Session, reason: FailureReason = FailureReason.CoreStopped, cause: VpnStopCause = VpnStopCause.EngineFailure) {
-        close({ it is Status.Running && _session.value == observed }, Status.Failed(reason), cause, recover = reason != FailureReason.IncompatibleCore)
+        close({ it is Status.Running && _session.value == observed }, Status.Failed(reason, trafficHeld = true), cause)
     }
 
-    private fun close(accept: (Status) -> Boolean, terminal: Status, cause: VpnStopCause?, recover: Boolean = false, awaitTakeover: (suspend () -> Boolean)? = null): Boolean {
+    private fun close(accept: (Status) -> Boolean, terminal: Status, cause: VpnStopCause?, awaitTakeover: (suspend () -> Boolean)? = null): Boolean {
         val g = submit(Status.Stopping, accept) { g ->
-            if (!recover) {
+            if (!terminal.trafficHeld) {
                 systemOwned = false
                 recovery?.cancel()
                 recovery = null
@@ -256,7 +260,7 @@ internal class TunnelController(
                 recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
             }
             if (awaitTakeover == null && cause != null) VpnLog.stop(cause)
-            Command.Close(g, terminal, recover && systemOwned, awaitTakeover, cause)
+            Command.Close(g, terminal, awaitTakeover, cause)
         } ?: return false
         // A blocked native start can keep the lane from reaching stop. Opening honk holds no tun and is unbounded.
         val bound = startBoundMs + stopDeadlineMs + if (awaitTakeover == null) 0 else TAKEOVER_WAIT_MS
@@ -280,15 +284,17 @@ internal class TunnelController(
         val taken = command.awaitTakeover?.let { withTimeoutOrNull(TAKEOVER_WAIT_MS) { it() } == true }
         val begun = System.nanoTime()
         if (taken != null && isCurrent(command.generation)) VpnLog.stop(if (taken) VpnStopCause.OtherVpn else checkNotNull(command.cause))
-        stopCapture()
+        val failure = (command.terminal as? Status.Failed)?.takeIf { it.trafficHeld }
+        if (failure == null) stopCapture() else stopCore()
         synchronized(lock) {
             if (command.generation == generation) {
                 if (command.cause != null) VpnLog.action("stop", "complete", "ok", "ok", (System.nanoTime() - begun) / 1_000_000)
-                if (command.recover && systemOwned) {
-                    scheduleRecovery(command.generation, command.terminal)
+                val terminal = failure?.copy(routesCovered = coversNat64(), captureRequest = request)
+                    ?: if (taken == false) Status.Stopped else command.terminal
+                if (failure != null && systemOwned && failure.reason != FailureReason.IncompatibleCore) {
+                    scheduleRecovery(command.generation, terminal)
                 } else {
-                    val terminal = if (taken == false) Status.Stopped else command.terminal
-                    host = null
+                    if (terminal.ended) host = null
                     revoking = false
                     show(command.generation, terminal)
                 }
@@ -298,30 +304,23 @@ internal class TunnelController(
     }
 
     /** A failed retry and a new core death both consume the next delay for this system session. */
-    private fun scheduleRecovery(g: Long, failure: Status) {
+    private fun scheduleRecovery(g: Long, failure: Status, startError: String? = null) {
         val wait = recoveryDelayMs
         recoveryDelayMs = (wait * 2).coerceAtMost(MAX_RECOVERY_DELAY_MS)
         recovery = scope.launch {
             delay(wait)
             synchronized(lock) {
-                if (generation == g) retryNow()
+                if (generation == g) rebuild { true }
             }
         }
-        show(g, failure, recovering = true)
-    }
-
-    /** Called under lock, either by the timer or a Connect tap during its wait. */
-    private fun retryNow() {
-        recovery?.cancel()
-        recovery = null
-        enqueueStart(++generation, checkNotNull(host))
+        show(g, failure, recovering = true, startError = startError)
     }
 
     /** The new generation, or null when [accept] refused the current status. */
     private inline fun submit(next: Status, accept: (Status) -> Boolean, command: (Long) -> Command): Long? = synchronized(lock) {
         if (!accept(_status.value)) return null
         generation++
-        show(generation, next)
+        show(generation, next, recovering = next == Status.Starting && _session.value.recovering)
         // Queued under the lock, so the queue order is the generation order.
         commands.trySend(command(generation))
         generation
@@ -333,11 +332,10 @@ internal class TunnelController(
     private fun publish(g: Long, status: Status, startBlock: VpnStartBlock? = null, startError: String? = null): Boolean = synchronized(lock) {
         (g == generation).also { current ->
             if (current) {
-                if (status is Status.Failed && !status.trafficHeld && startBlock == null && startError?.let(::isConfigError) != true &&
-                    systemOwned &&
-                    status.reason !in NO_RECOVERY
+                if (status is Status.Failed && (!status.trafficHeld || _session.value.recovering) && startBlock == null &&
+                    systemOwned && status.reason !in NO_RECOVERY && startError?.let(::isConfigError) != true
                 ) {
-                    scheduleRecovery(g, status)
+                    scheduleRecovery(g, status, startError.takeIf { status.trafficHeld })
                 } else {
                     if (status.ended) {
                         host = null
@@ -484,7 +482,6 @@ internal class TunnelController(
             coreRunning = false
             return StartFailure(FailureReason.StartFailed, coreStartError(error))
         }
-        closeTun()
         capturedAtMs = System.currentTimeMillis()
         // Reports queued during the start come next and are compared with the network the start read.
         dns = snapshot
@@ -581,7 +578,7 @@ internal class TunnelController(
     private sealed interface Command {
         data class Open(val generation: Long, val host: TunHost, val startBlock: VpnStartBlock? = null) : Command
 
-        data class Close(val generation: Long, val terminal: Status, val recover: Boolean, val awaitTakeover: (suspend () -> Boolean)?, val cause: VpnStopCause?) : Command
+        data class Close(val generation: Long, val terminal: Status, val awaitTakeover: (suspend () -> Boolean)?, val cause: VpnStopCause?) : Command
 
         data class RefreshDns(val epoch: Long, val dns: BootstrapDns) : Command
     }

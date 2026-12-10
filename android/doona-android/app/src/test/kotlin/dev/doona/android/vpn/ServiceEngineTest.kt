@@ -386,11 +386,12 @@ class ServiceEngineTest {
     }
 
     @Test
-    fun honkFoundFailedWhileRunningStopsTheSession() = runBlocking {
+    fun honkFoundFailedWhileRunningStopsForwardingButKeepsCapture() = runBlocking {
         engine.launch(Dispatchers.IO.limitedParallelism(1))
-        connected()
+        val request = connected()
         core.failure.complete("""{"epoch":1,"reason":"tunnel I/O failed"}""")
-        assertEquals(Status.Failed(FailureReason.CoreStopped), withTimeout(5_000) { engine.status.first { it is Status.Failed } })
+        val held = withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        assertEquals(Status.Failed(FailureReason.CoreStopped, trafficHeld = true, captureRequest = request), held)
         assertEquals(listOf("start", "stop"), core.events)
     }
 
