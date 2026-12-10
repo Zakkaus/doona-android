@@ -1,14 +1,19 @@
 package dev.doona.android.designsystem.rv
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -23,6 +28,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -162,31 +168,44 @@ private val BANNER = Any()
 
 /**
  * An empty state where a section is not set up yet (活動 with no subscription), as Revolut's product that is not opened
- * (revolut-ux3 §4): no glyph and no disc, the [title] over one [line], centred, then 歡迎's big button on the caller's
- * gutter ([RvPrimaryButton], owner q1211a 2026-12-11), or, with a [second] way in (新增節點 under 新增訂閱, owner
- * q-p5d-empty 2026-11-26), 歡迎's [RvButtonPair]; with no [add] the page's own 新增 adds (訂閱's bottom 新增, owner
- * 2026-11-26 21:58) and there is no button. The title keeps the row
- * title's step: Revolut's 44 sp is the hero's, not a notice's. It is a page's first block: the head's gap is above it and
- * it adds nothing there, as a first section title adds nothing ([RvSpace.headerGap]). For data that is empty inside a
- * card, [RvEmptyCaption].
+ * (revolut-ux3 §4): no glyph and no disc, the [title] over one [line], centred in the room the page leaves, then 歡迎's
+ * big button at the page's foot, where a bottom action stands (owner 2026-12-11, option C): [RvPrimaryButton], or, with a
+ * [second] way in (新增節點 under 新增訂閱, owner q-p5d-empty 2026-11-26), 歡迎's [RvButtonPair]; with no [add] the page's
+ * own 新增 adds (訂閱's bottom 新增, owner 2026-11-26 21:58) and there is no button. The title keeps the row title's step:
+ * Revolut's 44 sp is the hero's, not a notice's. It ends a page's scrolling column, whose spare height it takes; with
+ * none to spare the words and the buttons follow the content and scroll with it. While [shown] it fades in as a
+ * skeleton's content does, and out as a row does; the page gives it the room of what it replaces ([rvYields]). For data
+ * that is empty inside a card, [RvEmptyCaption].
  */
 @Composable
-internal fun RvEmptyState(
+internal fun ColumnScope.RvEmptyState(
+    shown: Boolean,
     title: String,
     line: String,
     add: String?,
     onAdd: () -> Unit,
     second: RvAddEntry? = null,
 ) {
-    Column(Modifier.fillMaxWidth().padding(bottom = RvSpace.chartGap), horizontalAlignment = Alignment.CenterHorizontally) {
+    val motion = Rv.motion
+    val transition = updateTransition(shown, "empty")
+    if (!transition.currentState && !transition.targetState) return
+    val alpha = transition.animateFloat({ motion.tween(if (targetState) RvMotion.HERO_FADE_MS else RvMotion.ITEM_OUT_MS, LinearEasing) }, "alpha") { if (it) 1f else 0f }
+    val part = Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha.value }.rvNoTouch(!shown).padding(horizontal = RvSpace.gutter - LocalRvColumnInset.current)
+    Spacer(Modifier.weight(1f))
+    Column(part, horizontalAlignment = Alignment.CenterHorizontally) {
         RvText(title, Rv.type.rowTitle, align = TextAlign.Center, maxLines = BANNER_TITLE_LINES)
         Spacer(Modifier.height(RvSpace.noteGap))
         RvText(line, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.Center, maxLines = BANNER_REASON_LINES)
-        if (add == null) return@Column
-        Spacer(Modifier.height(RvSpace.chartGap))
+    }
+    Spacer(Modifier.weight(1f))
+    if (add == null) return
+    Column(part.padding(top = RvSpace.chartGap)) {
         if (second == null) RvPrimaryButton(add, onAdd) else RvButtonPair(add, onAdd, second.label, second.onClick)
     }
 }
+
+/** What an [RvEmptyState] takes the place of while it is [shown]: still drawn as it fades out, but with no room of its own. */
+internal fun Modifier.rvYields(shown: Boolean): Modifier = if (shown) height(RvSpace.none).wrapContentHeight(Alignment.Top, unbounded = true) else this
 
 /** [RvEmptyState]'s second button: its [label], and what a tap opens. */
 internal class RvAddEntry(val label: String, val onClick: () -> Unit)

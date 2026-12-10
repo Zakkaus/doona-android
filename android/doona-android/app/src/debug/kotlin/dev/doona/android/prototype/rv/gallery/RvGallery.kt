@@ -2,7 +2,9 @@ package dev.doona.android.prototype.rv.gallery
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
@@ -150,12 +152,16 @@ internal fun RvGalleryBanners() {
 @Composable
 internal fun RvGalleryEmpty(onAdd: () -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(RvSpace.cardGap)) {
-        RvEmptyState(
-            stringResource(R.string.rv_empty_subscription),
-            stringResource(R.string.rv_empty_subscription_line),
-            stringResource(R.string.rv_add_subscription),
-            onAdd,
-        )
+        // Alone, not a page's end, it takes its own height.
+        Column(Modifier.height(IntrinsicSize.Min)) {
+            RvEmptyState(
+                true,
+                stringResource(R.string.rv_empty_subscription),
+                stringResource(R.string.rv_empty_subscription_line),
+                stringResource(R.string.rv_add_subscription),
+                onAdd,
+            )
+        }
         RvEmptyCaption(stringResource(R.string.rv_conn_off_title), stringResource(R.string.rv_conn_off_line))
     }
 }

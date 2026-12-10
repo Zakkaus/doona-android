@@ -77,6 +77,7 @@ import dev.doona.android.designsystem.rv.rvReorder
 import dev.doona.android.designsystem.rv.rvReorderViewport
 import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
+import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.feature.activity.label
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvNode
@@ -177,22 +178,18 @@ internal fun RvPolicyScreen(
         RvBannerSlot(banner)
         RvBusySlot(changing)
         // One host: the skeleton only while the cards are still waiting; the empty state and the cards fade in over it.
-        RvSkeletonFade(loading && noSubscription == null, { if (!skeletonHeld) Column { PolicySkeleton(state, profile) } }) {
+        RvSkeletonFade(loading && noSubscription == null, { if (!skeletonHeld) Column { PolicySkeleton(state, profile) } }, Modifier.rvYields(noSubscription != null)) {
             Column {
-                if (noSubscription != null) {
-                    RvGutter {
-                        RvEmptyState(
-                            stringResource(R.string.rv_empty_subscription),
-                            stringResource(R.string.rv_empty_subscription_line),
-                            stringResource(R.string.rv_add_subscription),
-                            noSubscription,
-                        )
-                    }
-                } else {
-                    profile?.let { PolicyContent(state, onChange, routes, configRev, it, groupsEditable, groups, reorder) }
-                }
+                if (noSubscription == null) profile?.let { PolicyContent(state, onChange, routes, configRev, it, groupsEditable, groups, reorder) }
             }
         }
+        RvEmptyState(
+            noSubscription != null,
+            stringResource(R.string.rv_empty_subscription),
+            stringResource(R.string.rv_empty_subscription_line),
+            stringResource(R.string.rv_add_subscription),
+            noSubscription ?: {},
+        )
     }
 }
 

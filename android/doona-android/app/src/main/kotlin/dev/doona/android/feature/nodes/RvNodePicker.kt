@@ -68,6 +68,7 @@ import dev.doona.android.designsystem.rv.rvGlassSource
 import dev.doona.android.designsystem.rv.rvPageArrived
 import dev.doona.android.designsystem.rv.rvShade
 import dev.doona.android.designsystem.rv.rvSharedSearch
+import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvNode
@@ -184,9 +185,9 @@ internal fun RvNodePicker(
                 }
                 // The list's skeleton fades into the list in its place, under the same field and scroll.
                 if (!loading || banner == null) {
-                    RvSkeletonFade(loading, { Column { RvNodeSectionSkeleton() } }) {
+                    RvSkeletonFade(loading, { Column { RvNodeSectionSkeleton() } }, Modifier.rvYields(empty)) {
                         Column(Modifier.fillMaxWidth()) {
-                            Column { ListStart(empty, apply, onApply, onAdd, onAddNode, noMatch = query.isNotBlank() && matching.isEmpty(), groupsCard) }
+                            Column { ListStart(empty, apply, onApply, noMatch = query.isNotBlank() && matching.isEmpty(), groupsCard) }
                             var first = 0
                             sections.forEach { sub ->
                                 val members = rvSectionOrder(nodes.filter { it.subscriptionId == (sub?.id ?: RV_INLINE) }, order, titles)
@@ -200,6 +201,8 @@ internal fun RvNodePicker(
                         }
                     }
                 }
+                RvNoSubscription(empty, onAdd, onAddNode)
+                if (empty) Spacer(Modifier.height(RvSpace.gutter))
                 Spacer(Modifier.windowInsetsBottomHeight(bottom))
             }
             RvBar(glass, insets, rvShade(scroll)) {
@@ -255,8 +258,7 @@ private fun rvGroupsCard(groups: RvPickerGroups?, query: String, matching: Set<S
 }
 
 /**
- * What stands over the picker's sections once the catalog is read: with no node ([empty]) the empty state and its
- * 新增訂閱 ([onAdd]); else 套用到 while the main group's networks are apart ([apply]), then the main group's member groups
+ * What stands over the picker's sections once the catalog is read, unless there is no node ([empty]): 套用到 while the main group's networks are apart ([apply]), then the main group's member groups
  * ([memberGroups]). A search that matches no node ([noMatch]) says so under the chips, where the list would start.
  */
 @Composable
@@ -264,12 +266,10 @@ private fun ListStart(
     empty: Boolean,
     apply: RvApplyTo?,
     onApply: (RvApplyTo) -> Unit,
-    onAdd: () -> Unit,
-    onAddNode: (() -> Unit)?,
     noMatch: Boolean,
     memberGroups: (@Composable () -> Unit)?,
 ) {
-    if (empty) RvGutter { RvNoSubscription(onAdd, onAddNode) } else RvMainChoices(apply, onApply, memberGroups)
+    if (!empty) RvMainChoices(apply, onApply, memberGroups)
     // It folds open as the last section folds away, and away as one comes back.
     RvFold(noMatch) { RvGutter { RvEmptyCaption(stringResource(R.string.rv_nodes_no_match), stringResource(R.string.rv_conn_none_line)) } }
 }

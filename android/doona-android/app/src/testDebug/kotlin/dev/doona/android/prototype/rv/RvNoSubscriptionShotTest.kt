@@ -58,6 +58,14 @@ class RvNoSubscriptionShotTest {
 
     @Test fun nodesFs200() = shot("nodes-page-empty", fontScale = RV_FS200) { Nodes() }
 
+    @Test
+    @Config(qualifiers = "+w360dp-h640dp")
+    fun nodesSmall() = shot("nodes-page-empty-small", dark = false) { Nodes() }
+
+    @Test
+    @Config(qualifiers = "+w360dp-h640dp")
+    fun nodesSmallFs200() = shot("nodes-page-empty-small", fontScale = RV_FS200) { Nodes() }
+
     @Test fun subsLight() = shot("subs-empty", dark = false) { Subs() }
 
     @Test fun subsDark() = shot("subs-empty", dark = true) { Subs() }

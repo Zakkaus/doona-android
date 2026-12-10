@@ -3,6 +3,7 @@ package dev.doona.android.feature.activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,7 @@ import dev.doona.android.designsystem.rv.rvGlassSource
 import dev.doona.android.designsystem.rv.rvNavMiddle
 import dev.doona.android.designsystem.rv.rvShade
 import dev.doona.android.designsystem.rv.rvShortWindow
+import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.engine.Mode
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
@@ -111,6 +113,7 @@ internal fun RvActivityScreen(
     val look = remember(hero, nodes, loading) { HeroLook(hero, nodes, loading) }
     val fastest = remember(nodes) { nodes.fastest(FASTEST) }
     val short = rvShortWindow()
+    val empty = subscriptions != null && noSubscription != null
     CompositionLocalProvider(LocalRvCovered provides resting) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
@@ -133,28 +136,23 @@ internal fun RvActivityScreen(
                     if (switching) RvBusy()
                     // One host: the skeleton only while the cards are still waiting; a failed read, the empty state and
                     // the cards all fade in over it in its place.
-                    RvSkeletonCards(loading && subscriptions != null && noSubscription == null, { ActivitySkeleton(mode, steady.node?.name ?: RV_NO_VALUE) }) {
-                        if (subscriptions == null) {
-                            TrafficTiles(state, routes.traffic)
-                            RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
-                        } else if (noSubscription != null) {
-                            RvEmptyState(
-                                stringResource(R.string.rv_empty_subscription),
-                                stringResource(R.string.rv_welcome_line),
-                                stringResource(R.string.rv_add_subscription),
-                                noSubscription,
-                                RvAddEntry(stringResource(R.string.rv_paste_share_links), routes.pasteLinks),
-                            )
-                        } else {
-                            OutboundCard(steady, mode, routes, nodes, rules, cards)
-                            TrafficTiles(state, routes.traffic)
-                            RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
-                            // Nodes with no subscription (組態內 or a file's) leave no card to sum: no 「0 B 剩餘」 over nothing.
-                            if (subscriptions.isNotEmpty()) RvSubscriptionsCard(subscriptions, cards.nowEpochMs, routes.subscriptions)
-                            RvFastestCard(fastest, steady.node?.id ?: cards.mainNodeId, routes.nodes)
+                    Box(Modifier.rvYields(empty)) {
+                        RvSkeletonCards(loading && subscriptions != null && noSubscription == null, { ActivitySkeleton(mode, steady.node?.name ?: RV_NO_VALUE) }) {
+                            if (subscriptions == null) {
+                                TrafficTiles(state, routes.traffic)
+                                RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
+                            } else if (!empty) {
+                                OutboundCard(steady, mode, routes, nodes, rules, cards)
+                                TrafficTiles(state, routes.traffic)
+                                RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
+                                // Nodes with no subscription (組態內 or a file's) leave no card to sum: no 「0 B 剩餘」 over nothing.
+                                if (subscriptions.isNotEmpty()) RvSubscriptionsCard(subscriptions, cards.nowEpochMs, routes.subscriptions)
+                                RvFastestCard(fastest, steady.node?.id ?: cards.mainNodeId, routes.nodes)
+                            }
                         }
                     }
                 }
+                NoSubscription(empty, noSubscription ?: {}, routes.pasteLinks)
                 RvPageEndRoom(RvPageEnd.Nav, insets)
             }
             RvTopBar(glass, insets, rvShade(scroll), onSearch = routes.search, onStats = routes.stats, Modifier.align(Alignment.TopCenter), routes.subscriptions)
@@ -163,6 +161,16 @@ internal fun RvActivityScreen(
         }
     }
 }
+
+@Composable
+private fun ColumnScope.NoSubscription(shown: Boolean, onAdd: () -> Unit, onPaste: () -> Unit) = RvEmptyState(
+    shown,
+    stringResource(R.string.rv_empty_subscription),
+    stringResource(R.string.rv_welcome_line),
+    stringResource(R.string.rv_add_subscription),
+    onAdd,
+    RvAddEntry(stringResource(R.string.rv_paste_share_links), onPaste),
+)
 
 /**
  * Where 活動 leads: a traffic tile (流量詳情 on its direction), 統計, the search page (the search pill), 節點 (最快節點's header, and the hero's 節點 pill

@@ -126,7 +126,7 @@ internal class RvGroupFilter(val query: String = "", val source: String? = null,
  * and the 套用到 control is not there; the chosen rows begin with Score's mark (Score for both networks, Score TCP, Score
  * UDP). Member rows show the coverage state honk reports ([RvPolicyGroup.states]); the Score cards show the group's
  * compare count when combined and 「—」 when split.
- * A group with no member at all says so in place of the list.
+ * A group with no member at all says so in place of the list, with nothing to search or test.
  *
  * Under the search field stand the 節點 page's two chips: the subscription (one picked, only its section shows, open; or
  * all of them) and the order (延遲, 穩定, 名稱 or 地區, applied inside each section). They filter the list below them,
@@ -150,13 +150,14 @@ internal fun RvGroupPage(
     val picked = rememberSaveable { mutableStateOf(filter.source) }
     val sorted = rememberRvNodeSort(filter.order)
     val edit = stringResource(R.string.rv_menu_edit)
+    val empty = content?.group?.isEmpty() == true
     RvScrollPage(
         name,
         insets,
         modifier,
         onBack = actions.back,
         actions = actions.edit?.let { onEdit -> { glass -> RvGlassButton(glass, R.drawable.rv_sym_edit, edit, onEdit) } },
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_test_group), actions.test ?: {}, enabled = actions.test != null) },
+        bottomAction = if (empty) null else ({ RvPrimaryButton(stringResource(R.string.rv_policy_test_group), actions.test ?: {}, enabled = actions.test != null) }),
     ) { titleBlock ->
         // Known by its id alone, the page is its header and 測試群組 until the group is read; the caption and the cards
         // then fade in on the same page.
@@ -177,6 +178,14 @@ internal fun RvGroupPage(
                 Column(Modifier.fillMaxWidth()) { GroupBody(content, actions, banner, typed, picked, sorted) }
             }
         }
+        RvEmptyState(
+            empty && actions.addSubscription != null,
+            stringResource(R.string.rv_group_empty),
+            stringResource(R.string.rv_group_empty_line),
+            stringResource(R.string.rv_add_subscription),
+            actions.addSubscription ?: {},
+            actions.addNode?.let { RvAddEntry(stringResource(R.string.rv_addnode), it) },
+        )
     }
 }
 
@@ -186,7 +195,10 @@ internal fun RvGroupPage(
  */
 private fun picksItself(actions: RvGroupActions) = actions.tap == null && actions.apart != null
 
-/** [RvGroupPage] under its header once the group is known: the cards, the search and chips, then the nodes. */
+/** Nothing to search, test or choose. */
+private fun RvPolicyGroup.isEmpty() = members.isEmpty() && groups.isEmpty()
+
+/** [RvGroupPage] under its header once the group is known: the cards, the search and chips, then the nodes; an empty group's cards alone. */
 @Composable
 private fun GroupBody(
     content: RvGroupContent,
@@ -201,6 +213,11 @@ private fun GroupBody(
     // A pick whose subscription an update removed falls back to every subscription, chip and list alike.
     val pick = picked.value?.takeIf { it in sources }
     RvGutter(banner = banner) { GroupCards(content, actions) }
+    if (group.isEmpty()) {
+        Spacer(Modifier.height(RvSpace.controlGap))
+        if (actions.addSubscription == null) RvGutter { RvEmptyCaption(stringResource(R.string.rv_group_empty), stringResource(R.string.rv_group_empty_line)) }
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
         RvSearchSlot { RvSearchField(null, typed.value, { typed.value = it }, it) }
         val (subChip, orderChip) = rvNodeChips(content.subscriptions, group.members, pick, sorted.value, { picked.value = it }, { sorted.value = it })
@@ -298,22 +315,6 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
                     // From the node itself: one leaving may no longer be a member.
                     SectionRow(node, stringResource(node.place.label), order, choice, memberLead(content, node.id), pickNode, actions.detail)
                 }
-            }
-        }
-    }
-    if (group.members.isEmpty() && group.groups.isEmpty()) {
-        RvGutter {
-            val addSubscription = actions.addSubscription
-            if (addSubscription != null) {
-                RvEmptyState(
-                    stringResource(R.string.rv_group_empty),
-                    stringResource(R.string.rv_group_empty_line),
-                    stringResource(R.string.rv_add_subscription),
-                    addSubscription,
-                    actions.addNode?.let { RvAddEntry(stringResource(R.string.rv_addnode), it) },
-                )
-            } else {
-                RvEmptyCaption(stringResource(R.string.rv_group_empty), stringResource(R.string.rv_group_empty_line))
             }
         }
     }

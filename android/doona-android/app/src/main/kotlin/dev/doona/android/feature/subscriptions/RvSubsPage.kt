@@ -1,5 +1,6 @@
 package dev.doona.android.feature.subscriptions
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvFirstNotice
 import dev.doona.android.designsystem.rv.rvRemoveTrailing
+import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.feature.model.RvSubscription
@@ -137,21 +139,19 @@ internal fun RvSubsPage(
     }
     RvScrollPage(title, insets, onBack = actions.back, actions = updateAll, bottomAction = add) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
+        // The 組態內 card is the list's last row, so it comes and goes with its gap as a card does.
+        val rows: List<Any> = state.subscriptions + listOfNotNull(EXTRA.takeIf { extra != null && extraShown })
+        val empty = !loading && rows.isEmpty() && !extraKeepsPage
         RvGutter(banner = rvFirstNotice(banner.takeUnless { loading }, failed)) {
-            RvSkeletonCards(loading, { SubsSkeleton(state.subscriptions) }) {
-                // The empty state is the list's last row gone (and its first one coming), so either moves as one.
-                val emptyState: (@Composable () -> Unit)? = if (extraKeepsPage) {
-                    null
-                } else {
-                    { RvEmptyState(stringResource(R.string.rv_empty_subscription), stringResource(R.string.rv_empty_subscription_line), null, {}) }
-                }
-                // The 組態內 card is the list's last row, so it comes and goes with its gap as a card does.
-                val rows: List<Any> = state.subscriptions + listOfNotNull(EXTRA.takeIf { extra != null && extraShown })
-                RvItems(rows, { if (it is RvSubscription) it.id else EXTRA }, RvSpace.cardGap, emptyState) { row ->
-                    if (row is RvSubscription) SubscriptionCard(row, actions, state.nowEpochMs, if (removable) RvRowRemove { actions.delete(row.id) } else null) else extra?.invoke()
+            Box(Modifier.rvYields(empty)) {
+                RvSkeletonCards(loading, { SubsSkeleton(state.subscriptions) }) {
+                    RvItems(rows, { if (it is RvSubscription) it.id else EXTRA }, RvSpace.cardGap) { row ->
+                        if (row is RvSubscription) SubscriptionCard(row, actions, state.nowEpochMs, if (removable) RvRowRemove { actions.delete(row.id) } else null) else extra?.invoke()
+                    }
                 }
             }
         }
+        RvEmptyState(empty, stringResource(R.string.rv_empty_subscription), stringResource(R.string.rv_empty_subscription_line), null, {})
     }
     val deleting = state.subscriptions.firstOrNull { it.id == state.deletingId }
     RvDeleteSubscriptionSheet(deleting, { actions.confirmDelete(it.id) }, { actions.delete(null) })

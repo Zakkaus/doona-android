@@ -1,6 +1,7 @@
 package dev.doona.android.feature.nodes
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvSubscription
@@ -107,16 +109,15 @@ internal fun RvNodePickerPage(
         RvBusySlot(selecting)
         // The list's skeleton fades into the list (or the empty state) in its place, under the same controls and scroll;
         // a failed read leaves the banner alone.
-        RvSkeletonFade(loading && banner == null, { RvNodeSectionSkeleton() }) {
+        RvSkeletonFade(loading && banner == null, { RvNodeSectionSkeleton() }, Modifier.rvYields(empty)) {
             Column(Modifier.fillMaxWidth()) {
-                if (empty) {
-                    RvGutter { RvNoSubscription(onAdd, onAddNode) }
-                } else if (!loading) {
+                if (!empty && !loading) {
                     RvMainChoices(apply, onApply, memberGroups)
                     RvNodeGroups(groups, currentId, order, nowEpochMs, alsoCurrent, score, onDetail, onPick)
                 }
             }
         }
+        RvNoSubscription(empty, onAdd, onAddNode)
     }
 }
 
@@ -138,7 +139,8 @@ internal fun rvNoChips(empty: Boolean, loading: Boolean, banner: RvNotice?): Boo
 
 /** The node lists' empty state: no subscription yet, 新增訂閱 ([onAdd]) and, with [onAddNode], 新增節點. One for the main node's page and the pickers. */
 @Composable
-internal fun RvNoSubscription(onAdd: () -> Unit, onAddNode: (() -> Unit)?) = RvEmptyState(
+internal fun ColumnScope.RvNoSubscription(shown: Boolean, onAdd: () -> Unit, onAddNode: (() -> Unit)?) = RvEmptyState(
+    shown,
     stringResource(R.string.rv_no_nodes_yet),
     stringResource(R.string.rv_welcome_line),
     stringResource(R.string.rv_add_subscription),

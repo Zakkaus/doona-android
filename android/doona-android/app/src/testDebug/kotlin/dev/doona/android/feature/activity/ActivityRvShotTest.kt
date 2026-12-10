@@ -179,6 +179,11 @@ class ActivityRvShotTest {
     @Config(qualifiers = RV_EN)
     fun emptyEn() = emptyActivity("activity-empty-en")
 
+    /** A window with no room for the empty state under the header: it follows the header and the page scrolls. */
+    @Test
+    @Config(qualifiers = "+w360dp-h640dp")
+    fun emptySmall() = emptyActivity("activity-empty-small")
+
     private fun emptyActivity(screen: String = "activity-empty", dark: Boolean = false, fontScale: Float = 1f) =
         shot(screen, dark, fontScale, honk = { empty() }) { stop(Status.Stopped) }
 

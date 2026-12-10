@@ -77,6 +77,7 @@ import dev.doona.android.designsystem.rv.rvMoves
 import dev.doona.android.designsystem.rv.rvPress
 import dev.doona.android.designsystem.rv.rvSegmentHeight
 import dev.doona.android.designsystem.rv.rvSharedFlag
+import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvNodeDisc
@@ -150,11 +151,9 @@ internal fun RvNodesPage(
         RvBannerSlot(banner)
         // One host: the skeleton only while the catalog is still coming; a failed read (the banner alone), the empty
         // state and the cards fade in over it.
-        RvSkeletonFade(loading && banner == null, { Column { NodesSkeleton(onAllNodes) } }) {
+        RvSkeletonFade(loading && banner == null, { Column { NodesSkeleton(onAllNodes) } }, Modifier.rvYields(empty)) {
             Column {
-                if (empty) {
-                    RvGutter { RvNoSubscription(onAdd, onAddNode) }
-                } else if (!loading) {
+                if (!empty && !loading) {
                     RvGutter {
                         TopCard(listed.top(showSteadiest), shown.current, showSteadiest, comparable, { steadiest = it }, onOpen, onAllNodes)
                         MapCard(shown)
@@ -167,6 +166,7 @@ internal fun RvNodesPage(
                 }
             }
         }
+        RvNoSubscription(empty, onAdd, onAddNode)
     }
 }
 
