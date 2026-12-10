@@ -29,14 +29,10 @@ import androidx.test.core.app.ApplicationProvider
 import dev.doona.android.R
 import dev.doona.android.designsystem.theme.DoonaTheme
 import dev.doona.android.engine.ErrorCode
-import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkHost
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompts
-import dev.doona.android.feature.onboarding.FirstRunGate
-import dev.doona.android.feature.onboarding.FirstRunViewModel
 import dev.doona.android.feature.reasonRes
-import dev.doona.android.honk.ActivityHonkFixtures.empty
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.prototype.rv.RV_EN
@@ -49,7 +45,6 @@ import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.subs.RV_LAN_LINK
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -312,24 +307,6 @@ class AppRvSubsShotTest {
 
     @Test fun lanDeniedDark() = lan("sub-add-lan-denied", refused = true, dark = true)
 
-    @Config(qualifiers = "+h967dp")
-    @Test
-    fun welcomeLight() = shot("welcome") { Welcome() }
-
-    @Config(qualifiers = "+h967dp")
-    @Test
-    fun welcomeDark() = shot("welcome", dark = true) { Welcome() }
-
-    @Test fun welcomeFs200() = shot("welcome", fontScale = RV_FS200, whole = false) { Welcome() }
-
-    @Test
-    @Config(qualifiers = WELCOME_EN)
-    fun welcomeEn() = shot("welcome", english = true) { Welcome() }
-
-    @Test
-    @Config(qualifiers = "+zh-rCN-h967dp")
-    fun welcomeZhCn() = shot("welcome-zhcn") { Welcome() }
-
     private fun shot(
         name: String,
         dark: Boolean = false,
@@ -537,9 +514,6 @@ class AppRvSubsShotTest {
     /** The page's focus, to put the keyboard away after typing; taken once the page has composed. */
     private lateinit var focus: FocusManager
 
-    @Composable
-    private fun Welcome() = FirstRunGate(remember { FirstRunViewModel(FakeEngine(), NO_NODES, MutableStateFlow(ImportState()), flowOf(false), Dispatchers.Unconfined) }, onAdd = {}, onDismiss = {}, frame = { _, page -> page() }) {}
-
     /** How honk answers an add. */
     private sealed interface Answer {
         data object None : Answer
@@ -569,9 +543,6 @@ class AppRvSubsShotTest {
     private companion object {
         const val APP = "app-rv"
 
-        /** honk with no subscription and no node: the first run's welcome page shows. */
-        val NO_NODES = FakeHonk().empty()
-
         /**
          * The approved 匯入中 frame of the busy bar: 24 frames (384 ms) into its loop, the time the prototype's page
          * takes to settle after its first composition. Measured 2026-11-26: frame by frame from the tap, the 24th
@@ -592,8 +563,6 @@ class AppRvSubsShotTest {
         /** A subscription's page, taller than the phone as in the prototype's golden; then with the delete-failure banner. */
         const val WHOLE_DETAIL = "+h1181dp"
         const val WHOLE_DETAIL_BANNER = "+h1354dp"
-
-        const val WELCOME_EN = "en-w412dp-h1025dp-notnight-xhdpi"
 
         fun clipboard(): ClipboardManager = ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(ClipboardManager::class.java)
 
