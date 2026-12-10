@@ -31,6 +31,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.background.BackgroundOffer
+import dev.doona.android.feature.background.Oem
 import dev.doona.android.feature.localnetwork.LocalNetworkHost
 import dev.doona.android.feature.permissions.NotifyState
 import dev.doona.android.feature.permissions.Permission
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -115,8 +117,12 @@ class MainActivity : ComponentActivity() {
         val settings = AppSettings.get(this)
         // Answered in this run at once, whether or not the store takes it, so a failed write never offers it twice.
         val backgroundAnswered = MutableStateFlow(false)
+        val background = ActivityBackgroundSystem(this)
         val backgroundOffer = BackgroundOffer(
-            due = combine(engine.status, settings.backgroundPromptDismissed, backgroundAnswered) { status, dismissed, answered -> status is Status.Running && !dismissed && !answered },
+            due = combine(engine.status, settings.backgroundPromptDismissed, backgroundAnswered) { status, dismissed, answered ->
+                // With the battery unrestricted and no maker's screen to open, the page has nothing left to set.
+                status is Status.Running && !dismissed && !answered && !(background.oem == Oem.Other && background.batteryUnrestricted())
+            }.flowOn(Dispatchers.IO),
             open = { page.value = BackgroundKey },
             dismiss = {
                 backgroundAnswered.value = true

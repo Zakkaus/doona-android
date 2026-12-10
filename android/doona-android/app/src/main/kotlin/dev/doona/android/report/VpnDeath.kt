@@ -5,7 +5,9 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import androidx.annotation.StringRes
 import dev.doona.android.R
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 /** Why Android ended the process a session died with, as the next process reads it: the words of its drop. */
 internal enum class ExitCause(@StringRes val text: Int) {
@@ -44,9 +46,12 @@ internal enum class ExitCause(@StringRes val text: Int) {
 /** A session its process died in: when the tunnel went down with it ([atEpochMs]) and why. */
 internal data class VpnDeath(val atEpochMs: Long, val cause: ExitCause)
 
-/** The death the VPN notices found when this process started, for 事件. */
+/** The death the VPN notices found when this process started, for 事件 and 活動's notice. */
 internal object VpnDeaths {
     val last = MutableStateFlow<VpnDeath?>(null)
+
+    /** Whether the system ended it, which 背景執行's settings can prevent; not the user, doona's own crash or a cause unknown. */
+    val bySystem: Flow<Boolean> = last.map { it?.cause == ExitCause.Killed || it?.cause == ExitCause.LowMemory }
 }
 
 /**

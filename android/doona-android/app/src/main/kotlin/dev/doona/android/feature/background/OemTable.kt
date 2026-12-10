@@ -9,14 +9,18 @@ internal enum class Oem(@StringRes val system: Int, @StringRes val open: Int, @S
     Oppo(R.string.rv_bg_oem_oppo, R.string.rv_bg_open_autostart, R.string.rv_bg_oppo_1, R.string.rv_bg_oppo_2, R.string.rv_bg_oppo_3),
     Vivo(R.string.rv_bg_oem_vivo, R.string.rv_bg_open_autostart, R.string.rv_bg_vivo_1, R.string.rv_bg_vivo_2, R.string.rv_bg_vivo_3),
     Huawei(R.string.rv_bg_oem_huawei, R.string.rv_bg_open_autostart, R.string.rv_bg_huawei_1, R.string.rv_bg_huawei_2, R.string.rv_bg_huawei_3),
+    Honor(R.string.rv_bg_oem_honor, R.string.rv_bg_open_autostart, R.string.rv_bg_huawei_1, R.string.rv_bg_huawei_2, R.string.rv_bg_huawei_3),
     Samsung(R.string.rv_bg_oem_samsung, R.string.rv_bg_open_battery, R.string.rv_bg_samsung_1, R.string.rv_bg_samsung_2, R.string.rv_bg_samsung_3),
     Meizu(R.string.rv_bg_oem_meizu, R.string.rv_bg_open_autostart, R.string.rv_bg_meizu_1, R.string.rv_bg_meizu_2, R.string.rv_bg_meizu_3),
+    Asus(R.string.rv_bg_oem_asus, R.string.rv_bg_open_autostart, R.string.rv_bg_asus_1, R.string.rv_bg_asus_2, R.string.rv_bg_other_1),
+    Transsion(R.string.rv_bg_oem_transsion, R.string.rv_bg_open_autostart, R.string.rv_bg_transsion_1, R.string.rv_bg_huawei_2, R.string.rv_bg_transsion_3),
     Other(R.string.rv_bg_oem_other, R.string.rv_bg_open_app, R.string.rv_bg_other_1, R.string.rv_bg_other_2, R.string.rv_bg_other_3),
 }
 
 /**
  * The maker of this phone by its `Build.MANUFACTURER` or, for a sub-brand sold under another maker's name, its
- * `Build.BRAND`: Xiaomi with Redmi and POCO, OPPO with realme and OnePlus, vivo with iQOO, Huawei with Honor.
+ * `Build.BRAND`: Xiaomi with Redmi and POCO, OPPO with realme and OnePlus, vivo with iQOO, Transsion with Tecno,
+ * Infinix and itel. Honor is told first, since its older phones can name Huawei as the manufacturer.
  * [Oem.Other] for any other.
  */
 internal fun detectOem(manufacturer: String?, brand: String?): Oem {
@@ -28,9 +32,12 @@ private val OEM_NAMES: List<Pair<Oem, List<String>>> = listOf(
     Oem.Xiaomi to listOf("xiaomi", "redmi", "poco"),
     Oem.Oppo to listOf("oppo", "realme", "oneplus"),
     Oem.Vivo to listOf("vivo", "iqoo"),
-    Oem.Huawei to listOf("huawei", "honor"),
+    Oem.Honor to listOf("honor"),
+    Oem.Huawei to listOf("huawei"),
     Oem.Samsung to listOf("samsung"),
     Oem.Meizu to listOf("meizu"),
+    Oem.Asus to listOf("asus"),
+    Oem.Transsion to listOf("transsion", "tecno", "infinix", "itel"),
 )
 
 /** One screen to try, in the order of [launchOrder]: an activity by component, one by action, or the app's own settings page. */
@@ -44,6 +51,13 @@ internal sealed interface OemLaunch {
     /** Android's own page for this app, which every system has: the last resort. */
     data object AppDetails : OemLaunch
 }
+
+/** Huawei's screens, which Honor's phones from before its own system have too. */
+private val HUAWEI_SCREENS = listOf(
+    OemLaunch.Component("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+    OemLaunch.Component("com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"),
+    OemLaunch.Component("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+)
 
 /**
  * The maker's autostart or battery screens, newest first as dontkillmyapp.com lists them by system version; a build
@@ -69,11 +83,10 @@ private val OEM_SCREENS: Map<Oem, List<OemLaunch>> = mapOf(
         OemLaunch.Component("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
         OemLaunch.Component("com.vivo.abe", "com.vivo.applicationbehaviorengine.ui.ExcessivePowerManagerActivity"),
     ),
-    Oem.Huawei to listOf(
-        OemLaunch.Component("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
-        OemLaunch.Component("com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"),
-        OemLaunch.Component("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
-    ),
+    Oem.Huawei to HUAWEI_SCREENS,
+    Oem.Honor to listOf(
+        OemLaunch.Component("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+    ) + HUAWEI_SCREENS,
     Oem.Samsung to listOf(
         OemLaunch.Component("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.usage.CheckableAppListActivity"),
         OemLaunch.Component("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
@@ -82,6 +95,15 @@ private val OEM_SCREENS: Map<Oem, List<OemLaunch>> = mapOf(
     Oem.Meizu to listOf(
         OemLaunch.Action("com.meizu.safe.security.SHOW_APPSEC"),
         OemLaunch.Component("com.meizu.safe", "com.meizu.safe.powerui.PowerAppPermissionActivity"),
+    ),
+    Oem.Asus to listOf(
+        OemLaunch.Component("com.asus.mobilemanager", "com.asus.mobilemanager.autostart.AutoStartActivity"),
+        OemLaunch.Component("com.asus.mobilemanager", "com.asus.mobilemanager.powersaver.PowerSaverSettings"),
+        OemLaunch.Component("com.asus.mobilemanager", "com.asus.mobilemanager.entry.FunctionActivity"),
+    ),
+    Oem.Transsion to listOf(
+        OemLaunch.Component("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
+        OemLaunch.Component("com.transsion.phonemanager", "com.itel.autobootmanager.activity.AutoBootMgrActivity"),
     ),
     Oem.Other to emptyList(),
 )

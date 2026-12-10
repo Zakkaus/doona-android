@@ -34,6 +34,7 @@ import dev.doona.android.report.ExportTokens
 import dev.doona.android.report.FlowEvents
 import dev.doona.android.report.ReportExport
 import dev.doona.android.report.ReportExporter
+import dev.doona.android.report.VpnDeaths
 import dev.doona.android.report.connectionOwnerUid
 import dev.doona.android.report.reportDir
 import dev.doona.android.vpn.GeoUpdateScheduler
@@ -141,8 +142,8 @@ class AppContainer(
     /** 日誌檢視's and 事件's streams: leaving the page keeps what it read; 事件 reads on while the tunnel runs, 日誌檢視 when back within honk's minute. */
     internal val diagStreams: DiagStreams by lazy { DiagStreams(nativeApi, uiScope, logLevels.level, engine.status, localNetwork) }
 
-    /** What the user refused on the way to connecting; [MainActivity] sets it, 活動 shows it. */
-    val connectRefusals = ConnectRefusals()
+    /** What the user refused on the way to connecting, which [MainActivity] sets, and a VPN the system stopped; 活動 shows them. */
+    val connectRefusals = ConnectRefusals(VpnDeaths.bySystem)
 
     /** The local network permission, asked for only when something on the local network failed (ARCH D26). */
     val localNetwork: LocalNetworkAccess by lazy { LocalNetworkAccess(::localNetworkGranted) }

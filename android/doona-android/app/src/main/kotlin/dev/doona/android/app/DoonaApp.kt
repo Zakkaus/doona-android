@@ -166,7 +166,7 @@ internal fun DoonaApp(
                 entry<ActivityKey> {
                     // 活動 draws its own floating nav; the gate's welcome page takes the welcome frame and its nav.
                     val releases = rememberOpenReleases { backStack.selectTab(Tab.Settings) }
-                    val routes = remember(backStack, onSystemSettings, releases, pasteLinks) { activityRoutes(backStack, onSystemSettings, releases, pasteLinks) }
+                    val routes = remember(backStack, refusals, onSystemSettings, releases, pasteLinks) { activityRoutes(backStack, refusals, onSystemSettings, releases, pasteLinks) }
                     FirstRunGate(engine, imports, onAdd = routes.addSubscription, onPasteLinks = routes.pasteLinks, frame = { scroll, page -> WelcomeFrame(onTab, onReselect, scroll, page) }) {
                         NodesPull(nodes, rememberRvPullState(), onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode) { look ->
                             ActivityRoute(engine, crashOffer, network, refusals, onConnect, routes, { nodes.load() }, look)
@@ -340,7 +340,7 @@ enum class SystemSettings { Network, Notifications }
  * Where 活動 leads: the pages with an entry here, among them those 更多 lists, [openReleases] for 檢查更新, 回報問題
  * for the crash notice's 匯出報告 too, and the system's settings for the notices that need them.
  */
-private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (SystemSettings) -> Unit, openReleases: () -> Unit, pasteLinks: () -> Unit) = ActivityRoutes(
+private fun activityRoutes(backStack: MutableList<NavKey>, refusals: ConnectRefusals, onSystemSettings: (SystemSettings) -> Unit, openReleases: () -> Unit, pasteLinks: () -> Unit) = ActivityRoutes(
     traffic = { backStack.push(TrafficKey(it)) },
     stats = { backStack.push(StatsKey) },
     search = { backStack.push(NodeSearchKey) },
@@ -363,6 +363,10 @@ private fun activityRoutes(backStack: MutableList<NavKey>, onSystemSettings: (Sy
     },
     networkSettings = { onSystemSettings(SystemSettings.Network) },
     notifySettings = { onSystemSettings(SystemSettings.Notifications) },
+    background = {
+        refusals.stopAnswered.value = true
+        backStack.push(BackgroundKey)
+    },
 )
 
 /**

@@ -272,5 +272,6 @@ internal fun activityTestRoutes(
         exportReport = exportReport,
         networkSettings = to("networkSettings"),
         notifySettings = to("notifySettings"),
+        background = to("background"),
     )
 }

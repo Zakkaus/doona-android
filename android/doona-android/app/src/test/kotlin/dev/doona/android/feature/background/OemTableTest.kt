@@ -12,9 +12,13 @@ class OemTableTest {
             "OPPO" to Oem.Oppo,
             "vivo" to Oem.Vivo,
             "HUAWEI" to Oem.Huawei,
-            "HONOR" to Oem.Huawei,
+            "HONOR" to Oem.Honor,
             "samsung" to Oem.Samsung,
             "Meizu" to Oem.Meizu,
+            "asus" to Oem.Asus,
+            "TECNO MOBILE LIMITED" to Oem.Transsion,
+            "INFINIX" to Oem.Transsion,
+            "itel" to Oem.Transsion,
             "Google" to Oem.Other,
         )
         cases.forEach { (manufacturer, oem) -> assertEquals(manufacturer, oem, detectOem(manufacturer, manufacturer)) }
@@ -30,7 +34,7 @@ class OemTableTest {
         assertEquals(Oem.Oppo, detectOem("OPPO", "realme"))
         assertEquals(Oem.Vivo, detectOem("vivo", "iQOO"))
         assertEquals(Oem.Vivo, detectOem("iQOO", null))
-        assertEquals(Oem.Huawei, detectOem("HUAWEI", "HONOR"))
+        assertEquals(Oem.Honor, detectOem("HUAWEI", "HONOR"))
     }
 
     @Test
@@ -53,6 +57,13 @@ class OemTableTest {
     fun everyMakerEndsOnTheAppsOwnSettingsPage() {
         Oem.entries.forEach { assertEquals(it.name, OemLaunch.AppDetails, launchOrder(it).last()) }
         assertEquals(listOf(OemLaunch.AppDetails), launchOrder(Oem.Other))
+    }
+
+    @Test
+    fun honorTriesItsOwnScreenThenHuaweis() {
+        val honor = launchOrder(Oem.Honor)
+        assertEquals("com.hihonor.systemmanager", (honor.first() as OemLaunch.Component).pkg)
+        assertEquals(launchOrder(Oem.Huawei), honor.drop(1))
     }
 
     @Test

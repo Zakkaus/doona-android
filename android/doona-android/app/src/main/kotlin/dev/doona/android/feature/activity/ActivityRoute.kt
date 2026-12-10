@@ -36,7 +36,7 @@ import kotlin.coroutines.CoroutineContext
 /**
  * Where 活動 leads, the shell's to give: the page's own routes ([RvActivityRoutes] without the latency test, which the
  * ViewModel runs), the pages 更多's menu lists ([MoreAction]), and what each notice's action opens: 新增訂閱, the per-app
- * list, the update check, the report, and the system's network, notification and VPN settings. [exportReport] opens the
+ * list, the update check, the report, 背景執行, and the system's network, notification and VPN settings. [exportReport] opens the
  * report and hands it a callback to call once the report page holds the crash's offer; only then is the offer taken down,
  * so a route that opens nothing never calls it and leaves the offer up.
  */
@@ -60,6 +60,7 @@ internal class ActivityRoutes(
     val exportReport: (onReportHasOffer: () -> Unit) -> Unit,
     val networkSettings: () -> Unit,
     val notifySettings: () -> Unit,
+    val background: () -> Unit,
 )
 
 /**
@@ -183,4 +184,5 @@ private fun remedy(remedy: ActivityRemedy, routes: ActivityRoutes, onConnect: ()
     ActivityRemedy.ExportReport -> ({ routes.exportReport { crash?.dismiss() } })
     ActivityRemedy.NetworkSettings -> routes.networkSettings
     ActivityRemedy.NotifySettings -> routes.notifySettings
+    ActivityRemedy.Background -> routes.background
 }

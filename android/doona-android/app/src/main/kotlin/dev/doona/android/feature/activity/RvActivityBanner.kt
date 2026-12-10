@@ -14,9 +14,10 @@ import dev.doona.android.feature.messageRes
  * The notice's banner, with one action ([onAction]): 重新測試, 重新連線, 網路設定 or 匯出報告; none with no subscription,
  * where 活動 shows the empty state instead. A failed start is titled 連線失敗, the reason the notification's
  * (`vpn_failure_*`), and its action what can mend it: 重試, 調整清單, 檢查更新 or 新增訂閱. A refusal's action is the way
- * back: 重新連線 asks the system for the VPN consent again, 開啟設定 opens the app's notification settings. Its kind picks
- * its glyph: the core stopping, every node failing and a failed start are errors; another app's VPN, no network and a
- * refused VPN consent, outside doona, warnings; the crash's log and a refused notification permission, nothing broken
+ * back: 重新連線 asks the system for the VPN consent again, 開啟設定 opens the app's notification settings. A VPN the
+ * system stopped leads to 背景執行. Its kind picks
+ * its glyph: the core stopping, every node failing and a failed start are errors; another app's VPN, no network, a
+ * VPN the system stopped and a refused VPN consent, outside doona, warnings; the crash's log and a refused notification permission, nothing broken
  * now, info.
  */
 @Composable
@@ -34,8 +35,9 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.StartNoNodes -> started(R.string.first_no_nodes, R.string.rv_add_subscription)
         RvActivityNotice.ConsentDenied -> Words(RvNoticeKind.Warning, R.string.rv_vpn_denied, R.string.rv_vpn_denied_reason, R.string.rv_reconnect)
         RvActivityNotice.NotifyDenied -> Words(RvNoticeKind.Info, R.string.rv_notify_denied, R.string.rv_notify_denied_reason, R.string.rv_lan_open_settings)
+        RvActivityNotice.SystemStopped -> Words(RvNoticeKind.Warning, R.string.rv_bg_stopped, null, R.string.rv_bg_prompt_open)
     }
-    return RvNotice(kind, stringResource(title), stringResource(reason), stringResource(action), onAction)
+    return RvNotice(kind, stringResource(title), reason?.let { stringResource(it) }, stringResource(action), onAction)
 }
 
 /** A tunnel that is up or coming up stays so with no network, and carries traffic again once the network returns. */
@@ -46,7 +48,7 @@ private fun offlineReason(status: Status): Int =
 /** A failed start: 連線失敗 over the [reason] and the one [action] that can mend it. */
 private fun started(@StringRes reason: Int, @StringRes action: Int) = Words(RvNoticeKind.Error, R.string.vpn_status_failed, reason, action)
 
-private data class Words(val kind: RvNoticeKind, @StringRes val title: Int, @StringRes val reason: Int, @StringRes val action: Int)
+private data class Words(val kind: RvNoticeKind, @StringRes val title: Int, @StringRes val reason: Int?, @StringRes val action: Int)
 
 /**
  * The banner a failed action leaves on 活動 (plan 8): what failed, titled as the shared action-failed banner's words are

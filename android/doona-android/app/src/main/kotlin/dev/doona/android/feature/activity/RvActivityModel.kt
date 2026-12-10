@@ -95,6 +95,7 @@ internal enum class RvActivityNotice(val route: String) {
     StartNoNodes("failed-no-nodes"),
     ConsentDenied("consent-denied"),
     NotifyDenied("notify-denied"),
+    SystemStopped("system-stopped"),
 }
 
 /**
@@ -102,7 +103,7 @@ internal enum class RvActivityNotice(val route: String) {
  * may pass on its own is retried by connecting again ([Reconnect]); no node leads to 新增訂閱, no allowed app to the
  * per-app list, an incompatible core to the update check.
  */
-internal enum class ActivityRemedy { AddSubscription, PerApp, CheckUpdate, Reconnect, Retest, ExportReport, NetworkSettings, NotifySettings }
+internal enum class ActivityRemedy { AddSubscription, PerApp, CheckUpdate, Reconnect, Retest, ExportReport, NetworkSettings, NotifySettings, Background }
 
 internal val RvActivityNotice.remedy: ActivityRemedy
     get() = when (this) {
@@ -114,6 +115,7 @@ internal val RvActivityNotice.remedy: ActivityRemedy
         RvActivityNotice.Crash -> ActivityRemedy.ExportReport
         RvActivityNotice.Offline -> ActivityRemedy.NetworkSettings
         RvActivityNotice.NotifyDenied -> ActivityRemedy.NotifySettings
+        RvActivityNotice.SystemStopped -> ActivityRemedy.Background
     }
 
 /** An action of 活動's that failed: which one, the engine's [code], and the action that tries it again. */

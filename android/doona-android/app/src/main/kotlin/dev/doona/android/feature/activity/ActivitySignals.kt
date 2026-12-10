@@ -4,22 +4,27 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 
 /**
  * What the user refused on the way to connecting, which 活動 shows as a notice: the VPN consent ([vpn]) until a later
  * consent is given, and the notification permission ([notifications]) until it is allowed. The activity that asks for
- * both sets them; they last as long as the process.
+ * both sets them; they last as long as the process. Beside them, that the system stopped the VPN the previous process
+ * ran ([killed]), until the user opens what its notice leads to ([stopAnswered]).
  */
-class ConnectRefusals {
+class ConnectRefusals(killed: Flow<Boolean> = flowOf(false)) {
     val vpn = MutableStateFlow(false)
     val notifications = MutableStateFlow(false)
+    val stopAnswered = MutableStateFlow(false)
+    val systemStopped = combine(killed, stopAnswered) { stopped, answered -> stopped && !answered }
 }
 
-/** The notices' inputs from outside the engine: whether a network is up, and what the user refused. */
-internal data class ActivitySignals(val online: Boolean = true, val vpnRefused: Boolean = false, val notifyRefused: Boolean = false)
+/** The notices' inputs from outside the engine: whether a network is up, what the user refused, and whether the system stopped the VPN. */
+internal data class ActivitySignals(val online: Boolean = true, val vpnRefused: Boolean = false, val notifyRefused: Boolean = false, val systemStopped: Boolean = false)
 
 /**
  * Whether a network is up, as 活動 shows it: up at first, and down only once [online] has stayed false for [graceMs].

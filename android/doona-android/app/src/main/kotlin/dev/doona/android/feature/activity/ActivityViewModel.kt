@@ -143,7 +143,7 @@ class ActivityViewModel internal constructor(
     @Volatile
     private var networkUp = true
 
-    private val signals = combine(online.onEach(::networkChanged), refusals.vpn, refusals.notifications, ::ActivitySignals)
+    private val signals = combine(online.onEach(::networkChanged), refusals.vpn, refusals.notifications, refusals.systemStopped, ::ActivitySignals)
 
     private val flags = combine(engine.ready, crashOffered, failure, signals, running) { ready, crash, failed, signals, running ->
         Flags(ready, crash, failed, signals, RvActivityAttempt.TestLatency in running)

@@ -17,6 +17,7 @@
     <string name="rv_bg_prompt_title">让 VPN 在后台持续连接</string>
     <string name="rv_bg_prompt_body">部分系统会在应用进入后台时停止 VPN。完成后台运行设置可避免中断。</string>
     <string name="rv_bg_prompt_open">前往设置</string>
+    <string name="rv_bg_stopped">VPN 被系统停止了</string>
     <string name="rv_bg_prompt_dismiss">知道了</string>
     <string name="rv_bg_oem_other">其他系统</string>
     <string name="rv_bg_xiaomi_1">开启 doona 的“自启动”（设置 &gt; 应用设置 &gt; 权限 &gt; 自启动）。</string>
@@ -37,6 +38,10 @@
     <string name="rv_bg_meizu_1">在“手机管家 &gt; 权限管理 &gt; 后台管理”中允许 doona 后台运行。</string>
     <string name="rv_bg_meizu_2">在“手机管家 &gt; 权限管理 &gt; 自启动”中开启 doona。</string>
     <string name="rv_bg_meizu_3">在最近任务中，下拉 doona 卡片以锁定。</string>
+    <string name="rv_bg_asus_1">在“设置 &gt; 电池 &gt; 自启动管理”中允许 doona 自启动。</string>
+    <string name="rv_bg_asus_2">在“Mobile Manager &gt; PowerMaster &gt; 设置”中关闭待机时的后台清理。</string>
+    <string name="rv_bg_transsion_1">在“手机管家 &gt; 工具箱 &gt; 自启动管理”中开启 doona。</string>
+    <string name="rv_bg_transsion_3">在最近任务中，点按 doona 卡片上方的箭头并锁定。</string>
     <string name="rv_bg_other_1">在“设置 &gt; 应用 &gt; doona &gt; 电池”中选择“无限制”。</string>
     <string name="rv_bg_other_2">若系统提供“自启动”或“后台活动”，将 doona 设为允许。</string>
     <string name="rv_bg_other_3">若系统提供锁定功能，在最近任务中锁定 doona 卡片。</string>
