@@ -467,9 +467,8 @@ private const val TAB_SLIDE = "tab-slide"
 private const val TAB_SWIPE = "tab-swipe"
 
 /**
- * Navigation 3's ViewModel decorator ([androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator]),
- * except that a [StepKey]'s page gets the ViewModels of the page it is a step of, found by [contentKeyOf] its root
- * key: they are cleared when that page is popped, as every page's are, and never by popping a step.
+ * Shares the root page's ViewModels with its [StepKey] pages. [contentKeyOf] finds the root's store, which
+ * clears when the root is popped, not when a step is popped.
  */
 @Composable
 private fun rememberRvViewModels(contentKeyOf: (NavKey) -> Any): NavEntryDecorator<NavKey> {

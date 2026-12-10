@@ -1,10 +1,10 @@
 package dev.doona.android.feature.localnetwork
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 
 /** What the app shows about local network access: the one-line reason before the system's question, or a refusal. */
 enum class LocalNetworkPrompt { Ask, Denied }
@@ -35,7 +35,7 @@ class LocalNetworkAccess(private val granted: () -> Boolean) {
     private var asking = false
 
     /** The refusal shown for the tunnel's report, until the report clears or the user closes it. */
-    private var tunnelRefusal = false
+    private val tunnelRefusal = MutableStateFlow(false)
 
     /** The refusal shown for an action or the system's answer, until the user closes it. */
     private var refusal = false
@@ -59,7 +59,7 @@ class LocalNetworkAccess(private val granted: () -> Boolean) {
         if (granted()) return false
         val answer = synchronized(lock) {
             if (denied) {
-                if (tunnel) tunnelRefusal = true else refusal = true
+                if (tunnel) tunnelRefusal.value = true else refusal = true
                 show()
                 return false
             }
@@ -81,16 +81,16 @@ class LocalNetworkAccess(private val granted: () -> Boolean) {
 
     /**
      * The running tunnel failed to reach a node on the local network: asks, or shows the refusal again. A refusal shown
-     * again here stays only while the caller waits, so it comes down when the tunnel's report clears; a refusal shown for
-     * something else stays.
+     * again here stays until closed or until the caller is cancelled when the report clears. Cancelling the caller
+     * leaves refusals for other actions alone.
      */
     suspend fun noticed() {
-        if (ask(tunnel = true) || !synchronized(lock) { tunnelRefusal }) return
+        if (ask(tunnel = true) || !tunnelRefusal.value) return
         try {
-            awaitCancellation()
+            tunnelRefusal.first { !it }
         } finally {
             synchronized(lock) {
-                tunnelRefusal = false
+                tunnelRefusal.value = false
                 show()
             }
         }
@@ -159,7 +159,7 @@ class LocalNetworkAccess(private val granted: () -> Boolean) {
             // Before the return below: the tunnel's refusal may be up with no action waiting on it.
             if (allowed) {
                 refusal = false
-                tunnelRefusal = false
+                tunnelRefusal.value = false
                 show()
             }
             if (!away && !(allowed && settings != null)) return
@@ -171,7 +171,7 @@ class LocalNetworkAccess(private val granted: () -> Boolean) {
 
     private fun closeRefusal(toSettings: Boolean) {
         val answer = synchronized(lock) {
-            tunnelRefusal = false
+            tunnelRefusal.value = false
             refusal = false
             show()
             if (toSettings && settings != null) away = true
@@ -195,7 +195,7 @@ class LocalNetworkAccess(private val granted: () -> Boolean) {
     private fun show() {
         shown.value = when {
             asking -> LocalNetworkPrompt.Ask
-            refusal || tunnelRefusal -> LocalNetworkPrompt.Denied
+            refusal || tunnelRefusal.value -> LocalNetworkPrompt.Denied
             else -> null
         }
     }

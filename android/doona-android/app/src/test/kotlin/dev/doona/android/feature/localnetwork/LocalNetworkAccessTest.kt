@@ -145,17 +145,32 @@ class LocalNetworkAccessTest {
         val answer = async { access.ask() }
         access.declined()
         assertFalse(answer.await())
-        // The tunnel's report shows the way to the settings; the user closes it while the report stays.
         val report = launch { access.noticed() }
         assertEquals(LocalNetworkPrompt.Denied, access.prompt.value)
-        access.dismissed()
-        assertNull(access.prompt.value)
-        // A subscription then fails on the local network, and the tunnel's report clears while that refusal is up.
+        // A subscription then fails on the local network, and the tunnel's report clears while both refusals are up.
         assertFalse(access.ask())
         assertEquals(LocalNetworkPrompt.Denied, access.prompt.value)
         report.cancel()
         assertEquals("the subscription's way to the settings stays", LocalNetworkPrompt.Denied, access.prompt.value)
         access.dismissed()
+        assertNull(access.prompt.value)
+    }
+
+    @Test
+    fun dismissThenRefuseAgain() = runTest(UnconfinedTestDispatcher()) {
+        val answer = async { access.ask() }
+        access.declined()
+        assertFalse(answer.await())
+
+        val report = launch { access.noticed() }
+        assertEquals(LocalNetworkPrompt.Denied, access.prompt.value)
+        access.dismissed()
+        assertNull(access.prompt.value)
+        assertTrue(report.isCompleted)
+
+        val laterReport = launch { access.noticed() }
+        assertEquals(LocalNetworkPrompt.Denied, access.prompt.value)
+        laterReport.cancel()
         assertNull(access.prompt.value)
     }
 
@@ -174,8 +189,7 @@ class LocalNetworkAccessTest {
         access.resumed()
         assertTrue("the import runs once more", retry.await())
         assertNull("access is allowed: no refusal stays", access.prompt.value)
-        report.cancel()
-        assertNull(access.prompt.value)
+        assertTrue(report.isCompleted)
     }
 
     @Test
@@ -190,8 +204,7 @@ class LocalNetworkAccessTest {
         granted = true
         access.resumed()
         assertNull("access is allowed: no refusal stays", access.prompt.value)
-        report.cancel()
-        assertNull(access.prompt.value)
+        assertTrue(report.isCompleted)
     }
 
     @Test
