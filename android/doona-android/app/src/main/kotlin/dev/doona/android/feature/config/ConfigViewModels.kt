@@ -281,7 +281,7 @@ private fun removeInclude(content: String, path: String): String? {
         val inline = INLINE_INCLUDE.matchEntire(code)?.groupValues?.get(1)
         when {
             inline != null -> {
-                val entries = inline.split(' ')
+                val entries = inline.split(Regex("""\s+"""))
                 if (entries.any(named)) {
                     lines[i] = line.replace(inline, entries.filterNot(named).joinToString(" "))
                     return lines.joinToString("\n")
