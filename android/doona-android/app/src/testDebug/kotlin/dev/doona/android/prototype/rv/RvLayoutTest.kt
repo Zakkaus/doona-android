@@ -132,7 +132,7 @@ class RvLayoutTest {
     fun ruleEdit() = measure("rule-edit", Top.Title) { RvRuleEditPage(sampleRuleDraft(RvPolicyData.allRules[GITHUB]), onChange = {}, onBack = {}, onApply = {}, onDelete = {}, targets = rvSampleTargets) }
 
     @Test
-    fun template() = measure("template", Top.Title) { RvTemplatePageSample(RvTemplateData.cnDirect, onSelect = {}, onBack = {}) }
+    fun template() = measure("template", Top.Title) { RvTemplatePageSample(RvTemplateData.cnDirect, onReview = {}, onBack = {}) }
 
     @Test
     fun templateImpact() = measure("template-impact", Top.Title) { RvTemplateImpactPage(RvTemplateData.impact, onBack = {}, onApply = {}) }

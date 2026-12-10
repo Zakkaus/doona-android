@@ -36,7 +36,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * What a rule's page shows: the [draft] (null until read), the rule's place and, for a match the form cannot hold, its
- * line ([at]; none for a new rule), the groups it can send to; why a write or the read failed; [done] once a write landed.
+ * line ([at]; none for a new rule), the groups it can send to; why a write or the read failed; [writing] while a write
+ * runs and [done] once it landed.
  */
 @Immutable
 internal data class RuleEditUiState(
@@ -46,6 +47,7 @@ internal data class RuleEditUiState(
     val writeFailure: ErrorCode? = null,
     val readFailure: ErrorCode? = null,
     val done: Boolean = false,
+    val writing: Boolean = false,
 )
 
 /**
@@ -118,7 +120,7 @@ internal class RuleEditViewModel(
     private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, edit: (HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>) {
         snapshot ?: return
         failedWrite = null
-        state.update { it.copy(writeFailure = null) }
+        state.update { it.copy(writeFailure = null, writing = true) }
         viewModelScope.launch {
             var candidate = prepared
             try {
@@ -147,6 +149,8 @@ internal class RuleEditViewModel(
             } catch (error: Exception) {
                 failedWrite = { write(moveTo, snapshot, candidate, edit) }
                 state.update { it.copy(writeFailure = error.errorCode()) }
+            } finally {
+                state.update { it.copy(writing = false) }
             }
         }
     }

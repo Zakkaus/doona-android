@@ -32,6 +32,7 @@ internal data class RouteTraceUiState(
     val query: RvTraceQuery = RvTraceQuery("", DEFAULT_PORT),
     val result: RvTraceResult? = null,
     val failure: ErrorCode? = null,
+    val running: Boolean = false,
 )
 
 /**
@@ -56,14 +57,15 @@ internal class RouteTraceViewModel(
     fun trace() {
         val query = state.value.query
         running?.cancel()
+        state.update { it.copy(running = true) }
         running = viewModelScope.launch {
             try {
                 val result = withContext(io) { read(query) }
-                state.update { if (it.query == query) it.copy(result = result, failure = null) else it }
+                state.update { if (it.query == query) it.copy(result = result, failure = null, running = false) else it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                state.update { if (it.query == query) it.copy(result = null, failure = error.errorCode()) else it }
+                state.update { if (it.query == query) it.copy(result = null, failure = error.errorCode(), running = false) else it }
             }
         }
     }

@@ -9,23 +9,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
-import dev.doona.android.designsystem.rv.RvRadio
 import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
@@ -40,6 +35,7 @@ import dev.doona.android.designsystem.rv.RvSkeletonStatRow
 import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
+import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rvConfigPhrase
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
@@ -51,64 +47,68 @@ import dev.doona.android.feature.model.RvTemplate
 import dev.doona.android.feature.model.text
 
 /**
- * 範本 (the 策略 options row), doona web's routing modes on a phone: one card of templates, each its glyph, its name over
- * one line on what it does, and a radio; the one in use ([current], null when the rules come from no template) says so
- * after its line, and one the core cannot build yet is listed, dimmed, with the reason after its line, and cannot be
- * chosen. Choosing another template is [onSelect]: it opens the impact review at once, whose 套用 is the one confirmation.
- * The card lists [templates], null until they are read, when the page shows the title alone and the card fades in once
- * they come; a failed read shows as [banner] above it.
+ * 範本, from 策略 and 設定檔: one card of doona's templates ([templates]), each its glyph, its name over one line on what
+ * it does, and a radio; the one in use ([current], null when the rules come from no template) says so after its line,
+ * and one that cannot be chosen is dimmed, with the reason after its line when the core gives one. A tap only chooses
+ * ([selected], [onSelect]). Under it are the two [options] every template writes and the groups it declares ([groups]),
+ * and 檢視變更 ([onNext]) opens the review. Until the templates are read (null) the page is its title alone and the rest
+ * fades in once they come; a failed read shows as [banner] above it.
  */
 @Composable
 internal fun RvTemplatePage(
-    current: RvTemplate?,
-    onSelect: (RvTemplate) -> Unit,
-    onBack: () -> Unit,
     templates: List<RvTemplate>?,
+    current: String?,
+    selected: String?,
+    onSelect: (String) -> Unit,
+    options: TemplateOptions?,
+    onOptions: (TemplateOptions) -> Unit,
+    onNext: (() -> Unit)?,
+    onBack: () -> Unit,
     banner: RvNotice? = null,
+    groups: @Composable () -> Unit = { RvCard { RvStatRow(stringResource(R.string.rv_policy_groups), RV_NO_VALUE) } },
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_policy_template)
-    RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
+    RvScrollPage(title, insets, onBack = onBack, bottomAction = {
+        RvPrimaryButton(stringResource(R.string.rv_template_review), onNext ?: {}, enabled = onNext != null)
+    }) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)
-        // Until the templates are read nothing stands under the title; the card then fades in rather than appearing.
+        // Until the templates are read nothing stands under the title; the cards then fade in rather than appearing.
         RvSkeletonFade(templates == null && banner == null, {}) {
-            RvGutter {
-                if (!templates.isNullOrEmpty()) {
-                    RvSettingsRadioCard {
-                        templates.forEach { template ->
-                            val inUse = template.id == current?.id
-                            RvTemplateRow(
-                                template,
-                                inUse,
-                                inUse,
-                                onSelect = if (inUse) {
-                                    null
-                                } else {
-                                    { onSelect(template) }
-                                },
-                            )
+            if (templates != null && options != null) {
+                Column(Modifier.fillMaxWidth()) {
+                    RvGutter {
+                        RvSettingsRadioCard {
+                            templates.forEach { template ->
+                                val choose = { onSelect(template.id) }
+                                TemplateRow(template, template.id == selected, template.id == current, choose.takeIf { template.id in HonkTemplates.ids })
+                            }
                         }
                     }
+                    RvSectionTitle(stringResource(R.string.rv_template_options), Modifier.padding(horizontal = RvSpace.gutter))
+                    RvGutter {
+                        RvCard {
+                            RvSwitchRow(R.drawable.rv_sym_ad_off, stringResource(R.string.rv_policy_block_ads), options.blockAds) { onOptions(options.copy(blockAds = it)) }
+                            RvSwitchRow(R.drawable.rv_sym_block, stringResource(R.string.rv_policy_block_quic), options.blockQuic) { onOptions(options.copy(blockQuic = it)) }
+                        }
+                    }
+                    RvSectionTitle(stringResource(R.string.rv_policy_groups), Modifier.padding(horizontal = RvSpace.gutter))
+                    RvGutter { groups() }
+                    RvFootnote(rvConfigPhrase(listOf(stringResource(R.string.rv_config_kind_note, stringResource(R.string.policy_kind_score), stringResource(R.string.group_policy_score_hint)))), whole = true)
                 }
             }
         }
     }
 }
 
-/**
- * One template; after its line, why it cannot be chosen, or that it is in use. Also the configuration's template page,
- * which keeps words and the end of each text together ([kept]: [rvConfigPhrase]) as its other pages do.
- */
+/** One template; after its line, why it cannot be chosen, or that it is in use. */
 @Composable
-internal fun RvTemplateRow(template: RvTemplate, selected: Boolean, inUse: Boolean, kept: Boolean = false, onSelect: (() -> Unit)?) {
+private fun TemplateRow(template: RvTemplate, selected: Boolean, inUse: Boolean, onSelect: (() -> Unit)?) {
     val reason = template.unsupported
     val state = reason?.let { stringResource(it) } ?: stringResource(R.string.rv_template_in_use).takeIf { inUse }
-    val parts = listOfNotNull(template.line?.let { stringResource(it) }, state)
-    val line = if (kept) rvConfigPhrase(parts) else parts.joinToString(SEPARATOR)
-    val title = template.name.text().let { if (kept) rvConfigPhrase(listOf(it)) else it }
-    // The template in use stays selected and enabled; tapping it does nothing.
-    RvRadioRow(template.glyph, title, selected, line, enabled = reason == null && (onSelect != null || inUse), onSelect = { onSelect?.invoke() })
+    val line = rvConfigPhrase(listOfNotNull(template.line?.let { stringResource(it) }, state))
+    RvRadioRow(template.glyph, rvConfigPhrase(listOf(template.name.text())), selected, line, enabled = reason == null && onSelect != null, onSelect = { onSelect?.invoke() })
 }
 
 /**
@@ -149,11 +149,11 @@ private fun ImpactBody(impact: RvImpact) {
     RvGutter { SummaryCard(impact) }
     RvSectionTitle(stringResource(R.string.rv_policy_groups), Modifier.padding(horizontal = RvSpace.gutter))
     RvGutter {
-        RvCard { if (impact.groups.isEmpty()) RvCardHeader(RV_NO_VALUE) else impact.groups.forEach { ImpactGroupRow(it) } }
+        RvCard { if (impact.groups.isEmpty()) RvRow(null, RV_NO_VALUE, null) else impact.groups.forEach { ImpactGroupRow(it) } }
     }
     RvSectionTitle(stringResource(R.string.rv_policy_rules), Modifier.padding(horizontal = RvSpace.gutter))
     RvGutter {
-        RvCard { if (impact.rules.isEmpty()) RvCardHeader(RV_NO_VALUE) else impact.rules.forEach { ImpactRuleRow(it) } }
+        RvCard { if (impact.rules.isEmpty()) RvRow(null, RV_NO_VALUE, null) else impact.rules.forEach { ImpactRuleRow(it) } }
     }
     RvFootnote(stringResource(R.string.rv_template_new_flows))
 }

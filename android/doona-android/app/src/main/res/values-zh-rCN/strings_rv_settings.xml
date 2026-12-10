@@ -89,7 +89,6 @@
     <string name="rv_perapp_rebuild_failed">已保存，但 VPN 无法重新连接</string>
     <string name="rv_perapp_rebuild_kept">仍使用原有的按应用规则</string>
     <string name="rv_save_failed">无法保存</string>
-    <string name="rv_perapp_saving">正在保存…</string>
     <plurals name="rv_settings_per_app_except">
         <item quantity="other">不代理 %1$d 个应用</item>
     </plurals>

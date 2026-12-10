@@ -120,6 +120,6 @@ class RvRouteTraceShotTest {
         /** Windows as tall as each whole page. */
         const val WHOLE_ANSWER = "+h951dp"
         const val WHOLE_SKIPPED = "+h1133dp"
-        const val WHOLE_SKIPPED_EN = "en-w412dp-h1129dp-notnight-xhdpi"
+        const val WHOLE_SKIPPED_EN = "en-w412dp-h1137dp-notnight-xhdpi"
     }
 }

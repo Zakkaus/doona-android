@@ -23,7 +23,7 @@ internal object RvTemplateData {
     private val homebound = rvTemplate("homebound")
     private val gfw = rvTemplate("gfw", needsGeosite = true)
 
-    val all: List<RvTemplate> = listOf(cnDirect, services, regions, homebound, gfw)
+    val all: List<RvTemplate> = listOf(cnDirect, gfw, rvTemplate("global"), rvTemplate("single"), services, regions, homebound)
 
     /** Moving from 國內直連 to 依服務分流: four service rules and two groups come in, AI widens, nothing goes. */
     val impact: RvImpact = run {

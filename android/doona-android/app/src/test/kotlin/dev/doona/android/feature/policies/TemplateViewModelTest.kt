@@ -57,7 +57,7 @@ class TemplateViewModelTest {
         advanceUntilIdle()
         assertNull(vm.uiState.value.failure)
         assertEquals(RvRuleSource.Template(rvTemplate("cn-direct")), vm.uiState.value.source)
-        assertEquals(HonkTemplates.ids.map { rvTemplate(it) }, vm.uiState.value.templates)
+        assertEquals(LISTED.map { rvTemplate(it) }, vm.uiState.value.templates)
     }
 
     @Test
@@ -66,7 +66,7 @@ class TemplateViewModelTest {
         val vm = TemplateViewModel(honk, io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
         assertEquals(RvRuleSource.File, vm.uiState.value.source)
-        assertEquals(HonkTemplates.ids.map { rvTemplate(it, needsGeosite = true) }, vm.uiState.value.templates)
+        assertEquals(LISTED.map { rvTemplate(it, needsGeosite = it in HonkTemplates.ids) }, vm.uiState.value.templates)
     }
 
     @Test
@@ -84,7 +84,7 @@ class TemplateViewModelTest {
             on("PUT", "/api/v1/config/sources/source-main", 412, HonkFixtures.body("errors/stale-revision"))
             on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         }
-        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        val vm = TemplateImpactViewModel(honk, "services", HELD, io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
         assertEquals(RvRuleSource.File, vm.uiState.value.impact?.from)
         var left = 0
@@ -112,7 +112,7 @@ class TemplateViewModelTest {
             on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
             on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         }
-        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        val vm = TemplateImpactViewModel(honk, "services", HELD, io = UnconfinedTestDispatcher(testScheduler))
         honk.on("POST", "/api/v1/config/validate", 503, HonkFixtures.body("errors/temporarily-unavailable"))
         vm.load()
         advanceUntilIdle()
@@ -151,7 +151,7 @@ class TemplateViewModelTest {
                 return response
             }
         }
-        vm = TemplateImpactViewModel(api, "services", io = StandardTestDispatcher(testScheduler))
+        vm = TemplateImpactViewModel(api, "services", HELD, io = StandardTestDispatcher(testScheduler))
         advanceUntilIdle()
 
         assertEquals(ErrorCode.Busy, vm.uiState.value.failure)
@@ -174,7 +174,7 @@ class TemplateViewModelTest {
             on("PUT", "/api/v1/config/sources/source-extra", 412, HonkFixtures.body("errors/stale-revision"))
             on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         }
-        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler), options = TemplateOptions(blockAds = false, blockQuic = false))
+        val vm = TemplateImpactViewModel(honk, "services", TemplateOptions(blockAds = false, blockQuic = false), io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
         vm.apply {}
         advanceUntilIdle()
@@ -206,7 +206,7 @@ class TemplateViewModelTest {
         val honk = PolicyHonkFixtures.handWritten()
         honk.on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
         honk.on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
-        val vm = TemplateImpactViewModel(honk, "services", io = StandardTestDispatcher(testScheduler))
+        val vm = TemplateImpactViewModel(honk, "services", HELD, io = StandardTestDispatcher(testScheduler))
         vm.apply {}
         assertEquals(emptyList<String>(), honk.calls.filter { it.method == "PUT" }.map { it.path })
         assertNull(vm.uiState.value.impact)
@@ -229,7 +229,7 @@ class TemplateViewModelTest {
             on("PUT", "/api/v1/config/sources/source-extra", 412, HonkFixtures.body("errors/stale-revision"))
             on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         }
-        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        val vm = TemplateImpactViewModel(honk, "services", HELD, io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
 
         val config = Json.parseToJsonElement(original).jsonObject
@@ -255,7 +255,7 @@ class TemplateViewModelTest {
             )
             on("GET", "/api/v1/config", 200, content)
         }
-        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        val vm = TemplateImpactViewModel(honk, "services", HELD, io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
 
         val removed = checkNotNull(vm.uiState.value.impact).rules.single { it.change == RvChange.Remove }.rule
@@ -272,7 +272,7 @@ class TemplateViewModelTest {
             on("PUT", "/api/v1/config/sources/source-extra", 202, HonkFixtures.body("config-replace/queued"))
             on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         }
-        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        val vm = TemplateImpactViewModel(honk, "services", HELD.copy(blockQuic = true), io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
         var applied = 0
         vm.apply { applied++ }
@@ -302,8 +302,8 @@ class TemplateViewModelTest {
                 on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
                 on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
             }
-            val options = TemplateOptions(blockAds = true, blockQuic = false).takeIf { dns.isNotEmpty() }
-            val vm = TemplateImpactViewModel(honk, "gfw", io = UnconfinedTestDispatcher(testScheduler), options = options)
+            val options = TemplateOptions(blockAds = dns.isNotEmpty(), blockQuic = false)
+            val vm = TemplateImpactViewModel(honk, "gfw", options, io = UnconfinedTestDispatcher(testScheduler))
             advanceUntilIdle()
             var applied = 0
             vm.apply { applied++ }
@@ -324,3 +324,9 @@ class TemplateViewModelTest {
 
     private fun config(honk: FakeHonk) = NativeConfig(honk).config()
 }
+
+/** 範本's rows, in order: `global` and `single` have no configuration to write. */
+private val LISTED = listOf("cn-direct", "gfw", "global", "single", "services", "regions", "homebound")
+
+/** The two options as the sample's configuration has them, so the review keeps both. */
+private val HELD = TemplateOptions(blockAds = true, blockQuic = false)

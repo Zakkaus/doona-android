@@ -38,6 +38,7 @@ internal data class ServiceRulesUiState(
     val failure: ErrorCode? = null,
     val writeFailure: ErrorCode? = null,
     val done: Boolean = false,
+    val writing: Boolean = false,
 )
 
 /**
@@ -98,7 +99,7 @@ internal class ServiceRulesViewModel(
         val main = read.groups.firstOrNull { it.id == read.mainGroupId }?.name ?: return
         val codes = RvServiceData.all.map { it.code }.filter { it in state.value.selected && it !in state.value.rules }
         if (codes.isEmpty()) return
-        state.update { it.copy(writeFailure = null) }
+        state.update { it.copy(writeFailure = null, writing = true) }
         viewModelScope.launch {
             try {
                 withContext(io) {
@@ -112,6 +113,8 @@ internal class ServiceRulesViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 state.update { it.copy(writeFailure = error.errorCode()) }
+            } finally {
+                state.update { it.copy(writing = false) }
             }
         }
     }

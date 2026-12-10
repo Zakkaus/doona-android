@@ -46,5 +46,6 @@ internal fun ServiceRulesRoute(viewModel: ServiceRulesViewModel, onBack: () -> U
         } else {
             ui.writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, if (it == ErrorCode.Busy || it.rereads) viewModel::load else viewModel::apply) }
         },
+        busy = ui.writing,
     )
 }

@@ -17,16 +17,19 @@ import dev.doona.android.honk.daeCode
 import dev.doona.android.honk.daeEntries
 
 /**
- * doona's starting configurations, in the order the template page lists them. Their ids are the ones [rvTemplate] names.
+ * doona's starting configurations. Their ids are the ones [rvTemplate] names.
  */
 internal object HonkTemplates {
     val ids = listOf("cn-direct", "services", "regions", "homebound", "gfw")
+
+    /** 範本's order; `global` and `single` have no configuration here, so they are listed and cannot be chosen. */
+    private val listed = listOf("cn-direct", "gfw", "global", "single", "services", "regions", "homebound")
 
     fun text(id: String): String =
         checkNotNull(HonkTemplates::class.java.getResource("/dev/doona/android/templates/$id.dae")) { "no template $id" }.readText()
 
     /** The templates as 範本 lists them: one that reads GeoSite categories needs a GeoSite file honk loaded. */
-    fun listed(geosite: Boolean): List<RvTemplate> = ids.map { rvTemplate(it, needsGeosite = !geosite && GEOSITE in text(it)) }
+    fun listed(geosite: Boolean): List<RvTemplate> = listed.map { rvTemplate(it, needsGeosite = !geosite && it in ids && GEOSITE in text(it)) }
 
     /** Each template's routing entries, read once. */
     val routing: Map<String, List<String>> by lazy { ids.associateWith { routingEntries(text(it)) } }

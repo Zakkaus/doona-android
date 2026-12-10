@@ -36,7 +36,8 @@ internal data class RvGroupMember(val id: String, val name: String, val group: B
 /**
  * What the group editor shows: the group's [members] as honk lists them, the nodes and other groups it can
  * take as members ([available]), the file that writes them ([source]), and the group's config as read ([read]) and as
- * changed ([draft]); null until read. Why a write or the read failed; [done], the group's id, once honk took the change
+ * changed ([draft]); null until read. Why a write or the read failed; [writing] while a
+ * write runs; [done], the group's id, once honk took the change
  * (a new id after a rename), or the group is gone.
  */
 @Immutable
@@ -50,6 +51,7 @@ internal data class GroupEditUiState(
     val writeFailure: ErrorCode? = null,
     val readFailure: ErrorCode? = null,
     val done: String? = null,
+    val writing: Boolean = false,
 )
 
 /**
@@ -93,7 +95,7 @@ internal class GroupEditViewModel(
     fun apply() {
         val read = state.value.read ?: return
         val draft = state.value.draft ?: return
-        state.update { it.copy(writeFailure = null) }
+        state.update { it.copy(writeFailure = null, writing = true) }
         viewModelScope.launch {
             try {
                 val id = withContext(io) { NativeGroupConfig(api).write(groupId, read, draft) }
@@ -103,6 +105,8 @@ internal class GroupEditViewModel(
             } catch (error: Exception) {
                 val code = error.errorCode()
                 state.update { if (code == ErrorCode.NotFound) it.copy(done = groupId) else it.copy(writeFailure = code) }
+            } finally {
+                state.update { it.copy(writing = false) }
             }
         }
     }

@@ -105,8 +105,9 @@ data object TemplateKey : AppKey
 @Serializable
 data object ServiceRulesKey : AppKey
 
+/** The review of [templateId] with 範本's two options. */
 @Serializable
-data class TemplateImpactKey(val templateId: String) : AppKey
+data class TemplateImpactKey(val templateId: String, val blockAds: Boolean, val blockQuic: Boolean) : AppKey
 
 @Serializable
 data object EffectiveConfigKey : AppKey
@@ -118,13 +119,6 @@ data object RouteTraceKey : AppKey
 /** 設定檔, the configuration's overview. */
 @Serializable
 data object ConfigKey : AppKey
-
-@Serializable
-data object ConfigTemplateKey : AppKey
-
-/** 建立's review of [templateId] with its two options. */
-@Serializable
-data class ConfigTemplateReviewKey(val templateId: String, val blockAds: Boolean, val blockQuic: Boolean) : AppKey
 
 @Serializable
 data object ConfigSkippedKey : AppKey

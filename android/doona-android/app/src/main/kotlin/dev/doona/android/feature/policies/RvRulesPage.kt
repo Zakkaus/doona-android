@@ -26,7 +26,6 @@ import dev.doona.android.designsystem.rv.RvAddMenuButton
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
-import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFootnoted
@@ -45,6 +44,7 @@ import dev.doona.android.designsystem.rv.RvReorderState
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvRowRemove
 import dev.doona.android.designsystem.rv.RvScrollPage
+import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonCards
 import dev.doona.android.designsystem.rv.RvSkeletonEnd
@@ -163,7 +163,7 @@ internal fun RvRulesPage(
                     }
                     if (!editing) {
                         CountsCard(rules)
-                        RvCard { RvRow({ RvIconDisc(R.drawable.rv_sym_rule) }, stringResource(R.string.rv_effective_open), null, onClick = routes.effective) { RvChevron() } }
+                        RvCard { RvSettingsNavRow(stringResource(R.string.rv_effective_open), R.drawable.rv_sym_rule, routes.effective) }
                     }
                 }
             }
@@ -186,7 +186,7 @@ private fun BottomAction(held: Int, editing: Boolean, routes: RvRulesRoutes, app
     when {
         editing -> RvPrimaryButton(stringResource(R.string.rv_rules_done), { routes.edit(false) })
 
-        held > 0 -> RvPrimaryButton(pluralStringResource(R.plurals.rv_rules_apply_held, held, held), routes.apply, enabled = !applying)
+        held > 0 -> RvPrimaryButton(pluralStringResource(R.plurals.rv_rules_apply_held, held, held), routes.apply, busy = applying)
 
         // 新增 adds a rule or service rules (owner, q-service-rules 2026-11-26).
         else -> RvAddMenuButton(

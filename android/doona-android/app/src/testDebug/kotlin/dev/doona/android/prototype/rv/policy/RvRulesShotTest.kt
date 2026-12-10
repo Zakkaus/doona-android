@@ -78,9 +78,11 @@ class RvRulesShotTest {
     fun pendingDark() = compose.rvShot("rules-pending", dark = true, before = { assertWhole() }) { Rules(RvPolicyData.pending) }
 
     @Test
+    @Config(qualifiers = WHOLE_TEMPLATE)
     fun templateLight() = compose.rvShot("template", dark = false, before = { assertWhole() }) { Template() }
 
     @Test
+    @Config(qualifiers = WHOLE_TEMPLATE)
     fun templateDark() = compose.rvShot("template", dark = true, before = { assertWhole() }) { Template() }
 
     @Test
@@ -153,16 +155,17 @@ class RvRulesShotTest {
         RvRulesPage(RvPolicyData.allRules, pending, editing, onBack = {})
 
     @Composable
-    private fun Template() = RvTemplatePageSample(RvTemplateData.cnDirect, onSelect = {}, onBack = {})
+    private fun Template() = RvTemplatePageSample(RvTemplateData.cnDirect, onReview = {}, onBack = {})
 
     @Composable
     private fun Impact() = RvTemplateImpactPage(RvTemplateData.impact, onBack = {}, onApply = {})
 
     private companion object {
         /** Windows as tall as each whole page, so one capture holds it to its end. */
-        const val WHOLE_RULES = "+h1774dp"
+        const val WHOLE_RULES = "+h1798dp"
         const val WHOLE_EDIT = "+h1435dp"
-        const val WHOLE_PENDING = "+h2098dp"
+        const val WHOLE_PENDING = "+h2122dp"
+        const val WHOLE_TEMPLATE = "+h1255dp"
         const val WHOLE_IMPACT = "+h1527dp"
         const val WHOLE_EDIT_RULE = "+h1126dp"
         const val WHOLE_ERROR_RULE = "+h1150dp"
@@ -172,6 +175,6 @@ class RvRulesShotTest {
 
         /** Telegram's range with a prefix past /32: the field says how to write it, and 套用 is off. */
         val BAD_RANGE = RvRuleDraft(RvMatchKind.Cidr, "91.108.56.0/33", "main")
-        const val WHOLE_EFFECTIVE = "+h2282dp"
+        const val WHOLE_EFFECTIVE = "+h2314dp"
     }
 }

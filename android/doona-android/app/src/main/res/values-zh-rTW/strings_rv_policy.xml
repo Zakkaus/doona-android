@@ -77,7 +77,6 @@
         <item quantity="other">%1$d 條</item>
     </plurals>
     <string name="rv_template_services">依服務分流</string>
-    <string name="rv_template_services_line">串流、AI 等服務各用一個策略群組</string>
     <string name="rv_template_regions">依地區分流</string>
     <string name="rv_template_regions_line">每個地區一個策略群組</string>
     <string name="rv_template_homebound">回國</string>

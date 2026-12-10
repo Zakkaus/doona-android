@@ -128,6 +128,7 @@ internal fun RvServiceRulesPage(
     onToggle: (String) -> Unit = {},
     onApply: (() -> Unit)? = null,
     banner: RvNotice? = null,
+    busy: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_service_add)
@@ -137,7 +138,7 @@ internal fun RvServiceRulesPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = onApply?.let { apply -> { RvPrimaryButton(stringResource(R.string.rv_service_apply), apply, enabled = ticked && main != null) } },
+        bottomAction = onApply?.let { apply -> { RvPrimaryButton(stringResource(R.string.rv_service_apply), apply, enabled = ticked && main != null, busy = busy) } },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvGutter(banner = banner) { OutboundCard(main) }

@@ -26,6 +26,7 @@ import dev.doona.android.designsystem.rv.RvRowEndName
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSeeAll
+import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -44,6 +45,7 @@ import dev.doona.android.feature.model.RvRuleState
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rvNodeTitle
 
 /**
  * 檢視生效設定 (rule-mode R3's `effectiveConfig`, read-only), from 全部規則 and from 設定 → 進階, in node detail's grammar:
@@ -88,7 +90,7 @@ internal fun RvEffectiveConfigPage(
                     Section(R.string.rv_policy_rules) {
                         RulesCard(config.rules, onRules)
                         // q-trace-entry = 1 (review page v85): one row under the rules card.
-                        RvCard { RvRow({ RvIconDisc(R.drawable.rv_sym_call_split) }, stringResource(R.string.rv_trace_title), null, onClick = onTrace) }
+                        RvCard { RvSettingsNavRow(stringResource(R.string.rv_trace_title), R.drawable.rv_sym_call_split, onTrace) }
                     }
                     Section(R.string.rv_settings_dns) {
                         RvCard {
@@ -142,7 +144,7 @@ private const val DNS_PORT = ":53"
 private fun ModeCard(policy: RvPolicyState, main: RvPolicyGroup?) {
     RvCard {
         RvStatRow(stringResource(R.string.rv_effective_mode), policy.mode?.let { stringResource(it.label) } ?: RV_NO_VALUE)
-        main?.let { RvStatRow(stringResource(R.string.rv_main_node), policy.group(it).selected?.name ?: RV_NO_VALUE, valueKeepWords = false) }
+        main?.let { RvStatRow(stringResource(R.string.rv_main_node), policy.group(it).selected?.let { node -> rvNodeTitle(node) } ?: RV_NO_VALUE, valueKeepWords = false) }
     }
 }
 
@@ -159,7 +161,7 @@ private fun GroupsCard(policy: RvPolicyState, groups: List<RvPolicyGroup>) {
                 { RvIconDisc(group.kind.glyph) },
                 group.name.text(),
                 members,
-                titleEnd = { RvRowEndName(group.selected?.name ?: RV_NO_VALUE) },
+                titleEnd = { RvRowEndName(group.selected?.let { node -> rvNodeTitle(node) } ?: RV_NO_VALUE) },
                 titleKeepWords = false,
                 subtitleKeepWords = false,
             )

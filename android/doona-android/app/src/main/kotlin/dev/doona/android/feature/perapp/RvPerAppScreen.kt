@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,13 +15,11 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RvAppDisc
 import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFieldMessage
 import dev.doona.android.designsystem.rv.RvFold
-import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
@@ -30,12 +27,10 @@ import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRadioRow
-import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSearchSlot
-import dev.doona.android.designsystem.rv.RvSettingsCard
-import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonRow
@@ -71,8 +66,8 @@ internal class RvPerAppActions(
  * between them ([RvPerAppBulkRow]); a search
  * that matches nothing says so in the library's empty caption. 只有勾選的 with nothing checked says what it needs under the policies, as a field says
  * its error ([RvFieldMessage]), and cannot be saved. 儲存 floats at the foot, enabled only when the edits can be saved, since a save rebuilds
- * the tunnel. A save under way, a failed one and a tunnel that would not come back after one show at the top: a busy
- * row, or the library's notice card with 重試. While the apps are read, their card is a skeleton of app rows, and the
+ * the tunnel. A save under way shows in 儲存; a failed one and a tunnel that would not come back after one show at
+ * the top, as the library's notice card with 重試. While the apps are read, their card is a skeleton of app rows, and the
  * apps fade in over it in place. Apps the phone would not list leave the search and the list out: the notice says so.
  */
 @Composable
@@ -95,19 +90,16 @@ internal fun RvPerAppScreen(
     val title = stringResource(R.string.rv_settings_per_app)
     val listed = state.edited.policy != RvAppPolicy.All
     val hint = stringResource(R.string.perapp_search)
+    val saving = state.save == RvSave.Saving
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.perapp_save), actions.save, enabled = state.canSave) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.perapp_save), actions.save, enabled = state.canSave || saving, busy = saving) },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(failure(state, actions))
         Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
-            // A save under way comes and goes as a row does, with the gap under it, so the policies move instead of jumping.
-            RvItems(listOfNotNull(SAVING.takeIf { state.save == RvSave.Saving }), { SAVING }) {
-                RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { BusyRow(stringResource(R.string.rv_perapp_saving)) }
-            }
             // The policies and the error under them are one block of the column, as a field and its message are.
             Column(Modifier.testTag(RvPart.BLOCK)) {
                 policies(state, actions)
@@ -133,7 +125,7 @@ internal fun RvPerAppScreen(
 /** The three policies as radio rows in a card. */
 @Composable
 internal fun RvPerAppPolicyCard(state: RvPerAppState, actions: RvPerAppActions) {
-    RvSettingsCard {
+    RvSettingsRadioCard {
         RvAppPolicy.entries.forEach { RvRadioRow(null, stringResource(it.label), it == state.edited.policy, onSelect = { actions.policy(it) }) }
     }
 }
@@ -209,9 +201,6 @@ private fun Apps(state: RvPerAppState, actions: RvPerAppActions, app: @Composabl
 /** What [Apps] shows once read: no app to list, none the search matches, or some. */
 private enum class AppsShown { None, NoMatch, Some }
 
-/** The key of the save's busy card. */
-private val SAVING = Any()
-
 /** The key of 至少要勾選一個 App. */
 private val NEEDS_APP = Any()
 
@@ -222,10 +211,4 @@ private val NEEDS_APP = Any()
 @Composable
 private fun SwitchRow(app: RvApp, checked: Boolean, onToggle: (Boolean) -> Unit) {
     RvSwitchRow({ RvAppDisc(app.packageName) }, app.label, checked, app.packageName, titleKeepWords = false, subtitleKeepWords = false, onChange = onToggle)
-}
-
-/** Something under way: the sync glyph's disc and the busy bar where a row's end stands, as an export under way. */
-@Composable
-private fun BusyRow(label: String) {
-    RvRow({ RvIconDisc(R.drawable.rv_stats_ic_sync) }, label, null) { RvBusy(Modifier.width(RvSize.busy)) }
 }

@@ -421,11 +421,11 @@ class RvConfigHistoryShotTest {
 
     private companion object {
         const val EN = "en-w412dp-h915dp-notnight-xhdpi"
-        const val WHOLE_HISTORY = "+h1043dp"
-        const val WHOLE_NAMED = "+h1064dp"
-        const val WHOLE_REVISION_FS200 = "+h1116dp"
-        const val WHOLE_REVISION_NAMED_FS200 = "+h1115dp"
-        const val WHOLE_LONG_NAME = "+h1116dp"
+        const val WHOLE_HISTORY = "+h1051dp"
+        const val WHOLE_NAMED = "+h1072dp"
+        const val WHOLE_REVISION_FS200 = "+h1126dp"
+        const val WHOLE_REVISION_NAMED_FS200 = "+h1126dp"
+        const val WHOLE_LONG_NAME = "+h1124dp"
         const val WHOLE_LONG_NAME_FS200 = "+h2044dp"
         const val WHOLE_REVISION_LONG_NAME = "+h915dp"
         const val WHOLE_REVISION_LONG_NAME_FS200 = "+h1155dp"

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,13 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.LocalRvUpdating
 import dev.doona.android.designsystem.rv.RV_NAV_POLICY
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvBusySlot
@@ -58,6 +55,7 @@ import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSearchPill
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSegmented
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonChips
@@ -304,7 +302,7 @@ private fun PolicySkeleton(state: RvPolicyState, profile: RvPolicyProfile?) {
                         RvSkeletonEnd.Node,
                         chevron = true,
                         title = group?.name?.text(),
-                        subtitleText = group?.let { groupLine(it) },
+                        subtitleText = group?.let { groupLine(it, short = true) },
                         endText = group?.selected?.let { rvNodeTitle(it) },
                         titleKeepWords = false,
                     )
@@ -507,7 +505,7 @@ private fun OptionsCard(state: RvPolicyState, onChange: (RvPolicyState) -> Unit,
 /** A row that opens a page, with its current value before the chevron. */
 @Composable
 private fun ValueRow(@DrawableRes icon: Int, title: String, value: String, onClick: () -> Unit) {
-    RvRow({ RvIconDisc(icon) }, title, null, onClick = onClick) { RvNavEnd(value = value) }
+    RvSettingsRow(title, Modifier.rvRowPress(Role.Button, onClick), icon) { RvNavEnd(value = value) }
 }
 
 private val MODES = listOf(RvRouteMode.Rule, RvRouteMode.Global, RvRouteMode.Direct)

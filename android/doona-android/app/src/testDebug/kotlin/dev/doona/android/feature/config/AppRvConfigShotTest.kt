@@ -11,14 +11,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -39,7 +37,8 @@ import dev.doona.android.app.configEntries
 import dev.doona.android.app.settingsEntries
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.fake.RvSampleConfig
-import dev.doona.android.feature.policies.TemplateOptions
+import dev.doona.android.feature.policies.TemplateRoute
+import dev.doona.android.feature.policies.TemplateViewModel
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
@@ -82,14 +81,13 @@ class AppRvConfigShotTest {
 
     @Test
     @Config(qualifiers = WHOLE_OVERVIEW_EN)
-    fun overviewOpensTheTemplateFormAndReturns() {
+    fun overviewOpensTheTemplatesAndReturns() {
         val template = mutableStateOf(false)
         val api = PolicyHonkFixtures.configTree()
-        val reviews = mutableListOf<Pair<String, TemplateOptions>>()
         compose.setContent {
             RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) {
                 if (template.value) {
-                    ConfigTemplateRoute(api, onReview = { id, options -> reviews += id to options }) { template.value = false }
+                    TemplateRoute(remember { TemplateViewModel(api) }, onBack = { template.value = false }, onReview = { _, _ -> })
                 } else {
                     val vm = remember { ConfigOverviewViewModel(api, now = { RV_NOW }, reads = Dispatchers.Unconfined) }
                     ConfigOverviewRoute(vm, onBack = {}, ConfigRoutes(template = { template.value = true }))
@@ -97,13 +95,7 @@ class AppRvConfigShotTest {
             }
         }
         compose.onNodeWithText("Template").performScrollTo().performClick()
-        compose.onNodeWithText("Global proxy", ignoreCase = true).assertIsNotEnabled()
-        // The templates are read off the main thread; GFW can be chosen once they are.
-        val gfw = hasText("GFW list only") and isEnabled()
-        compose.waitUntil(5_000) { compose.onAllNodes(gfw).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(gfw).performScrollTo().performClick()
-        compose.onNodeWithText("Create configuration").assertIsEnabled().performClick()
-        assertEquals(listOf("gfw" to TemplateOptions(blockAds = true, blockQuic = false)), reviews)
+        compose.onNodeWithText("Review changes").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Template").assertExists()
     }
@@ -380,6 +372,6 @@ class AppRvConfigShotTest {
         const val WHOLE_OVERVIEW_EN = "en-w412dp-h2023dp-notnight-xhdpi"
         const val WHOLE_SOURCE = "+h1139dp"
         const val WHOLE_STALE = "+h1024dp"
-        const val WHOLE_HISTORY = "+h1043dp"
+        const val WHOLE_HISTORY = "+h1051dp"
     }
 }

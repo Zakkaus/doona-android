@@ -100,6 +100,7 @@ internal fun GroupEditRoute(
         available = ui.available,
         onMembers = draft?.let { d -> { ids: List<String> -> viewModel.change(d.withMembers(ids)) } }?.takeIf { read?.writes("member_ids") == true },
         onAddMember = onAddMember,
+        busy = ui.writing,
     )
 }
 
@@ -148,7 +149,7 @@ internal fun GroupNewRoute(
         banner = model.failure?.let { changeBanner(stringResource(R.string.rv_group_create_failed), it, retry) },
         onName = new?.onName, nameError = if (new?.taken == true) stringResource(R.string.rv_group_name_taken) else null,
         available = new?.available.orEmpty(), onMembers = new?.onMembers, onAddMember = onAddMember, creating = true,
-        canCreate = model.canCreate && !model.creating,
+        canCreate = model.canCreate, busy = model.creating,
     )
 }
 

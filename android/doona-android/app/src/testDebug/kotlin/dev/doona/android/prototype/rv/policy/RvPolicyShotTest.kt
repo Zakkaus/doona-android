@@ -163,7 +163,7 @@ class RvPolicyShotTest {
 
     private companion object {
         /** Windows as tall as each whole page, so one capture holds it to its end (the tab's last card 28 dp above the nav). */
-        const val WHOLE_RULE = "+h2054dp"
+        const val WHOLE_RULE = "+h2174dp"
 
         /** 全域 scrolled this far shows the second subscription's card under the bar (1048 with the in-list search pill, 56 taller). */
         const val GLOBAL_SCROLL = 992f

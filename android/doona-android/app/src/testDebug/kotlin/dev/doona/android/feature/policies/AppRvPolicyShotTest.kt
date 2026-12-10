@@ -204,7 +204,7 @@ class AppRvPolicyShotTest {
         const val SAMPLE_NOW = 1_795_343_040_000L
 
         /** `proto-rv-policy-{light,dark}`'s window, as tall as the page whole. */
-        const val WHOLE_RULE = "+h2155dp"
-        const val WHOLE_RULE_EN = "en-w412dp-h2263dp-notnight-xhdpi"
+        const val WHOLE_RULE = "+h2275dp"
+        const val WHOLE_RULE_EN = "en-w412dp-h2362dp-notnight-xhdpi"
     }
 }

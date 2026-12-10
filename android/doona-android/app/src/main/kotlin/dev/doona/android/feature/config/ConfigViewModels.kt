@@ -419,16 +419,18 @@ internal class ConfigRevisionViewModel(
     /** Why the last 還原 did not land, apart from the page's read ([uiState]'s failure), until its banner is read. */
     val restoreFailure: StateFlow<ErrorCode?> = _restoreFailure.asStateFlow()
 
-    private var restoring: Job? = null
+    private val _restoring = MutableStateFlow(false)
+    val restoring: StateFlow<Boolean> = _restoring.asStateFlow()
 
     /** 還原; a tap while one runs, or once it landed, does nothing. */
     fun restore() {
-        if (restoring?.isActive == true || _restored.value) return
+        if (_restoring.value || _restored.value) return
         _restoreFailure.value = null
-        restoring = attempt(onFailure = { _restoreFailure.value = it }) {
+        _restoring.value = true
+        attempt(onFailure = { _restoreFailure.value = it }) {
             NativeRevisions(api).activate(rev)
             _restored.value = true
-        }
+        }.invokeOnCompletion { _restoring.value = false }
     }
 
     fun restoreSeen() {

@@ -91,7 +91,6 @@
         <item quantity="other">%1$d rules</item>
     </plurals>
     <string name="rv_template_services">By service</string>
-    <string name="rv_template_services_line">Streaming, AI and other services each get a group</string>
     <string name="rv_template_regions">By region</string>
     <string name="rv_template_regions_line">One group for each region</string>
     <string name="rv_template_homebound">Back to mainland China</string>

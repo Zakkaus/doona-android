@@ -36,15 +36,13 @@ import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvConfigLine
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.feature.config.RvConfigTemplateForm
 import dev.doona.android.feature.model.text
-import dev.doona.android.feature.policies.RvTemplateRow
+import dev.doona.android.feature.policies.RvTemplatePage
+import dev.doona.android.feature.policies.TemplateOptions
 
 /**
- * 範本 on the configuration side (doona's routing templates; `configDraft from: template`): doona's three templates that
- * add no group, 更多範本 with the four that do, the two options every template writes, and the groups the selected
- * template declares, each with how it picks (and the flag of a region group). With no configuration yet ([current]
- * null), 建立設定檔 makes the first revision; otherwise the one in use says so and 檢視變更 opens the diff once the choice
+ * 範本 on the configuration side (doona's routing templates; `configDraft from: template`): the seven templates, the two options every template writes, and the groups the selected
+ * template declares, each with how it picks (and the flag of a region group). The one in use says so, and 檢視變更 opens the diff once the choice
  * differs from what the routing holds, as doona judges it: another template, or [options] other than the [held] ones.
  */
 @Composable
@@ -58,18 +56,16 @@ internal fun RvConfigTemplatePage(
     onNext: () -> Unit = {},
     held: RvTemplateOptions = RvTemplateOptions(),
 ) {
-    val next = if (current == null) R.string.rv_config_create else R.string.rv_template_review
     val changed = current == null || selected.row.id != current.row.id || options != held
-    RvConfigTemplateForm(
-        onBack,
-        next,
-        onNext.takeIf { changed },
-        primary = { TemplatesCard(RvConfigTemplateData.primary, current, selected, onSelect) },
-        more = { TemplatesCard(RvConfigTemplateData.more, current, selected, onSelect) },
-        ads = options.blockAds,
-        quic = options.blockQuic,
-        onAds = { onOptions(options.copy(blockAds = it)) },
-        onQuic = { onOptions(options.copy(blockQuic = it)) },
+    RvTemplatePage(
+        RvConfigTemplateData.templates.map { it.row },
+        current?.row?.id,
+        selected.row.id,
+        onSelect = { id -> onSelect(RvConfigTemplateData.templates.first { it.row.id == id }) },
+        options = TemplateOptions(options.blockAds, options.blockQuic),
+        onOptions = { onOptions(RvTemplateOptions(it.blockAds, it.blockQuic)) },
+        onNext = onNext.takeIf { changed },
+        onBack = onBack,
     ) { RvCard { selected.written.forEach { GroupRow(it, null) } } }
 }
 
@@ -105,12 +101,6 @@ internal fun RvConfigTemplateApplyPage(apply: RvTemplateApply, onBack: () -> Uni
         RvGutter { RvSourceDiff(apply.file, onOpen = { onOpen(apply.file.source, it) }) }
         RvFootnote(stringResource(R.string.rv_template_new_flows))
     }
-}
-
-/** A card of templates in the row form of 策略's 範本 page. */
-@Composable
-private fun TemplatesCard(templates: List<RvConfigTemplate>, current: RvConfigTemplate?, selected: RvConfigTemplate, onSelect: (RvConfigTemplate) -> Unit) {
-    RvCard { templates.forEach { RvTemplateRow(it.row, it.row.id == selected.row.id, it.row.id == current?.row?.id, kept = true) { onSelect(it) } } }
 }
 
 @Composable

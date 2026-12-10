@@ -75,6 +75,7 @@ import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.feature.policies.RvRulesRoutes
 import dev.doona.android.feature.policies.ServiceRulesRoute
 import dev.doona.android.feature.policies.TemplateImpactRoute
+import dev.doona.android.feature.policies.TemplateOptions
 import dev.doona.android.feature.policies.TemplateRoute
 import dev.doona.android.feature.stats.StatsRoute
 import dev.doona.android.feature.subscriptions.AndroidClipboardLinks
@@ -254,10 +255,10 @@ internal fun DoonaApp(
                         onHold = onHold.takeIf { holds },
                     )
                 }
-                entry<TemplateKey> { key -> TemplateRoute(onBack = { backStack.pop(key) }, onReview = { backStack.push(TemplateImpactKey(it)) }) }
+                entry<TemplateKey> { key -> TemplateRoute(onBack = { backStack.pop(key) }, onReview = { id, options -> backStack.push(TemplateImpactKey(id, options.blockAds, options.blockQuic)) }) }
                 entry<ServiceRulesKey> { key -> ServiceRulesRoute(onBack = { backStack.pop(key) }) }
                 entry<TemplateImpactKey> { key ->
-                    TemplateImpactRoute(key.templateId, onBack = { backStack.pop(key) }, onApplied = { backStack.selectTab(Tab.Policies) })
+                    TemplateImpactRoute(key.templateId, TemplateOptions(key.blockAds, key.blockQuic), onBack = { backStack.pop(key) }, onApplied = { backStack.selectTab(Tab.Policies) })
                 }
                 entry<EffectiveConfigKey> { key ->
                     EffectiveConfigRoute(engine, onBack = { backStack.pop(key) }, onRules = { backStack.push(RulesKey) }, onTrace = { backStack.push(RouteTraceKey) })

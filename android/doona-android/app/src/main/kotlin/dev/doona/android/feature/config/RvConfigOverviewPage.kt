@@ -14,36 +14,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
-import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNavEnd
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPrimaryButton
-import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvRowRemove
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSettingsAddRow
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
-import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rememberRvLast
 import dev.doona.android.designsystem.rv.rvConfigLine
-import dev.doona.android.designsystem.rv.rvConfigPhrase
+import dev.doona.android.designsystem.rv.rvRowPress
 import java.time.Instant
 import java.time.ZoneId
 
@@ -51,7 +49,7 @@ import java.time.ZoneId
  * 設定檔, under 策略 and linked from 設定, in node detail's grammar:
  * the large title; 檔案, the applied revision and when, then the entry and each include as a plain navigation row naming
  * the file that includes it, its lines and what was skipped in it; 內容, the summary's counts, ending in 檢視生效設定 (the running
- * projection); 相容性, the skipped and partly applied records with the way into their list; 版本, history and import.
+ * projection); 相容性, the skipped and partly applied records with the way into their list; 更多, import and 範本.
  * With [edit] each include ends with the remove control (the entry keeps its place empty: it cannot go) and 新增檔案
  * ends the files' card; a removal is a draft, shown as its change before it applies. [addFile] is the new file's sheet while it is open;
  * a [banner] (a removal the phone could not stage) heads the sections.
@@ -74,7 +72,7 @@ internal fun RvConfigOverviewPage(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_config_title)
-    val template: @Composable () -> Unit = { RvSettingsNavRow(stringResource(R.string.rv_policy_template), R.drawable.rv_sym_rule, onTemplate) }
+    val template: @Composable () -> Unit = { RvGutter { RvCard { RvSettingsNavRow(stringResource(R.string.rv_policy_template), R.drawable.rv_sym_rule, onTemplate) } } }
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         // A refused edit's [banner] heads the sections; the files' title then keeps its gap above.
@@ -103,44 +101,11 @@ private fun OverviewSections(
     RvGutter { FilesCard(state, onFile, edit, onHistory) }
     RvConfigSection(R.string.rv_config_contents) { ContentsCard(state.summary, onEffective) }
     RvConfigSection(R.string.rv_config_compat) { CompatCard(state, onSkipped) }
-    RvConfigSection(R.string.rv_settings_version) {
+    RvConfigSection(R.string.rv_more) {
         RvCard {
-            RvSettingsNavRow(stringResource(R.string.rv_config_history), R.drawable.rv_sym_schedule, onHistory)
             RvSettingsNavRow(stringResource(R.string.rv_config_import), R.drawable.rv_sym_download, onImport)
             RvSettingsNavRow(stringResource(R.string.rv_policy_template), R.drawable.rv_sym_rule, onTemplate)
         }
-    }
-}
-
-@Composable
-internal fun RvConfigTemplateForm(
-    onBack: () -> Unit,
-    next: Int,
-    onNext: (() -> Unit)?,
-    primary: @Composable () -> Unit,
-    more: @Composable () -> Unit,
-    ads: Boolean,
-    quic: Boolean,
-    onAds: (Boolean) -> Unit,
-    onQuic: (Boolean) -> Unit,
-    groups: @Composable () -> Unit,
-) {
-    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    val title = stringResource(R.string.rv_policy_template)
-    RvScrollPage(title, insets, onBack = onBack, bottomAction = {
-        RvPrimaryButton(stringResource(next), { onNext?.invoke() }, enabled = onNext != null)
-    }) { titleBlock ->
-        RvLargeTitle(title, titleBlock, insets)
-        RvGutter { primary() }
-        RvConfigSection(R.string.rv_template_more, more)
-        RvConfigSection(R.string.rv_template_options) {
-            RvCard {
-                RvSwitchRow(R.drawable.rv_sym_ad_off, stringResource(R.string.rv_policy_block_ads), ads, onChange = onAds)
-                RvSwitchRow(R.drawable.rv_sym_block, stringResource(R.string.rv_policy_block_quic), quic, onChange = onQuic)
-            }
-        }
-        RvConfigSection(R.string.rv_policy_groups, groups)
-        RvFootnote(rvConfigPhrase(listOf(stringResource(R.string.rv_config_kind_note, stringResource(R.string.policy_kind_score), stringResource(R.string.group_policy_score_hint)))), whole = true)
     }
 }
 
@@ -160,7 +125,7 @@ internal fun RvConfigSection(title: Int, content: @Composable () -> Unit) {
 private fun FilesCard(state: RvConfigState, onFile: (String) -> Unit, editing: RvListEdit?, onHistory: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     RvCard {
-        RvRow(null, stringResource(R.string.rv_settings_version), null, onClick = onHistory) {
+        RvSettingsRow(stringResource(R.string.rv_settings_version), Modifier.rvRowPress(Role.Button, onHistory)) {
             RvNavEnd(value = state.rev?.toString() ?: RV_NO_VALUE)
         }
         RvStatRow(stringResource(R.string.rv_config_applied_at), rvConfigWhen(state.appliedAtEpochMs, state.nowEpochMs))
@@ -281,7 +246,7 @@ private fun CompatCard(state: RvConfigState, onSkipped: () -> Unit) {
         // honk-gap:config-compat
         RvStatRow(stringResource(R.string.rv_rules_skipped), RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_config_constrained), RV_NO_VALUE)
-        RvSeeAll(pluralStringResource(R.plurals.rv_config_see_all_items, skipped, skipped), onClick = onSkipped)
+        if (skipped > 0) RvSeeAll(pluralStringResource(R.plurals.rv_config_see_all_items, skipped, skipped), onClick = onSkipped)
     }
 }
 

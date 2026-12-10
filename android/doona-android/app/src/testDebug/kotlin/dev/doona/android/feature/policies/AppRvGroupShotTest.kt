@@ -336,10 +336,10 @@ class AppRvGroupShotTest {
         const val ERROR = """{"error":{"code":"conflict","message":"The request conflicts with the current state."},"request_id":"request-1"}"""
 
         /** Windows as tall as each page whole; measured by assertWhole. */
-        const val WHOLE = "+h3329dp"
+        const val WHOLE = "+h3353dp"
         const val WHOLE_FS200 = "+h6619dp"
-        const val WHOLE_EN = "en-w412dp-h3405dp-notnight-xhdpi"
-        const val WHOLE_APART = "+h3545dp"
+        const val WHOLE_EN = "en-w412dp-h3429dp-notnight-xhdpi"
+        const val WHOLE_APART = "+h3569dp"
         const val WHOLE_SCORE = "+h1993dp"
         const val WHOLE_SCORE_FS200 = "+h3384dp"
         const val WHOLE_SCORE_JOINT = "+h1720dp"

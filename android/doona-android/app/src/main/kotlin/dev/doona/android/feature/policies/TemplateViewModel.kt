@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What 範本 shows: where the rules come from now ([source]) and doona's templates ([templates]), and where 建立's two
+ * What 範本 shows: where the rules come from now ([source]) and doona's templates ([templates]), and where the two
  * switches start ([options], as 策略 shows them), all null until honk is read, and the reason it could not be ([failure]).
  */
 @Immutable
@@ -98,7 +98,7 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
     }
 }
 
-/** 建立's two options, as the new configuration has them. */
+/** 範本's two options, as the configuration will have them. */
 internal data class TemplateOptions(val blockAds: Boolean, val blockQuic: Boolean)
 
 /**
@@ -119,15 +119,14 @@ internal data class TemplateImpactUiState(
 
 /**
  * The review before the template [templateId] replaces the rules, and its 套用: what honk says the text 套用 would write
- * changes ([rvTemplateImpact]) and each file's line diff. 建立 brings its [options]; without them 封鎖廣告 and 封鎖 QUIC
- * stay as they are. Applying uses the reviewed source hashes; a conflict
+ * changes ([rvTemplateImpact]) and each file's line diff, with 範本's two [options]. Applying uses the reviewed source hashes; a conflict
  * requires a fresh review, and a text honk's check refuses is not written.
  */
 internal class TemplateImpactViewModel(
     private val api: NativeApi,
     private val templateId: String,
+    private val options: TemplateOptions,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val options: TemplateOptions? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(TemplateImpactUiState())
     private var reading: Job? = null
@@ -180,12 +179,12 @@ internal class TemplateImpactViewModel(
         val native = NativeRouting(api)
         val dns = native.dnsRules()
         val dnsEdit = if (hasDnsRequests(dns)) {
-            options?.let { adsEdit(config, dns, it.blockAds) }
+            adsEdit(config, dns, options.blockAds)
         } else {
             val source = routing.source
-            source to (source.content + templateDns(config, template, native.dnsUpstreams(), options?.blockAds == true))
+            source to (source.content + templateDns(config, template, native.dnsUpstreams(), options.blockAds))
         }
-        return routing.withTemplate(template, existing, options?.blockQuic ?: routing.blockQuic, dnsEdit)
+        return routing.withTemplate(template, existing, options.blockQuic, dnsEdit)
     }
 
     /** honk's check of [edits] in their files' places against the running configuration. */
@@ -240,8 +239,8 @@ internal class TemplateImpactViewModel(
     }
 
     companion object {
-        fun factory(api: NativeApi, templateId: String, options: TemplateOptions? = null): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TemplateImpactViewModel(api, templateId, options = options) }
+        fun factory(api: NativeApi, templateId: String, options: TemplateOptions): ViewModelProvider.Factory = viewModelFactory {
+            initializer { TemplateImpactViewModel(api, templateId, options) }
         }
     }
 }

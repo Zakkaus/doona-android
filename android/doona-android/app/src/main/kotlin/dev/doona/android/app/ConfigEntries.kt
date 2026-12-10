@@ -11,10 +11,7 @@ import dev.doona.android.feature.config.ConfigRevisionRoute
 import dev.doona.android.feature.config.ConfigRoutes
 import dev.doona.android.feature.config.ConfigSkippedRoute
 import dev.doona.android.feature.config.ConfigSourceRoute
-import dev.doona.android.feature.config.ConfigTemplateRoute
 import dev.doona.android.feature.config.configSource
-import dev.doona.android.feature.policies.TemplateImpactRoute
-import dev.doona.android.feature.policies.TemplateOptions
 
 /** The configuration overview, skipped files, source editor with its diff, and revision history. */
 internal fun EntryProviderScope<NavKey>.configEntries(backStack: MutableList<NavKey>) {
@@ -24,17 +21,9 @@ internal fun EntryProviderScope<NavKey>.configEntries(backStack: MutableList<Nav
         effective = { backStack.push(EffectiveConfigKey) },
         history = { backStack.push(ConfigHistoryKey) },
         revision = { backStack.push(ConfigRevisionKey(it)) },
-        template = { backStack.push(ConfigTemplateKey) },
+        template = { backStack.push(TemplateKey) },
     )
     entry<ConfigKey> { key -> ConfigOverviewRoute(nativeApi(), onBack = { backStack.pop(key) }, routes) }
-    entry<ConfigTemplateKey> { key ->
-        val review = { id: String, options: TemplateOptions -> backStack.push(ConfigTemplateReviewKey(id, options.blockAds, options.blockQuic)) }
-        ConfigTemplateRoute(nativeApi(), onReview = review, onBack = { backStack.pop(key) })
-    }
-    entry<ConfigTemplateReviewKey> { key ->
-        val options = TemplateOptions(key.blockAds, key.blockQuic)
-        TemplateImpactRoute(key.templateId, options, onBack = { backStack.pop(key) }, onApplied = { backStack.selectTab(Tab.Policies) })
-    }
     entry<ConfigSkippedKey> { key -> ConfigSkippedRoute(nativeApi(), onBack = { backStack.pop(key) }) { path, line -> backStack.push(ConfigSourceKey(path, line)) } }
     entry<ConfigSourceKey> { key ->
         ConfigSourceRoute(nativeApi(), key.path, key.line, onBack = { backStack.pop(key) }, onDiff = { backStack.push(ConfigDiffKey(key.path, key.line)) }, onFile = { path ->

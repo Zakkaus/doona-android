@@ -8,11 +8,8 @@ import dev.doona.android.designsystem.rv.RvDiffFile
 import dev.doona.android.designsystem.rv.RvDiffKind.Added
 import dev.doona.android.designsystem.rv.RvDiffKind.Same
 import dev.doona.android.designsystem.rv.RvDiffLine
-import dev.doona.android.feature.config.MORE_TEMPLATE_IDS
-import dev.doona.android.feature.config.PRIMARY_TEMPLATE_IDS
 import dev.doona.android.feature.config.RvConfigData
 import dev.doona.android.feature.model.RvChange
-import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.RvTemplate
 import dev.doona.android.feature.model.rvTemplate
 
@@ -61,8 +58,8 @@ internal class RvTemplateApply(
 )
 
 /**
- * doona's templates (`plans/refs-doona/src/dae/templates.ts`, 2026-11-22): 繞過中國大陸, 只代理被封鎖的網站 and 全域代理
- * first, then 更多範本 (單一策略組, 依服務分流, 依地區分流, 回國); its region groups (six regions with their flags, and
+ * doona's templates (`plans/refs-doona/src/dae/templates.ts`, 2026-11-22): 繞過中國大陸, 只代理被封鎖的網站 and 全域代理,
+ * which add no group, then the ones that do (單一策略組, 依服務分流, 依地區分流, 回國); its region groups (six regions with their flags, and
  * 回國節點) and service groups. The sample applies 依服務分流 to a `config.dae` that 繞過中國大陸 wrote with the
  * default options.
  */
@@ -92,7 +89,7 @@ internal object RvConfigTemplateData {
     private val global = RvConfigTemplate(rvTemplate("global"), emptyList())
     private val single = RvConfigTemplate(rvTemplate("single"), listOf(proxy, auto))
     val services = RvConfigTemplate(
-        RvTemplate("services", RvLabel.Res(R.string.rv_template_services), R.string.rv_template_by_service_line, R.drawable.rv_sym_apps),
+        rvTemplate("services"),
         listOf(proxy, auto, telegram, media, apple),
     )
     val regions = RvConfigTemplate(
@@ -111,13 +108,7 @@ internal object RvConfigTemplateData {
         listOf(RvTemplateGroup("cn", R.string.rv_template_group_cn, RvTemplatePolicy.Score, "cn")),
     )
 
-    private val templates = listOf(bypass, gfw, global, single, services, regions, homebound).associateBy { it.row.id }
-
-    /** doona `primaryTemplates`: the ones that create no group. */
-    val primary = PRIMARY_TEMPLATE_IDS.map(templates::getValue)
-
-    /** doona `moreTemplates`: the ones that create groups. */
-    val more = MORE_TEMPLATE_IDS.map(templates::getValue)
+    val templates = listOf(bypass, gfw, global, single, services, regions, homebound)
 
     /** 依服務分流 over 繞過中國大陸 with the default options: four groups and six rules in, the `proxy` group kept. */
     val apply = RvTemplateApply(

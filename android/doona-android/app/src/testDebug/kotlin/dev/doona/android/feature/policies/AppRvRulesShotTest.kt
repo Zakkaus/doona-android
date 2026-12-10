@@ -175,10 +175,10 @@ class AppRvRulesShotTest {
         const val PERCENT = 100
 
         /** Windows as tall as each page whole; measured by assertWhole. */
-        const val WHOLE = "+h1796dp"
-        const val WHOLE_FS200 = "+h2744dp"
-        const val WHOLE_EN = "en-w412dp-h1855dp-notnight-xhdpi"
-        const val WHOLE_LONG = "+h1955dp"
-        const val WHOLE_REREAD = "+h1921dp"
+        const val WHOLE = "+h1817dp"
+        const val WHOLE_FS200 = "+h2756dp"
+        const val WHOLE_EN = "en-w412dp-h1879dp-notnight-xhdpi"
+        const val WHOLE_LONG = "+h1976dp"
+        const val WHOLE_REREAD = "+h1936dp"
     }
 }

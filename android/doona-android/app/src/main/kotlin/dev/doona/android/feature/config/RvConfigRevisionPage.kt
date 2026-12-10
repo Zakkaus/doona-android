@@ -15,6 +15,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvDiffFile
+import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -51,10 +52,11 @@ internal fun RvConfigRevisionPage(
     onRename: ((RvRevisionRename?) -> Unit)? = null,
     onSaveName: ((Long, String?) -> Unit)? = null,
     banner: RvNotice? = null,
+    restoring: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = revision?.let { stringResource(R.string.rv_config_revision, it.rev) } ?: stringResource(R.string.rv_config_history)
-    val restore: (@Composable () -> Unit)? = if (onRestore == null || revision == null) null else ({ RvPrimaryButton(stringResource(R.string.rv_config_restore), onRestore) })
+    val restore: (@Composable () -> Unit)? = if (onRestore == null || revision == null) null else ({ RvPrimaryButton(stringResource(R.string.rv_config_restore), onRestore, busy = restoring) })
     RvScrollPage(title, insets, onBack = onBack, bottomAction = restore) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         // Before the first read the title stands over the read's failure; the revision fades in under it once read.
@@ -89,7 +91,7 @@ private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, nowEpoc
     RvConfigSection(R.string.rv_config_files) {
         when {
             files == null -> RvCard { RvRow(null, RV_NO_VALUE, null) }
-            files.isEmpty() -> RvCard { RvRow(null, stringResource(R.string.rv_config_same_as_head), null) }
+            files.isEmpty() -> RvEmptyCaption(stringResource(R.string.rv_config_no_changes), stringResource(R.string.rv_config_same_as_head))
             else -> files.forEach { RvSourceDiff(it, onOpen = null) }
         }
     }

@@ -2,8 +2,10 @@ package dev.doona.android.feature.policies
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvDiffKind
@@ -88,6 +91,7 @@ internal fun RvRouteTracePage(
     onTrace: () -> Unit = {},
     onOpenSource: (String, Int) -> Unit = { _, _ -> },
     banner: RvNotice? = null,
+    busy: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_trace_title)
@@ -96,11 +100,12 @@ internal fun RvRouteTracePage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_trace_run), onTrace, enabled = query.host.isNotBlank() && port != null && port in PORTS) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_trace_run), onTrace, enabled = query.host.isNotBlank() && port != null && port in PORTS, busy = busy) },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
-        RvSectionTitle(stringResource(R.string.rv_trace_target), Modifier.padding(horizontal = RvSpace.gutter), first = true)
-        RvGutter(banner = banner) {
+        RvBannerSlot(banner, RvSpace.none)
+        RvSectionTitle(stringResource(R.string.rv_trace_target), Modifier.padding(horizontal = RvSpace.gutter), first = banner == null)
+        RvGutter {
             RvFieldStack {
                 RvTextField(value = query.host, onValueChange = { onQuery(query.copy(host = it)) }, label = stringResource(R.string.rv_trace_host))
                 RvTextField(
@@ -128,7 +133,6 @@ private fun Answer(result: RvTraceResult, onOpenSource: (String, Int) -> Unit) {
         result.fallback -> R.string.rv_policy_rest
         else -> R.string.rv_trace_matched
     }
-    RvSectionTitle(stringResource(heading), Modifier.padding(horizontal = RvSpace.gutter))
     val banner = result.skipped?.let { (file, line) ->
         RvNotice(
             RvNoticeKind.Warning,
@@ -139,7 +143,10 @@ private fun Answer(result: RvTraceResult, onOpenSource: (String, Int) -> Unit) {
             reasonKeepWords = false,
         )
     }
-    RvGutter(banner = banner) {
+    if (banner != null) Spacer(Modifier.height(RvSpace.sectionAbove))
+    RvBannerSlot(banner, RvSpace.none)
+    RvSectionTitle(stringResource(heading), Modifier.padding(horizontal = RvSpace.gutter))
+    RvGutter {
         if (result.source.isEmpty()) {
             RvCard { RvRow(null, RV_NO_VALUE, result.text.ifEmpty { result.missingInputs.joinToString(" / ").ifEmpty { RV_NO_VALUE } }) }
         } else {

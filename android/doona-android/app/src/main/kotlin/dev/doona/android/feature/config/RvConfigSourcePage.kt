@@ -8,7 +8,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFilterChip
@@ -20,7 +19,6 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
-import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSourceDiff
@@ -51,6 +49,7 @@ internal fun RvConfigSourcePage(
     failure: RvNotice? = null,
     searchRequest: Int = 0,
     atLine: Boolean = false,
+    reviewing: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_config_source)
@@ -61,7 +60,7 @@ internal fun RvConfigSourcePage(
         insets,
         onBack = onBack,
         actions = draft?.let { { glass -> RvGlassButton(glass, R.drawable.rv_sym_search, stringResource(R.string.rv_config_search), onSearch) } },
-        bottomAction = draft?.let { { RvPrimaryButton(stringResource(R.string.rv_template_review), onReview, enabled = diagnostic == null) } },
+        bottomAction = draft?.let { { RvPrimaryButton(stringResource(R.string.rv_template_review), onReview, enabled = diagnostic == null, busy = reviewing) } },
     ) { titleBlock ->
         RvPageHeader(
             title,
@@ -92,6 +91,7 @@ internal fun RvConfigDiffPage(
     onReload: () -> Unit = {},
     onOpen: (String, RvDiffAt) -> Unit = { _, _ -> },
     failure: RvNotice? = null,
+    applying: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_template_review)
@@ -99,7 +99,7 @@ internal fun RvConfigDiffPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && !diff.files.isNullOrEmpty()) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && !diff.files.isNullOrEmpty(), busy = applying) },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         val stale = if (diff.stale) {
@@ -115,11 +115,11 @@ internal fun RvConfigDiffPage(
         }
         val basedOn = stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE)
         RvGutter(banner = stale ?: failure) {
-            if (diff.files?.isEmpty() == true) RvCard { RvRow(null, stringResource(R.string.rv_config_no_changes), null) }
+            if (diff.files?.isEmpty() == true) RvEmptyCaption(stringResource(R.string.rv_config_no_changes), basedOn)
             diff.files?.forEachIndexed { i, file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }, note = basedOn.takeIf { i == diff.files.lastIndex }) }
             if (diff.files == null) RvEmptyCaption(stringResource(R.string.rv_config_diff_limit_title), stringResource(R.string.rv_config_diff_limit))
         }
-        // With no diff card there is nothing to apply, and the base revision is the footnote.
-        RvFootnote(if (diff.files.isNullOrEmpty()) basedOn else stringResource(R.string.rv_template_new_flows))
+        // With no diff card there is nothing to apply, and no card that names the base revision but 沒有變更's.
+        if (diff.files?.isEmpty() != true) RvFootnote(if (diff.files == null) basedOn else stringResource(R.string.rv_template_new_flows))
     }
 }

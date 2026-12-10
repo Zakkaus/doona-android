@@ -70,7 +70,7 @@ class RvSampleWiringTest {
     fun settingsConfigurationOpensTheOverviewAndItsPages() {
         app(SETTINGS)
         opensAndGoesBack(rvText(R.string.rv_config_title), R.string.rv_config_title, R.string.hub_settings, keep = true)
-        opensAndGoesBack(rvText(R.string.rv_config_history), R.string.rv_config_history, R.string.rv_config_title)
+        opensAndGoesBack(rvText(R.string.rv_settings_version), R.string.rv_config_history, R.string.rv_config_title)
         opensAndGoesBack(rvText(R.string.rv_policy_template), R.string.rv_policy_template, R.string.rv_config_title)
         opensAndGoesBack("rules/cn.dae", R.string.rv_config_source, R.string.rv_config_title)
     }

@@ -16,15 +16,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RvBannerSlot
-import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvDiffKind
 import dev.doona.android.designsystem.rv.RvListEdit
@@ -37,25 +33,16 @@ import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
 import dev.doona.android.designsystem.rv.RvSheetBody
 import dev.doona.android.designsystem.rv.RvSheetHead
-import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
-import dev.doona.android.feature.model.RvRuleSource
-import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.feature.policies.RvReadOnReturn
-import dev.doona.android.feature.policies.RvTemplateRow
-import dev.doona.android.feature.policies.TemplateOptions
-import dev.doona.android.feature.policies.TemplateViewModel
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
 import dev.doona.android.feature.settings.changeBanner
 import dev.doona.android.feature.subscriptions.SubscriptionHttpWarning
 import dev.doona.android.honk.NativeApi
-
-internal val PRIMARY_TEMPLATE_IDS = listOf("cn-direct", "gfw", "global")
-internal val MORE_TEMPLATE_IDS = listOf("single", "services", "regions", "homebound")
 
 /** Where the configuration pages lead; each is a push of the app's back stack. */
 internal class ConfigRoutes(
@@ -66,52 +53,6 @@ internal class ConfigRoutes(
     val revision: (Long) -> Unit = {},
     val template: () -> Unit = {},
 )
-
-/**
- * 設定檔's 範本: 建立 opens the template review ([onReview]) on the chosen template and the two options, once a template
- * doona can write is chosen; the one honk's routing is starts chosen, and the options start as the configuration has them.
- */
-@Composable
-internal fun ConfigTemplateRoute(api: NativeApi, onReview: (String, TemplateOptions) -> Unit, onBack: () -> Unit) {
-    val vm: TemplateViewModel = viewModel(factory = TemplateViewModel.factory(api))
-    val state by vm.uiState.collectAsStateWithLifecycle()
-    val current = (state.source as? RvRuleSource.Template)?.template?.id
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var ads by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    var quic by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val options = state.options?.let { TemplateOptions(blockAds = ads ?: it.blockAds, blockQuic = quic ?: it.blockQuic) }
-    // A template is a choice among rows: it ticks as a segment does when the choice moves.
-    val haptic = LocalHapticFeedback.current
-    val rows: @Composable (List<String>) -> Unit = { ids ->
-        RvCard {
-            ids.forEach { id ->
-                val available = state.templates?.find { it.id == id }
-                val pick = {
-                    if (id != (selected ?: current)) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    selected = id
-                }
-                RvTemplateRow(available ?: rvTemplate(id), id == (selected ?: current), id == current, kept = true, onSelect = pick.takeIf { available != null })
-            }
-        }
-    }
-    val chosen = state.templates?.find { it.id == (selected ?: current) && it.unsupported == null }
-    RvConfigTemplateForm(
-        onBack,
-        R.string.rv_config_create,
-        onNext = options?.let { set -> chosen?.let { { onReview(it.id, set) } } },
-        primary = {
-            RvBannerSlot(readFailed(state.failure, vm::retry))
-            rows(PRIMARY_TEMPLATE_IDS)
-        },
-        more = { rows(MORE_TEMPLATE_IDS) },
-        ads = options?.blockAds ?: false,
-        quic = options?.blockQuic ?: false,
-        onAds = { ads = it },
-        onQuic = { quic = it },
-    ) {
-        RvCard { RvStatRow(stringResource(R.string.rv_policy_groups), RV_NO_VALUE) }
-    }
-}
 
 /** A read that failed, with 重試; over what the page read before when it failed for a passing reason. */
 @Composable
@@ -260,7 +201,7 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     // One page from the first wait on: before the read it is the title over the read's failure.
     val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review)
     val leave = discardBack(ui.edited && ui.diff == null, onBack)
-    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1)
+    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working)
     if (draft == null) return
     // Opened once per review: the editor shows again under the diff while that leaves, the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }
@@ -362,7 +303,7 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
         val end = text.indexOfAny(breaks, start)
         viewModel.onValueChange(ui.value.copy(selection = TextRange(start, if (end < 0) text.length else end)))
         onBack()
-    }, failure = failure)
+    }, failure = failure, applying = ui.working)
 }
 
 @Composable
@@ -468,6 +409,7 @@ internal fun ConfigRevisionRoute(viewModel: ConfigRevisionViewModel, onBack: () 
     val restored by viewModel.restored.collectAsStateWithLifecycle()
     val restoreFailure by viewModel.restoreFailure.collectAsStateWithLifecycle()
     val renameFailure by viewModel.renameFailure.collectAsStateWithLifecycle()
+    val restoring by viewModel.restoring.collectAsStateWithLifecycle()
     var rename by remember { mutableStateOf<RvRevisionRename?>(null) }
     LaunchedEffect(restored) { if (restored) onRestored() }
     // 還原 is felt when honk made the new head or refused it; 重新命名 confirmed on its sheet's yes.
@@ -496,6 +438,7 @@ internal fun ConfigRevisionRoute(viewModel: ConfigRevisionViewModel, onBack: () 
         onRename = if (view?.canRename == true) ({ rename = it }) else null,
         onSaveName = if (view?.canRename == true) viewModel::rename else null,
         banner = banner,
+        restoring = restoring,
     )
 }
 

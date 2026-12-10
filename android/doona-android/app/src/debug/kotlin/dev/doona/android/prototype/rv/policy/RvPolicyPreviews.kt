@@ -43,7 +43,7 @@ private fun RvRulesPagePreview() {
 @Composable
 private fun RvTemplatePagePreview() {
     val dark = isSystemInDarkTheme()
-    RvTheme(rvSystemScheme(dark), dark) { RvTemplatePageSample(RvTemplateData.cnDirect, onSelect = {}, onBack = {}) }
+    RvTheme(rvSystemScheme(dark), dark) { RvTemplatePageSample(RvTemplateData.cnDirect, onReview = {}, onBack = {}) }
 }
 
 @Preview(name = "Light", locale = "zh-rTW", widthDp = 412, heightDp = 915)

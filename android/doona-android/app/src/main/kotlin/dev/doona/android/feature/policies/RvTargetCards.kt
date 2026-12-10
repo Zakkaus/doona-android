@@ -9,11 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvSeeAll
+import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.model.RvDnsServer
@@ -36,7 +36,7 @@ internal fun RvTargetCard(groups: List<RvPolicyGroup>, targetId: String, block: 
     val shown = if (open) groups else groups.take(TARGETS)
     val more = groups.size - shown.size
     // 其他 N 個策略組 opens the rest in place, each row growing in as the row gives way, as 節點's region cards do.
-    RvCard {
+    RvSettingsRadioCard {
         RvItems(shown, { it.id }) { Target(it, targetId == it.id) { onTarget(it.id) } }
         Target(null, targetId == RV_DIRECT) { onTarget(RV_DIRECT) }
         if (block) Block(targetId == RV_BLOCK) { onTarget(RV_BLOCK) }
@@ -78,7 +78,7 @@ private fun Block(selected: Boolean, onSelect: () -> Unit) {
  */
 @Composable
 internal fun RvDnsServerCard(upstreams: List<RvDnsServer>, selected: String?, onSelect: (String) -> Unit) {
-    RvCard {
+    RvSettingsRadioCard {
         upstreams.forEach { upstream ->
             val chosen = upstream.name == selected
             RvRadioRow(

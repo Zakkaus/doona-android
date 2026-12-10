@@ -35,6 +35,7 @@
     <string name="rv_config_reason_group_filter">無效的策略群組篩選</string>
     <string name="rv_config_reason_unknown_statement">無法辨識的陳述式</string>
     <string name="rv_config_no_revisions">沒有可用的版本</string>
+    <string name="rv_config_no_revisions_line">套用過的設定檔會顯示在這裡。</string>
     <string name="rv_config_history">版本記錄</string>
     <string name="rv_config_import">匯入設定檔</string>
     <string name="rv_config_reason_linux">僅限 Linux</string>
@@ -67,14 +68,12 @@
     <string name="rv_template_single">單一策略群組</string>
     <string name="rv_template_single_line">代理流量都經由同一個策略群組</string>
     <string name="rv_template_by_service_line">Telegram、Apple 與國外媒體各用一個策略群組</string>
-    <string name="rv_template_more">更多範本</string>
     <string name="rv_template_options">選項</string>
     <string name="rv_template_group_proxy">代理</string>
     <string name="rv_template_group_auto">自動選擇</string>
     <string name="rv_template_group_media">國外媒體</string>
     <string name="rv_template_group_bahamut">巴哈姆特</string>
     <string name="rv_template_group_cn">回國節點</string>
-    <string name="rv_config_create">新增設定檔</string>
     <string name="rv_config_kind_note">%1$s：%2$s</string>
     <string name="rv_config_read_failed">無法讀取設定檔</string>
     <string name="rv_config_diff_limit_title">變更太多，無法預覽</string>

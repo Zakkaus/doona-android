@@ -27,7 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * The source editor and its diff: [draft] is the text honk last checked (with its diagnostic), [value] the
  * editor's buffer, [edited] while that differs from the file as read, [diff] the check's diff once it passed (the diff
- * page shows while it is set), [applied] once 套用 made a new head, [failure] why the last command failed.
+ * page shows while it is set), [applied] once 套用 made a new head, [working] while 檢視變更 or 套用 runs, [failure] why
+ * the last command failed.
  */
 @Immutable
 internal data class ConfigSourceUiState(
@@ -38,6 +39,7 @@ internal data class ConfigSourceUiState(
     val failure: ErrorCode? = null,
     val paths: List<String> = emptyList(),
     val edited: Boolean = false,
+    val working: Boolean = false,
 )
 
 /**
@@ -91,7 +93,7 @@ internal class ConfigSourceViewModel(
         val text = state.value.value.text
         val request = checks.incrementAndGet()
         val latest = { _: ConfigSourceUiState -> request == checks.get() }
-        launchRead(latest) {
+        launchWork(latest) {
             val native = NativeConfig(api)
             val entry = native.config().main
             val candidates = if (entry.path == path) listOf(path to text) else listOf(entry.path to entry.content, path to text)
@@ -103,7 +105,7 @@ internal class ConfigSourceViewModel(
                 val (start, end) = checkNotNull(mark.span).bytes(text)
                 val name = rvSpanText(text, start, end).takeIf { mark.code == UNKNOWN_TARGET }
                 state.update { if (latest(it)) it.copy(draft = RvSourceDraft(path, text, baseRev, RvConfigDiagnostic(start, end, name)), diff = null, failure = null) else it }
-                return@launchRead
+                return@launchWork
             }
             if (!check.valid) throw EngineException(ErrorCode.InvalidArgument)
             val files = rvLineDiff(path, source.content, text)
@@ -117,9 +119,9 @@ internal class ConfigSourceViewModel(
     /** 套用; a file changed since it was read turns the diff stale against today's revision. */
     fun apply() {
         val preview = state.value.diff
-        launchRead({ preview == null || it.diff === preview }) {
-            val source = base ?: return@launchRead
-            val text = state.value.draft?.text ?: return@launchRead
+        launchWork({ preview == null || it.diff === preview }) {
+            val source = base ?: return@launchWork
+            val text = state.value.draft?.text ?: return@launchWork
             try {
                 NativeConfig(api).replace(source, text)
                 base = null
@@ -136,6 +138,18 @@ internal class ConfigSourceViewModel(
     /** Back from the diff to the editor, the text kept. */
     fun closeDiff() {
         state.update { it.copy(diff = null, failure = null) }
+    }
+
+    /** [launchRead], the page's button busy meanwhile. */
+    private fun launchWork(shown: (ConfigSourceUiState) -> Boolean, block: suspend () -> Unit) {
+        state.update { it.copy(working = true) }
+        launchRead(shown) {
+            try {
+                block()
+            } finally {
+                state.update { it.copy(working = false) }
+            }
+        }
     }
 
     /** Runs [block]; its failure shows while [shown] still holds of the page. */

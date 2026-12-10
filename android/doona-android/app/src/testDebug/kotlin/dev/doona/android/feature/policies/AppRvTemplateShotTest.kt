@@ -5,8 +5,9 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
@@ -17,14 +18,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
-import dev.doona.android.engine.Engine
-import dev.doona.android.engine.EngineException
-import dev.doona.android.engine.ErrorCode
-import dev.doona.android.engine.PerApp
-import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.engine.fake.rvSampleEngine
 import dev.doona.android.honk.FakeHonk
@@ -37,14 +34,8 @@ import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -57,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 範本, its review and 生效設定 as the app draws them from an engine (goldens `app-rv-template-*`,
- * `app-rv-template-impact-*`, `app-rv-effective-config-*`). 範本 lists the sample engine's five templates, 繞過中國大陸 in
+ * `app-rv-template-impact-*`, `app-rv-effective-config-*`). 範本 lists doona's templates, 繞過中國大陸 in
  * use and GFW waiting for GeoSite data; the review opens from rules that come from no template, as [handWritten]'s do.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +65,7 @@ class AppRvTemplateShotTest {
     fun templateLight() = shot("template", dark = false) { Templates() }
 
     @Test
+    @Config(qualifiers = WHOLE_TEMPLATE)
     fun templateDark() = shot("template", dark = true, whole = true) { Templates() }
 
     @Test
@@ -95,7 +87,7 @@ class AppRvTemplateShotTest {
     @Test
     fun impactLight() = shot("template-impact", dark = false) { Impact() }
 
-    /** 建立's review with its default options over the hand-written file: 封鎖廣告 off takes its DNS rule out, 封鎖 QUIC adds its rule. */
+    /** The review with other options over the hand-written file: 封鎖廣告 off takes its DNS rule out, 封鎖 QUIC adds its rule. */
     @Test
     @Config(qualifiers = WHOLE_IMPACT_CREATE)
     fun impactCreateLight() {
@@ -196,13 +188,20 @@ class AppRvTemplateShotTest {
         assertEquals(RvSampleConfig.exported, vm.exported.value)
     }
 
-    /** Choosing a template opens its review at once, one tap; the template in use opens nothing. */
+    /** Choosing a template only marks it; 檢視變更 opens its review with the options as the configuration has them, or as switched. */
     @Test
-    fun choosingATemplateOpensItsReviewAtOnce() {
-        val opened = mutableListOf<String>()
-        compose.rvContent(dark = false) { Templates(PolicyHonkFixtures.handWritten(), onReview = { opened += it }) }
-        compose.onNode(hasText(text(R.string.rv_template_cn_direct_line), substring = true), useUnmergedTree = true).performClick()
-        assertEquals(listOf("cn-direct"), opened)
+    fun theButtonOpensTheChosenTemplatesReview() {
+        val opened = mutableListOf<Pair<String, TemplateOptions>>()
+        compose.rvContent(dark = false) { Templates(PolicyHonkFixtures.handWritten(), onReview = { id, options -> opened += id to options }) }
+        val review = compose.onNodeWithText(text(R.string.rv_template_review))
+        review.assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.rv_template_global), substring = true).assertIsNotEnabled()
+        compose.onNode(hasText(text(R.string.rv_template_cn_direct_line), substring = true)).performClick().assertIsSelected()
+        assertEquals(emptyList<Any>(), opened)
+        review.performClick()
+        compose.onNodeWithText(text(R.string.rv_policy_block_quic)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        review.performClick()
+        assertEquals(listOf(false, true).map { "cn-direct" to TemplateOptions(blockAds = true, blockQuic = it) }, opened)
     }
 
     @Test
@@ -266,14 +265,14 @@ class AppRvTemplateShotTest {
 
     /** 範本 on honk serving [honk], reading on [io] (the test's thread unless given). */
     @Composable
-    private fun Templates(honk: FakeHonk = PolicyHonkFixtures.rvSample(), onReview: (String) -> Unit = {}) {
+    private fun Templates(honk: FakeHonk = PolicyHonkFixtures.rvSample(), onReview: (String, TemplateOptions) -> Unit = { _, _ -> }) {
         TemplateRoute(remember { TemplateViewModel(honk, io = Dispatchers.Unconfined) }, onBack = {}, onReview = onReview)
     }
 
     /** The review of cn-direct over the hand-written sample, reading on [io]. */
     @Composable
-    private fun Impact(honk: FakeHonk = hand(), io: CoroutineDispatcher = Dispatchers.Unconfined, options: TemplateOptions? = null, onApplied: () -> Unit = {}) {
-        TemplateImpactRoute(remember { TemplateImpactViewModel(honk, "cn-direct", io, options) }, onBack = {}, onApplied = onApplied)
+    private fun Impact(honk: FakeHonk = hand(), io: CoroutineDispatcher = Dispatchers.Unconfined, options: TemplateOptions = TemplateOptions(blockAds = true, blockQuic = false), onApplied: () -> Unit = {}) {
+        TemplateImpactRoute(remember { TemplateImpactViewModel(honk, "cn-direct", options, io) }, onBack = {}, onApplied = onApplied)
     }
 
     /** The hand-written sample with honk's list of its groups. */
@@ -332,12 +331,13 @@ class AppRvTemplateShotTest {
         const val WHOLE_EFFECTIVE_REREAD = "+h2600dp"
 
         /** The other pages' windows as tall as each page whole; measured by assertWhole. */
-        const val WHOLE_TEMPLATE_FS200 = "+h1109dp"
-        const val WHOLE_TEMPLATE_EN = "en-w412dp-h915dp-notnight-xhdpi"
+        const val WHOLE_TEMPLATE = "+h1235dp"
+        const val WHOLE_TEMPLATE_FS200 = "+h1920dp"
+        const val WHOLE_TEMPLATE_EN = "en-w412dp-h1353dp-notnight-xhdpi"
         const val WHOLE_IMPACT_FS200 = "+h2564dp"
         const val WHOLE_IMPACT_CREATE = "+h2200dp"
         const val WHOLE_IMPACT_EN = "en-w412dp-h1912dp-notnight-xhdpi"
-        const val WHOLE_EFFECTIVE_FS200 = "+h3734dp"
+        const val WHOLE_EFFECTIVE_FS200 = "+h3754dp"
         const val WHOLE_EFFECTIVE_EN = "en-w412dp-h2600dp-notnight-xhdpi"
         const val PERCENT = 100
     }

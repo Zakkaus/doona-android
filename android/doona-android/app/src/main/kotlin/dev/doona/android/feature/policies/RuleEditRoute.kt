@@ -54,6 +54,7 @@ internal fun RuleEditRoute(viewModel: RuleEditViewModel, adding: Boolean, onBack
         native = ui.at,
         adding = adding,
         holds = onHold != null,
+        busy = ui.writing,
         onMove = viewModel::move,
         onOpenSource = { at: RvDiffAt -> ui.at?.statement?.source?.let { onOpenSource(it, at.line) } },
         banner = failed ?: ui.readFailure?.let { readBanner(it, viewModel::retry) },

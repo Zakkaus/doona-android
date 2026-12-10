@@ -110,8 +110,8 @@ class RvServiceRulesShotTest {
 
     private companion object {
         // Each window is as tall as its page, so the capture holds every row.
-        const val WHOLE = "+h2739dp"
-        const val WHOLE_FS115 = "+h2751dp"
-        const val WHOLE_FS200 = "+h3259dp"
+        const val WHOLE = "+h2747dp"
+        const val WHOLE_FS115 = "+h2759dp"
+        const val WHOLE_FS200 = "+h3267dp"
     }
 }

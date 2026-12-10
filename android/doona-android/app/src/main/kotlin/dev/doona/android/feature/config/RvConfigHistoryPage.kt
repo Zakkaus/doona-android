@@ -9,6 +9,7 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvLongPressMenu
@@ -56,11 +57,14 @@ internal fun RvConfigHistoryPage(
         RvGutter(banner = banner) {
             RvSkeletonCards(revisions == null && banner == null, {}) {
                 if (revisions != null) {
-                    RvCard {
-                        if (revisions.isEmpty()) RvSettingsRow(stringResource(R.string.rv_config_no_revisions))
-                        revisions.forEach { revision ->
-                            val renameRevision = onRename?.let { { it(RvRevisionRename(revision.rev, revision.name.orEmpty())) } }
-                            RevisionRow(revision, revision.rev == headRev, nowEpochMs, onRevision, renameRevision)
+                    if (revisions.isEmpty()) {
+                        RvEmptyCaption(stringResource(R.string.rv_config_no_revisions), stringResource(R.string.rv_config_no_revisions_line))
+                    } else {
+                        RvCard {
+                            revisions.forEach { revision ->
+                                val renameRevision = onRename?.let { { it(RvRevisionRename(revision.rev, revision.name.orEmpty())) } }
+                                RevisionRow(revision, revision.rev == headRev, nowEpochMs, onRevision, renameRevision)
+                            }
                         }
                     }
                     RvCard { RvSettingsNavRow(stringResource(R.string.rv_config_export), R.drawable.rv_sym_ios_share, onExport) }

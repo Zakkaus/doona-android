@@ -26,10 +26,10 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
-import dev.doona.android.designsystem.rv.RvControlLine
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvDiffFile
 import dev.doona.android.designsystem.rv.RvFieldInputOptions
+import dev.doona.android.designsystem.rv.RvFieldMessage
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvIconDisc
@@ -47,7 +47,6 @@ import dev.doona.android.designsystem.rv.RvSourceExcerpt
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
-import dev.doona.android.designsystem.rv.rvInkStart
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.feature.model.RvPolicyGroup
 import java.net.InetAddress
@@ -113,11 +112,12 @@ internal fun RvRuleEditPage(
     banner: RvNotice? = null,
     adding: Boolean = false,
     holds: Boolean = false,
+    busy: Boolean = false,
 ) {
     val title = stringResource(if (adding) R.string.rv_policy_new_rule else R.string.rv_rule_edit_title)
     val must = adding || native != null
     val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply) }
-    RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title) { toggles ->
+    RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy) { toggles ->
         RvSectionTitle(stringResource(R.string.rv_policy_send_to), Modifier.padding(horizontal = RvSpace.gutter))
         RvGutter {
             draft?.let { shown -> RvTargetCard(targets, shown.targetId, block = must) { onChange(shown.copy(targetId = it)) } }
@@ -145,7 +145,7 @@ internal class RvRuleForm(
 /**
  * A rule's page: the large title, 依據 (the match fields, or the statement's source lines), then [action], which places
  * the card of 啟用 and 刪除規則 it is handed (`toggles`); 位置 for a native statement; 套用 floating at the bottom, off
- * while the value is wrong; and the sheet 刪除規則 asks with. Without a [form] (its first read still waiting, or failed)
+ * while the value is wrong and [busy] while a write runs; and the sheet 刪除規則 asks with. Without a [form] (its first read still waiting, or failed)
  * the page is [title] alone over the [banner], with no button; the form fades in under the same title once read.
  */
 @Composable
@@ -158,6 +158,7 @@ internal fun RvRuleFormPage(
     onOpenSource: (RvDiffAt) -> Unit,
     banner: RvNotice?,
     title: String = form?.title.orEmpty(),
+    busy: Boolean = false,
     action: @Composable (toggles: @Composable () -> Unit) -> Unit,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -177,7 +178,7 @@ internal fun RvRuleFormPage(
         bottomAction = if (form == null || sourceOnly) {
             null
         } else {
-            { RvPrimaryButton(stringResource(form.apply), onApply, enabled = statement != null || form.draft.problem == null) }
+            { RvPrimaryButton(stringResource(form.apply), onApply, enabled = statement != null || form.draft.problem == null, busy = busy) }
         },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
@@ -225,7 +226,7 @@ private fun Toggles(form: RvRuleForm, onDelete: () -> Unit) {
         if (form.must) {
             RvSwitchRow(R.drawable.rv_sym_vpn_lock, stringResource(R.string.rv_rule_edit_must), draft.must) { form.onChange(draft.copy(must = it)) }
         }
-        RvRow({ RvIconDisc(R.drawable.rv_sym_delete) }, stringResource(R.string.rv_rule_edit_delete), null, onClick = onDelete)
+        RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_rule_edit_delete), null, onClick = onDelete)
     }
 }
 
@@ -278,8 +279,7 @@ private fun MatchFields(form: RvRuleForm) {
                     ValueField(form, problem)
                 }
             } else {
-                val line = draft.covers(form)
-                RvControlLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
+                RvFieldMessage(draft.covers(form), error = false)
             }
         }
     }

@@ -24,5 +24,5 @@ internal fun RouteTraceRoute(viewModel: RouteTraceViewModel, onBack: () -> Unit,
     val banner = ui.failure?.let {
         RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_trace_failed), stringResource(it.messageRes()), stringResource(R.string.rv_retry), viewModel::trace)
     }
-    RvRouteTracePage(ui.query, viewModel::query, onBack, ui.result, viewModel::trace, onOpenSource, banner)
+    RvRouteTracePage(ui.query, viewModel::query, onBack, ui.result, viewModel::trace, onOpenSource, banner, ui.running)
 }

@@ -110,15 +110,17 @@ class PolicyHapticTest {
         assertEquals(listOf(HapticFeedbackType.Reject, HapticFeedbackType.Confirm), answers())
     }
 
-    /** A template is a radio row: choosing one ticks once and opens its review, and the route adds nothing. */
+    /** A template is a radio row: choosing one ticks once and opens nothing, and the route adds nothing. */
     @Test
-    fun aTemplatePickedTicksOnceAndOpensItsReview() {
+    fun aTemplatePickedTicksOnceAndWaitsForTheButton() {
         val vm = TemplateViewModel(handWritten(), io = io)
         val opened = mutableListOf<String>()
-        felt { TemplateRoute(vm, onBack = {}, onReview = { opened += it }) }
+        felt { TemplateRoute(vm, onBack = {}, onReview = { id, _ -> opened += id }) }
         val other = checkNotNull(vm.uiState.value.templates).last { it.unsupported == null }
         tap(rvText((other.name as RvLabel.Res).id))
         assertEquals(listOf(HapticFeedbackType.SegmentTick), taps.kinds)
+        assertEquals(emptyList<String>(), opened)
+        press(rvText(R.string.rv_template_review))
         assertEquals(listOf(other.id), opened)
     }
 
@@ -173,7 +175,7 @@ class PolicyHapticTest {
     private fun templateApplied(refused: Boolean): List<HapticFeedbackType> {
         val honk = handWritten().refusing(refused)
         var left = 0
-        felt { TemplateImpactRoute(remember { TemplateImpactViewModel(honk, SERVICES, io = io) }, onBack = {}, onApplied = { left++ }) }
+        felt { TemplateImpactRoute(remember { TemplateImpactViewModel(honk, SERVICES, TemplateOptions(blockAds = true, blockQuic = false), io = io) }, onBack = {}, onApplied = { left++ }) }
         press(rvText(R.string.rv_policy_apply))
         assertEquals("it leaves only once honk took it", if (refused) 0 else 1, left)
         return answers()

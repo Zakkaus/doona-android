@@ -13,8 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
@@ -25,10 +23,7 @@ import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
 import dev.doona.android.designsystem.rv.RvSheetBody
 import dev.doona.android.designsystem.rv.RvSheetHead
-import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.feature.config.ExportKind
-import dev.doona.android.feature.config.MORE_TEMPLATE_IDS
-import dev.doona.android.feature.config.PRIMARY_TEMPLATE_IDS
 import dev.doona.android.feature.config.RvConfigAddFile
 import dev.doona.android.feature.config.RvConfigData
 import dev.doona.android.feature.config.RvConfigDiffPage
@@ -40,14 +35,12 @@ import dev.doona.android.feature.config.RvConfigRevisionPage
 import dev.doona.android.feature.config.RvConfigSkippedPage
 import dev.doona.android.feature.config.RvConfigSourceData
 import dev.doona.android.feature.config.RvConfigSourcePage
-import dev.doona.android.feature.config.RvConfigTemplateForm
 import dev.doona.android.feature.config.RvRevisionRename
 import dev.doona.android.feature.config.RvSourceDraft
-import dev.doona.android.feature.model.rvTemplate
-import dev.doona.android.feature.policies.RvTemplateRow
 import dev.doona.android.prototype.rv.data.RV_NOW
 import dev.doona.android.prototype.rv.policy.RvPolicyPreviewRoutes
 import dev.doona.android.prototype.rv.policy.RvTemplateData
+import dev.doona.android.prototype.rv.policy.RvTemplatePageSample
 
 /**
  * 設定檔 and the pages it opens in the sample, as the app's config entries push them: the overview (`config`), 範本,
@@ -71,7 +64,7 @@ internal fun RvConfigPreview(route: String, push: (String) -> Unit, pop: () -> U
     val r = RvConfigPreviewRoutes
     val file = { path: String, line: Int -> push("${r.FILE}:$path#$line") }
     when (route.substringBefore(':')) {
-        r.TEMPLATE -> TemplatePage(pop)
+        r.TEMPLATE -> RvTemplatePageSample(RvTemplateData.cnDirect, onReview = {}, onBack = pop)
 
         r.SKIPPED -> RvConfigSkippedPage(RvConfigData.overview, pop) { file(checkNotNull(it.source), checkNotNull(it.line)) }
 
@@ -126,34 +119,6 @@ private fun importDone(onSeen: () -> Unit) = RvNotice(
     stringResource(R.string.rv_done),
     onSeen,
 )
-
-/** 範本 as the app's draws it: the templates the sample has, 策略's in use, and no group preview yet. */
-@Composable
-private fun TemplatePage(pop: () -> Unit) {
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var ads by rememberSaveable { mutableStateOf(false) }
-    var quic by rememberSaveable { mutableStateOf(true) }
-    val current = RvTemplateData.cnDirect.id
-    val rows: @Composable (List<String>) -> Unit = { ids ->
-        RvCard {
-            ids.forEach { id ->
-                val available = RvTemplateData.all.find { it.id == id }
-                RvTemplateRow(available ?: rvTemplate(id), id == (selected ?: current), id == current, kept = true, onSelect = available?.let { { selected = id } })
-            }
-        }
-    }
-    RvConfigTemplateForm(
-        pop,
-        R.string.rv_config_create,
-        onNext = null,
-        primary = { rows(PRIMARY_TEMPLATE_IDS) },
-        more = { rows(MORE_TEMPLATE_IDS) },
-        ads = ads,
-        quic = quic,
-        onAds = { ads = it },
-        onQuic = { quic = it },
-    ) { RvCard { RvStatRow(stringResource(R.string.rv_policy_groups), RV_NO_VALUE) } }
-}
 
 /**
  * A file's source editor at [at] (`<path>#<line>`), the line selected: the file button picks another file, 搜尋 finds

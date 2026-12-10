@@ -1,14 +1,14 @@
 package dev.doona.android.prototype.rv.policy
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.feature.model.RvLabel
-import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRuleOutbound
@@ -21,6 +21,7 @@ import dev.doona.android.feature.policies.RvPolicyProfile
 import dev.doona.android.feature.policies.RvPolicyRoutes
 import dev.doona.android.feature.policies.RvPolicyScreen
 import dev.doona.android.feature.policies.RvTemplatePage
+import dev.doona.android.feature.policies.TemplateOptions
 import dev.doona.android.prototype.rv.data.RvData
 
 /** 策略's profile as [RvPolicyData] and [RvData] have it at 10:24. */
@@ -84,8 +85,24 @@ internal fun RvEffectiveConfigPageSample(
 
 /** 範本 on the sample: the page with every template [RvTemplateData] has. The page itself takes the list as a parameter. */
 @Composable
-internal fun RvTemplatePageSample(current: RvTemplate, onSelect: (RvTemplate) -> Unit, onBack: () -> Unit) =
-    RvTemplatePage(current, onSelect, onBack, RvTemplateData.all)
+internal fun RvTemplatePageSample(current: RvTemplate, onReview: (RvTemplate) -> Unit, onBack: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf(current.id) }
+    var ads by rememberSaveable { mutableStateOf(false) }
+    var quic by rememberSaveable { mutableStateOf(true) }
+    RvTemplatePage(
+        RvTemplateData.all,
+        current.id,
+        selected,
+        onSelect = { selected = it },
+        options = TemplateOptions(ads, quic),
+        onOptions = {
+            ads = it.blockAds
+            quic = it.blockQuic
+        },
+        onNext = { onReview(RvTemplateData.all.first { it.id == selected }) },
+        onBack = onBack,
+    )
+}
 
 /**
  * 串流 (a selector) for 活動's samples of choosing TCP and UDP apart: [rules], 活動's rule groups with 串流 on Taipei 04

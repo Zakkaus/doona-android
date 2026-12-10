@@ -2,6 +2,9 @@ package dev.doona.android.feature.policies
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,33 +21,52 @@ import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rvAnswerHaptic
 
 /**
- * 範本 (the 策略 options row) on the app's [nativeApi]: doona's templates and the one honk's routing is marked; choosing
- * another opens its review at once ([onReview], with the template's id), whose 套用 is the one confirmation. A failed
- * read shows as the page's banner with 重試.
+ * 範本 on the app's [nativeApi]: doona's templates, the one honk's routing is marked and chosen at first, and the two
+ * options as the configuration has them; 檢視變更 opens the review of the chosen one ([onReview], with the template's id
+ * and the options), whose 套用 is the one confirmation. A failed read shows as the page's banner with 重試.
  */
 @Composable
-internal fun TemplateRoute(onBack: () -> Unit, onReview: (String) -> Unit) {
+internal fun TemplateRoute(onBack: () -> Unit, onReview: (String, TemplateOptions) -> Unit) {
     TemplateRoute(viewModel(factory = TemplateViewModel.factory(nativeApi())), onBack, onReview)
 }
 
 /** 範本 on a given [viewModel], for a caller (a test) that makes its own. */
 @Composable
-internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onReview: (String) -> Unit) {
+internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onReview: (String, TemplateOptions) -> Unit) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    val current = (ui.source as? RvRuleSource.Template)?.template
+    val current = (ui.source as? RvRuleSource.Template)?.template?.id
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var ads by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var quic by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val selected = picked ?: current
+    val options = ui.options?.let { TemplateOptions(blockAds = ads ?: it.blockAds, blockQuic = quic ?: it.blockQuic) }
+    val chosen = ui.templates?.find { it.id == selected && it.unsupported == null }
     val banner = ui.failure?.let {
         RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_template_read_failed), stringResource(it.readMessageRes()), stringResource(R.string.rv_retry), viewModel::retry)
     }
-    RvTemplatePage(current, { onReview(it.id) }, onBack, ui.templates, banner)
+    RvTemplatePage(
+        ui.templates,
+        current,
+        selected,
+        onSelect = { picked = it },
+        options = options,
+        onOptions = {
+            ads = it.blockAds
+            quic = it.blockQuic
+        },
+        onNext = options?.let { set -> chosen?.let { { onReview(it.id, set) } } },
+        onBack = onBack,
+        banner = banner,
+    )
 }
 
 /**
  * The review before [templateId] replaces the rules, and its 套用, on the app's [nativeApi]: on success [onApplied] (back
  * to 策略); a failure shows as the page's banner with 重試, which applies again. Until honk's config is read the page
- * waits as its skeleton. 建立's review carries its [options].
+ * waits as its skeleton.
  */
 @Composable
-internal fun TemplateImpactRoute(templateId: String, options: TemplateOptions? = null, onBack: () -> Unit, onApplied: () -> Unit) {
+internal fun TemplateImpactRoute(templateId: String, options: TemplateOptions, onBack: () -> Unit, onApplied: () -> Unit) {
     TemplateImpactRoute(viewModel(factory = TemplateImpactViewModel.factory(nativeApi(), templateId, options)), onBack, onApplied)
 }
 
