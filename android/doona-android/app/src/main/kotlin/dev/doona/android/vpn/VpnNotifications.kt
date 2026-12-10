@@ -287,11 +287,14 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             }
         }
         combine(session, rates, outbound, language) { current, latest, node, _ ->
-            Triple(current.request, current.status.vpnTrafficPaused, text(current.status, latest, node))
+            val status = if (current.recovering) Status.Starting else current.status
+            Triple(current.request, status.vpnTrafficPaused, text(status, latest, node))
         }.distinctUntilChanged().collect { (request, paused, text) ->
             // A queued update must still belong to this session and describe its route coverage.
             val current = session.value
-            if (text != null && current.request == request && !current.status.ended && (!paused || current.status.vpnTrafficPaused) && live) manager.notify(ID, ongoing(text, request))
+            if (text != null && current.request == request && (current.recovering || !current.status.ended) && (!paused || current.status.vpnTrafficPaused) && live) {
+                manager.notify(ID, ongoing(text, request))
+            }
         }
     }
 

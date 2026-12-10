@@ -2,9 +2,11 @@ package dev.doona.android.vpn
 
 import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -72,12 +74,21 @@ internal class DoonaVpnService :
     }
     private var holding = false
 
+    private val packages = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+            val name = intent.data?.schemeSpecificPart ?: return
+            scope.launch { engine.rebuildForInstalledPackage(name) }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         notifications = VpnNotifications(this)
         notifications.createChannel()
         session = ServiceSession(engine.controller)
         connectivity = getSystemService(ConnectivityManager::class.java)
+        registerReceiver(packages, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") })
         scope.launch { session.follow(held = ::held, end = ::end) }
         scope.launch { notifications.keepCurrent(engine.controller.session, ratesWhileSeen()) }
     }
@@ -232,6 +243,7 @@ internal class DoonaVpnService :
     }
 
     override fun onDestroy() {
+        unregisterReceiver(packages)
         scope.cancel()
         if (session.open) notifications.cancelDrop()
         letGo()

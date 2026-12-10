@@ -148,9 +148,9 @@ internal class TunnelController(
     fun startSystem(host: TunHost, foreground: (Long) -> VpnStartBlock? = { null }): Long? = synchronized(lock) {
         val canStart = _status.value.ended && !_session.value.recovering
         val block = foreground(if (canStart) generation + 1 else request)
+        if (!systemOwned && (canStart || _status.value.active)) recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
+        systemOwned = systemOwned || canStart || _status.value.active
         if (!canStart) return null
-        systemOwned = true
-        recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
         request = ++generation
         enqueueStart(generation, host, block)
         generation

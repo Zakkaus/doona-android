@@ -69,6 +69,8 @@ class ToggleTileService : TileService() {
 
     private fun applyTap(atTap: Status, engine: ServiceEngine) {
         when {
+            atTap == Status.Stopping -> Unit
+
             atTap.active -> engine.controller.stop(VpnStopCause.QuickTile)
 
             // Consent needs an activity; the app asks for it and then connects.
@@ -103,7 +105,11 @@ class ToggleTileService : TileService() {
 
     private fun render(context: Context, status: Status, nodeName: String?) {
         val tile = qsTile ?: return
-        tile.state = if (status.active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.state = when {
+            status == Status.Stopping -> Tile.STATE_UNAVAILABLE
+            status.active -> Tile.STATE_ACTIVE
+            else -> Tile.STATE_INACTIVE
+        }
         tile.subtitle = nodeName ?: context.getString(
             when (status) {
                 Status.Starting -> R.string.vpn_status_starting

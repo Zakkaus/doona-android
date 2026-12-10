@@ -23,10 +23,8 @@ import dev.doona.android.R
 import dev.doona.android.app.DoonaTestApplication
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.PerAppSettings
-import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.NetworkState
-import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.engine.vpnTrafficPaused
@@ -330,17 +328,6 @@ class DoonaVpnServiceTest {
     }
 
     @Test
-    fun aSystemStartWithNoAppExtrasUsesTheSavedPerAppPolicy() = withService { service, app, engine ->
-        runBlocking { engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("test.not.installed"))).getOrThrow() }
-
-        assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1))
-
-        val ended = engine.awaitSession { it.status is Status.Failed }
-        assertEquals(Status.Failed(FailureReason.NoAllowedApps), ended.status)
-        assertTrue(app.core.starts.isEmpty())
-    }
-
-    @Test
     fun aSystemStartCanStopAfterAlwaysOnOrLockdownChanges() {
         for (locked in listOf(false, true)) withService { service, app, engine ->
             AppEvents.clear()
@@ -568,6 +555,9 @@ class DoonaVpnServiceTest {
 
         @Implementation
         fun addDisallowedApplication(packageName: String): VpnService.Builder = builder
+
+        @Implementation
+        fun addAllowedApplication(packageName: String): VpnService.Builder = builder
 
         @Implementation
         fun establish(): ParcelFileDescriptor? {

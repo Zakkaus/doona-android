@@ -10,6 +10,7 @@ import dev.doona.android.data.network.followBootstrapDns
 import dev.doona.android.data.network.networkState
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.PerAppSettings
+import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
@@ -167,6 +168,17 @@ class ServiceEngine internal constructor(
     }
 
     override fun disconnect() = controller.stop()
+
+    internal suspend fun rebuildForInstalledPackage(name: String) {
+        if (!status.value.active) return
+        val perApp = try {
+            perAppSettings.perApp.first()
+        } catch (e: IOException) {
+            VpnLog.warn("package added: per-app policy unreadable (${e.javaClass.simpleName})")
+            return
+        }
+        if (perApp.policy != AppPolicy.All && name in perApp.packages) controller.rebuild()
+    }
 
     override suspend fun setPerApp(perApp: PerApp): Result<Unit> =
         // Stored, shown and rebuilt as one unit in the engine's scope: a caller that leaves the page cannot split them.

@@ -152,6 +152,40 @@ class TunnelRebuildFailureTest {
     }
 
     @Test
+    fun aManualStartJoinedByAndroidRecoversAfterCoreDeath() = runBlocking {
+        val request = checkNotNull(controller.requestStart())
+        val release = CountDownLatch(1)
+        core.startGate = release
+        try {
+            assertTrue(controller.start(host, request))
+            assertNull(controller.startSystem(host))
+        } finally {
+            release.countDown()
+        }
+        val running = await { it.status is Status.Running }
+        assertEquals(request, running.generation)
+        assertRecoversAfterCoreDeath(running)
+    }
+
+    @Test
+    fun aManualTunnelJoinedByAndroidRecoversWithoutAnImmediateRebuild() = runBlocking {
+        startRunning()
+        val running = controller.session.value
+        assertNull(controller.startSystem(host))
+        assertEquals(running, controller.session.value)
+        assertRecoversAfterCoreDeath(running)
+    }
+
+    private suspend fun assertRecoversAfterCoreDeath(running: Session) {
+        assertEquals(listOf("start"), core.events)
+        core.failure.complete("""{"epoch":1}""")
+        assertTrue(await { it.status is Status.Failed }.recovering)
+        val recovered = await { it.generation > running.generation && it.status is Status.Running }
+        assertEquals(running.request, recovered.request)
+        assertEquals(listOf("start", "stop", "start"), core.events)
+    }
+
+    @Test
     fun revokingASystemSessionWhileHonkStopsPreventsRecovery() = runBlocking {
         assertTrue(controller.startSystem(host) != null)
         val running = await { it.status is Status.Running }

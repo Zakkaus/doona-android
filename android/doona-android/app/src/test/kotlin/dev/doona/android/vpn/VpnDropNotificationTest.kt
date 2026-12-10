@@ -141,6 +141,22 @@ class VpnDropNotificationTest {
     }
 
     @Test
+    fun theOngoingNotificationShowsConnectingWhileWaitingToRecover() = runTest {
+        val session = MutableStateFlow(Session(1, Status.Running(0), request = 1))
+        backgroundScope.launch { notifications.keepCurrent(session, flowOf(null), flowOf(null)) }
+        testScheduler.runCurrent()
+        fun posted() = manager.activeNotifications.single { it.id == VpnNotifications.ID }.notification
+
+        assertEquals(context.getString(R.string.vpn_status_running), posted().extras.getString(Notification.EXTRA_TITLE))
+
+        session.value = Session(2, Status.Failed(FailureReason.CoreStopped), recovering = true, request = 1)
+        testScheduler.runCurrent()
+
+        assertEquals(context.getString(R.string.vpn_status_starting), posted().extras.getString(Notification.EXTRA_TITLE))
+        assertTrue(posted().flags and Notification.FLAG_ONGOING_EVENT != 0)
+    }
+
+    @Test
     @OptIn(ExperimentalCoroutinesApi::class)
     fun noOngoingNotificationIsPostedAfterTheSessionsNotificationWasCancelled() = runTest {
         val session = MutableStateFlow(Session(1, Status.Running(sinceEpochMs = 0), request = 1))
