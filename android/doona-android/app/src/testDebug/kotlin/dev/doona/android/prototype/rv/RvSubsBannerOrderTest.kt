@@ -13,8 +13,8 @@ import dev.doona.android.designsystem.rv.rvFirstNotice
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.engine.SubscriptionFetchStage
-import dev.doona.android.feature.subscriptions.RvSubsActions
 import dev.doona.android.feature.subscriptions.RvSubFailure
+import dev.doona.android.feature.subscriptions.RvSubsActions
 import dev.doona.android.feature.subscriptions.RvSubsPage
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.subs.rvFetchFailedSample

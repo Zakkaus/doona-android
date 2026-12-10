@@ -314,7 +314,7 @@ class RvSubsShotTest {
     private companion object {
         /** A subscription's page, and 新增訂閱 with the camera refused, are taller than the phone; every other page fits its 915 dp. */
         const val WHOLE_DETAIL = "+h1181dp"
-        const val WHOLE_SCAN_DENIED = "+h1018dp"
+        const val WHOLE_SCAN_DENIED = "+h1021dp"
         val HARBOR = RvData.subscriptions.first()
 
         /** Where a finger held Harbor Cloud's card: a third of the way in, on its row. */

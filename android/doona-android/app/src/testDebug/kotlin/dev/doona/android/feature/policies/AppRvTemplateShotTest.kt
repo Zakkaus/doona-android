@@ -206,9 +206,9 @@ class AppRvTemplateShotTest {
     }
 
     @Test
-    fun theTemplateInUseIsSelectedAndReadOnly() {
+    fun theTemplateInUseIsSelected() {
         compose.rvContent(dark = false) { Templates() }
-        compose.onNodeWithText(text(R.string.rv_template_in_use), substring = true).assertIsSelected().assertHasNoClickAction()
+        compose.onNodeWithText(text(R.string.rv_template_in_use), substring = true).assertIsSelected()
     }
 
     @Test

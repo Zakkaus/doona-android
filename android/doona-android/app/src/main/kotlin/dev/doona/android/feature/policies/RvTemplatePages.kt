@@ -78,7 +78,16 @@ internal fun RvTemplatePage(
                     RvSettingsRadioCard {
                         templates.forEach { template ->
                             val inUse = template.id == current?.id
-                            RvTemplateRow(template, inUse, inUse, onSelect = if (inUse) null else { { onSelect(template) } })
+                            RvTemplateRow(
+                                template,
+                                inUse,
+                                inUse,
+                                onSelect = if (inUse) {
+                                    null
+                                } else {
+                                    { onSelect(template) }
+                                },
+                            )
                         }
                     }
                 }
@@ -98,15 +107,8 @@ internal fun RvTemplateRow(template: RvTemplate, selected: Boolean, inUse: Boole
     val parts = listOfNotNull(template.line?.let { stringResource(it) }, state)
     val line = if (kept) rvConfigPhrase(parts) else parts.joinToString(SEPARATOR)
     val title = template.name.text().let { if (kept) rvConfigPhrase(listOf(it)) else it }
-    if (inUse && selected && onSelect == null) {
-        val selection = Modifier.semantics(mergeDescendants = true) {
-            role = Role.RadioButton
-            this.selected = true
-        }
-        RvRow({ RvIconDisc(template.glyph) }, title, line, selection, endFirstLine = true) { RvRadio(true) }
-    } else {
-        RvRadioRow(template.glyph, title, selected, line, enabled = reason == null && onSelect != null, onSelect = { onSelect?.invoke() })
-    }
+    // The template in use stays selected and enabled; tapping it does nothing.
+    RvRadioRow(template.glyph, title, selected, line, enabled = reason == null && (onSelect != null || inUse), onSelect = { onSelect?.invoke() })
 }
 
 /**
