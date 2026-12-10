@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -120,6 +120,7 @@ internal object RvSkeletonSize {
     const val GOAL_ENDS = 0.26f
 
     /** A tile's caption, its figure and the note under it. */
+    const val TILE_CAPTION = 0.5f
     const val TILE_FIGURE = 0.62f
     const val TILE_NOTE = 0.42f
 
@@ -354,12 +355,12 @@ internal fun RvSkeletonGoal() {
 }
 
 /**
- * Two tiles' skeletons side by side ([RvTileRow], [RvSparkTile]), as tall as the tiles with a one-line note, with their
- * [captions] when the page knows them.
+ * Two tiles' skeletons side by side ([RvTileRow], [RvSparkTile]), square, as the tiles are at the default font size,
+ * with their [captions] when the page knows them.
  */
 @Composable
 internal fun RvSkeletonTiles(captions: List<String?> = List(TILES) { null }) {
-    RvTileRow {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RvSpace.tileGap)) {
         captions.forEach { SkeletonTile(it, Modifier.weight(1f)) }
     }
 }
@@ -367,18 +368,19 @@ internal fun RvSkeletonTiles(captions: List<String?> = List(TILES) { null }) {
 /** [RvSparkTile]'s skeleton: the [caption]'s bar beside the series disc, the figure's and the note's bars, the chart's block. */
 @Composable
 private fun SkeletonTile(caption: String?, modifier: Modifier) {
-    RvSkeletonCard(modifier.fillMaxHeight()) {
-        Column(Modifier.fillMaxWidth().rvSquareAtLeast()) {
+    RvSkeletonCard(modifier.aspectRatio(1f)) {
+        Column(Modifier.fillMaxSize().padding(RvChartSize.tilePad)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { RvSkeletonHeader(caption) }
-                Box(Modifier.padding(top = RvSpace.headerInset, end = RvChartSize.tilePad)) { RvSkeletonDisc(RvChartSize.tileDisc) }
+                Box(Modifier.weight(1f)) {
+                    if (caption != null) RvSkeletonLabel(caption, Rv.type.cardTitle, maxLines = 1) else RvSkeletonLine(Rv.type.cardTitle, RvSkeletonSize.TILE_CAPTION)
+                }
+                RvSkeletonDisc(RvChartSize.tileDisc)
             }
-            Column(Modifier.weight(1f).padding(start = RvChartSize.tilePad, end = RvChartSize.tilePad, bottom = RvChartSize.tilePad)) {
-                RvSkeletonLine(Rv.type.tileValue, RvSkeletonSize.TILE_FIGURE, kind = RvSkeletonText.Figures)
-                RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.TILE_NOTE)
-                Spacer(Modifier.height(RvSpace.barGap).weight(1f))
-                RvSkeletonBlock(RvChartSize.spark)
-            }
+            Spacer(Modifier.height(RvSpace.tight))
+            RvSkeletonLine(Rv.type.tileValue, RvSkeletonSize.TILE_FIGURE, kind = RvSkeletonText.Figures)
+            RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.TILE_NOTE)
+            Spacer(Modifier.weight(1f))
+            RvSkeletonBlock(RvChartSize.spark)
         }
     }
 }

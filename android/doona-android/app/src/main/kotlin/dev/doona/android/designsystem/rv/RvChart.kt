@@ -133,9 +133,10 @@ internal fun rvTileFling(pager: PagerState): TargetedFlingBehavior =
     PagerDefaults.flingBehavior(pager, snapAnimationSpec = Rv.motion.settle(RvMotion.SLIDE_MS, RvMotion.REST_PX))
 
 /**
- * One of Revolut's crypto home tiles, square unless its text needs more: [caption] as the card's header, [icon] in the
- * series' tinted 20 dp disc at its end, the [figure] in bold, a secondary [note] under it, and the sparkline of [values]
- * at the bottom (measured §10.2: 148 x 60 dp). With [quiet] (no connection, or no traffic) the tile takes Revolut's empty chart card instead: a larger figure over ghost bars, and
+ * One of Revolut's crypto home tiles, square as they are (owner, 2026-12-11): [caption] at the top start, [icon] in the series' tinted 20 dp
+ * disc at the top end, the [figure] in bold, a secondary [note] under it, and the sparkline of [values] at the bottom
+ * (measured §10.2: 148 x 60 dp). With [quiet] (no
+ * connection, or no traffic) the tile takes Revolut's empty chart card instead: a larger figure over ghost bars, and
  * [note] says why there is no line. The whole tile is one button.
  *
  * The [figure] is a live rate, its unit right after the number ([RvSteadyTileFigure]). At a large font size it keeps
@@ -157,20 +158,21 @@ internal fun RvSparkTile(
     ghost: FloatArray = RV_GHOST_DOWN,
     widest: List<RvFigure>,
 ) {
+    val type = Rv.type
     RvCard(modifier.fillMaxHeight().rvPress(RoundedCornerShape(Rv.cardRadius), Role.Button, onClick)) {
-        Column(Modifier.fillMaxWidth().rvSquareAtLeast()) {
+        Column(Modifier.fillMaxWidth().rvSquareAtLeast().padding(RvChartSize.tilePad)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { RvCardHeader(caption) }
-                Box(Modifier.padding(top = RvSpace.headerInset, end = RvChartSize.tilePad).size(RvChartSize.tileDisc).clip(CircleShape).background(series.disc), contentAlignment = Alignment.Center) {
+                // One tile layout in every state and on every page: the in-card header's 19 sp, the value at the tile's size (L-03).
+                RvText(caption, type.cardTitle, Modifier.weight(1f), color = Rv.colors.textSecondary)
+                Box(Modifier.size(RvChartSize.tileDisc).clip(CircleShape).background(series.disc), contentAlignment = Alignment.Center) {
                     RvGlyph(icon, RvChartSize.tileGlyph, series.line)
                 }
             }
-            Column(Modifier.weight(1f).padding(start = RvChartSize.tilePad, end = RvChartSize.tilePad, bottom = RvChartSize.tilePad)) {
-                RvSteadyTileFigure(figure, widest)
-                RvText(note, Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
-                Spacer(Modifier.height(RvSpace.barGap).weight(1f))
-                if (quiet) RvGhostBars(ghost) else RvSparkline(values, series.line)
-            }
+            Spacer(Modifier.height(RvSpace.tight))
+            RvSteadyTileFigure(figure, widest)
+            RvText(note, type.rowSub, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
+            Spacer(Modifier.weight(1f))
+            if (quiet) RvGhostBars(ghost) else RvSparkline(values, series.line)
         }
     }
 }
@@ -179,7 +181,7 @@ internal fun RvSparkTile(
  * At least as tall as it is wide: a tile's square, taller only when its content needs it. The height the place gives
  * (a [RvTileRow]'s) is filled; where it gives none, the square is.
  */
-internal fun Modifier.rvSquareAtLeast() = layout { measurable, constraints ->
+private fun Modifier.rvSquareAtLeast() = layout { measurable, constraints ->
     val side = minOf(constraints.maxWidth, constraints.maxHeight)
     val placeable = measurable.measure(constraints.copy(minHeight = maxOf(constraints.minHeight, side)))
     // Asked for its intrinsic height, the content answers with its own, which the square may exceed.

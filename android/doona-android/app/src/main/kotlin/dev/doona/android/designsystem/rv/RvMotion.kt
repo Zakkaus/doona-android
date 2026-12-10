@@ -106,22 +106,15 @@ internal object RvMotion {
     const val NAV_MS = 130
 
     /**
-     * A push: the new page slides in from the right edge over the old one, which moves 1/[PUSH_UNDER_PARTS] of the width
-     * left, both on a spring of [PUSH_MS]; a pop runs it backwards (the owner, 2026-12-01: a push at 80 ms read as a
-     * cut).
+     * A push slides in from the right edge over the old page, which moves 1/[PUSH_UNDER_PARTS] of the width left, within
+     * 1 % of the way in about [PUSH_MS]; a pop runs it backwards (the owner, 2026-12-11; 80 ms had read as a cut).
      */
     const val PUSH_UNDER_PARTS = 4
-
-    /**
-     * A push's or a pop's spring comes within 1 % of the way in about this (the owner, 2026-12-11, was [TAB_MS]: the last
-     * of a whole screen's slide ended after the system Settings' short one; perf.md of audit-1211).
-     */
     const val PUSH_MS = 220
 
     /**
-     * A tab switch: the page leaving and the one coming in slide side by side a screen's width, on a critically damped
-     * spring that comes within 1 % of the way in about this (the owner, 2026-12-01: pages moving sideways, never a cut
-     * or a fade).
+     * A tab switch: the two pages slide side by side a screen's width, on a critically damped spring that comes within
+     * 1 % of the way in about this (the owner, 2026-12-01: pages moving sideways, never a cut or a fade).
      */
     const val TAB_MS = 330
 
@@ -148,10 +141,8 @@ internal object RvMotion {
      */
     const val SEARCH_MS = 270
 
-    /** A placeholder turning into the hero art, and a theme change, cross-fade in 330 ms (measured on Revolut's hero art). */
+    /** A placeholder turning into the hero art, and a theme change, cross-fade in 330 ms (measured); after a wait under [WAIT_MS], not at all. */
     const val HERO_FADE_MS = 330
-
-    /** A wait for data shorter than this is too short to see, so what it ends in does not fade in ([RvSkeletonFade]). */
     const val WAIT_MS = 100
 
     /**
