@@ -1,6 +1,5 @@
 package dev.doona.android.feature.subscriptions
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,13 +28,12 @@ internal fun RvAddUserAgentField(value: String, enabled: Boolean, onChange: (Str
     } else {
         emptyList()
     }
-    Column {
+    RvUserAgentField(value, onChange, enabled = enabled, modifier = Modifier.focusRequester(focus)) {
         RvMenuAnchor(entries) { open, _ ->
             RvFieldLabelRow(label) {
                 RvTextAction(null, choose, { open?.invoke() }, enabled = enabled)
             }
         }
-        RvUserAgentField(value, onChange, enabled = enabled, modifier = Modifier.focusRequester(focus))
     }
 }
 

@@ -78,9 +78,10 @@ private val DefaultFieldInputOptions = RvFieldInputOptions()
  * it. Focused, the field is ringed in the accent and
  * the cursor is the accent. Label, field and message are one target, as Material's field is; [trailing] (a clear or
  * paste button) sits inside the field's end. Disabled, the whole field is at [RvAlpha.DISABLED] and takes no input.
- * Label, field and message are measured as one part of the page ([RvPart.FIELD]). A field of more than one line keeps the
- * pill's ends as rounded corners and its text [RvControlSize.fieldInset] from its top and bottom, so one line of it is as
- * tall as the single-line field.
+ * Label, field and message are measured as one part of the page ([RvPart.FIELD]). A custom [heading] sits in that same
+ * block, outside the input's tap target and disabled opacity. A field of more than one line keeps the pill's ends as
+ * rounded corners and its text [RvControlSize.fieldInset] from its top and bottom, so one line of it is as tall as the
+ * single-line field.
  */
 @Composable
 internal fun RvTextField(
@@ -93,6 +94,7 @@ internal fun RvTextField(
     supporting: String? = null,
     error: String? = null,
     input: RvFieldInputOptions = DefaultFieldInputOptions,
+    heading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) = RvSensitiveClipboard(input.sensitive) {
     val colors = Rv.colors
@@ -107,52 +109,67 @@ internal fun RvTextField(
     val text = rememberRvFieldText(value, onValueChange)
     val inView = rememberRvFieldInView(focused)
     val empty = text.state.text.isEmpty()
-    BasicTextField(
-        text.state,
-        modifier
-            .fillMaxWidth()
-            .testTag(RvPart.FIELD)
-            .then(inView.field)
-            .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED }
-            .fieldSemantics(label, name, error),
-        enabled = enabled,
-        inputTransformation = text.input,
-        textStyle = Rv.type.field.copy(color = colors.text),
-        keyboardOptions = input.keyboard,
-        onKeyboardAction = input.onAction,
-        lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
-        interactionSource = source,
-        cursorBrush = SolidColor(colors.positive),
-        outputTransformation = rememberRvScripted(),
-        decorator = TextFieldDecorator { field ->
-            Column {
-                if (label != null) {
-                    RvText(label, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = colors.textSecondary)
-                    Spacer(Modifier.height(RvSpace.noteGap))
-                }
-                Row(
-                    inView.box
-                        .fillMaxWidth()
-                        .heightIn(min = size.field)
-                        .clip(shape)
-                        .background(colors.segmentTrack)
-                        .then(ring?.let { Modifier.border(size.fieldRing, it, shape) } ?: Modifier)
-                        .padding(start = RvSpace.rowPadding, end = if (trailing != null) size.fieldTrailing else RvSpace.rowPadding, top = inset, bottom = inset),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (empty && placeholder != null) RvText(placeholder, Rv.type.field, color = colors.textSecondary)
-                        field()
+    RvFieldBlock(heading) { block ->
+        BasicTextField(
+            text.state,
+            modifier
+                .fillMaxWidth()
+                .then(block)
+                .then(inView.field)
+                .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED }
+                .fieldSemantics(label, name, error),
+            enabled = enabled,
+            inputTransformation = text.input,
+            textStyle = Rv.type.field.copy(color = colors.text),
+            keyboardOptions = input.keyboard,
+            onKeyboardAction = input.onAction,
+            lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
+            interactionSource = source,
+            cursorBrush = SolidColor(colors.positive),
+            outputTransformation = rememberRvScripted(),
+            decorator = TextFieldDecorator { field ->
+                Column {
+                    if (label != null) {
+                        RvText(label, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.rowPadding), color = colors.textSecondary)
+                        Spacer(Modifier.height(RvSpace.noteGap))
                     }
-                    trailing?.invoke()
+                    Row(
+                        inView.box
+                            .fillMaxWidth()
+                            .heightIn(min = size.field)
+                            .clip(shape)
+                            .background(colors.segmentTrack)
+                            .then(ring?.let { Modifier.border(size.fieldRing, it, shape) } ?: Modifier)
+                            .padding(start = RvSpace.rowPadding, end = if (trailing != null) size.fieldTrailing else RvSpace.rowPadding, top = inset, bottom = inset),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (empty && placeholder != null) RvText(placeholder, Rv.type.field, color = colors.textSecondary)
+                            field()
+                        }
+                        trailing?.invoke()
+                    }
+                    // A message comes and goes as a row does, its gap with it; another in its place fades through.
+                    RvItems(listOfNotNull((error ?: supporting)?.let { it to (error != null) }), { FIELD_MESSAGE }) { message ->
+                        RvFadeThrough(message, "field message", alignment = Alignment.TopStart) { (text, isError) -> RvFieldMessage(text, error = isError) }
+                    }
                 }
-                // A message comes and goes as a row does, its gap with it; another in its place fades through.
-                RvItems(listOfNotNull((error ?: supporting)?.let { it to (error != null) }), { FIELD_MESSAGE }) { message ->
-                    RvFadeThrough(message, "field message", alignment = Alignment.TopStart) { (text, isError) -> RvFieldMessage(text, error = isError) }
-                }
-            }
-        },
-    )
+            },
+        )
+    }
+}
+
+@Composable
+private fun RvFieldBlock(heading: (@Composable () -> Unit)?, field: @Composable (Modifier) -> Unit) {
+    val block = Modifier.testTag(RvPart.FIELD)
+    if (heading == null) {
+        field(block)
+    } else {
+        Column(block) {
+            heading()
+            field(Modifier)
+        }
+    }
 }
 
 private fun Modifier.fieldSemantics(label: String?, name: String?, error: String?) = semantics {

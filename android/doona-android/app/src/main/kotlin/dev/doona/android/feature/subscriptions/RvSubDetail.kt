@@ -333,23 +333,31 @@ private const val LINE_SEPARATOR = '\u2028'
 private const val PARAGRAPH_SEPARATOR = '\u2029'
 
 /**
- * A subscription's User-Agent field, in the User-Agent sheet (named by its title) and on 新增訂閱 (named by [label]).
+ * A subscription's User-Agent field, in the User-Agent sheet (named by its title) and on 新增訂閱 (with a [heading]).
  * Its placeholder is the [current] User-Agent, which the field does not hold until typed over, or 預設 for honk's own.
  * A value the core would refuse shows the inline error.
  */
 @Composable
-internal fun RvUserAgentField(userAgent: String, onUserAgent: (String) -> Unit, label: String? = null, enabled: Boolean = true, current: String? = null, modifier: Modifier = Modifier) {
+internal fun RvUserAgentField(
+    userAgent: String,
+    onUserAgent: (String) -> Unit,
+    enabled: Boolean = true,
+    current: String? = null,
+    modifier: Modifier = Modifier,
+    heading: (@Composable () -> Unit)? = null,
+) {
     val placeholder = current ?: stringResource(R.string.rv_sub_user_agent_default)
     val error = if (rvAgentValid(userAgent)) null else stringResource(R.string.rv_sub_user_agent_invalid)
     RvTextField(
         value = userAgent,
         onValueChange = onUserAgent,
-        label = label,
+        label = null,
         modifier = modifier,
         name = stringResource(R.string.rv_sub_user_agent),
         placeholder = placeholder,
         error = error,
         input = RvFieldInputOptions(enabled = enabled),
+        heading = heading,
     )
 }
 
