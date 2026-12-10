@@ -229,6 +229,39 @@ class SubDetailViewModelTest {
     }
 
     @Test
+    fun quickIntervalChangesWaitForThePreviousReloadAndIgnoreItsFailure() = runTest {
+        val operation = "/api/v1/operations/op-config-01"
+        val running = HonkFixtures.body("operations/reload-running")
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (path == operation && honk.calls.count { it.method == "PUT" } == 1) {
+                    return NativeResponse(200, if (testScheduler.currentTime == 0L) running else running.replace("\"running\"", "\"failed\""))
+                }
+                return honk.call(method, path, body, headers)
+            }
+        }
+        val vm = SubDetailViewModel(api, "s1", io = UnconfinedTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.setInterval(21600)
+        vm.setInterval(3600)
+        vm.setInterval(0)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+        advanceUntilIdle()
+        val writes = honk.calls.filter { it.method == "PUT" }.map {
+            Json.parseToJsonElement(it.body!!).jsonObject.getValue("content").jsonPrimitive.content.trim().lineSequence().first { line -> "interval:" in line }.trim()
+        }
+        assertEquals(listOf("interval: 21600s", "interval: 3600s", "interval: 0s"), writes)
+        assertEquals(0, vm.uiState.value.interval)
+        assertNull(vm.uiState.value.sheet.failed)
+
+        honk.on("PUT", "/api/v1/config/sources/source-main", 503, BUSY)
+        vm.setInterval(7200)
+        advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.interval)
+        assertEquals(RvSubDetailFailure.Interval(ErrorCode.Busy, 7200), vm.uiState.value.sheet.failed)
+    }
+
+    @Test
     fun `the route can be set only on an entry in a file doona rewrites`() = runTest {
         assertTrue(detail().uiState.value.entryEditable)
         honk.on("GET", "/api/v1/config", 200, config { it.replace(ENTRY, "") })

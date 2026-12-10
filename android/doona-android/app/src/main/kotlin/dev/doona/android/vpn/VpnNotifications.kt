@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Process
 import dev.doona.android.R
 import dev.doona.android.app.DoonaApplication
 import dev.doona.android.data.settings.DropNoticeSettings
@@ -196,8 +197,8 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     /** The death of the session the previous process left marked, taking the mark; null when there is none. Blocking. */
     private fun takeDeath(): VpnDeath? {
         val mark = sessionMark(base)
-        val opened = mark.lastModified()
-        return if (mark.delete()) vpnDeath(base, opened) else null
+        val pid = if (mark.exists()) mark.readText().toIntOrNull() else null
+        return if (mark.delete()) vpnDeath(base, pid ?: 0) else null
     }
 
     /** Marks a session as begun ([open]) or ended, in the order asked, so the next process knows if this one died in one. */
@@ -205,7 +206,11 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         marks.launch {
             val mark = sessionMark(base)
             try {
-                if (open) mark.createNewFile() else mark.delete()
+                if (!open) {
+                    mark.delete()
+                } else if (mark.createNewFile()) {
+                    mark.writeText("${Process.myPid()}")
+                }
             } catch (e: IOException) {
                 VpnLog.warn("session mark: ${e.javaClass.simpleName}")
             }

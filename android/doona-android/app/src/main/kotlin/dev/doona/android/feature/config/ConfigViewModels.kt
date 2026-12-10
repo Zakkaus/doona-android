@@ -265,7 +265,7 @@ private fun readImport(input: InputStream, limit: Int): String {
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     while (true) {
         val n = input.read(buffer, 0, minOf(buffer.size, limit - bytes.size() + 1))
-        if (n < 0) return bytes.toString(Charsets.UTF_8.name())
+        if (n < 0) return bytes.toByteArray().decodeToString(throwOnInvalidSequence = true)
         if (bytes.size() + n > limit) throw EngineException(ErrorCode.SourceLimit)
         bytes.write(buffer, 0, n)
     }

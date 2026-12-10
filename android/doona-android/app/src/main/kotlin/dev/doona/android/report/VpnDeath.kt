@@ -55,15 +55,13 @@ internal object VpnDeaths {
 }
 
 /**
- * The death of the session marked at [opened]: the last exit Android recorded for this app's process, if it came after
- * that; otherwise all that is known is that it ended before [now]. Blocking: it asks the system.
+ * The death of the session that process [pid] held: the exit Android recorded for it; otherwise all that is known is
+ * that it ended before [now]. The process is matched by its id, as the phone's clock may have moved. 0, for a mark an
+ * older version left, takes any process. Blocking: it asks the system.
  */
-internal fun vpnDeath(context: Context, opened: Long, now: Long = System.currentTimeMillis()): VpnDeath {
-    val process = context.applicationInfo.processName
+internal fun vpnDeath(context: Context, pid: Int, now: Long = System.currentTimeMillis()): VpnDeath {
     val exit = context.getSystemService(ActivityManager::class.java)
-        .getHistoricalProcessExitReasons(context.packageName, 0, 0)
-        .asSequence()
-        .filter { it.processName == process && it.timestamp >= opened }
+        .getHistoricalProcessExitReasons(context.packageName, pid, 0)
         .maxByOrNull { it.timestamp }
     val reason = exit?.reason
     val description = exit?.takeIf { reason == ApplicationExitInfo.REASON_USER_REQUESTED }?.description

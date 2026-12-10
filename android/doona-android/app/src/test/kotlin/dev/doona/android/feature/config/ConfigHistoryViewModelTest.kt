@@ -282,6 +282,28 @@ class ConfigHistoryViewModelTest {
     }
 
     @Test
+    fun malformedUtf8IsUnreadableAndNeverSentToHonk() {
+        val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined, httpOrigins = { emptyList() })
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+        honk.on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+        vm.import { ("global {}\n# ".encodeToByteArray() + 0xc3.toByte()).inputStream() }
+        assertEquals(RvConfigImport.Failed(null), vm.imported.value)
+        assertTrue(honk.calls.none { it.method != "GET" })
+    }
+
+    @Test
+    fun aUtf8BomIsPreservedInTheImportedText() {
+        val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined, httpOrigins = { emptyList() })
+        val text = "\uFEFFglobal {}"
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+        honk.on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+        vm.import { text.byteInputStream() }
+        assertEquals(RvConfigImport.Done, vm.imported.value)
+        val write = honk.calls.single { it.method == "PUT" }
+        assertEquals(text, Json.parseToJsonElement(write.body!!).jsonObject.getValue("content").jsonPrimitive.content)
+    }
+
+    @Test
     fun importEnforcesSourceAndEncodedRequestLimitsBeforeReplacingTheEntry() = runTest {
         val vm = ConfigOverviewViewModel(honk, reads = UnconfinedTestDispatcher(testScheduler), httpOrigins = { emptyList() })
         val caps = HonkFixtures.body("capabilities/db-store").replace("\"max_bytes\": 61440", "\"max_bytes\": 128")
@@ -289,10 +311,6 @@ class ConfigHistoryViewModelTest {
         vm.import { "é".repeat(65).byteInputStream() }
         assertEquals(RvConfigImport.Failed(ErrorCode.SourceLimit), vm.imported.value)
         assertTrue(honk.calls.none { it.method != "GET" })
-
-        vm.import { ByteArray(128) { 0xff.toByte() }.inputStream() }
-        assertEquals(RvConfigImport.Failed(ErrorCode.SourceLimit), vm.imported.value)
-        assertTrue(honk.calls.none { it.method == "PUT" })
 
         honk.on("GET", "/api/v1/capabilities", 200, caps.replace("\"max_json_body_bytes\": 65536", "\"max_json_body_bytes\": 160"))
         val before = honk.calls.count { it.method != "GET" }

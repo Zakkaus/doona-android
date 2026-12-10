@@ -20,6 +20,7 @@ import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -74,6 +76,7 @@ internal class SettingsViewModel(
 ) : ViewModel() {
     private val local = MutableStateFlow(Local(language = RvLanguage.of(store.languageTags())))
     private var geoJob: Job? = null
+    private var subscriptionAutoUpdateWrite: Job? = null
 
     private val prefs = combine(store.notifyOnDrop, store.appearance, store.tileAdded, store.subscriptionReminders, store.closeOnSwitch, ::Prefs)
 
@@ -142,11 +145,14 @@ internal class SettingsViewModel(
      */
     private fun setSubscriptionAutoUpdate(on: Boolean) {
         local.update { it.copy(subscriptionAutoUpdate = on) }
-        viewModelScope.launch {
+        val previous = subscriptionAutoUpdateWrite
+        subscriptionAutoUpdateWrite = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            previous?.join()
             val failure = runCatching { withContext(io) { honk.setSubscriptionAutoUpdate(on) } }.exceptionOrNull() ?: return@launch
             val shown = if (failure.errorCode().rereads) runCatching { withContext(io) { honk.subscriptionAutoUpdate() } }.getOrNull() else !on
-            local.update { it.copy(subscriptionAutoUpdate = shown) }
+            if (subscriptionAutoUpdateWrite === coroutineContext.job) local.update { it.copy(subscriptionAutoUpdate = shown) }
         }
+        subscriptionAutoUpdateWrite?.start()
     }
 
     /** The system's answer to 加到快速設定: an added tile hides the row (the store records it), a failed request opens the sheet. */

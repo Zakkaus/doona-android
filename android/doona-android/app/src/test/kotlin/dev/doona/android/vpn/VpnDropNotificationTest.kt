@@ -8,6 +8,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
@@ -49,6 +50,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
+import org.robolectric.shadows.ShadowProcess
 
 @RunWith(AndroidJUnit4::class)
 class VpnDropNotificationTest {
@@ -65,6 +67,7 @@ class VpnDropNotificationTest {
     fun allowNotifications() {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         notifications.createChannel()
+        ShadowProcess.setPid(1234)
     }
 
     @After
@@ -234,8 +237,8 @@ class VpnDropNotificationTest {
         notifications.showDeath({ settings }) { true }
         assertTrue("a session that started meanwhile took the mark", manager.activeNotifications.isEmpty())
 
-        // An exit Android recorded before the session opened is not its end: only the relaunch time is known.
-        exit(ApplicationExitInfo.REASON_USER_REQUESTED, at = 0)
+        // Another process's exit is not its end: only the relaunch time is known.
+        exit(ApplicationExitInfo.REASON_USER_REQUESTED, at = 0, pid = Process.myPid() + 1)
         notifications.markSession(open = true)
         val relaunch = System.currentTimeMillis()
         notifications.showDeath({ settings }) { true }
@@ -264,6 +267,16 @@ class VpnDropNotificationTest {
     }
 
     @Test
+    fun aClockSetBackDuringTheSessionDoesNotHideItsExit() = runBlocking {
+        notifications.markSession(open = true)
+        val died = System.currentTimeMillis() - 60_000
+        exit(ApplicationExitInfo.REASON_LOW_MEMORY, died)
+        exit(ApplicationExitInfo.REASON_CRASH, died + 120_000, pid = Process.myPid() + 1)
+        notifications.showDeath({ settings }) { true }
+        assertEquals(VpnDeath(died, ExitCause.LowMemory), VpnDeaths.last.value)
+    }
+
+    @Test
     fun eachExitReasonHasItsWords() {
         val cases = listOf(
             Triple(ApplicationExitInfo.REASON_USER_REQUESTED, "[FORCE STOP] from pid 1234", ExitCause.ForceStopped),
@@ -282,9 +295,10 @@ class VpnDropNotificationTest {
     }
 
     /** Android's record of this app's process ending with [reason] [at] a time. */
-    private fun exit(reason: Int, at: Long, description: String = "") {
+    private fun exit(reason: Int, at: Long, description: String = "", pid: Int = Process.myPid()) {
         val info = ApplicationExitInfoBuilder.newBuilder()
             .setProcessName(context.applicationInfo.processName)
+            .setPid(pid)
             .setReason(reason)
             .setTimestamp(at)
             .setDescription(description)

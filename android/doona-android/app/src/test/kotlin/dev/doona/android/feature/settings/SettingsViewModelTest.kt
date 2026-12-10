@@ -20,6 +20,7 @@ import dev.doona.android.honk.NativeSettings
 import dev.doona.android.honk.SettingsHonk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +46,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -432,6 +434,33 @@ class SettingsViewModelTest {
         honk.now("GET", "/api/v1/runtime/settings", 503, "{}")
         vm.onChange(drawn, drawn.copy(subscriptionAutoUpdate = false))
         assertNull(vm.settings.subscriptionAutoUpdate)
+    }
+
+    @Test
+    fun quickAutoUpdateTapsWriteInOrderAndAnOlderRefusalDoesNotUndoTheLatestTap() = runTest {
+        val queued = ArrayDeque<Runnable>()
+        val io = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                queued.addLast(block)
+            }
+        }
+        val path = "/api/v1/runtime/settings"
+        fun body(on: Boolean) = """{"subscriptions":{"auto_update":$on}}"""
+        val honk = SettingsHonk.running().now("GET", path, 200, body(false)).now("PATCH", path, 503, "{}").on("PATCH", path, 200, "{}")
+        val vm = collected(SettingsViewModel(FakeEngine(), NativeSettings(honk), FakeSettingsStore(), io = io))
+        while (queued.isNotEmpty()) queued.removeFirst().run()
+
+        for (on in listOf(true, false, true)) {
+            val drawn = vm.settings
+            vm.onChange(drawn, drawn.copy(subscriptionAutoUpdate = on))
+        }
+        queued.removeFirst().run()
+        val shownAfterFirstRefusal = vm.settings.subscriptionAutoUpdate
+        while (queued.isNotEmpty()) queued.removeLast().run()
+
+        assertEquals(listOf(body(true), body(false), body(true)), honk.calls.filter { it.method == "PATCH" }.map { it.body })
+        assertEquals(true, shownAfterFirstRefusal)
+        assertEquals(true, vm.settings.subscriptionAutoUpdate)
     }
 
     @Test

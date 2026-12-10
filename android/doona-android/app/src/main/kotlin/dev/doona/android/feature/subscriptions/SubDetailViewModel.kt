@@ -16,6 +16,7 @@ import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.daeSubscription
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -94,6 +96,7 @@ internal class SubDetailViewModel(
     private val updating = MutableStateFlow(false)
     private var reading: Job? = null
     private var watching: Job? = null
+    private var intervalWrite: Job? = null
     private var intervalOpen = false
 
     /** The link honk gave with the last read, kept for [copyLink] alone: never in the page's state, never logged. */
@@ -217,11 +220,21 @@ internal class SubDetailViewModel(
     }
 
     /** Sets the update interval in [seconds], 0 for none (重試 on the banner, again). */
-    fun setInterval(seconds: Int) = call({ RvSubDetailFailure.Interval(it.errorCode(), seconds) }) {
-        save(buildJsonObject { put("update_interval", seconds) }) { it.withInterval(seconds) }.map {
-            reading?.join()
-            read.update { it.copy(interval = seconds) }
+    fun setInterval(seconds: Int) {
+        sheet.update { it.copy(failed = null) }
+        val previous = intervalWrite
+        intervalWrite = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            previous?.join()
+            save(buildJsonObject { put("update_interval", seconds) }) { it.withInterval(seconds) }.onSuccess {
+                reading?.join()
+                read.update { it.copy(interval = seconds) }
+            }.onFailure { error ->
+                if (intervalWrite === coroutineContext.job) {
+                    sheet.update { it.copy(failed = RvSubDetailFailure.Interval(error.errorCode(), seconds)) }
+                }
+            }
         }
+        intervalWrite?.start()
     }
 
     /** 更新間隔 was opened over the page, which reads again when it shows next ([onResume]). */
