@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.width
@@ -37,12 +38,9 @@ internal fun RvFieldLabelRow(label: String, modifier: Modifier = Modifier, actio
     }
 }
 
-/**
- * A text action: [icon] and [text] in ink with no pill, its target [RvSize.touch] tall and [RvSpace.rowPadding] past the
- * ink on each side. Disabled, it is at [RvAlpha.DISABLED] and takes no tap.
- */
+/** A text action with an optional leading [icon]. Disabled, it is at [RvAlpha.DISABLED] and takes no tap. */
 @Composable
-internal fun RvTextAction(@DrawableRes icon: Int, text: String, onClick: () -> Unit, enabled: Boolean = true) {
+internal fun RvTextAction(@DrawableRes icon: Int?, text: String, onClick: () -> Unit, enabled: Boolean = true) {
     val press = if (enabled) {
         Modifier.rvPress(CircleShape, Role.Button, onClick)
     } else {
@@ -54,10 +52,12 @@ internal fun RvTextAction(@DrawableRes icon: Int, text: String, onClick: () -> U
     Box(
         Modifier
             .width(IntrinsicSize.Max)
-            .requiredHeight(RvSize.touch)
+            .then(if (icon == null) Modifier.heightIn(min = RvSize.touch) else Modifier.requiredHeight(RvSize.touch))
             .graphicsLayer { alpha = if (enabled) 1f else RvAlpha.DISABLED }
             .then(press)
             .padding(horizontal = RvSpace.rowPadding),
         contentAlignment = Alignment.Center,
-    ) { RvInline(icon, text, Rv.colors.text, Rv.type.action) }
+    ) {
+        if (icon == null) RvText(text, Rv.type.action, color = Rv.colors.textSecondary) else RvInline(icon, text, Rv.colors.text, Rv.type.action)
+    }
 }

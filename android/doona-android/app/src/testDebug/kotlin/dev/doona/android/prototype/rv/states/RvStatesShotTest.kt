@@ -55,25 +55,29 @@ class RvStatesShotTest {
     @get:Rule
     val utc = Utc()
 
-    @Test fun welcomeLight() = shot("welcome", false, whole = true) { RvWelcome(onAdd = {}) }
-
-    @Test fun welcomeDark() = shot("welcome", true, whole = true) { RvWelcome(onAdd = {}) }
+    @Test
+    @Config(qualifiers = "+h967dp")
+    fun welcomeLight() = shot("welcome", false, whole = true) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+h943dp")
-    fun welcomeFs115() = shot("welcome", false, whole = true, fontScale = RV_FS115) { RvWelcome(onAdd = {}) }
+    @Config(qualifiers = "+h967dp")
+    fun welcomeDark() = shot("welcome", true, whole = true) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+h1315dp")
-    fun welcomeFs200() = shot("welcome", false, whole = true, fontScale = RV_FS200) { RvWelcome(onAdd = {}) }
+    @Config(qualifiers = "+h995dp")
+    fun welcomeFs115() = shot("welcome", false, whole = true, fontScale = RV_FS115) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+en-h973dp")
-    fun welcomeEnglish() = shot("welcome-en", false, whole = true) { RvWelcome(onAdd = {}) }
+    @Config(qualifiers = "+h1367dp")
+    fun welcomeFs200() = shot("welcome", false, whole = true, fontScale = RV_FS200) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+zh-rCN")
-    fun welcomeSimplified() = shot("welcome-zh-cn", false, whole = true) { RvWelcome(onAdd = {}) }
+    @Config(qualifiers = "+en-h1025dp")
+    fun welcomeEnglish() = shot("welcome-en", false, whole = true) { Welcome() }
+
+    @Test
+    @Config(qualifiers = "+zh-rCN-h967dp")
+    fun welcomeSimplified() = shot("welcome-zh-cn", false, whole = true) { Welcome() }
 
     @Test fun emptyLight() = notice(RvActivityNotice.NoSubscription, false)
 
@@ -130,7 +134,7 @@ class RvStatesShotTest {
     @Test
     fun theWelcomePageAddsASubscription() {
         var adds = 0
-        compose.setContent { Themed { RvWelcome(onAdd = { adds++ }) } }
+        compose.setContent { Themed { RvWelcome(onAdd = { adds++ }, onDismiss = {}) } }
         compose.onNodeWithText(ADD).performClick()
         assertEquals(1, adds)
     }
@@ -169,6 +173,9 @@ class RvStatesShotTest {
 
     private fun shot(name: String, dark: Boolean, whole: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) =
         compose.rvShot(name, dark, before = { if (whole) assertWhole() }, fontScale = fontScale, content = content)
+
+    @Composable
+    private fun Welcome() = RvWelcome(onAdd = {}, onDismiss = {})
 
     @Composable
     private fun Themed(content: @Composable () -> Unit) = RvTheme(seedColorScheme(Seed.Cyan.argb, false), false, content)

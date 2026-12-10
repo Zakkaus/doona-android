@@ -14,6 +14,8 @@ doona 是 [honk](https://github.com/daeuniverse/honk) 代理引擎的 Android VP
 
 依[建置](#建置)步驟取得並安裝 APK。若使用訂閱，點「新增訂閱」，輸入連結後點「新增」。公網 HTTP 連結須確認才會以明文下載。等訂閱新增完成，再點「完成」返回。在「活動」點「連線」，允許 Android 建立 VPN。
 
+在歡迎頁點「稍後再說」即可進入「活動」，之後仍可在「活動」新增訂閱。
+
 <img src="doc/images/overview-zh-TW.webp" alt="上排為活動、策略、連線，下排為統計、設定及節點詳情">
 
 ## 功能

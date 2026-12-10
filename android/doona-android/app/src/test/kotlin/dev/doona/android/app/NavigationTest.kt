@@ -193,6 +193,7 @@ class NavigationTest {
     fun `統計 on 活動 opens the statistics page and back returns to 活動`() {
         val res = ApplicationProvider.getApplicationContext<Context>().resources
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }
+        compose.waitUntil(READ_MS) { compose.onAllNodes(hasContentDescription(res.getString(R.string.rv_stats))).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(res.getString(R.string.rv_stats)).performClick()
         compose.onNodeWithText(res.getString(R.string.rv_stats_title)).assertExists()
 
@@ -205,6 +206,7 @@ class NavigationTest {
     fun `each row of 更多 on 活動 opens its page and back returns to 活動`() {
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }
         val home = hasContentDescription(string(R.string.rv_stats))
+        appears(string(R.string.rv_more))
         // Each row's label and its page's title.
         val pages = listOf(
             R.string.rv_subscriptions to R.string.rv_subscriptions,
@@ -247,6 +249,7 @@ class NavigationTest {
         val res = ApplicationProvider.getApplicationContext<Context>().resources
         val engine = FakeEngine().apply { status.value = Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes) }
         compose.setContent { SeedTheme { DoonaApp(engine, FakeInstalledApps(), onConnect = {}) } }
+        appears(res.getString(R.string.rv_add_subscription))
         compose.onNode(hasClickAction() and hasText(res.getString(R.string.rv_add_subscription))).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText(res.getString(R.string.rv_add_import)).assertExists()
     }
@@ -310,7 +313,9 @@ class NavigationTest {
     fun `a traffic tile on 活動 opens 流量詳情`() {
         val download = ApplicationProvider.getApplicationContext<Context>().getString(R.string.ui_download)
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }
-        compose.onNode(hasClickAction() and hasText(download, substring = true)).performSemanticsAction(SemanticsActions.OnClick)
+        val tile = hasClickAction() and hasText(download, substring = true)
+        compose.waitUntil(READ_MS) { compose.onAllNodes(tile).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(tile).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("This connection").assertExists()
     }
 
@@ -326,6 +331,7 @@ class NavigationTest {
     @Test
     fun `搜尋節點 on 活動 opens the node search`() {
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }
+        appears(string(R.string.rv_search_nodes))
         compose.onNode(hasClickAction() and hasText(string(R.string.rv_search_nodes))).performSemanticsAction(SemanticsActions.OnClick)
         searchOpens()
     }
@@ -333,6 +339,7 @@ class NavigationTest {
     @Test
     fun `最快節點 on 活動 opens 節點`() {
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }
+        appears(string(R.string.rv_fastest_nodes))
         compose.onNode(hasClickAction() and hasText(string(R.string.rv_fastest_nodes))).performSemanticsAction(SemanticsActions.OnClick)
         appears(string(R.string.rv_nodes_spread))
     }

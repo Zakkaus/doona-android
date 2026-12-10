@@ -274,7 +274,7 @@ private fun OtherPage(route: String, run: RvSampleRun, options: RvMotionOptions,
 
         GALLERY -> RvGalleryScreen(onBack = pages.pop)
 
-        WELCOME -> RvWelcome(onAdd = { pages.push(RvSubsRoutes.ADD) })
+        WELCOME -> RvWelcome(onAdd = { pages.push(RvSubsRoutes.ADD) }, onDismiss = { pages.tab(RV_NAV_ACTIVITY) })
 
         CONNECTIONS -> ConnectionsPage(route, pages, run.status is Status.Running)
 

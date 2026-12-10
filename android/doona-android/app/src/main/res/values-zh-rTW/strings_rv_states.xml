@@ -2,6 +2,7 @@
 <resources>
     <string name="rv_welcome_title">歡迎使用 doona</string>
     <string name="rv_welcome_line">新增訂閱後即可開始使用。</string>
+    <string name="rv_welcome_dismiss">稍後再說</string>
     <string name="rv_welcome_core">自研核心</string>
     <string name="rv_welcome_core_sub">以 Rust 實作</string>
     <string name="rv_welcome_split">TCP/UDP 分開選節點</string>

@@ -113,6 +113,10 @@ internal class AppSettingsStore(
 
     override fun setPerformanceMode(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setPerformanceMode(enabled) }
 
+    val welcomeDismissed: Flow<Boolean> = settings.welcomeDismissed
+
+    fun dismissWelcome(saved: (Boolean) -> Unit) = write(saved) { settings.dismissWelcome() }
+
     private fun write(saved: (Boolean) -> Unit, edit: suspend () -> Unit) {
         writes.launch {
             val success = try {
@@ -276,7 +280,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
 private fun container(): AppContainer = (LocalContext.current.applicationContext as DoonaApplication).container
 
 @Composable
-private fun rememberSettingsStore(): SettingsStore = container().settingsStore
+internal fun rememberSettingsStore(): AppSettingsStore = container().settingsStore
 
 @Composable
 private fun rememberNativeSettings(): NativeSettings = container().nativeSettings

@@ -14,6 +14,8 @@ doona is an Android VPN client for the [honk](https://github.com/daeuniverse/hon
 
 [Build](#build) and install the APK. To use a subscription, tap **Add subscription**, enter the link, and tap **Add**. Public HTTP links require confirmation before downloading without encryption. When the subscription is ready, tap **Done**. On **Activity**, tap **Connect** and approve Android's VPN prompt.
 
+On the welcome page, tap **Not now** to go straight to **Activity**. You can add a subscription later from Activity.
+
 <img src="doc/images/overview-en.webp" alt="Activity, Policies and Connections above Statistics, Settings and a node detail page">
 
 ## Features

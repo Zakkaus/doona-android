@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.ViewModel
@@ -14,9 +17,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.app.nativeApi
+import dev.doona.android.app.rememberSettingsStore
 import dev.doona.android.designsystem.rv.RvFadeThrough
+import dev.doona.android.designsystem.rv.RvPageLoading
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.subscriptions.ImportState
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.NativeApi
@@ -34,56 +40,47 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
-/**
- * Whether the 活動 tab shows the welcome page: only once the engine has loaded ([ready]), so the saved subscriptions are
- * not mistaken for none, while honk has no subscription and no node at all ([anyNode] false: nodes written into the
- * configuration keep 活動; null while not known yet), and no tunnel runs, so removing the last subscription never hides
- * a running tunnel's status or its switch. Before [ready] the tab shows 活動, which draws its own loading state.
- */
-internal fun showsWelcome(ready: Boolean, subscriptions: Int, anyNode: Boolean?, status: Status): Boolean =
-    ready && subscriptions == 0 && anyNode == false && status.ended
+internal enum class FirstRunPage { Loading, Welcome, Activity }
 
-/**
- * The first run's state holder (plan §2.2): honk's subscriptions and nodes, as the subscription and node pages read them.
- * honk pushes nothing, so it is asked once the engine is ready, again once one of [imports] adds a subscription, and on
- * each new collection: a subscription is deleted only on another page, so coming back to 活動 reads honk again.
- */
+/** Rereads honk on return to the tab (subscriptions can be deleted elsewhere) or when an import adds one. */
 internal class FirstRunViewModel(
     engine: Engine,
     api: NativeApi,
     imports: StateFlow<ImportState>,
+    dismissed: Flow<Boolean>,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-    /**
-     * honk's subscription count and whether it holds a node, read on [io]; its nodes are asked only while no subscription
-     * is there. Null before the engine is ready and after a failed read.
-     */
-    private val honk: Flow<Pair<Int, Boolean>?> = combine(engine.ready, imports.map { it.added }.distinctUntilChanged()) { ready, _ -> ready }.map { ready ->
-        if (!ready) return@map null
-        try {
-            withContext(io) {
-                val catalog = NativeCatalog(api)
-                val subscriptions = catalog.providers().count { it.kind == ProviderKind.Subscription }
-                subscriptions to (subscriptions > 0 || catalog.nodes().any { it.providerId != null })
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
+    private val catalogEmpty = combine(engine.ready, imports.map { it.added }.distinctUntilChanged(), dismissed) { ready, _, dismissed ->
+        when {
+            dismissed -> false
+            !ready -> null
+            else -> isCatalogEmpty(api, io)
         }
     }
 
-    val welcome: StateFlow<Boolean> =
-        combine(engine.ready, honk, engine.status) { ready, honk, status ->
-            showsWelcome(ready, honk?.first ?: 0, honk?.second, status)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+    val page: StateFlow<FirstRunPage> = combine(catalogEmpty, engine.status) { empty, status ->
+        when {
+            !status.ended -> FirstRunPage.Activity
+            empty == null && status !is Status.Failed -> FirstRunPage.Loading
+            empty == true -> FirstRunPage.Welcome
+            else -> FirstRunPage.Activity
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), FirstRunPage.Loading)
+
+    private suspend fun isCatalogEmpty(api: NativeApi, io: CoroutineDispatcher): Boolean = withContext(io) {
+        try {
+            val catalog = NativeCatalog(api)
+            catalog.providers().none { it.kind == ProviderKind.Subscription } && catalog.nodes().none { it.providerId != null }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Activity owns the catalog read error and its retry action.
+            false
+        }
+    }
 }
 
-/**
- * The 活動 tab's content: the welcome page ([RvWelcome]) on the first run, whose 新增訂閱 runs [onAdd], and [content],
- * 活動, otherwise (see [showsWelcome]); an add by [imports] hands over to 活動. [frame] holds the welcome page (the app's
- * tab frame with its nav, which folds and goes to the top with the page's scroll); [content] draws its own.
- */
+/** The tab's [frame] provides navigation while the gate loads or shows the welcome page; [content] draws its own. */
 @Composable
 internal fun FirstRunGate(
     engine: Engine,
@@ -93,26 +90,36 @@ internal fun FirstRunGate(
     content: @Composable () -> Unit,
 ) {
     val api = nativeApi()
-    val viewModel: FirstRunViewModel = viewModel(factory = viewModelFactory { initializer { FirstRunViewModel(engine, api, imports.state) } })
-    FirstRunGate(viewModel, onAdd, frame, content)
+    val settings = rememberSettingsStore()
+    val viewModel: FirstRunViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { FirstRunViewModel(engine, api, imports.state, settings.welcomeDismissed) }
+        },
+    )
+    var failure by remember { mutableIntStateOf(0) }
+    RvRejectHaptic(failure.takeIf { it != 0 })
+    FirstRunGate(viewModel, onAdd, { settings.dismissWelcome { saved -> if (!saved) failure++ } }, frame, content)
 }
 
-/** The 活動 tab's content on a given [viewModel], as [FirstRunGate] draws it, for a caller (a test) that makes its own. */
 @Composable
 internal fun FirstRunGate(
     viewModel: FirstRunViewModel,
     onAdd: () -> Unit,
+    onDismiss: () -> Unit,
     frame: @Composable (ScrollState, @Composable () -> Unit) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val welcome by viewModel.welcome.collectAsStateWithLifecycle()
-    // The page changes in place, the old never seen with the new; each draws its own nav, so the one on its way out is
-    // hidden from the screen reader, and the one coming in, drawn over it, takes every touch: one bar answers at a time.
-    RvFadeThrough(welcome, "first run") { shown ->
-        Box(if (shown == welcome) Modifier else Modifier.clearAndSetSemantics {}) {
-            if (shown) {
+    val page by viewModel.page.collectAsStateWithLifecycle()
+    if (page == FirstRunPage.Loading) {
+        frame(rememberScrollState()) { RvPageLoading() }
+        return
+    }
+    // Both pages draw a nav bar. Hide the outgoing one from accessibility and let the incoming layer take touches.
+    RvFadeThrough(page, "first run") { shown ->
+        Box(if (shown == page) Modifier else Modifier.clearAndSetSemantics {}) {
+            if (shown == FirstRunPage.Welcome) {
                 val scroll = rememberScrollState()
-                frame(scroll) { RvWelcome(onAdd, scroll) }
+                frame(scroll) { RvWelcome(onAdd, onDismiss, scroll) }
             } else {
                 content()
             }

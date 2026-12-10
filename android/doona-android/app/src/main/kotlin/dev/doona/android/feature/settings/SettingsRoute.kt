@@ -2,15 +2,11 @@ package dev.doona.android.feature.settings
 
 import android.os.Build
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -19,7 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvPageLoading
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
@@ -97,7 +93,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     RvActionHaptic(state.geoData.update) { before, now -> rvAnswered(before == RvGeoUpdate.Updating, now == RvGeoUpdate.Failed) }
     RvActionHaptic(state.update) { before, now -> rvAnswered(before == RvUpdate.Checking, now == RvUpdate.Failed) }
     RvActionHaptic(state.settings?.tileAdded) { before, now -> HapticFeedbackType.Confirm.takeIf { before == false && now == true } }
-    val drawn = state.settings ?: return RvSettingsLoading()
+    val drawn = state.settings ?: return RvPageLoading()
     // The page's switches send the state they were drawn from, so the ViewModel writes only the field turned.
     RvSettingsScreen(
         drawn.copy(notificationsBlocked = notificationsBlocked),
@@ -120,17 +116,10 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     )
 }
 
-/**
- * 設定 while the store has not answered (a read of the app's own preferences file, a frame or two): the page's
- * background alone. A skeleton would only flash, and no approved 設定 skeleton exists (STATE q-p6a-settingsloading).
- */
-@Composable
-internal fun RvSettingsLoading() = Box(Modifier.fillMaxSize().background(Rv.colors.page))
-
 /** 更新間隔 for new subscriptions, kept in the [store]; each subscription's own is set on its page. */
 @Composable
 internal fun IntervalRoute(store: SettingsStore, onBack: () -> Unit) {
-    val seconds = store.subscriptionInterval.collectAsStateWithLifecycle(null).value ?: return RvSettingsLoading()
+    val seconds = store.subscriptionInterval.collectAsStateWithLifecycle(null).value ?: return RvPageLoading()
     var failed by remember(store) { mutableStateOf<Int?>(null) }
     RvRejectHaptic(failed)
     val save = { value: Int -> store.setSubscriptionInterval(value) { saved -> failed = value.takeUnless { saved } } }
@@ -171,7 +160,7 @@ internal fun GeoIntervalRoute(honk: NativeSettings, onBack: () -> Unit) =
  */
 @Composable
 internal fun GeoIntervalPage(viewModel: GeoIntervalViewModel, onBack: () -> Unit) {
-    val state = viewModel.state.collectAsStateWithLifecycle().value ?: return RvSettingsLoading()
+    val state = viewModel.state.collectAsStateWithLifecycle().value ?: return RvPageLoading()
     RvRejectHaptic(state.failure)
     val banner = state.failure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { if (code.rereads) viewModel.load() else viewModel.select(choice) } }
         ?: state.readFailure?.let { readBanner(it, viewModel::load) }
@@ -195,7 +184,7 @@ internal fun LogLevelRoute(levels: LogLevels, onBack: () -> Unit) {
 @Composable
 internal fun LabRoute(store: SettingsStore, onBack: () -> Unit, onRestart: () -> Unit) {
     val viewModel: LabViewModel = viewModel(factory = LabViewModel.factory(store))
-    val state = viewModel.uiState.collectAsStateWithLifecycle().value ?: return RvSettingsLoading()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value ?: return RvPageLoading()
     val failed = viewModel.failed.collectAsStateWithLifecycle().value
     RvRejectHaptic(failed)
     val banner = failed?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { viewModel.setPerformance(it) } }

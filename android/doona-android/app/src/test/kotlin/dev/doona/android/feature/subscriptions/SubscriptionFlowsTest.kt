@@ -215,7 +215,7 @@ class SubscriptionFlowsTest {
         val scope = rememberCoroutineScope()
         val imports = remember { SubscriptionImports(honk, LocalNetworkAccess { true }, scope, io) }
         RvNavHost(backStack) {
-            entry<ActivityKey> { FirstRunGate(remember { FirstRunViewModel(engine, NO_NODES, imports.state, Dispatchers.Unconfined) }, onAdd = { backStack.push(SubAddKey) }, frame = { _, page -> page() }) { Text(ACTIVITY) } }
+            entry<ActivityKey> { FirstRunGate(remember { FirstRunViewModel(engine, NO_NODES, imports.state, flowOf(false), Dispatchers.Unconfined) }, onAdd = { backStack.push(SubAddKey) }, onDismiss = {}, frame = { _, page -> page() }) { Text(ACTIVITY) } }
             entry<SubscriptionsKey> { key ->
                 SubscriptionsRoute(
                     onBack = { backStack.pop(key) },

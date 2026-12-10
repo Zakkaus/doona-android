@@ -70,6 +70,10 @@ import androidx.compose.ui.unit.Dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** Keep the page background until the first read completes; a skeleton would flash on a quick read. */
+@Composable
+internal fun RvPageLoading() = Box(Modifier.fillMaxSize().background(Rv.colors.page))
+
 /**
  * The one scaffold of every page but 活動: the page scrolls under [RvBar], whose strip blurs it once it moves under the
  * bar. A pushed page ([onBack] adds the back disc) puts [content]'s `titleBlock` modifier on the block that ends with

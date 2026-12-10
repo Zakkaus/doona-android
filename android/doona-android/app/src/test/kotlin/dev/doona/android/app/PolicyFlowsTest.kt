@@ -91,9 +91,19 @@ class PolicyFlowsTest {
         compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
         compose.waitUntil(READ_MS) { shows(string(R.string.rv_done)) }
         compose.onNodeWithText(string(R.string.rv_done)).performClick()
-
-        compose.waitUntil(READ_MS) { !welcomeShown() }
+        compose.waitUntil(READ_MS) { !welcomeShown() && shows(CONNECT) }
         roundAction(CONNECT).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp")
+    fun `Not now opens empty Activity without adding a subscription`() {
+        noNodes()
+        show(FakeEngine())
+        compose.waitUntil(READ_MS) { welcomeShown() }
+        compose.onNodeWithText(string(R.string.rv_welcome_dismiss)).performClick()
+        compose.waitUntil(READ_MS) { shows("No subscription yet") }
+        compose.onNodeWithText(welcome).assertDoesNotExist()
     }
 
     @Test
@@ -154,6 +164,7 @@ class PolicyFlowsTest {
         var starts = 0
         noNodes()
         compose.setContent { SeedTheme { DoonaApp(engine, FakeInstalledApps(), onConnect = { starts++ }) } }
+        compose.waitUntil(READ_MS) { shows(DISCONNECT) }
 
         // The round action stops the tunnel; a tap on it is the user's Stop.
         roundAction(CONNECT).assertDoesNotExist()

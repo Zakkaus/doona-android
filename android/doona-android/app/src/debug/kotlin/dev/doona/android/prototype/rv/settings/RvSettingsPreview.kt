@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import dev.doona.android.data.settings.UpdateCheck
+import dev.doona.android.designsystem.rv.RvPageLoading
 import dev.doona.android.feature.diagnostics.RvOverviewScreen
 import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvGeoUpdate
@@ -28,7 +29,6 @@ import dev.doona.android.feature.settings.RvIntervalScreen
 import dev.doona.android.feature.settings.RvLabScreen
 import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.feature.settings.RvLogLevelScreen
-import dev.doona.android.feature.settings.RvSettingsLoading
 import dev.doona.android.feature.settings.RvUpdate
 import dev.doona.android.prototype.rv.DNS
 import dev.doona.android.prototype.rv.LICENSES
@@ -94,7 +94,7 @@ internal fun RvSettingsPage(settings: RvSettingsState, onSettings: (RvSettingsSt
         release = { activity?.let(UpdateCheck::openReleases) },
     )
     // Until the tile store answers only the page's background shows, so no row is inserted into a card already drawn.
-    val added = tile.added ?: return RvSettingsLoading()
+    val added = tile.added ?: return RvPageLoading()
     RvSettingsScreenSample(settings.copy(tileAdded = added), onChange = onSettings, onOpenTheme = { push(THEME) }, onTab = tab, routes = routes, update = update.update, logLevel = level, geo = geo.data)
 }
 

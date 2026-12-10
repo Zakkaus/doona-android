@@ -1,6 +1,7 @@
 package dev.doona.android.feature.onboarding
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,22 +32,23 @@ import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
+import dev.doona.android.designsystem.rv.RvTextAction
 
-/**
- * The first run: one page saying what doona does, and 新增訂閱. 活動's header, idle (the grey dot map, no place marked),
- * carries the mark, the large title and one line where 活動 has its hero; then a card of three rows, one strength each
- * (its own core, TCP/UDP each picking a node, 10 Gbps), as 設定's rows without a chevron. The page asks for nothing.
- * [scroll] is the page's, which the tab frame's nav follows.
- */
+/** [scroll] also drives the tab frame's navigation bar. */
 @Composable
-internal fun RvWelcome(onAdd: () -> Unit, scroll: ScrollState = rememberScrollState()) {
+internal fun RvWelcome(onAdd: () -> Unit, onDismiss: () -> Unit, scroll: ScrollState = rememberScrollState()) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val statusBar = with(LocalDensity.current) { insets.getTop(this).toDp() }
     RvScrollPage(
         stringResource(R.string.rv_welcome_title),
         insets,
         scroll = scroll,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_add_subscription), onAdd) },
+        bottomAction = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
+                RvPrimaryButton(stringResource(R.string.rv_add_subscription), onAdd)
+                RvTextAction(null, stringResource(R.string.rv_welcome_dismiss), onDismiss)
+            }
+        },
     ) { titleBlock ->
         RvHeader(null, statusBar + RvDots.focusTop, statusBar, Rv.colors.dotsIdle, null) {
             Spacer(Modifier.windowInsetsTopHeight(insets))

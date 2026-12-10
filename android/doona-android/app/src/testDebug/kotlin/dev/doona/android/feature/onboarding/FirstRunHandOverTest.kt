@@ -3,6 +3,7 @@ package dev.doona.android.feature.onboarding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -43,6 +45,7 @@ import dev.doona.android.prototype.rv.rvText
 import dev.doona.android.prototype.rv.seedColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +81,18 @@ class FirstRunHandOverTest {
     private val welcomeTaps = mutableListOf<Int>()
     private val activityTaps = mutableListOf<Int>()
     private val policy = hasContentDescription(rvText(R.string.nav_policies)) and hasClickAction()
+
+    @Test
+    fun neitherPageAppearsWhileHonkIsLoading() {
+        engine.ready.value = false
+        show { BasicText("Activity content") }
+        compose.onNodeWithText(rvText(R.string.rv_welcome_line)).assertDoesNotExist()
+        compose.onNodeWithText("Activity content").assertDoesNotExist()
+        compose.onNode(policy).assertExists()
+        compose.rvCapture().asAndroidBitmap().captureRoboImage("$SHOTS/app-rv-first-run-loading-light.png")
+        engine.ready.value = true
+        compose.onNodeWithText(rvText(R.string.rv_welcome_dismiss)).assertExists()
+    }
 
     @Test
     fun onlyActivitysNavAnswersAsTheFirstRunEnds() {
@@ -132,9 +147,9 @@ class FirstRunHandOverTest {
     /** The gate as the app draws it: the welcome page in its frame, whose bar records its taps, and [activity]. */
     private fun show(activity: @Composable () -> Unit) {
         compose.rvContent(dark = false) {
-            val model = remember { FirstRunViewModel(engine, honk, imports, Dispatchers.Unconfined) }
+            val model = remember { FirstRunViewModel(engine, honk, imports, flowOf(false), Dispatchers.Unconfined) }
             DoonaTheme(false, seedColorScheme(Seed.Cyan.argb, false)) {
-                if (!covered) FirstRunGate(model, onAdd = {}, frame = { scroll, page -> WelcomeFrame({ welcomeTaps += it }, { false }, scroll, page) }, content = activity)
+                if (!covered) FirstRunGate(model, onAdd = {}, onDismiss = {}, frame = { scroll, page -> WelcomeFrame({ welcomeTaps += it }, { false }, scroll, page) }, content = activity)
             }
         }
         compose.waitForIdle()

@@ -50,6 +50,7 @@ import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGlyph
 import dev.doona.android.designsystem.rv.RvNamedColorChoice
 import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvPageLoading
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvScrollPage
@@ -254,7 +255,7 @@ private fun ChoiceRow(onClose: () -> Unit, choices: @Composable BoxScope.() -> U
 internal fun ThemeRoute(store: SettingsStore, schemes: RvSchemes, previewPages: List<RvThemePreviewPage>, onBack: () -> Unit) {
     val viewModel: ThemeViewModel = viewModel(factory = ThemeViewModel.factory(store))
     // The page waits for the store, as 設定 does, rather than show a choice the user may not have made.
-    val stored = viewModel.stored.collectAsStateWithLifecycle().value ?: return RvSettingsLoading()
+    val stored = viewModel.stored.collectAsStateWithLifecycle().value ?: return RvPageLoading()
     val staged = viewModel.staged.collectAsStateWithLifecycle().value ?: stored
     val failed = viewModel.failed.collectAsStateWithLifecycle().value
     RvRejectHaptic(failed)

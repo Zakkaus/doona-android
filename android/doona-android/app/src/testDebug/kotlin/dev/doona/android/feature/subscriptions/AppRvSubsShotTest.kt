@@ -312,9 +312,13 @@ class AppRvSubsShotTest {
 
     @Test fun lanDeniedDark() = lan("sub-add-lan-denied", refused = true, dark = true)
 
-    @Test fun welcomeLight() = shot("welcome") { Welcome() }
+    @Config(qualifiers = "+h967dp")
+    @Test
+    fun welcomeLight() = shot("welcome") { Welcome() }
 
-    @Test fun welcomeDark() = shot("welcome", dark = true) { Welcome() }
+    @Config(qualifiers = "+h967dp")
+    @Test
+    fun welcomeDark() = shot("welcome", dark = true) { Welcome() }
 
     @Test fun welcomeFs200() = shot("welcome", fontScale = RV_FS200, whole = false) { Welcome() }
 
@@ -323,7 +327,7 @@ class AppRvSubsShotTest {
     fun welcomeEn() = shot("welcome", english = true) { Welcome() }
 
     @Test
-    @Config(qualifiers = ZH_CN)
+    @Config(qualifiers = "+zh-rCN-h967dp")
     fun welcomeZhCn() = shot("welcome-zhcn") { Welcome() }
 
     private fun shot(
@@ -534,7 +538,7 @@ class AppRvSubsShotTest {
     private lateinit var focus: FocusManager
 
     @Composable
-    private fun Welcome() = FirstRunGate(remember { FirstRunViewModel(FakeEngine(), NO_NODES, MutableStateFlow(ImportState()), Dispatchers.Unconfined) }, onAdd = {}, frame = { _, page -> page() }) {}
+    private fun Welcome() = FirstRunGate(remember { FirstRunViewModel(FakeEngine(), NO_NODES, MutableStateFlow(ImportState()), flowOf(false), Dispatchers.Unconfined) }, onAdd = {}, onDismiss = {}, frame = { _, page -> page() }) {}
 
     /** How honk answers an add. */
     private sealed interface Answer {
@@ -589,9 +593,7 @@ class AppRvSubsShotTest {
         const val WHOLE_DETAIL = "+h1181dp"
         const val WHOLE_DETAIL_BANNER = "+h1354dp"
 
-        /** The welcome page in English is 58 dp taller than the phone, as `proto-rv-welcome-en`'s window. */
-        const val WELCOME_EN = "en-w412dp-h973dp-notnight-xhdpi"
-        const val ZH_CN = "zh-rCN-w412dp-h915dp-notnight-xhdpi"
+        const val WELCOME_EN = "en-w412dp-h1025dp-notnight-xhdpi"
 
         fun clipboard(): ClipboardManager = ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(ClipboardManager::class.java)
 
