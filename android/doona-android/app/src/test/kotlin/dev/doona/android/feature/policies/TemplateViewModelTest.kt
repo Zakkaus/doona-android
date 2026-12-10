@@ -7,7 +7,9 @@ import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
+import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,6 +17,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
@@ -126,6 +129,32 @@ class TemplateViewModelTest {
         advanceUntilIdle()
         assertEquals(1, honk.calls.count { it.method == "PUT" })
         assertEquals(1, applied)
+    }
+
+    @Test
+    fun `an older successful validation cannot supersede a failed retry`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val honk = PolicyHonkFixtures.handWritten()
+        val validate = "/api/v1/config/validate"
+        lateinit var vm: TemplateImpactViewModel
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                val response = honk.call(method, path, body, headers)
+                if (method == "POST" && path == validate && response.status == 200) {
+                    honk.on("POST", validate, 503, HonkFixtures.body("errors/temporarily-unavailable"))
+                    vm.load()
+                    runCurrent()
+                    assertEquals(ErrorCode.Busy, vm.uiState.value.failure)
+                }
+                return response
+            }
+        }
+        vm = TemplateImpactViewModel(api, "services", io = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+
+        assertEquals(ErrorCode.Busy, vm.uiState.value.failure)
+        assertEquals(false, vm.uiState.value.valid)
     }
 
     @Test

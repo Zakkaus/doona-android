@@ -129,6 +129,7 @@ internal class TemplateImpactViewModel(
     private val options: TemplateOptions? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(TemplateImpactUiState())
+    private var reading: Job? = null
     private var applying: Job? = null
 
     val uiState: StateFlow<TemplateImpactUiState> = state.asStateFlow()
@@ -138,10 +139,11 @@ internal class TemplateImpactViewModel(
     }
 
     fun load() {
+        reading?.cancel()
         state.value = TemplateImpactUiState()
-        viewModelScope.launch {
-            try {
-                state.value = withContext(io) {
+        reading = viewModelScope.launch {
+            state.value = withContext(io) {
+                try {
                     val config = NativeConfig(api).config()
                     val routing = HonkRouting.of(config)
                     val existing = routing?.let { NativeCatalog(api).summaries().mapTo(mutableSetOf()) { group -> group.name } }.orEmpty()
@@ -156,11 +158,11 @@ internal class TemplateImpactViewModel(
                         diffs = edits.mapNotNull { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
                         valid = checked?.valid == true,
                     )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    TemplateImpactUiState(failure = error.errorCode())
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                state.value = TemplateImpactUiState(failure = error.errorCode())
             }
         }
     }

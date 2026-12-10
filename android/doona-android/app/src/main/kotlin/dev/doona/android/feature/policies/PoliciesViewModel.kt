@@ -65,7 +65,7 @@ internal class PoliciesViewModel(
     private val places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
-    private val after: AfterSwitch = AfterSwitch {},
+    private val after: AfterSwitch = AfterSwitch { _, change -> change() },
 ) : ViewModel() {
     /** The node order, which honk does not have. */
     private val local = MutableStateFlow(RvPolicyState())
@@ -126,8 +126,7 @@ internal class PoliciesViewModel(
             val kind = if (read.policies.groups.any { it.id == pinned }) "group" else "node"
             local.update { it.copy(mode = mode, globalTarget = next.globalTarget) }
             perform(PolicyAction.Mode, reread = false) {
-                switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) })
-                after.switched(RouteSwitch.Mode)
+                after.switch(RouteSwitch.Mode) { switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) }) }
             }
         }
         if (next.blockAds != shown.state.blockAds) {
@@ -144,8 +143,7 @@ internal class PoliciesViewModel(
             val member = groups[main.id]?.let { memberFor(it, picked, groups) } ?: picked
             local.update { it.copy(choices = mapOf(main.id to member)) }
             perform(PolicyAction.MainNode) {
-                NativeCatalog(api).select(main.id, member, SelectionNetwork.Both)
-                after.switched(RouteSwitch.Member(main.id, member, SelectionNetwork.Both))
+                after.switch(RouteSwitch.Member(main.id, member, SelectionNetwork.Both)) { NativeCatalog(api).select(main.id, member, SelectionNetwork.Both) }
             }
         }
     }
@@ -210,8 +208,9 @@ internal class PoliciesViewModel(
     fun removeGroup(id: String) {
         perform(PolicyAction.RemoveGroup) {
             val native = NativeConfig(api)
-            val (source, block) = groupLines(native.config(), id)
-            native.replace(source, source.content.split('\n').filterIndexed { i, _ -> i !in block }.joinToString("\n"))
+            val (source, lines, blocks) = groupLines(native.config(), id)
+            val block = blocks.single()
+            native.replace(source, lines.filterIndexed { i, _ -> i !in block }.joinToString("\n"))
         }
     }
 
@@ -224,25 +223,31 @@ internal class PoliciesViewModel(
     fun moveGroup(id: String, past: String) {
         perform(PolicyAction.MoveGroup) {
             val native = NativeConfig(api)
-            val config = native.config()
-            val (source, block) = groupLines(config, id)
-            val (other, at) = groupLines(config, past)
-            if (other.id != source.id) throw GroupRefused(R.string.rv_group_other_file)
-            native.replace(source, linesMoved(source.content.split('\n'), block, at))
+            val (source, lines, blocks) = groupLines(native.config(), id, past)
+            val (block, at) = blocks
+            native.replace(source, linesMoved(lines, block, at))
         }
     }
 
-    /** Whole lines of the declared block, including its comments, only if no other code shares those lines. */
-    private fun groupLines(config: HonkConfig, id: String): Pair<HonkSource, IntRange> {
-        val at = read.value?.policies?.groups?.firstOrNull { it.id == id }?.source ?: throw EngineException(ErrorCode.NotFound)
-        val source = config.spanned(at.sourceId, at.sha256)
+    /** Whole lines of the groups' blocks and comments, provided the blocks share a file but not lines with other code. */
+    private fun groupLines(config: HonkConfig, id: String, past: String? = null): Triple<HonkSource, List<String>, List<IntRange>> {
+        val groups = read.value?.policies?.groups.orEmpty()
+        val spans = listOfNotNull(id, past).map { group ->
+            groups.firstOrNull { it.id == group }?.source ?: throw EngineException(ErrorCode.NotFound)
+        }
+        val sources = spans.map { config.spanned(it.sourceId, it.sha256) }
+        val source = sources.first()
+        if (sources.any { it.id != source.id }) throw GroupRefused(R.string.rv_group_other_file)
         val lines = source.content.split('\n')
-        val span = at.span
-        val block = (span.startLine - 1) until span.endLine
-        val before = lines[block.first].encodeToByteArray().decodeToString(endIndex = span.startColumn - 1)
-        val after = lines[block.last].encodeToByteArray().decodeToString(startIndex = span.endColumn - 1)
-        if (!before.isBlank() || daeCode(after).isNotEmpty()) throw GroupRefused(R.string.rv_group_shared_line)
-        return source to withCommentsAbove(lines, block)
+        val blocks = spans.map { at ->
+            val span = at.span
+            val block = (span.startLine - 1) until span.endLine
+            val before = lines[block.first].encodeToByteArray().decodeToString(endIndex = span.startColumn - 1)
+            val after = lines[block.last].encodeToByteArray().decodeToString(startIndex = span.endColumn - 1)
+            if (!before.isBlank() || daeCode(after).isNotEmpty()) throw GroupRefused(R.string.rv_group_shared_line)
+            withCommentsAbove(lines, block)
+        }
+        return Triple(source, lines, blocks)
     }
 
     /** The banner's 重試: makes the failed call again, as it was first made. */

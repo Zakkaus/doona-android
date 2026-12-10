@@ -18,11 +18,6 @@ internal class NativeConnections(private val api: NativeApi) {
         api.expect("DELETE", "/api/v1/connections/$id", conflict = ErrorCode.InvalidArgument)
     }
 
-    /** Closes every connection honk carries itself and leaves the rest; it fails when more than [LIMIT] are open. */
-    fun closeAll() {
-        api.expect("DELETE", "/api/v1/connections?all=true")
-    }
-
     companion object {
         /** honk's largest page (1 to 1000), shared by TCP and UDP. */
         const val LIMIT = 1_000

@@ -58,7 +58,7 @@ class NodesViewModel internal constructor(
     private val places: NodePlaces = CoreNodePlaces,
     private val clock: () -> Long = System::currentTimeMillis,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
-    private val after: AfterSwitch = AfterSwitch {},
+    private val after: AfterSwitch = AfterSwitch { _, change -> change() },
     private val settings: NodeListSettings? = null,
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
@@ -189,8 +189,9 @@ class NodesViewModel internal constructor(
         val pick = Pick(nodeId, network, member).also { lastPick = it }
         pending.value = pick
         viewModelScope.launch {
-            val done = attempt(NodesAction.Select) { withContext(io) { catalog.select(main, member, network) } }
-            if (done) after.switched(RouteSwitch.Member(main, member, network))
+            val done = attempt(NodesAction.Select) {
+                withContext(io) { after.switch(RouteSwitch.Member(main, member, network)) { catalog.select(main, member, network) } }
+            }
             // A pick a later one superseded does not close the page while the later one is still switching.
             if (done && lastPick === pick) {
                 lastPick = null

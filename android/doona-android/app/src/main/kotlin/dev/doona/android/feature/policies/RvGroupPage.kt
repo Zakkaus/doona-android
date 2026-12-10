@@ -474,7 +474,7 @@ private fun ScoreCard(content: RvGroupContent, @StringRes label: Int, onDetail: 
     val choice = content.choice
     val udp = label == R.string.ui_udp
     val both = label == R.string.rv_network_both
-    val compared = content.group.compared?.takeIf { both } ?: RV_NO_VALUE
+    val compared = content.group.compared?.takeIf { both } ?: RV_NO_VALUE // honk-gap:score-evidence
     RvCard {
         RvCardHeader(stringResource(label), tag = stringResource(R.string.rv_score_coverage, compared))
         val leaf = if (udp) content.udpLeaf else content.tcpLeaf

@@ -10,6 +10,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.attempt
 import dev.doona.android.feature.connections.AfterSwitch
 import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
@@ -75,7 +76,7 @@ class ActivityViewModel internal constructor(
     places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     tickMs: Long = TICK_MS,
-    private val after: AfterSwitch = AfterSwitch {},
+    private val after: AfterSwitch = AfterSwitch { _, change -> change() },
     private val reachable: suspend () -> Boolean = { online.first() },
     private val onTested: () -> Unit = {},
 ) : ViewModel() {
@@ -202,14 +203,11 @@ class ActivityViewModel internal constructor(
     }
 
     /** Publishes [mode] in honk, keeping Global's pin, and shows what honk then runs; after a failure, reads it again. */
-    private suspend fun switchMode(mode: Mode): Result<Unit> =
-        withContext(io) { runCatching { runtime.setMode(mode) } }
-            .onSuccess {
-                native.value = it
-                after.switched(RouteSwitch.Mode)
-            }
-            .onFailure { readMode() }
-            .map {}
+    private suspend fun switchMode(mode: Mode): Result<Unit> = withContext(io) {
+        attempt {
+            after.switch(RouteSwitch.Mode) { native.value = runtime.setMode(mode) }
+        }
+    }.onFailure { readMode() }
 
     /** Probes every group's direct members and every node, then reads the profile again for their results. With no network ([reachable]), fails at once: probes would record every node as failed. */
     private suspend fun testAll(): Result<Unit> = withContext(io) {

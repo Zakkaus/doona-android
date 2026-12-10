@@ -62,7 +62,7 @@ internal class GroupViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     val seen: RvGroupContent? = null,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
-    private val after: AfterSwitch = AfterSwitch {},
+    private val after: AfterSwitch = AfterSwitch { _, change -> change() },
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val probes = NativeProbes(api)
@@ -110,8 +110,7 @@ internal class GroupViewModel(
         val current = local.value
         val choice = (current.pending ?: RvApplyChoice(shown.tcpId, shown.udpId, current.apart)).tapped(member, current.apply)
         perform(GroupAction.Select, choice) {
-            withContext(io) { catalog.select(groupId, member, network) }
-            after.switched(RouteSwitch.Member(groupId, member, network))
+            withContext(io) { after.switch(RouteSwitch.Member(groupId, member, network)) { catalog.select(groupId, member, network) } }
         }
     }
 
@@ -134,13 +133,11 @@ internal class GroupViewModel(
             val clear = on && score && (selection.tcp?.pinned == true || selection.udp?.pinned == true)
             val next = withContext(io) {
                 if (clear) {
-                    catalog.clearSelection(groupId, SelectionNetwork.Both)
-                    after.switched(RouteSwitch.Member(groupId, null, SelectionNetwork.Both))
+                    after.switch(RouteSwitch.Member(groupId, null, SelectionNetwork.Both)) { catalog.clearSelection(groupId, SelectionNetwork.Both) }
                 } else if (!on && group.networksDiffer) {
                     val member = tcp ?: throw EngineException(ErrorCode.Busy)
                     val network = if (score) SelectionNetwork.Both else SelectionNetwork.Udp
-                    catalog.select(groupId, member, network)
-                    after.switched(RouteSwitch.Member(groupId, member, network))
+                    after.switch(RouteSwitch.Member(groupId, member, network)) { catalog.select(groupId, member, network) }
                 }
                 readGroup()
             }

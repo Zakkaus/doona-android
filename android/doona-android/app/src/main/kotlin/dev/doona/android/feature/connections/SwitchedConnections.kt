@@ -1,5 +1,6 @@
 package dev.doona.android.feature.connections
 
+import dev.doona.android.feature.attempt
 import dev.doona.android.honk.HonkConnection
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConnections
@@ -20,30 +21,25 @@ internal sealed interface RouteSwitch {
     data class Member(val groupId: String, val memberId: String?, val network: SelectionNetwork) : RouteSwitch
 }
 
-/**
- * The [connections] a [switch] of a group leaves on their old route: those of its network whose chain goes through the
- * group to a member other than the new one.
- */
-internal fun leftBehind(switch: RouteSwitch.Member, connections: List<HonkConnection>): List<HonkConnection> = connections.filter {
+/** Whether [switch] leaves [connection] on the group's old route. */
+internal fun leftBehind(switch: RouteSwitch.Member, connection: HonkConnection): Boolean {
     val carried = when (switch.network) {
         SelectionNetwork.Both -> true
-        SelectionNetwork.Tcp -> !it.udp
-        SelectionNetwork.Udp -> it.udp
+        SelectionNetwork.Tcp -> !connection.udp
+        SelectionNetwork.Udp -> connection.udp
     }
-    val at = it.chain.indexOf(switch.groupId)
-    carried && at >= 0 && it.chain.getOrNull(at + 1) != switch.memberId
+    val at = connection.chain.indexOf(switch.groupId)
+    return carried && at >= 0 && connection.chain.getOrNull(at + 1) != switch.memberId
 }
 
-/** Told once honk has switched a route. */
+/** Runs the route [change] on the caller's I/O dispatcher and schedules any ensuing cleanup. */
 internal fun interface AfterSwitch {
-    fun switched(switch: RouteSwitch)
+    suspend fun switch(route: RouteSwitch, change: () -> Unit)
 }
 
 /**
- * Closes what a switch left on its old route, while [enabled] (切換後中斷舊連線): every connection after a change of mode,
- * [leftBehind] after a group's. It runs in [scope], so leaving the page does not stop it, and may run after a newer switch
- * of the group, whose connections it keeps. A connection honk does not carry itself, or that is already gone, stays as it
- * is.
+ * While [enabled], takes a snapshot before changing routes and closes only connections from that snapshot: all for a
+ * mode change, or those left behind by a group switch. Cleanup runs in [scope] so leaving the page does not stop it.
  */
 internal class CloseSwitched(
     api: NativeApi,
@@ -56,28 +52,21 @@ internal class CloseSwitched(
     /** Each group's latest switch, by group and whether it is UDP's. */
     private val latest = ConcurrentHashMap<Pair<String, Boolean>, RouteSwitch.Member>()
 
-    override fun switched(switch: RouteSwitch) {
-        if (switch is RouteSwitch.Member) {
-            if (switch.network != SelectionNetwork.Udp) latest[switch.groupId to false] = switch
-            if (switch.network != SelectionNetwork.Tcp) latest[switch.groupId to true] = switch
+    override suspend fun switch(route: RouteSwitch, change: () -> Unit) {
+        val open = attempt { if (enabled.first()) connections.list().rows else emptyList() }.getOrNull()
+        change()
+        if (route is RouteSwitch.Member) {
+            if (route.network != SelectionNetwork.Udp) latest[route.groupId to false] = route
+            if (route.network != SelectionNetwork.Tcp) latest[route.groupId to true] = route
         }
+        if (open.isNullOrEmpty()) return
         scope.launch(io) {
-            val _ = runCatching { if (enabled.first()) close(switch) }
+            open.forEach { connection ->
+                if (route is RouteSwitch.Member &&
+                    (!leftBehind(route, connection) || !leftBehind(latest.getValue(route.groupId to connection.udp), connection))
+                ) return@forEach
+                val _ = runCatching { connections.close(connection.id) }
+            }
         }
-    }
-
-    private fun close(switch: RouteSwitch) {
-        when (switch) {
-            // honk refuses a bulk close of more than a list's worth: the newest of them then close one by one.
-            RouteSwitch.Mode -> if (runCatching { connections.closeAll() }.isFailure) closeEach(connections.list().rows)
-
-            is RouteSwitch.Member -> closeEach(
-                leftBehind(switch, connections.list().rows).filter { leftBehind(latest.getValue(switch.groupId to it.udp), listOf(it)).isNotEmpty() },
-            )
-        }
-    }
-
-    private fun closeEach(open: List<HonkConnection>) {
-        open.forEach { val _ = runCatching { connections.close(it.id) } }
     }
 }
