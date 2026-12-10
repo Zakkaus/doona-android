@@ -37,7 +37,9 @@ import dev.doona.android.feature.permissions.Permission
 import dev.doona.android.feature.permissions.PermissionStep
 import dev.doona.android.feature.permissions.PermissionViewModel
 import dev.doona.android.feature.subscriptions.IncomingImport
+import dev.doona.android.vpn.DoonaVpnService
 import dev.doona.android.vpn.VpnLog
+import dev.doona.android.vpn.active
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -72,7 +74,10 @@ class MainActivity : ComponentActivity() {
     // A denied notification permission does not stop the connection; the service then runs without a visible notice,
     // and 活動 says so.
     private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { asks.notifyAnswered(it) }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            asks.notifyAnswered(granted)
+            if (granted) refreshVpnNotification()
+        }
 
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         onPermissionStep(asks.consentAnswered(result.resultCode == RESULT_OK))
@@ -158,6 +163,12 @@ class MainActivity : ComponentActivity() {
         // Or where the refused notifications were allowed. A refused VPN consent waits for a connect: asking Android for
         // it with VpnService.prepare would disconnect another app's VPN once doona has been allowed before.
         if (notificationsAllowed()) container.connectRefusals.notifications.value = false
+        refreshVpnNotification()
+    }
+
+    // The permission can arrive after the VPN's foreground start, which then ran with its notification dropped.
+    private fun refreshVpnNotification() {
+        if (notificationsAllowed() && engine.status.value.active) DoonaVpnService.refreshNotification(this)
     }
 
     override fun onNewIntent(intent: Intent) {

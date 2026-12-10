@@ -141,6 +141,41 @@ class VpnDropNotificationTest {
     }
 
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun noOngoingNotificationIsPostedAfterTheSessionsNotificationWasCancelled() = runTest {
+        val session = MutableStateFlow(Session(1, Status.Running(sinceEpochMs = 0), request = 1))
+        backgroundScope.launch { notifications.keepCurrent(session, flowOf(null), flowOf(null)) }
+        testScheduler.runCurrent()
+        assertEquals(1, manager.activeNotifications.size)
+
+        // The service ended: a late update of the Stopping status must not bring the notification back.
+        notifications.cancel()
+        session.value = session.value.copy(status = Status.Stopping)
+        testScheduler.runCurrent()
+        assertTrue(manager.activeNotifications.isEmpty())
+
+        // A new foreground start posts again and updates follow.
+        notifications.resume()
+        manager.notify(VpnNotifications.ID, notifications.ongoing(Status.Starting, request = 2))
+        session.value = Session(2, Status.Running(sinceEpochMs = 1), request = 2)
+        testScheduler.runCurrent()
+        assertEquals(1, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun theOngoingNotificationIsReportedMissingUntilItIsPosted() {
+        assertFalse(notifications.posted())
+        manager.notify(VpnNotifications.ID, notifications.ongoing(Status.Running(sinceEpochMs = 0), request = 1))
+        assertTrue(notifications.posted())
+    }
+
+    @Test
+    fun theRefreshGoesToTheVpnService() {
+        DoonaVpnService.refreshNotification(context)
+        assertEquals(DoonaVpnService::class.java.name, shadowOf(context).nextStartedService?.component?.className)
+    }
+
+    @Test
     fun unexpectedFailureIsDismissibleAndKeepsTheFailureReason() = runBlocking {
         notifications.showDrop(Session(1, Status.Failed(FailureReason.CoreStopped)), settings, { null }) { true }
         val posted = manager.activeNotifications.single()

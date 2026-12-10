@@ -106,6 +106,9 @@ internal class DoonaVpnService :
 
             ACTION_STOP -> stopRequestedSession(intent)
 
+            // The notification permission came after the foreground start, so the notification was dropped: post it again.
+            ACTION_REFRESH -> if (foreground && !notifications.posted()) goForeground(engine.controller.currentRequest)
+
             ACTION_RESTORE -> restoreRequest(intent)?.let { (offer, request) ->
                 if (request == engine.controller.currentRequest && engine.status.value != Status.Stopping) {
                     engine.restore(offer, request)
@@ -139,6 +142,7 @@ internal class DoonaVpnService :
 
     /** Must run before onStartCommand returns, even for a repeated start: it came from startForegroundService. */
     private fun goForeground(request: Long): VpnStartBlock? {
+        notifications.resume()
         val notification = notifications.ongoing(engine.status.value.takeIf { it.active } ?: Status.Starting, request)
         foreground = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -287,6 +291,7 @@ internal class DoonaVpnService :
         private const val ACTION_START = "dev.doona.android.vpn.START"
         private const val ACTION_STOP = "dev.doona.android.vpn.STOP"
         private const val ACTION_RESTORE = "dev.doona.android.vpn.RESTORE"
+        private const val ACTION_REFRESH = "dev.doona.android.vpn.REFRESH"
         private const val EXTRA_GENERATION = "generation"
         private const val EXTRA_HEAD = "head"
         private const val EXTRA_TARGET = "target"
@@ -301,6 +306,15 @@ internal class DoonaVpnService :
         fun start(context: Context, generation: Long): Boolean {
             val intent = Intent(context, DoonaVpnService::class.java).setAction(ACTION_START).putExtra(EXTRA_GENERATION, generation)
             return context.startForegroundService(intent) != null
+        }
+
+        /** Asks a running service to post its notification again if it is not showing, as once notifications are allowed. */
+        fun refreshNotification(context: Context) {
+            try {
+                context.startService(Intent(context, DoonaVpnService::class.java).setAction(ACTION_REFRESH))
+            } catch (e: IllegalStateException) {
+                VpnLog.warn("refresh: service not started (${e.javaClass.simpleName})")
+            }
         }
 
         private fun stopKey(request: Long) = "$processId:$request"

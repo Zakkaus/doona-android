@@ -253,7 +253,22 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
 
     fun cancelDrop() = manager.cancel(DROP_ID)
 
-    fun cancel() = manager.cancel(ID)
+    /** False once [cancel] ran and until [resume]: a late update of an ended session must not bring the notification back. */
+    @Volatile
+    private var live = true
+
+    fun cancel() {
+        live = false
+        manager.cancel(ID)
+    }
+
+    /** A foreground start is posting the ongoing notification again, so updates may follow. */
+    fun resume() {
+        live = true
+    }
+
+    /** Whether the ongoing notification is showing; it is not when Android dropped the foreground one for want of the permission. */
+    fun posted(): Boolean = manager.activeNotifications.any { it.id == ID }
 
     /** Whether the ongoing notification can be read now; see [isNotificationSeen]. */
     fun seen(): Flow<Boolean> = notificationSeen(context, CHANNEL)
@@ -276,7 +291,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         }.distinctUntilChanged().collect { (request, paused, text) ->
             // A queued update must still belong to this session and describe its route coverage.
             val current = session.value
-            if (text != null && current.request == request && !current.status.ended && (!paused || current.status.vpnTrafficPaused)) manager.notify(ID, ongoing(text, request))
+            if (text != null && current.request == request && !current.status.ended && (!paused || current.status.vpnTrafficPaused) && live) manager.notify(ID, ongoing(text, request))
         }
     }
 
