@@ -55,8 +55,15 @@ class JniDescriptorsTest {
     }
 
     @Test
+    fun validGeoAssetTakesAStringAndReturnsABoolean() {
+        val method = NativeCore::class.java.getDeclaredMethod("validGeoAsset", String::class.java)
+        assertEquals(Boolean::class.javaPrimitiveType, method.returnType)
+        assertEquals(false, java.lang.reflect.Modifier.isStatic(method.modifiers))
+    }
+
+    @Test
     fun theExportsAreNativeMembersOfNativeCore() {
         val names = NativeCore::class.java.declaredMethods.filter { java.lang.reflect.Modifier.isNative(it.modifiers) }.map { it.name }.toSet()
-        assertEquals(setOf("open", "state", "startTunnel", "stopTunnel", "networkChanged", "api", "awaitTunnelFailure", "sampleTraffic", "streamOpen", "streamNext", "streamClose"), names)
+        assertEquals(setOf("open", "state", "startTunnel", "stopTunnel", "networkChanged", "api", "awaitTunnelFailure", "sampleTraffic", "streamOpen", "streamNext", "streamClose", "validGeoAsset"), names)
     }
 }

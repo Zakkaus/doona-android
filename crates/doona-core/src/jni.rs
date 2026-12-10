@@ -11,14 +11,18 @@
 //! `ConnectionOwners`, `NativeResponse`, `Map`; `streamNext`'s `StreamItem`).
 
 use crate::engine::{self, JavaOwners, JavaProtector, Options, Reply, StreamItem};
-use honk_core::routing::{GeoipScan, GeositeScan};
+use honk_config::routing::{RoutingCondition, RoutingOutbound, RoutingRule};
+use honk_core::routing::{GeositeKind, GeositeScan, Router, find_geoip_dat, find_geosite_dat};
 use jni::errors::{ErrorPolicy, Result};
 use jni::objects::{IntoAuto as _, JMap, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
 use jni::{Env, NativeMethod, jni_sig, jni_str, native_method};
 use std::os::fd::BorrowedFd;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Once};
+use tracing_subscriber::filter::Targets;
+use tracing_subscriber::prelude::*;
 
 fn throw_internal(env: &mut Env<'_>) {
     if env.exception_check() {
@@ -93,11 +97,84 @@ const _: NativeMethod = native_method! {
 
 fn valid_geo_asset(env: &mut Env, _this: JObject, path: JString) -> Result<jboolean> {
     let path = PathBuf::from(path.try_to_string(env)?);
-    Ok(if path.ends_with("geoip.dat") {
-        GeoipScan::load(&path).is_ok_and(|scan| !scan.categories().is_empty())
-    } else {
-        GeositeScan::load(&path).is_ok_and(|scan| !scan.categories().is_empty())
-    })
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return Ok(false);
+    };
+    let (required, find): (&str, fn() -> Option<PathBuf>) = match name {
+        "geoip.dat" => ("cn telegram", find_geoip_dat),
+        "geosite.dat" => (
+            "anthropic apple bahamut bilibili blizzard category-ads-all category-games cn discord \
+             disney docker ea epicgames facebook gfw github google google-gemini hbo instagram \
+             line microsoft netease netflix nintendo openai playstation primevideo riot spotify \
+             steam telegram tiktok twitch twitter ubisoft whatsapp xbox youtube",
+            find_geosite_dat,
+        ),
+        _ => return Ok(false),
+    };
+    let Some(dir) = path.parent().and_then(|dir| dir.canonicalize().ok()) else {
+        return Ok(false);
+    };
+    if honk_config::paths::set_data_dir(&dir).is_err() || find().as_ref() != Some(&dir.join(name)) {
+        return Ok(false);
+    }
+
+    let mut codes: Vec<_> = required
+        .split_ascii_whitespace()
+        .map(str::to_owned)
+        .collect();
+    if name == "geosite.dat" {
+        // The routing loader compiles regexes only in categories named by rules.
+        let Ok(scan) = GeositeScan::load(&path) else {
+            return Ok(false);
+        };
+        for category in scan.categories() {
+            if category
+                .entries
+                .iter()
+                .any(|entry| entry.kind == GeositeKind::Regex)
+            {
+                let code = category.code.to_lowercase();
+                if !codes.contains(&code) {
+                    codes.push(code);
+                }
+            }
+        }
+    }
+    let rules: Vec<_> = codes
+        .into_iter()
+        .map(|code| {
+            let mut condition = RoutingCondition::default();
+            if name == "geoip.dat" {
+                condition.geo_ip.push(code);
+            } else {
+                condition.geosite.push(code);
+            }
+            RoutingRule {
+                name: String::new(),
+                condition,
+                outbound: RoutingOutbound::Simple("direct".into()),
+                priority: 0,
+                must: false,
+                mark: None,
+            }
+        })
+        .collect();
+    // Honk reports malformed DATs and zero-match categories as routing warnings.
+    let warned = Arc::new(AtomicBool::new(false));
+    let warnings = tracing_subscriber::fmt::layer()
+        .with_writer({
+            let warned = Arc::clone(&warned);
+            move || {
+                warned.store(true, Relaxed);
+                std::io::sink()
+            }
+        })
+        .with_filter(Targets::new().with_target("honk_core::routing::geo", tracing::Level::WARN));
+    let router =
+        tracing::subscriber::with_default(tracing_subscriber::registry().with(warnings), || {
+            Router::new(&rules, "direct")
+        });
+    Ok(router.is_ok() && !warned.load(Relaxed))
 }
 
 #[allow(deprecated)]

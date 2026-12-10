@@ -49,6 +49,16 @@ class GeoAssetsTest {
     }
 
     @Test
+    fun filesMatchingTheApkPinsDoNotNeedNativeValidation() = runBlocking {
+        val manifest = pins("2026-12-01")
+        for ((name, bytes) in data) folder.root.resolve(name).writeText(bytes)
+        GeoAssets(valid = { error("pinned file sent to native validation") }) { path ->
+            check(path == "geo/pins.json")
+            manifest.byteInputStream()
+        }.seed(folder.root)
+    }
+
+    @Test
     fun repairsOnlyTheInvalidFileAndKeepsTheOnlineFile() = runBlocking {
         for ((bad, bytes) in listOf("geoip.dat" to "truncated", "geosite.dat" to "", "geosite.dat" to "bad")) {
             val dir = folder.newFolder()
