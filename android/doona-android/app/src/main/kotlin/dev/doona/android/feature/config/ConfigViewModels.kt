@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import dev.doona.android.feature.attempt as readAttempt
 
 /** A page of the configuration that reads once and again on 重試: its [value] once read, why the last read failed. */
 @Immutable
@@ -54,8 +55,15 @@ internal abstract class ConfigReadViewModel<T>(protected val reads: CoroutineDis
 
     fun retry() {
         reading?.cancel()
-        reading = attempt(onFailure = { code -> state.update { if (code.passing) it.copy(failure = code) else ConfigRead(failure = code) } }) {
-            state.value = ConfigRead(load())
+        // Published here and not on [reads]: a cancelled read's blocking calls still run to their end.
+        reading = viewModelScope.launch {
+            withContext(reads) { readAttempt { load() } }.fold(
+                onSuccess = { state.value = ConfigRead(it) },
+                onFailure = { error ->
+                    val code = error.errorCode()
+                    state.update { if (code.passing) it.copy(failure = code) else ConfigRead(failure = code) }
+                },
+            )
         }
     }
 
@@ -169,11 +177,6 @@ internal class ConfigOverviewViewModel(
     /** Why the last removal did not land. */
     val writeFailure: StateFlow<ErrorCode?> = _writeFailure.asStateFlow()
 
-    /**
-     * The files card's remove control (owner, q-edit-wire 2026-11-26): deletes the line of the `include { }` block that
-     * names [path] in the file that includes it, so the file and what it includes leave the configuration; honk checks
-     * the file before it takes it. The entry file cannot go.
-     */
     fun removeFile(path: String) {
         val parent = state.value.value?.files?.firstOrNull { it.path == path }?.parent ?: return
         _writeFailure.value = null
@@ -181,9 +184,8 @@ internal class ConfigOverviewViewModel(
             try {
                 val native = NativeConfig(api)
                 val source = native.config().files.firstOrNull { it.path == parent } ?: throw EngineException(ErrorCode.NotFound)
-                val lines = source.content.lines()
-                val at = includeLine(lines, path) ?: throw EngineException(ErrorCode.NotFound)
-                native.replace(source, lines.filterIndexed { i, _ -> i != at }.joinToString("\n"))
+                val content = removeInclude(source.content, path) ?: throw EngineException(ErrorCode.NotFound)
+                native.replace(source, content)
                 retry()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -269,21 +271,35 @@ private fun readImport(input: InputStream, limit: Int): String {
     }
 }
 
-/** The 0-based line of an `include { }` block in [lines] that names [path] (quotes aside), or null. */
-internal fun includeLine(lines: List<String>, path: String): Int? {
+/** [content] without [path] in its `include { }` block, or null when no block names it. */
+private fun removeInclude(content: String, path: String): String? {
+    val lines = content.lines().toMutableList()
+    val named = { entry: String -> entry.trim('\'', '"', ',', ' ') == path }
     var inside = false
-    lines.forEachIndexed { i, line ->
+    for ((i, line) in lines.withIndex()) {
         val code = daeCode(line)
+        val inline = INLINE_INCLUDE.matchEntire(code)?.groupValues?.get(1)
         when {
+            inline != null -> {
+                val entries = inline.split(' ')
+                if (entries.any(named)) {
+                    lines[i] = line.replace(inline, entries.filterNot(named).joinToString(" "))
+                    return lines.joinToString("\n")
+                }
+            }
+
             !inside && INCLUDE_OPEN.matches(code) -> inside = true
+
             inside && code == "}" -> inside = false
-            inside && code.trim('\'', '"', ',', ' ') == path -> return i
+
+            inside && named(code) -> return lines.filterIndexed { at, _ -> at != i }.joinToString("\n")
         }
     }
     return null
 }
 
 private val INCLUDE_OPEN = Regex("""include\s*\{""")
+private val INLINE_INCLUDE = Regex("""include\s*\{(.*)\}""")
 
 internal sealed interface RvConfigImport {
     class AwaitingHttpConsent(val text: String, val limits: HonkImportLimits) : RvConfigImport

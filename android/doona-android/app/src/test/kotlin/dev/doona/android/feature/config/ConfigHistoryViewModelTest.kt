@@ -1,11 +1,13 @@
 package dev.doona.android.feature.config
 
+import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.revisionNameAccepted
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -14,12 +16,18 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 /** 版本紀錄, a revision's page and 設定檔 over honk's configuration db and accepted files. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -193,6 +201,35 @@ class ConfigHistoryViewModelTest {
     }
 
     @Test
+    fun removingAnInlineIncludeKeepsItsNeighborsAndAllowsAnEmptyBlock() = runTest {
+        val original = "include {\n  nodes.dae\n  rules/cn.dae\n  rules/lan.dae\n  dns.dae\n}"
+        val siblings = "include { nodes.dae rules/lan.dae dns.dae }"
+        val cases = listOf(
+            """include { nodes.dae "rules/cn.dae" rules/lan.dae dns.dae } # keep""" to
+                "include { nodes.dae rules/lan.dae dns.dae } # keep",
+            "include { rules/cn.dae }\n$siblings" to "include { }\n$siblings",
+            original to original.replace("  rules/cn.dae\n", ""),
+        )
+        val fixture = HonkFixtures.body("config/rv-config")
+        val entry = Json.parseToJsonElement(fixture).jsonObject.getValue("sources").jsonArray.first().jsonObject.getValue("content").jsonPrimitive.content
+        for ((source, expected) in cases) {
+            val api = PolicyHonkFixtures.configTree()
+            val config = fixture.replace(JsonPrimitive(entry).toString(), JsonPrimitive(entry.replace(original, source)).toString())
+            api.on("GET", "/api/v1/config", 200, config)
+            api.on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+            val vm = ConfigOverviewViewModel(api, reads = UnconfinedTestDispatcher(testScheduler))
+            vm.retry()
+            vm.removeFile("rules/cn.dae")
+            advanceUntilIdle()
+
+            assertNull(vm.writeFailure.value)
+            val put = api.calls.single { it.method == "PUT" && it.path == "/api/v1/config/sources/source-f1" }
+            val content = Json.parseToJsonElement(checkNotNull(put.body)).jsonObject.getValue("content").jsonPrimitive.content
+            assertEquals(entry.replace(original, expected), content)
+        }
+    }
+
+    @Test
     fun aNewFileWaitsForHonksReloadAndAFileNoIncludeLoadsIsRefused() = runTest {
         val vm = ConfigOverviewViewModel(honk, reads = UnconfinedTestDispatcher(testScheduler))
         vm.retry()
@@ -296,6 +333,32 @@ class ConfigHistoryViewModelTest {
         advanceUntilIdle()
         assertEquals(RvConfigImport.Done, vm.imported.value)
         assertTrue(honk.calls.single { it.method == "PUT" }.body.orEmpty().contains(latest))
+    }
+
+    @Test
+    fun aLateCancelledReadCannotPublishItsValueOrFailure() = runTest {
+        val queued = ArrayDeque<Runnable>()
+        val reads = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                queued.addLast(block)
+            }
+        }
+        for (failure in listOf(null, ErrorCode.NotFound)) {
+            var loads = 0
+            val vm = object : ConfigReadViewModel<String>(reads) {
+                override suspend fun load(): String {
+                    if (++loads == 2) return "newer"
+                    retry()
+                    queued.removeFirst().run()
+                    assertEquals(ConfigRead("newer"), uiState.value)
+                    if (failure != null) throw EngineException(failure)
+                    return "older"
+                }
+            }
+            vm.retry()
+            queued.removeFirst().run()
+            assertEquals(ConfigRead("newer"), vm.uiState.value)
+        }
     }
 
     /**
