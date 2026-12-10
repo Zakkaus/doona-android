@@ -185,6 +185,7 @@ class ActivityViewModel internal constructor(
     fun onAction(action: ActivityAction) {
         when (action) {
             ActivityAction.Disconnect -> engine.disconnect()
+
             is ActivityAction.SetMode -> attempt(RvActivityAttempt.SwitchMode, action) {
                 pendingMode.value = action.mode
                 try {
@@ -193,7 +194,9 @@ class ActivityViewModel internal constructor(
                     pendingMode.value = null
                 }
             }
+
             ActivityAction.TestLatency -> attempt(RvActivityAttempt.TestLatency, action) { testAll() }
+
             ActivityAction.Retry -> failure.value?.let { onAction(it.retry) }
         }
     }

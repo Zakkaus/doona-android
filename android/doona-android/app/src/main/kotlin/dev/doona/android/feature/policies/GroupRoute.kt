@@ -81,8 +81,11 @@ internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -
             if (ui.selecting && choice.tcpId != group.selectedId) group.nodeOf(choice.tcpId) else group.tcpLeaf,
             if (ui.selecting && choice.udpId != group.udpId) group.nodeOf(choice.udpId) else group.udpLeaf,
         )
+
         failure?.action == GroupAction.Read -> null
+
         ui.loading -> seen
+
         else -> null
     }
     // Known by its id alone, the group is the page's header and 測試群組, off, on the same page the read fills in.
