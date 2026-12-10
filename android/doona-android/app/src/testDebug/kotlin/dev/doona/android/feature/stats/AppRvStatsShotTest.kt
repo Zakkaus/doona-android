@@ -92,6 +92,10 @@ class AppRvStatsShotTest {
     fun statsLight() = shot("stats", dark = false) { Page(::scoring) }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h2528dp-notnight-xhdpi")
+    fun statsSimplified() = shot("stats-zh-cn", dark = false) { Page(::scoring) }
+
+    @Test
     @Config(qualifiers = WINDOW)
     fun statsDark() = shot("stats", dark = true) { Page(::scoring) }
 

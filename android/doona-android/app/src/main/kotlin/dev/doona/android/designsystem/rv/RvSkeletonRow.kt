@@ -234,7 +234,7 @@ private fun rememberEndRoom(): EndRoom {
     val value = Rv.type.rowValue
     val sub = Rv.type.rowSub
     return remember(figure, change, value, sub, measurer, density) {
-        fun wide(text: String, style: TextStyle) = with(density) { measurer.measure(scripted(text), style, maxLines = 1).size.width.toDp() }
+        fun wide(text: String, style: TextStyle) = with(density) { measurer.measure(style.scripted(text), style, maxLines = 1).size.width.toDp() }
         EndRoom(wide(figure, value), wide(figure, sub), RvHomeSize.delta + RvHomeSize.deltaGap + wide(change, sub))
     }
 }

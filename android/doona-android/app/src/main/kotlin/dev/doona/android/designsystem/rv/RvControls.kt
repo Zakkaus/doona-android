@@ -298,7 +298,7 @@ private fun rvSegmentParts(options: List<String>, glyph: Boolean, width: Int): R
     val fit = rvRowFit(options, style, maxOf(RvSpace.none, part - pad))
     val bareFit = rvRowFit(options, style, maxOf(RvSpace.none, part - bare))
     val measurer = rememberTextMeasurer()
-    val words = remember(options, style, measurer, density) { options.map { measurer.measure(scripted(it), style, maxLines = 1).size.width } }
+    val words = remember(options, style, measurer, density) { options.map { measurer.measure(style.scripted(it), style, maxLines = 1).size.width } }
     val need = words.map { it + with(density) { pad.toPx() } }
     val bareNeed = words.map { it + with(density) { bare.toPx() } }
     fun wide(need: List<Float>) = need.map { it + (width - need.sum()) / options.size }

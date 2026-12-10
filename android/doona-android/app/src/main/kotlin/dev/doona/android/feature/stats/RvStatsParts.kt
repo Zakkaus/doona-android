@@ -32,8 +32,8 @@ import dev.doona.android.designsystem.rv.scripted
 internal fun RvStatsFigure(figure: RvFigure, style: TextStyle = Rv.type.cardValue, unitStyle: TextStyle = Rv.type.cardUnit) {
     RvValueFade(figure.whole to figure.unit, Alignment.TopStart) { (whole, unit) ->
         val text = buildAnnotatedString {
-            append(scripted(whole))
-            withStyle(unitStyle.toSpanStyle()) { append(scripted(unit)) }
+            append(style.scripted(whole))
+            withStyle(unitStyle.toSpanStyle()) { append(unitStyle.scripted(unit)) }
         }
         RvSpanText(text, style.copy(color = Rv.colors.text), maxLines = 1)
     }
@@ -51,7 +51,7 @@ internal fun RvStatsDelta(up: Boolean, change: String, against: RvStatsAgainst, 
         val text = buildAnnotatedString {
             withStyle(SpanStyle(color = color)) { append(change) }
             append(" ")
-            append(scripted(line))
+            append(Rv.type.rowSub.scripted(line))
         }
         RvSpanText(text, Rv.type.rowSub.copy(color = Rv.colors.textSecondary), Modifier.semantics { contentDescription = spoken }, maxLines = 1)
     }

@@ -89,7 +89,7 @@ internal object RvLicenses {
         "kotlinx.coroutines" to "org.jetbrains.kotlinx:kotlinx-coroutines-*",
         "kotlinx.serialization" to "org.jetbrains.kotlinx:kotlinx-serialization-*",
         "Material Symbols" to "Material Symbols Rounded",
-        "Noto Sans TC" to "Noto Sans TC",
+        "Noto Sans" to "Noto Sans *",
         "serde" to "serde",
         "tokio" to "tokio",
     )
@@ -167,7 +167,12 @@ internal fun RvLicensesScreen(onOpen: (Int) -> Unit, onBack: () -> Unit, onOther
         RvSettingsColumn {
             val entries = rvLicenseEntries()
             val brand = RvLicenses.curatedCount
-            val row: @Composable (Int) -> Unit = { i -> RvSettingsNavRow(entries[i].name, null, { onOpen(i) }, entries[i].license, titleKeepWords = false, subtitleKeepWords = false) }
+            val row: @Composable (Int) -> Unit = { i ->
+                val entry = entries[i]
+                // Show the face used on this screen. The family's detail lists both bundled faces and their shared OFL.
+                val name = if (entry.name == "Noto Sans") Rv.type.noto.displayName else entry.name
+                RvSettingsNavRow(name, null, { onOpen(i) }, entry.license, titleKeepWords = false, subtitleKeepWords = false)
+            }
             // 其他元件 holds 188 rows: those that fill the window first, the rest one a frame after.
             val composed = rememberRowsComposed(if (others) entries.size - brand - 1 else 0)
             RvSettingsCard {

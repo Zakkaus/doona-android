@@ -297,7 +297,7 @@ internal fun RvSearchField(
             lineLimits = TextFieldLineLimits.SingleLine,
             interactionSource = source,
             cursorBrush = SolidColor(colors.positive),
-            outputTransformation = RvScripted,
+            outputTransformation = rememberRvScripted(),
             decorator = TextFieldDecorator { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (empty) RvText(hint, Rv.type.search, color = colors.textSecondary)

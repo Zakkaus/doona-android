@@ -163,7 +163,7 @@ internal fun RvCodeShown.styleCode(colors: RvCodeColors, add: (SpanStyle, Int, I
  * [source] as code text: CJK in Noto ([scripted]), each token in its role's ink, breakable inside a long token; [spans]
  * are its own unless it is a line of a longer text, read whole ([rvCodeLines]).
  */
-internal fun rvCodeText(source: String, colors: RvCodeColors, spans: List<RvCodeSpan> = rvCodeSpans(source)): AnnotatedString {
+internal fun TextStyle.rvCodeText(source: String, colors: RvCodeColors, spans: List<RvCodeSpan> = rvCodeSpans(source)): AnnotatedString {
     val shown = RvCodeShown(source, spans)
     return buildAnnotatedString {
         append(scripted(shown.text))
@@ -224,7 +224,7 @@ internal fun rvCodeLines(code: String): List<RvCodeLine> {
 private fun CodeLine(line: RvCodeLine, style: TextStyle, space: TextUnit, colors: RvCodeColors, modifier: Modifier, maxLines: Int) {
     val hang = style.copy(textIndent = rvHang(rvBlankColumns(line.text), space))
     Box(modifier.clearAndSetSemantics { text = AnnotatedString(line.text) }) {
-        BasicText(remember(line, colors) { rvCodeText(line.text, colors, line.spans) }, style = hang, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
+        BasicText(remember(line, colors, hang) { hang.rvCodeText(line.text, colors, line.spans) }, style = hang, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
     }
 }
 

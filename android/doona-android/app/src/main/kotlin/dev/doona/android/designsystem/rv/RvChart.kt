@@ -202,13 +202,13 @@ internal fun RvFigureText(figure: RvFigure, style: TextStyle, unitStyle: TextSty
         val share = with(density) { unitStyle.fontSize.toPx().roundToInt() / style.fontSize.toPx() }
         unitStyle.toSpanStyle().copy(fontSize = share.em)
     }
-    BasicText(figure.text(unit), modifier, style = style.copy(color = Rv.colors.text), maxLines = 1, autoSize = rvShrinkToFit(style))
+    BasicText(figure.text(unit, unitStyle), modifier, style = style.copy(color = Rv.colors.text), maxLines = 1, autoSize = rvShrinkToFit(style))
 }
 
 /** The figure as one text, its unit in [unit]; a CJK unit (毫秒) in the CJK face, as every RV text sets one ([scripted]). */
-private fun RvFigure.text(unit: SpanStyle) = buildAnnotatedString {
+private fun RvFigure.text(unit: SpanStyle, style: TextStyle) = buildAnnotatedString {
     append(whole)
-    withStyle(unit) { append(scripted(this@text.unit)) }
+    withStyle(unit) { append(style.scripted(this@text.unit)) }
 }
 
 /**

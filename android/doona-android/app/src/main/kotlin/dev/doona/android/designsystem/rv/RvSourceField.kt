@@ -128,7 +128,7 @@ internal fun RvSourceField(
                         }
                     },
                 textStyle = style.copy(color = colors.text),
-                visualTransformation = SourceMarks(shown, space, inks),
+                visualTransformation = SourceMarks(shown, space, inks, style),
                 onTextLayout = { layout = it },
                 interactionSource = source,
                 cursorBrush = SolidColor(colors.positive),
@@ -279,7 +279,7 @@ internal fun rvLineNumberWidth(measurer: TextMeasurer, count: Int, style: TextSt
  * edit each, and each edit away from the last copies the whole file (Compose 1.13's gap buffer), so a 2,000-line
  * file took seconds per key; and the field copied the shown text, its feeds word joiners, which pasted as one line.
  */
-private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val inks: RvCodeColors) : VisualTransformation {
+private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val inks: RvCodeColors, val style: TextStyle) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val source = text.text
         val view = if (shown.source == source) shown else RvCodeShown(source)
@@ -293,7 +293,7 @@ private data class SourceMarks(val shown: RvCodeShown, val space: TextUnit, val 
         // Each run but the last ends in the feed of its last line.
         for (k in 0 until runs.size - 1) chars[at(runs[k].end - 1)] = LINE_END
         val drawn = buildAnnotatedString {
-            append(scripted(String(chars)))
+            append(style.scripted(String(chars)))
             addCode(view, inks)
             runs.forEach { addStyle(ParagraphStyle(textIndent = rvHang(it.columns, space)), at(it.start), at(it.end)) }
         }

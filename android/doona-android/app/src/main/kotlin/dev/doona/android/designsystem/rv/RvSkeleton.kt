@@ -295,7 +295,7 @@ internal fun RvSkeletonChips(labels: List<String>, selected: Int, modifier: Modi
     // The row is set as RvRangeRow sets it in the same width, so each block stands where its chip does.
     val fit = rvRangeFit(labels, with(density) { width.toDp() })
     val measurer = rememberTextMeasurer()
-    val widths = remember(labels, fit.style, measurer) { labels.map { measurer.measure(scripted(it), fit.style, maxLines = 1).size.width } }
+    val widths = remember(labels, fit.style, measurer) { labels.map { measurer.measure(fit.style.scripted(it), fit.style, maxLines = 1).size.width } }
     val height = maxOf(RvChartSize.range, with(density) { fit.style.lineHeight.toDp() } + RvChartSize.rangeInset * 2)
     Box(modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
         Row(Modifier.rvShimmer(), horizontalArrangement = Arrangement.spacedBy(RvChartSize.rangeGap)) {
@@ -464,7 +464,7 @@ private class LabelLayout(
     /** The height of [layout], or of its lines' boxes where the label stands for a row's text. */
     private fun boxed(layout: TextLayoutResult) = box?.of(layout.lineCount) ?: layout.size.height
 
-    private fun oneLine() = measurer.measure(scripted(text), style, maxLines = 1).size.width
+    private fun oneLine() = measurer.measure(style.scripted(text), style, maxLines = 1).size.width
 }
 
 /**

@@ -16,11 +16,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -238,7 +241,8 @@ private fun firstPassing(from: Color, to: Color, ratio: Float, on: List<Color>):
 private const val LUMINANCE_FLARE = 0.05f
 
 @Immutable
-internal class RvType {
+internal class RvType(private val locales: LocaleList) {
+    val noto = regionalNoto(locales.first())
     val hero = RvTypeScale.hero.style(tabular = true)
     val heroSmall = RvTypeScale.heroSmall.style(tabular = true)
     val caption = RvTypeScale.caption.style()
@@ -273,6 +277,7 @@ internal class RvType {
         val lineHeight = line.sp // literal: and its line height
         return TextStyle(
             fontFamily = if (display) RvInterDisplay else RvInter,
+            localeList = locales,
             fontWeight = weight,
             fontSize = fontSize,
             lineHeight = lineHeight,
@@ -315,7 +320,9 @@ internal val LocalRvCardRadius = staticCompositionLocalOf { RvSize.cardRadius }
 @Composable
 internal fun RvTheme(scheme: ColorScheme, dark: Boolean, content: @Composable () -> Unit) {
     val motion = rememberRvMotion()
-    val tokens = remember(scheme, dark, motion) { RvTokens(RvColors(scheme, dark), RvType(), motion) }
+    val locale = LocalConfiguration.current.locales[0]
+    val type = remember(locale) { RvType(LocaleList(Locale(locale.toLanguageTag()))) }
+    val tokens = remember(scheme, dark, motion, type) { RvTokens(RvColors(scheme, dark), type, motion) }
     CompositionLocalProvider(LocalRv provides tokens, content = content)
 }
 
@@ -340,17 +347,17 @@ internal fun rvSystemScheme(context: Context, dark: Boolean): ColorScheme =
 val LocalFrameInsets = compositionLocalOf<WindowInsets?> { null }
 
 /**
- * [text] with every run of CJK set in Noto Sans TC; the rest keeps the style's Inter. A space stays in the run it falls
+ * [text] with every run of CJK in the style's regional Noto face; the rest keeps Inter. A space stays in the run it falls
  * in, and so does a word joiner between two CJK letters ([rvKeepWords]): set in Inter, it would make the line a mixed
  * one, its line box Noto's ascent over Inter's descent, 1 px taller than the Han alone.
  */
-internal fun scripted(text: String): AnnotatedString = buildAnnotatedString {
+internal fun TextStyle.scripted(text: String): AnnotatedString = buildAnnotatedString {
     var start = 0
     while (start < text.length) {
         val cjk = text[start].rvCjk()
         var end = start + 1
         while (end < text.length && (text[end].rvCjk() == cjk || text[end] == ' ' || (cjk && text.joinsHan(end)))) end++
-        if (cjk) withStyle(SpanStyle(fontFamily = RvNoto)) { append(text, start, end) } else append(text, start, end)
+        if (cjk) withStyle(SpanStyle(fontFamily = regionalNoto(localeList?.firstOrNull()).family)) { append(text, start, end) } else append(text, start, end)
         start = end
     }
 }

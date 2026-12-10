@@ -66,8 +66,8 @@ internal fun RvLatencySpread(
     val pillInk = RvPillInk(colors.pill, colors.raisedShadow)
     val dotInk = dotColors ?: values.map { latencyColor(it) }
     Canvas(modifier.fillMaxWidth().height(RvLatencySpreadSize.height)) {
-        val axis = ticks.map { (ms, text) -> ms to measurer.measure(scripted(text), axisStyle) }
-        val pill = median?.let { measurer.measure(scripted("$it $unit"), axisStyle) }
+        val axis = ticks.map { (ms, text) -> ms to measurer.measure(axisStyle.scripted(text), axisStyle) }
+        val pill = median?.let { measurer.measure(axisStyle.scripted("$it $unit"), axisStyle) }
         val strip = maxOf(axis.maxOf { it.second.size.width }.toFloat(), pill?.let { rvPillSize(it).width } ?: 0f) + RvLatencySpreadSize.labelGap.toPx()
         // At a large font scale the label could outgrow the chart: it ends in an ellipsis instead.
         val chipMax = (size.width - 2 * RvChartSize.pillPadH.toPx()).toInt().coerceAtLeast(0)

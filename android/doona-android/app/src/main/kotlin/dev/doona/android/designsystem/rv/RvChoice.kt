@@ -62,7 +62,7 @@ internal fun TextStyle.rvChosen(): TextStyle = copy(fontWeight = FontWeight.Bold
 @Composable
 internal fun rvBoldWidth(text: String, bold: TextStyle): Dp {
     val measurer = rememberTextMeasurer()
-    val px = remember(text, bold, measurer) { measurer.measure(scripted(text), bold, maxLines = 1).size.width }
+    val px = remember(text, bold, measurer) { measurer.measure(bold.scripted(text), bold, maxLines = 1).size.width }
     return with(LocalDensity.current) { px.toDp() }
 }
 

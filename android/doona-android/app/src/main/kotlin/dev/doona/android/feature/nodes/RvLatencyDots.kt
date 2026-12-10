@@ -104,11 +104,11 @@ internal fun RvLatencyDots(
     val pad = with(density) { RvChartSize.pillPadH.toPx() }
     val widest = times.maxOfOrNull { measurer.measure(it, look.picked).size.width } ?: 0
     val chipHeight = with(density) { rvMarkerChip(times.firstOrNull()?.let { measurer.measure(it, look.picked).size.height.toFloat() } ?: 0f) }
-    val pillWidth = pillText?.let { measurer.measure(scripted(it), look.label).size.width + with(density) { 2 * RvChartSize.pillPadH.toPx() } } ?: 0f
-    val labelWidth = axis.maxOf { measurer.measure(scripted(it), look.label).size.width }.toFloat()
+    val pillWidth = pillText?.let { measurer.measure(look.label.scripted(it), look.label).size.width + with(density) { 2 * RvChartSize.pillPadH.toPx() } } ?: 0f
+    val labelWidth = axis.maxOf { measurer.measure(look.label.scripted(it), look.label).size.width }.toFloat()
     val strip = maxOf(pillWidth, labelWidth) + with(density) { RvLatencyDotsSize.plotGap.toPx() }
     val empty = if (history.isEmpty()) stringResource(R.string.rv_stats_no_data) else null
-    val emptySize = empty?.let { measurer.measure(scripted(it), Rv.type.tileCaption).size }
+    val emptySize = empty?.let { measurer.measure(look.label.scripted(it), Rv.type.tileCaption).size }
     val pick by rememberUpdatedState(onSelect)
     val steps = if (history.isEmpty()) {
         Modifier
@@ -129,7 +129,7 @@ internal fun RvLatencyDots(
             },
         ) {
             val plot = Plot(this, Columns(size.width - strip, history.size, widest + 2 * pad), strip, chipHeight)
-            val pill = pillText?.let { measurer.measure(scripted(it), look.label) }
+            val pill = pillText?.let { measurer.measure(look.label.scripted(it), look.label) }
             val pillY = pillMs?.let { plot.y(it, top) }
             val avoid = if (pill != null && pillY != null) pillY to rvPillSize(pill).height else null
             plot.grid(axis, measurer, look, avoid, clear = emptySize?.let { plot.centred(it.width.toFloat(), it.height.toFloat()) })
@@ -211,7 +211,7 @@ private class Plot(private val scope: DrawScope, private val columns: Columns, s
                 drawLine(look.grid, Offset(0f, y), Offset(clear.left, y), 1f)
                 drawLine(look.grid, Offset(clear.right, y), Offset(right, y), 1f)
             }
-            val text = measurer.measure(scripted(label), look.label)
+            val text = measurer.measure(look.label.scripted(label), look.label)
             val clear = avoid == null || abs(avoid.first - y) > (avoid.second + text.size.height) / 2
             if (clear) drawText(text, topLeft = Offset(size.width - text.size.width, y - text.size.height / 2))
         }

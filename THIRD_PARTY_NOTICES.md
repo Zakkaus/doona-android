@@ -61,6 +61,16 @@ artwork · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notic
 
 - [NOTICE](android/doona-android/app/src/main/assets/licenses/notices.txt#L37344) Upstream NOTICE; retain with this component.
 
+### Noto Sans SC @fontsource-variable/noto-sans-sc 5.3.0
+
+artwork · [OFL-1.1](android/doona-android/app/src/main/assets/licenses/notices.txt#L1306) · [Source](https://fontsource.org/fonts/noto-sans-sc)
+
+    Google Inc.
+
+Subset and fixed-weight instances. Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+- [noto-sans-tc-OFL.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L36470) Upstream wording does not match a complete declared SPDX body.
+
 ### Noto Sans TC @fontsource-variable/noto-sans-tc 5.3.0
 
 artwork · [OFL-1.1](android/doona-android/app/src/main/assets/licenses/notices.txt#L1306) · [Source](https://fontsource.org/fonts/noto-sans-tc)

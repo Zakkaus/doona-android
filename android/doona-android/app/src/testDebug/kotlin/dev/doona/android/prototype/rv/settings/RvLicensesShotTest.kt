@@ -101,6 +101,10 @@ class RvLicensesShotTest {
             if (license.name == "BoringSSL") assertTrue(text.contains("Neither the name of Google Inc."))
             if (license.name == "Kotlin") assertTrue(text.contains("org.jetbrains.kotlin:kotlin-stdlib: Apache-2.0 AND BSD-3-Clause AND BSL-1.0"))
             if (license.name == "AndroidX") assertTrue(text.contains("androidx.datastore:datastore-preferences-external-protobuf: BSD-3-Clause"))
+            if (license.name == "Noto Sans") {
+                assertTrue(text.contains("Noto Sans SC: OFL-1.1"))
+                assertTrue(text.contains("Noto Sans TC: OFL-1.1"))
+            }
             if (license.name == "ring") assertTrue(text.contains("ring: Apache-2.0 AND ISC") && text.contains("ring: LICENSE-BoringSSL"))
             assertTrue("${license.name}'s text is empty", text.isNotBlank())
         }

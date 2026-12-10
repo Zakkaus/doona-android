@@ -97,7 +97,7 @@ class RvCodeTest {
             assertEquals(t, shown.offsets.originalToTransformed(o))
             assertEquals(o, shown.offsets.transformedToOriginal(t))
         }
-        val colored = rvCodeText(source, rvCodeColors(RvColors(seedColorScheme(Seed.Cyan.argb, false), false))).spanStyles.filter { it.item.color != Color.Unspecified }
+        val colored = TextStyle.Default.rvCodeText(source, rvCodeColors(RvColors(seedColorScheme(Seed.Cyan.argb, false), false))).spanStyles.filter { it.item.color != Color.Unspecified }
         val expected = shown.spans.map { (it.start + breaks.count { b -> b <= it.start }) to (it.end + breaks.count { b -> b <= it.end }) }
         assertEquals(expected, colored.map { it.start to it.end })
     }

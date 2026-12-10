@@ -71,6 +71,27 @@
     },
     {
       "kind": "artwork",
+      "name": "Noto Sans SC",
+      "version": "@fontsource-variable/noto-sans-sc 5.3.0",
+      "license": "OFL-1.1",
+      "bodies": [
+        "OFL-1.1"
+      ],
+      "source": "https://fontsource.org/fonts/noto-sans-sc",
+      "attribution": [
+        "Google Inc."
+      ],
+      "notice": "Subset and fixed-weight instances. Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "extras": [
+        {
+          "file": "noto-sans-tc-OFL.txt",
+          "text": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+          "comment": "Upstream wording does not match a complete declared SPDX body."
+        }
+      ]
+    },
+    {
+      "kind": "artwork",
       "name": "Noto Sans TC",
       "version": "@fontsource-variable/noto-sans-tc 5.3.0",
       "license": "OFL-1.1",

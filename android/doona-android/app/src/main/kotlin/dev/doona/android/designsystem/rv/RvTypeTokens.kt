@@ -3,6 +3,7 @@ package dev.doona.android.designsystem.rv
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
 import dev.doona.android.R
 
 // The sample's type scale and fonts, measured as RvTokens.kt's values (~/code/doona-v1/rv-spec.md). RvTheme.kt builds
@@ -82,10 +83,33 @@ internal val RvInterDisplay = FontFamily(
     Font(R.font.inter_display_w700, FontWeight.Bold),
 )
 
-/** The app's Noto Sans TC subset, for every run of CJK text. */
-internal val RvNoto = FontFamily(
+private val notoTc = FontFamily(
     Font(R.font.noto_sans_tc_w400, FontWeight.Normal),
     Font(R.font.noto_sans_tc_w500, FontWeight.Medium),
     Font(R.font.noto_sans_tc_w600, FontWeight.SemiBold),
     Font(R.font.noto_sans_tc_w700, FontWeight.Bold),
+    Font(R.font.noto_sans_tc_w800, FontWeight.ExtraBold),
 )
+
+private val notoSc = FontFamily(
+    Font(R.font.noto_sans_sc_w400, FontWeight.Normal),
+    Font(R.font.noto_sans_sc_w500, FontWeight.Medium),
+    Font(R.font.noto_sans_sc_w600, FontWeight.SemiBold),
+    Font(R.font.noto_sans_sc_w700, FontWeight.Bold),
+    Font(R.font.noto_sans_sc_w800, FontWeight.ExtraBold),
+)
+
+internal enum class RegionalNoto(val family: FontFamily, val displayName: String) {
+    SC(notoSc, "Noto Sans SC"),
+    TC(notoTc, "Noto Sans TC"),
+}
+
+// An explicit script takes precedence over the region. Hong Kong uses TC; there is no separate HK face.
+internal fun regionalNoto(locale: Locale?): RegionalNoto {
+    if (locale?.language != "zh") return RegionalNoto.TC
+    return when (locale.script) {
+        "Hans" -> RegionalNoto.SC
+        "" -> if (locale.region == "CN" || locale.region == "SG") RegionalNoto.SC else RegionalNoto.TC
+        else -> RegionalNoto.TC
+    }
+}

@@ -1,17 +1,16 @@
-"""Builds the app's Noto Sans TC files from doona's font package.
+"""Build the app's Noto Sans SC and TC subsets from doona's font packages.
 
-Usage: python -I tools/fonts.py <doona checkout> <app/src/main dir> [--add <file>...]
-Needs fontTools and brotli. doona ships Noto Sans TC as a variable font cut into unicode-range slices
-(@fontsource-variable/noto-sans-tc 5.3.0, SIL OFL 1.1). This script keeps the slices that hold a character the app
-shows (printable ASCII plus every character in the string resources and Kotlin sources), fixes each at the weights
-the type scale uses, merges them into one TrueType file per weight, and applies doona's metric overrides from
-src/fonts-tc.css:4 (ascent 100 %, descent 20 %, line gap 0).
+Usage: python -I tools/fonts.py <doona checkout> <app/src/main dir> [--family sc|tc] [--add <files>...]
+Requires fontTools and brotli. Each face keeps printable ASCII, its own Chinese catalogue and common source
+characters. Both @fontsource-variable packages (5.3.0, SIL OFL 1.1) use the metrics from doona's fonts-sc.css
+and fonts-tc.css: ascent 100 %, descent 20 %, line gap 0.
 
 With --add, the files keep the characters they hold and gain those of the files named, and nothing else: a full
 rebuild also takes in every character the sources gained since the last one, which the screens drew in a fallback face
 until then, so their goldens change. A rebuild keeps the bounding box of the files it replaces (keep_bounds).
 """
 
+import argparse
 import io
 import re
 import sys
@@ -27,12 +26,17 @@ WEIGHTS = [400, 500, 600, 700, 800]
 DROP = ["vhea", "vmtx", "BASE", "STAT", "HVAR", "VORG"]
 
 
-def used_chars(main):
+def source_files(main, region):
+    for root in (main, main.parent / "debug"):
+        for values in ("values", f"values-zh-r{region}"):
+            yield from (root / "res" / values).glob("strings*.xml")
+        yield from (root / "kotlin").rglob("*.kt")
+
+
+def used_chars(paths):
     chars = {chr(c) for c in range(0x20, 0x7F)}
-    # The debug source set's design samples (prototype/) set their strings in the same font.
-    samples = list(main.parent.glob("debug/res/values*/strings*.xml"))
-    for path in list(main.glob("res/values*/strings*.xml")) + samples + list(main.glob("kotlin/**/*.kt")):
-        chars |= {ch for ch in path.read_text() if ord(ch) > 0x7F}
+    for path in paths:
+        chars.update(ch for ch in path.read_text() if ord(ch) > 0x7F)
     return chars
 
 
@@ -60,19 +64,15 @@ def keep_bounds(data, previous):
     return buffer.getvalue()
 
 
-def held_chars(main_dir):
-    """The characters the current files hold; every weight holds the same."""
-    return {chr(c) for c in TTFont(main_dir / "res/font/noto_sans_tc_w400.ttf").getBestCmap()}
-
-
-def main():
-    doona, main_dir = Path(sys.argv[1]), Path(sys.argv[2])
-    package = doona / "node_modules/@fontsource-variable/noto-sans-tc"
-    if sys.argv[3:4] == ["--add"]:
-        added = {ch for path in sys.argv[4:] for ch in Path(path).read_text() if ord(ch) > 0x7F}
-        wanted = held_chars(main_dir) | added
+def build(doona, main_dir, family, region, added):
+    package = doona / f"node_modules/@fontsource-variable/noto-sans-{family}"
+    prefix = f"noto_sans_{family}_w"
+    paths = source_files(main_dir, region)
+    if added is None:
+        wanted = used_chars(paths)
     else:
-        wanted = used_chars(main_dir)
+        wanted = used_chars(p for p in paths if p.resolve() in added)
+        wanted.update(chr(c) for c in TTFont(main_dir / f"res/font/{prefix}400.ttf").getBestCmap())
     plan = {}
     for path, ranges in slices(package):
         hits = {ch for ch in wanted if any(lo <= ord(ch) <= hi for lo, hi in ranges)}
@@ -85,7 +85,7 @@ def main():
             wanted -= hits
     missing = sorted(ch for ch in wanted if not ch.isspace() or ch == " ")
     if missing:
-        print("not in Noto Sans TC:", " ".join("U+%04X" % ord(ch) for ch in missing), file=sys.stderr)
+        print(f"not in Noto Sans {family.upper()}:", " ".join("U+%04X" % ord(ch) for ch in missing), file=sys.stderr)
     out_dir = main_dir / "res/font"
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -115,10 +115,23 @@ def main():
             os2.usWeightClass = weight
             buffer = io.BytesIO()
             merged.save(buffer)
-            out = out_dir / ("noto_sans_tc_w%d.ttf" % weight)
+            out = out_dir / f"{prefix}{weight}.ttf"
             data = keep_bounds(buffer.getvalue(), TTFont(out)) if out.exists() else buffer.getvalue()
             out.write_bytes(data)
     print("slices:", ", ".join(p.name for p in plan), "| chars:", sum(len(c) for c in plan.values()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("doona", type=Path)
+    parser.add_argument("main", type=Path)
+    parser.add_argument("--family", choices=("sc", "tc"))
+    parser.add_argument("--add", nargs="+", type=Path)
+    args = parser.parse_args()
+    added = None if args.add is None else {path.resolve() for path in args.add}
+    for family, region in (("sc", "CN"), ("tc", "TW")):
+        if args.family is None or args.family == family:
+            build(args.doona, args.main, family, region, added)
 
 
 if __name__ == "__main__":

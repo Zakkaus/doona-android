@@ -72,6 +72,10 @@ class ActivityRvShotTest {
 
     @Test fun activityLight() = shot("activity")
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h915dp-notnight-xhdpi")
+    fun activitySimplified() = shot("activity-zh-cn")
+
     @Test fun activityDark() = shot("activity", dark = true)
 
     @Test fun activityFs200() = shot("activity", fontScale = RV_FS200)

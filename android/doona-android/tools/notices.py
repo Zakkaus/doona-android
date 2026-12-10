@@ -334,7 +334,11 @@ def assets():
              if p.parent.name.split('-')[0] in {'drawable', 'font', 'mipmap', 'raw'}}
     sets = [
         ('app/src/main/res/font/*inter_*.ttf', 'Inter', '4.001', 'OFL-1.1', 'https://github.com/rsms/inter', [SOURCES / 'inter-OFL.txt'], 'Latin subset, fixed weights and optical sizes.'),
-        ('app/src/main/res/font/noto_sans_tc_*.ttf', 'Noto Sans TC', '@fontsource-variable/noto-sans-tc 5.3.0', 'OFL-1.1', 'https://fontsource.org/fonts/noto-sans-tc', [SOURCES / 'noto-sans-tc-OFL.txt'], 'Subset and fixed-weight instances. Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name \'Source\'.'),
+        *((f'app/src/main/res/font/noto_sans_{face}_*.ttf', f'Noto Sans {face.upper()}',
+           f'@fontsource-variable/noto-sans-{face} 5.3.0', 'OFL-1.1', f'https://fontsource.org/fonts/noto-sans-{face}',
+           [SOURCES / 'noto-sans-tc-OFL.txt'],  # Both packages distribute the same OFL file.
+           "Subset and fixed-weight instances. Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.")
+          for face in ('sc', 'tc')),
         ('icons/src/main/res/drawable/sym_*.xml', 'Material Symbols Rounded', '10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7', 'Apache-2.0', 'https://github.com/google/material-design-icons', [APP / 'icons/LICENSE', APP / 'icons/NOTICE'], ''),
         ('flags/src/main/res/drawable/flag_*.xml', 'circle-flags', '379588b5da95482d6bbf10bd45644a35b0609ea6', 'MIT', 'https://github.com/HatScripts/circle-flags', [APP / 'flags/LICENSE', APP / 'flags/NOTICE'], ''),
     ]

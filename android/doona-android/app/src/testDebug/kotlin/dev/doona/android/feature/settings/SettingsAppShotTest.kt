@@ -89,6 +89,10 @@ class SettingsAppShotTest {
     fun settingsLight() = compose.app("settings", dark = false, whole = true, content = settingsPage())
 
     @Test
+    @Config(qualifiers = "zh-rCN-w412dp-h2590dp-notnight-xhdpi")
+    fun settingsSimplified() = compose.app("settings-zh-cn", whole = true, content = settingsPage())
+
+    @Test
     @Config(qualifiers = LONG_PAGE)
     fun settingsDark() = compose.app("settings", dark = true, whole = true, content = settingsPage())
 

@@ -94,7 +94,7 @@ internal fun RvText(
         else -> modifier
     }
     BasicText(
-        scripted(cut?.text ?: wrap.text(words)),
+        style.scripted(cut?.text ?: wrap.text(words)),
         box?.let { shown.rvLineBoxes(it) } ?: shown,
         style.copy(color = color, textAlign = align),
         onTextLayout = { layout ->
@@ -337,7 +337,7 @@ internal fun TextMeasurer.rvLayoutCut(text: String, style: TextStyle, width: Int
 }
 
 private fun TextMeasurer.rvMeasure(wrap: RvWrap, text: String, style: TextStyle, maxLines: Int, width: Int) =
-    measure(scripted(wrap.text(text)), style, TextOverflow.Ellipsis, maxLines = maxLines, constraints = Constraints(maxWidth = (width - wrap.narrower.coerceAtLeast(0)).coerceAtLeast(0)))
+    measure(style.scripted(wrap.text(text)), style, TextOverflow.Ellipsis, maxLines = maxLines, constraints = Constraints(maxWidth = (width - wrap.narrower.coerceAtLeast(0)).coerceAtLeast(0)))
 
 /** Whether [layout] reads well: whole (no ellipsis, nothing past its box), no word broken, no last line of one or two letters. */
 internal fun rvReadsWell(layout: TextLayoutResult): Boolean =
@@ -449,7 +449,7 @@ internal fun Modifier.rvFullLine(text: String, style: TextStyle): Modifier = hei
 internal fun rvOneLine(text: String, style: TextStyle, lineBox: Boolean = false): Dp {
     val measurer = rememberTextMeasurer()
     val box = if (lineBox) rvLineBox(style) else null
-    val px = remember(text, style, measurer, box) { box?.first ?: measurer.measure(scripted(text), style, maxLines = 1).size.height }
+    val px = remember(text, style, measurer, box) { box?.first ?: measurer.measure(style.scripted(text), style, maxLines = 1).size.height }
     return with(LocalDensity.current) { px.toDp() }
 }
 
@@ -479,7 +479,7 @@ internal fun rvChipRowFit(labels: List<String>, style: TextStyle, pad: Dp, gap: 
     val measurer = rememberTextMeasurer()
     val room = with(LocalDensity.current) { (width - pad * 2 * labels.size - gap * (labels.size - 1)).toPx() }
     return remember(labels, style, room, measurer) {
-        if (width.value == 0f) style else rvLargestFit(style) { at -> labels.sumOf { measurer.measure(scripted(it), at, maxLines = 1).size.width } <= room }
+        if (width.value == 0f) style else rvLargestFit(style) { at -> labels.sumOf { measurer.measure(at.scripted(it), at, maxLines = 1).size.width } <= room }
     }
 }
 
@@ -497,7 +497,7 @@ private fun rvLargestFit(style: TextStyle, fits: (TextStyle) -> Boolean): TextSt
 
 /** Whether [text] in [style] fits on one line [width] px wide, whole: no ellipsis, nothing past the edge. */
 private fun rvFitsOneLine(measurer: TextMeasurer, text: String, style: TextStyle, width: Int): Boolean {
-    val layout = measurer.measure(scripted(text), style, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = width))
+    val layout = measurer.measure(style.scripted(text), style, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = width))
     return !layout.hasVisualOverflow && !layout.isLineEllipsized(0)
 }
 
@@ -512,7 +512,7 @@ private const val FIT_STEP = 0.25f
 internal fun Modifier.rvInkStart(text: String, style: TextStyle): Modifier {
     val measurer = rememberTextMeasurer()
     val glyph = if (text.isEmpty()) text else text.substring(0, Character.charCount(text.codePointAt(0)))
-    val px = remember(glyph, style, measurer) { if (glyph.isEmpty()) 0 else rvInkLeft(measurer.measure(scripted(glyph), style, maxLines = 1)) }
+    val px = remember(glyph, style, measurer) { if (glyph.isEmpty()) 0 else rvInkLeft(measurer.measure(style.scripted(glyph), style, maxLines = 1)) }
     return offset { IntOffset(-px, 0) }
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -17,7 +18,7 @@ import dev.doona.android.designsystem.rv.RvFrames
 import dev.doona.android.designsystem.rv.RvHeroSwipe
 import dev.doona.android.designsystem.rv.RvInter
 import dev.doona.android.designsystem.rv.RvInterDisplay
-import dev.doona.android.designsystem.rv.RvNoto
+import dev.doona.android.designsystem.rv.regionalNoto
 import dev.doona.android.designsystem.rv.rvWarmDotMap
 import dev.doona.android.feature.activity.RvActivityNotice
 import dev.doona.android.feature.settings.RvLicenses
@@ -70,7 +71,7 @@ class RvPreviewActivity : ComponentActivity() {
             pending = intent.getBooleanExtra(EXTRA_PENDING, false),
             firstRun = intent.getBooleanExtra(EXTRA_FIRST, false),
         )
-        preloadFonts(applicationContext)
+        preloadFonts(this)
         rvWarmDotMap()
         // Each gesture's frame times go to logcat (`adb logcat -s RvFrames`).
         setContent {
@@ -94,7 +95,8 @@ private fun preloadFonts(context: Context) = thread(name = FONTS, isDaemon = tru
     Trace.beginSection(FONTS)
     try {
         val resolver = createFontFamilyResolver(context)
-        runBlocking { listOf(RvInter, RvInterDisplay, RvNoto).forEach { resolver.preload(it) } }
+        val noto = regionalNoto(Locale(context.resources.configuration.locales[0].toLanguageTag())).family
+        runBlocking { listOf(RvInter, RvInterDisplay, noto).forEach { resolver.preload(it) } }
     } finally {
         Trace.endSection()
     }

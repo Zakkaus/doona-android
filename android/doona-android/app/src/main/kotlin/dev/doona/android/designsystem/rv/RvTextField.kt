@@ -123,7 +123,7 @@ internal fun RvTextField(
         lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
         interactionSource = source,
         cursorBrush = SolidColor(colors.positive),
-        outputTransformation = RvScripted,
+        outputTransformation = rememberRvScripted(),
         decorator = TextFieldDecorator { field ->
             Column {
                 if (label != null) {
@@ -201,8 +201,14 @@ internal fun RvFieldMessage(text: String, modifier: Modifier = Modifier, error: 
 private val FIELD_MESSAGE = Any()
 
 /** What the user types, with every run of CJK set in Noto as [RvText] sets it; the text itself is unchanged. */
-internal val RvScripted = OutputTransformation {
-    for (run in scripted(toString()).spanStyles) addStyle(run.item, run.start, run.end)
+@Composable
+internal fun rememberRvScripted(): OutputTransformation {
+    val style = Rv.type.field
+    return remember(style) {
+        OutputTransformation {
+            for (run in style.scripted(toString()).spanStyles) addStyle(run.item, run.start, run.end)
+        }
+    }
 }
 
 /**
