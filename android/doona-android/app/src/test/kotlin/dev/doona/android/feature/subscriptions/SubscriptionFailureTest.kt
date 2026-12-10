@@ -31,6 +31,7 @@ class SubscriptionFailureTest {
             Triple("download_timeout", null, RvAddFailure.Timeout),
             Triple("resolution_failed", null, RvAddFailure.Dns),
             Triple("tls_failed", null, RvAddFailure.Tls),
+            Triple("redirect_downgrade", null, RvAddFailure.Redirect),
             Triple("parse_failed", null, RvAddFailure.NotSubscription),
             Triple("asset_too_large", null, RvAddFailure.TooLarge),
             Triple("connection_failed", null, RvAddFailure.Unreachable),

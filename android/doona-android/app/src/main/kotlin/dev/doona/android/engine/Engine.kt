@@ -104,6 +104,7 @@ enum class ErrorCode {
 /**
  * [users]: for [ErrorCode.InUse], the IDs of the groups and proxy chains honk named as still using the node.
  * [operationId]: for a refresh refused because one is running, the running operation, when honk names it.
+ * [nativeReason]: honk's `details.reason`, such as `already_exists` or `concurrent_change` for a file it did not create.
  */
 class EngineException(
     val code: ErrorCode,
@@ -111,6 +112,7 @@ class EngineException(
     val operationId: String? = null,
     val nativeCode: String? = null,
     val subscriptionFetch: SubscriptionFetchDetails? = null,
+    val nativeReason: String? = null,
 ) : Exception(code.name)
 
 /** The policy was stored, but its rebuild failed. Retry belongs to the capture named by [failure]. */

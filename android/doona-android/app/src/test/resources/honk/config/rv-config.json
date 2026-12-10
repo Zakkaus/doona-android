@@ -83,6 +83,15 @@
             "revision": 9,
             "parent": 8,
             "recorded": true
+        },
+        "compatibility": {
+            "total_count": 0,
+            "skipped_count": 0,
+            "partially_applied_count": 0,
+            "truncated": false,
+            "max_items": 128,
+            "by_source": [],
+            "items": []
         }
     }
 }

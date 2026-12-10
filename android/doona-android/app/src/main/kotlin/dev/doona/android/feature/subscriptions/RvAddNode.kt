@@ -1,6 +1,7 @@
 package dev.doona.android.feature.subscriptions
 
 import android.content.ClipboardManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -164,7 +165,7 @@ private fun WatchClipboard(onChange: () -> Unit) {
 @Composable
 private fun LinkPreview(preview: RvLinkPreview?) {
     // honk's codes are fixed words; one doona has no text for shows as it is.
-    val reason = preview?.code?.let { if (it == "unsupported_scheme") stringResource(R.string.rv_addnode_preview_scheme) else it }
+    val reason = preview?.code?.let { code -> previewReason(code)?.let { stringResource(it) } ?: code }
     val error = preview?.line?.let { stringResource(R.string.rv_addnode_preview_line, it, reason.orEmpty()) }
     RvCard(Modifier.padding(top = RvSpace.cardGap)) {
         RvStatRow(stringResource(R.string.rv_addnode_preview_name), preview?.name ?: RV_NO_VALUE, valueKeepWords = false)
@@ -172,6 +173,19 @@ private fun LinkPreview(preview: RvLinkPreview?) {
         RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), preview?.skipped?.toString() ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_addnode_preview_error), error ?: RV_NO_VALUE, valueKeepWords = false)
     }
+}
+
+/** Why honk cannot read a line, for the `code` its preview gives it; null for another code. */
+@StringRes
+internal fun previewReason(code: String): Int? = when (code) {
+    "config-parse" -> R.string.rv_addnode_preview_link
+    "unknown-protocol" -> R.string.rv_addnode_preview_scheme
+    "invalid-config-value" -> R.string.error_invalid_argument
+    "removed-vless-mode" -> R.string.rv_addnode_preview_vless_mode
+    "unsupported-vless-parameter" -> R.string.rv_addnode_preview_vless_unsupported
+    "duplicate-vless-parameter" -> R.string.rv_addnode_preview_vless_duplicate
+    "unsupported-wireguard-peers" -> R.string.rv_addnode_preview_wireguard_peers
+    else -> null
 }
 
 /**

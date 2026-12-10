@@ -28,7 +28,7 @@ import java.io.File
 
 /**
  * Every fixture under `src/test/resources/honk/` is a body honk's native API can send: it validates against the response
- * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk be5883166).
+ * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk 477925f94).
  * [FIXTURES] names the operation of each file; a file it does not name fails, so a new fixture comes with its operation.
  * Every body the app's writers send validates against its operation's request schema.
  */
@@ -123,6 +123,8 @@ class HonkFixtureContractTest {
             { val _ = NativeSettings(api).overrideLogLevel(RvLogLevel.Info) },
             { NativeProbes(api).node("node-hk-01") },
             { NativeProbes(api).groups(listOf(group)) },
+            { NativeProbes(api).nodeExitIp("node-hk-01") },
+            { NativeProbes(api).groupExitIp("group-proxy") },
             { NativeRouting(api).trace(HonkTraceInput(Transport.Tcp, 443, domain = "example.com")) },
             { NativeRouting(api).trace(HonkTraceInput(Transport.Udp, 53, dstIp = "192.0.2.1")) },
             { NativeRevisions(api).activate(3) },
@@ -224,10 +226,25 @@ class HonkFixtureContractTest {
         val upstreams = decode(HonkDnsUpstreams.serializer(), "dns-upstreams/running").upstreams
         assertEquals(listOf<Int?>(3, null), upstreams.map { it.source?.span?.startLine })
         val preview = decode(HonkNodeLinkPreview.serializer(), "node-preview/mixed")
-        assertEquals(listOf("hk", "unsupported_scheme"), listOf(preview.importable.single().name, preview.skipped.single().code))
+        assertEquals(listOf("hk", "unknown-protocol"), listOf(preview.importable.single().name, preview.skipped.single().code))
         val diff = decode(HonkValidation.serializer(), "config-validate/diff").diff!!
         assertEquals(listOf("hk-02", 2), listOf(diff.nodes.items.single().name, diff.routing.items.single().after))
         assertEquals(null, decode(HonkValidation.serializer(), "config-validate/valid").diff)
+    }
+
+    /** The fields and replies honk 477925f94 added decode from the fixtures. */
+    @Test
+    fun theFieldsHonk477925f94AddedDecode() {
+        fun <T> decode(serializer: KSerializer<T>, name: String): T = nativeJson.decodeFromString(serializer, HonkFixtures.body(name))
+        val node = decode(Node.serializer(), "node-detail/node-hk-01").health.single().stability
+        assertEquals(listOf(10, 9, 4.0), listOf(node?.attempts, node?.successes, node?.jitterMs))
+        val member = decode(Group.serializer(), "groups/group-proxy").runtime.health.single().stability
+        assertEquals(listOf(1, 1, null), listOf(member?.attempts, member?.successes, member?.jitterMs))
+        val counts = decode(HonkConfig.serializer(), "config/editable").honk?.compatibility
+        assertEquals(listOf(3, 2, 1), listOf(counts?.total, counts?.skipped, counts?.partiallyApplied))
+        val exit = decode(HonkExitIp.serializer(), "exit-ip/partial")
+        assertEquals(listOf("203.0.113.7", null, "node-hk-01"), listOf(exit.ipv4?.ip, exit.ipv4?.error, exit.ipv4?.nodeId))
+        assertEquals(listOf(null, "dial_failed", SocketOsError.NetworkUnreachable), listOf(exit.ipv6?.ip, exit.ipv6?.error, exit.ipv6?.socketError?.osError))
     }
 
     /** The validator rejects what the schema forbids: a missing field, a wrong type, a value outside an enum. */
@@ -428,6 +445,7 @@ class HonkFixtureContractTest {
             "operations/provider-delete-accepted" to "DELETE /api/v1/providers/{provider_id} 202",
             "operations/provider-refresh-accepted" to "POST /api/v1/providers/{provider_id}/refresh 202",
             "probes/.*" to "POST /api/v1/probes 202",
+            "exit-ip/.*" to "POST /api/v1/x-honk/exit-ip 200",
             "geodata/(loaded|packaged|rv-sample)" to "GET /api/v1/geodata 200",
             "geodata/update-queued" to "POST /api/v1/geodata/update 202",
             "geodata/update-in-flight" to "#/components/schemas/ErrorResponse",

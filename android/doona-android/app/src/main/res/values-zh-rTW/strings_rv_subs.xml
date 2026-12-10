@@ -63,6 +63,7 @@
     <string name="rv_add_timeout">下載訂閱逾時。</string>
     <string name="rv_add_dns_failed">DNS 無法解析訂閱伺服器的網域名稱。</string>
     <string name="rv_add_tls_failed">無法建立 TLS 連線。</string>
+    <string name="rv_add_redirect_refused">伺服器重新導向至未加密的 HTTP 網址，已停止下載。</string>
     <string name="rv_shared_file_import_failed">無法匯入分享的檔案</string>
     <string name="rv_shared_file_too_large">請分享不超過 %1$d KiB 的文字檔。</string>
     <string name="rv_import_title">新增 %1$s</string>
@@ -76,6 +77,11 @@
     <string name="rv_addnode_preview_skipped">略過的行</string>
     <string name="rv_addnode_preview_error">驗證錯誤</string>
     <string name="rv_addnode_preview_scheme">不支援的協定</string>
+    <string name="rv_addnode_preview_link">連結無效</string>
+    <string name="rv_addnode_preview_vless_mode">已不支援 vless_mode 參數</string>
+    <string name="rv_addnode_preview_vless_unsupported">不支援的 VLESS 參數</string>
+    <string name="rv_addnode_preview_vless_duplicate">重複的 VLESS 參數</string>
+    <string name="rv_addnode_preview_wireguard_peers">不支援多個 WireGuard 對等端</string>
     <string name="rv_addnode_preview_line">第 %1$d 行：%2$s</string>
     <string name="rv_addnode_link">節點連結</string>
     <string name="rv_addnode_invalid">節點連結須為 協定://… 格式，例如 ss://、vmess://、vless://、trojan://、hysteria2://</string>

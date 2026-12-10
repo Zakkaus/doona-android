@@ -13,6 +13,7 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkPolicyRead
 import dev.doona.android.feature.subscriptions.needsHttpConsent
+import dev.doona.android.honk.ALREADY_EXISTS
 import dev.doona.android.honk.HonkImportLimits
 import dev.doona.android.honk.HonkValidation
 import dev.doona.android.honk.NativeApi
@@ -228,12 +229,12 @@ internal class ConfigOverviewViewModel(
         }
     }
 
-    /** The file and its include line in one write; on a conflict the entry is read again and the write tried once more. */
+    /** The file and its include line in one write; an entry changed meanwhile is read again and the write tried once more. */
     private suspend fun createIncluded(native: NativeConfig, path: String) {
         try {
             native.create(path, "", native.config().main)
         } catch (error: EngineException) {
-            if (error.code != ErrorCode.Conflict) throw error
+            if (error.code != ErrorCode.Conflict || error.nativeReason == ALREADY_EXISTS) throw error
             native.create(path, "", native.config().main)
         }
     }

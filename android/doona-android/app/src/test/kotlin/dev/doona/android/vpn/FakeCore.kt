@@ -59,7 +59,7 @@ internal class FakeCore : HonkCore {
 
     data class Open(val dataDir: String, val crashDir: String, val configPath: String, val workerThreads: Int)
 
-    data class Start(val tunFd: Int, val mtu: Int, val dns: String)
+    data class Start(val tunFd: Int, val mtu: Int, val dns: String, val ipv6Off: Boolean)
 
     override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int): String? {
         opens += Open(dataDir, crashDir, configPath, workerThreads)
@@ -74,13 +74,13 @@ internal class FakeCore : HonkCore {
         return state
     }
 
-    override fun startTunnel(tunFd: Int, mtu: Int, dns: String, protector: SocketProtector, owners: ConnectionOwners): String? {
+    override fun startTunnel(tunFd: Int, mtu: Int, dns: String, ipv6Off: Boolean, protector: SocketProtector, owners: ConnectionOwners): String? {
         failure = CompletableDeferred()
         this.owners = owners
         startEntered.countDown()
         startGate?.await()
         events += "start"
-        starts += Start(tunFd, mtu, dns)
+        starts += Start(tunFd, mtu, dns, ipv6Off)
         startThrows?.let { throw it }
         return startError
     }

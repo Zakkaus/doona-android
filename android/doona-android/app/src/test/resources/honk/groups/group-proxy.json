@@ -65,7 +65,13 @@
           "reason": "minimum_with_hysteresis"
         },
         "observed_at": "2026-08-15T10:00:00Z",
-        "error": null
+        "error": null,
+        "stability": {
+          "window": 10,
+          "attempts": 1,
+          "successes": 1,
+          "jitter_ms": null
+        }
       }
     ]
   },

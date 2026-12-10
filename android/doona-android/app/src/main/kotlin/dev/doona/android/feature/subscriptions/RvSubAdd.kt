@@ -82,6 +82,9 @@ internal sealed interface RvAddFailure {
 
     data object Compression : RvAddFailure
 
+    /** A redirect from https to http, which honk does not follow. */
+    data object Redirect : RvAddFailure
+
     data class Refused(val status: Int) : RvAddFailure
 
     data class HttpStatus(val status: Int?) : RvAddFailure
@@ -412,6 +415,8 @@ internal fun subscriptionFailureReason(failure: RvAddFailure): String = when (fa
     RvAddFailure.Timeout -> stringResource(R.string.rv_add_timeout)
 
     RvAddFailure.Compression -> stringResource(R.string.rv_add_compression)
+
+    RvAddFailure.Redirect -> stringResource(R.string.rv_add_redirect_refused)
 
     RvAddFailure.NotSubscription -> stringResource(R.string.rv_add_not_subscription_reason)
 

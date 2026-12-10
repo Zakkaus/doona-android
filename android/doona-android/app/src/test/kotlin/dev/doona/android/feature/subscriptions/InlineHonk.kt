@@ -30,7 +30,7 @@ import java.net.URLDecoder
  * the new text ([writes], in order) and its reload succeeds. [addStatus], [deleteStatus] and [writeStatus] answer every
  * add, delete or replace with that error status. A chain is filed with its hops' names ([chains], in order); GET
  * /capabilities says honk can manage nodes and preview links. A preview imports every `scheme://` line under its
- * fragment and skips the others as `unsupported_scheme`.
+ * fragment and skips the others as `unknown-protocol`.
  */
 internal class InlineHonk(private val regionOf: (String) -> String? = { null }) : NativeApi {
     val sample = HonkFixtures.rvSample().apply { on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available").withLinkPreview()) }
@@ -121,7 +121,7 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
                     add(
                         buildJsonObject {
                             put("line", line)
-                            put("code", "unsupported_scheme")
+                            put("code", "unknown-protocol")
                         },
                     )
                 }

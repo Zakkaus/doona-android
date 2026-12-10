@@ -13,6 +13,7 @@
     {
       "transport": "tcp", "purpose": "data", "ip_version": "ipv4", "warmth": "cold", "measurement": "http_round_trip", "sample_source": "probe",
       "state": "healthy", "latency_ms": 41, "moving_avg_ms": 43, "avg10_ms": null, "observed_at": "2026-08-15T10:00:00Z", "error": null,
+      "stability": {"window": 10, "attempts": 10, "successes": 9, "jitter_ms": 4},
       "history": [
         {"observed_at": "2026-08-15T09:59:00Z", "latency_ms": 45},
         {"observed_at": "2026-08-15T10:00:00Z", "latency_ms": 41}

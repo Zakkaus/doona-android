@@ -257,11 +257,16 @@ class ConfigHistoryViewModelTest {
         assertEquals(2, posts.size)
         assertTrue(posts.all { """"include_in":{"source_id":""" in checkNotNull(it.body) })
         assertEquals(ErrorCode.Conflict, vm.writeFailure.value)
+        // A file that is there already stays so: it is asked for once.
+        honk.on("POST", "/api/v1/config/sources", 409, """{"error":{"code":"state_conflict","message":"m","details":{"reason":"already_exists"}},"request_id":"r1"}""")
+        vm.createFile("other/new.dae")
+        advanceUntilIdle()
+        assertEquals(before + 3, honk.calls.count { it.method == "POST" })
         // The file written without the entry's line is not written again, and its include is asked for.
         honk.on("POST", "/api/v1/config/sources", 503, """{"error":{"code":"temporarily_unavailable","message":"m","details":{"stage":"partial_replace","written":true,"committed":false}},"request_id":"r1"}""")
         vm.createFile("other/new.dae")
         advanceUntilIdle()
-        assertEquals(before + 3, honk.calls.count { it.method == "POST" })
+        assertEquals(before + 4, honk.calls.count { it.method == "POST" })
         assertEquals("other/new.dae", vm.notIncluded.value)
         assertNull(vm.writeFailure.value)
     }

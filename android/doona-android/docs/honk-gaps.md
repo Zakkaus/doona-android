@@ -2,12 +2,6 @@
 
 Keep the control or field in place until the client can populate it. Each row lists the Kotlin files that carry its `honk-gap:<id>` comment, relative to `app/src/main/kotlin/dev/doona/android`. When a site is wired, remove its marker and path together. Multiple occurrences in one file count as one site. Check the ledger with `python3 tools/check-honk-gaps.py` from `android/doona-android`.
 
-## Release blockers
-
-| ID | Sites | Current behavior and wiring condition |
-| --- | --- | --- |
-| restore-head | `honk/NativeRevisions.kt` | Notification restore checks the active revision before activating an older one, but another write can commit between the two calls. The activation endpoint needs to compare the offered head atomically at commit. Pass the same head for every candidate and return `Moved` on a stale-head refusal, without activating another revision. |
-
 ## Deferred
 
 | ID | Sites | Current behavior and wiring condition |
@@ -24,11 +18,11 @@ earlier queries retroactively. The cumulative DNS counters are independent of th
 
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
-| node-history | `designsystem/rv/RvLatency.kt` `feature/model/HonkNodes.kt` `feature/nodes/RvNodesPage.kt` `feature/nodes/ui/RvNodeChips.kt` `feature/policies/RvPolicyScreen.kt` | The node's page shows honk's last 10 successes. The node list carries no samples, so list deltas and the stability ranking still need history on the list. honk (2026-12-07): wave 4, detail only. |
+| node-history | `designsystem/rv/RvLatency.kt` `feature/model/HonkNodes.kt` `feature/nodes/RvNodesPage.kt` `feature/nodes/ui/RvNodeChips.kt` `feature/policies/RvPolicyScreen.kt` | The node's page shows honk's last 10 successes. The node list carries no samples, so list deltas still need history on the list. Node and group health rows now give `stability` (answered checks of the last 10 and the jitter); doona decodes it, and the stability ranking does not use it yet. honk (2026-12-07): history in wave 4, detail only. |
 | node-order | `feature/policies/PoliciesViewModel.kt` | Policies keeps its own display order. honk will not add a native order (2026-12-07). |
 | sub-import-progress | `feature/subscriptions/RvSubAdd.kt` | The import indicator is indeterminate. Show downloaded bytes and a fraction only when the operation reports progress and a total. honk (2026-12-07): deferred. |
-| config-compat | `feature/config/RvConfigOverviewPage.kt` | The skipped and partly applied counts show no value. The 已略過 list maps the warnings honk reports for omitted DNS rules, unparsed node and subscription entries, ignored group filters and unknown statements, each in its file; a row opens its line only when honk gives one. Other warnings (for example an ignored node option) are not listed, so the list is not complete. honk will not report what it skipped or applied in part (2026-12-07), so the counts stay empty and the warnings list is what doona shows. |
-| log-bodies | `feature/diagnostics/RvStreamScreens.kt` | 日誌檢視 shows each message as `/logs` sends it. honk discloses only audited static messages and bounded typed fields: any other message arrives as `[message withheld: not audited for native disclosure]`, so its record says only the time, level, target and typed fields. Show the text when `/logs` carries it. |
+| config-compat | `feature/config/RvConfigOverviewPage.kt` | The skipped and partly applied counts show no value. The 已略過 list maps the warnings honk reports for omitted DNS rules, unparsed node and subscription entries, ignored group filters and unknown statements, each in its file; a row opens its line only when honk gives one. Other warnings (for example an ignored node option) are not listed, so the list is not complete. honk now counts the declared settings it ignores or applies in part (`x-honk.compatibility` on `/config` and a valid full validation); doona decodes the counts and no screen shows them yet. They do not cover what the 已略過 list shows. |
+| log-bodies | `feature/diagnostics/RvStreamScreens.kt` | 日誌檢視 shows each message as `/logs` sends it. honk discloses only audited static messages, among them dial, subscription, geodata and tunnel ones, and bounded typed fields: any other message arrives as `[message withheld: not audited for native disclosure]`, so its record says only the time, level, target and typed fields. Show the text when `/logs` carries it. |
 
 ## honk's other answers of 2026-12-07
 
@@ -37,6 +31,6 @@ These items have no client marker.
 | ID | Sites | Current behavior and wiring condition |
 | --- | --- | --- |
 | effective-export | — | honk will not add a credential-free export: `GET /x-honk/config/export` masks only the listener secret. 生效設定's 複製 and 匯出 warn that the text holds node passwords, keys and subscription URLs, then give it. |
-| exit-ip | — | Not in honk's reply; still open. |
+| exit-ip | — | honk offers `POST /x-honk/exit-ip` for a node or a group; doona has the call and no screen uses it yet. |
 
 Geo status and the update schedule are available whenever the embedded management API is ready, including in Standby. Only a running VPN arms the Android update timer.

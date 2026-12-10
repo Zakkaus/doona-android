@@ -396,6 +396,21 @@ class AddNodeViewModelTest {
     }
 
     @Test
+    fun everyCodeHonksPreviewGivesHasAReason() {
+        val codes = listOf(
+            "config-parse",
+            "unknown-protocol",
+            "invalid-config-value",
+            "removed-vless-mode",
+            "unsupported-vless-parameter",
+            "duplicate-vless-parameter",
+            "unsupported-wireguard-peers",
+        )
+        assertEquals(codes.size, codes.mapNotNull(::previewReason).toSet().size)
+        assertNull(previewReason("unsupported_scheme"))
+    }
+
+    @Test
     fun aNamedLinkUsesItsFragmentOrHost() {
         assertEquals("東京 03", AddNodeLine(1, TOKYO).name)
         assertEquals("203.0.113.40", AddNodeLine(1, "trojan://pass@203.0.113.40:443?sni=a.example").name)

@@ -98,11 +98,13 @@ pub fn state() -> &'static str {
 }
 
 /// Starts the tunnel on a duplicate of `tun`, which honk then owns: none when it runs, else the
-/// error as JSON. honk asks `owners` for the app behind each new connection until the tunnel stops.
+/// error as JSON. honk asks `owners` for the app behind each new connection until the tunnel stops, and
+/// with `ipv6_off` answers its AAAA questions with no address.
 pub fn start_tunnel(
     tun: BorrowedFd<'_>,
     mtu: i32,
     dns: &str,
+    ipv6_off: bool,
     protector: Arc<dyn SocketProtector>,
     owners: UidResolver,
 ) -> Option<String> {
@@ -129,6 +131,7 @@ pub fn start_tunnel(
             Ok(servers) => servers,
             Err(_) => return Some(internal("invalid fallback DNS")),
         },
+        disable_ipv6: ipv6_off,
     };
     let engine = e.runtime.engine();
     let started = e.runtime.handle().block_on(async {

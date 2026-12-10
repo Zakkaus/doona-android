@@ -152,7 +152,16 @@ internal class HealthObservation(
     val warmth: String = "unknown",
     /** The latest successful samples of this check, oldest first, ten at most; only `GET /nodes/{id}` sends them. */
     val history: List<LatencySample> = emptyList(),
+    /** How steady this check is; null before its first round. */
+    val stability: ProbeStability? = null,
 )
+
+/**
+ * The last [attempts] rounds of a check, ten at most, [successes] of them answered. [jitterMs] is how far apart the last
+ * two answers' latencies are; null with fewer than two among those rounds.
+ */
+@Serializable
+internal class ProbeStability(val attempts: Int, val successes: Int, @SerialName("jitter_ms") val jitterMs: Double?)
 
 @Serializable
 internal class LatencySample(@SerialName("observed_at") val observedAt: String, @SerialName("latency_ms") val latencyMs: Double)
@@ -287,6 +296,8 @@ internal class GroupHealthObservation(
     val measurement: String = "unknown",
     /** As [HealthObservation.warmth]. */
     val warmth: String = "unknown",
+    /** As [HealthObservation.stability], of the node the member resolved to. */
+    val stability: ProbeStability? = null,
 )
 
 /** [mutableConfig] names the fields `PATCH /groups/{id}/config` can write, such as `name`, `member_ids` and `exit`. */
@@ -355,6 +366,25 @@ internal class ProbeResultItem(
 ) {
     fun observation() = HealthObservation(transport, state, latencyMs, observedAt = observedAt, error = error, warmth = warmth)
 }
+
+/**
+ * The public addresses traffic leaves by, as a server on the internet saw them at [observedAt] over IPv4 and IPv6; null
+ * for a family that was not asked.
+ */
+@Serializable
+internal class HonkExitIp(@SerialName("observed_at") val observedAt: String, val ipv4: HonkExitIpRow?, val ipv6: HonkExitIpRow?)
+
+/**
+ * One family's [ip], or the [error] that kept honk from it, such as `timeout`, `dial_failed` or `target_ambiguous`.
+ * [nodeId] is the node the query went through, null when honk chose none.
+ */
+@Serializable
+internal class HonkExitIpRow(
+    val ip: String?,
+    val error: String?,
+    @SerialName("resolved_node_id") val nodeId: String?,
+    @SerialName("socket_error") val socketError: HonkSocketError?,
+)
 
 /** The address honk dialed and how the OS refused it. */
 @Serializable

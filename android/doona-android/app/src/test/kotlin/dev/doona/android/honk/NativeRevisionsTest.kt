@@ -38,16 +38,25 @@ class NativeRevisionsTest {
     @Test
     fun restoringActivatesTheOfferedTarget() = runTest {
         assertEquals(RestoreOutcome.Restored, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
-        assertEquals("{}", honk.calls.single { it.method == "POST" }.body)
+        val activation = honk.calls.single { it.method == "POST" }
+        assertEquals("{}", activation.body)
+        assertEquals(mapOf("If-Match" to "\"3\""), activation.headers)
         assertEquals(listOf("POST $REVISIONS/2/activate", "GET /api/v1/operations/op-config-01"), honk.calls.drop(1).map { "${it.method} ${it.path}" })
     }
 
-    /** honk answering the activation of each revision in [answers] with its status. */
+    /** honk answering the activation of each revision in [answers] with its status, 412 being its active revision changed. */
     private fun activations(vararg answers: Pair<Long, Int>) = FakeHonk().apply {
         on("GET", REVISIONS, 200, HonkFixtures.body("revisions/list"))
         on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         for ((revision, status) in answers) {
-            on("POST", "$REVISIONS/$revision/activate", status, if (status == 202) HonkFixtures.body("config-replace/queued") else ADMISSION_REFUSED)
+            val body = when (status) {
+                202 -> HonkFixtures.body("config-replace/queued")
+                404 -> """{"error":{"code":"resource_not_found","message":"Revision not found"}}"""
+                412 -> HonkFixtures.body("errors/stale-revision")
+                503 -> """{"error":{"code":"temporarily_unavailable","message":"Embedded control plane is not available"}}"""
+                else -> ADMISSION_REFUSED
+            }
+            on("POST", "$REVISIONS/$revision/activate", status, body)
         }
     }
 
@@ -55,7 +64,31 @@ class NativeRevisionsTest {
     fun aRefusedTargetMovesToTheNextOlderRevision() = runTest {
         val honk = activations(2L to 422, 1L to 202)
         assertEquals(RestoreOutcome.Restored, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
-        assertEquals(listOf("$REVISIONS/2/activate", "$REVISIONS/1/activate"), honk.calls.filter { it.method == "POST" }.map { it.path })
+        val activations = honk.calls.filter { it.method == "POST" }
+        assertEquals(listOf("$REVISIONS/2/activate", "$REVISIONS/1/activate"), activations.map { it.path })
+        assertEquals("each on the offered head", List(2) { mapOf("If-Match" to "\"3\"") }, activations.map { it.headers })
+    }
+
+    @Test
+    fun aRevisionHonkNoLongerHoldsIsPassedOver() = runTest {
+        val honk = activations(2L to 404, 1L to 202)
+        assertEquals(RestoreOutcome.Restored, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
+    }
+
+    @Test
+    fun aRevisionThatCannotStartIsPassedOverInRecovery() = runTest {
+        val honk = activations(2L to 503, 1L to 202)
+        honk.on("GET", "/api/v1/runtime", 200, """{"lifecycle":"recovery"}""")
+        assertEquals(RestoreOutcome.Restored, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
+    }
+
+    @Test
+    fun aBusyHonkKeepsTheNewestRevision() = runTest {
+        val honk = activations(2L to 503, 1L to 202)
+        honk.on("GET", "/api/v1/runtime", 200, HonkFixtures.body("runtime/runtime-example"))
+        val error = runCatching { NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)) }.exceptionOrNull()
+        assertEquals(ErrorCode.Busy, (error as EngineException).code)
+        assertEquals(listOf("$REVISIONS/2/activate"), honk.calls.filter { it.method == "POST" }.map { it.path })
     }
 
     @Test
@@ -67,15 +100,22 @@ class NativeRevisionsTest {
 
     @Test
     fun aHeadChangedAfterRefusalPreventsTheOlderFallback() = runTest {
-        val answers = activations(2L to 422, 1L to 202)
-        val changing = object : NativeApi by answers {
-            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse =
-                answers.call(method, path, body, headers).also {
-                    if (method == "POST") answers.on("GET", REVISIONS, 200, HonkFixtures.body("revisions/list").replace("\"active\": 3", "\"active\": 4"))
-                }
-        }
-        assertEquals(RestoreOutcome.Moved, NativeRevisions(changing).restore(RestoreOffer(3, 2)))
-        assertEquals(listOf("$REVISIONS/2/activate"), answers.calls.filter { it.method == "POST" }.map { it.path })
+        val honk = activations(2L to 422, 1L to 412)
+        assertEquals(RestoreOutcome.Moved, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
+        assertEquals(2, honk.calls.count { it.method == "POST" })
+    }
+
+    @Test
+    fun aHeadChangedAfterTheReadActivatesNothing() = runTest {
+        val honk = activations(2L to 412, 1L to 202)
+        assertEquals(RestoreOutcome.Moved, NativeRevisions(honk).restore(RestoreOffer(head = 3, target = 2)))
+        assertEquals(listOf("$REVISIONS/2/activate"), honk.calls.filter { it.method == "POST" }.map { it.path })
+    }
+
+    @Test
+    fun anActivationFromTheHistoryNamesNoHead() = runTest {
+        NativeRevisions(honk).activate(2)
+        assertEquals(emptyMap<String, String>(), honk.calls.single { it.method == "POST" }.headers)
     }
 
     @Test

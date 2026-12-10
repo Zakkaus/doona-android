@@ -34,10 +34,11 @@ internal class NativeRevisions(private val api: NativeApi) {
     /**
      * Activates [revision] and waits for honk's reload; honk records it as a new revision whose
      * [HonkRevision.restoredFrom] is [revision]. A revision honk no longer holds fails with [ErrorCode.NotFound], one it does not accept
-     * with [ErrorCode.InvalidArgument].
+     * with [ErrorCode.InvalidArgument]. With [head], honk refuses as [STALE_REVISION] unless that is still its active revision.
      */
-    suspend fun activate(revision: Long) {
-        val accepted = api.expect("POST", "/api/v1/x-honk/config/revisions/$revision/activate", "{}")
+    suspend fun activate(revision: Long, head: Long? = null) {
+        val headers = head?.let { mapOf("If-Match" to "\"$it\"") }.orEmpty()
+        val accepted = api.expect("POST", "/api/v1/x-honk/config/revisions/$revision/activate", "{}", headers = headers)
         api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
     }
 
@@ -50,19 +51,27 @@ internal class NativeRevisions(private val api: NativeApi) {
 
     /**
      * 還原上一版 as [offer] made it: nothing once the active revision is not its head any more. Otherwise activates its
-     * target, or after honk refuses one the next older revision, until honk accepts one or none is left.
+     * target, or the next older revision after one honk refuses, no longer holds or cannot start, until one works or none
+     * is left.
      */
-    // honk-gap:restore-head The activation endpoint cannot yet require the offered head at commit.
     suspend fun restore(offer: RestoreOffer): RestoreOutcome {
         val list = revisions()
         if (list.active != offer.head) return RestoreOutcome.Moved
         for (candidate in list.revisions.map { it.revision }.filter { it <= offer.target }.sortedDescending()) {
             try {
-                activate(candidate)
+                activate(candidate, offer.head)
                 return RestoreOutcome.Restored
             } catch (e: EngineException) {
-                if (e.code != ErrorCode.InvalidArgument) throw e
-                if (revisions().active != offer.head) return RestoreOutcome.Moved
+                if (e.nativeCode == STALE_REVISION) return RestoreOutcome.Moved
+                val passedOver = when (e.code) {
+                    ErrorCode.InvalidArgument, ErrorCode.NotFound -> true
+
+                    // Running, honk is only busy; with no configuration it runs, that revision did not start.
+                    ErrorCode.Busy -> inRecovery()
+
+                    else -> false
+                }
+                if (!passedOver) throw e
             }
         }
         return RestoreOutcome.Refused
@@ -76,6 +85,14 @@ internal class NativeRevisions(private val api: NativeApi) {
         val reload = api.read("GET", "/api/v1/runtime", HonkRuntimeReload.serializer()).lastReload ?: return null
         if (reload.status != "failed") return null
         return configFailure(reload.error?.details?.diagnostics.orEmpty(), NativeConfig(api).config().sources)
+    }
+
+    private fun inRecovery() =
+        api.read("GET", "/api/v1/runtime", JsonObject.serializer())["lifecycle"] == JsonPrimitive("recovery")
+
+    private companion object {
+        /** honk's error code for a call whose `If-Match` names another revision than the active one. */
+        const val STALE_REVISION = "stale_revision"
     }
 }
 

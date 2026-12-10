@@ -484,7 +484,7 @@ internal class TunnelController(
         }
         if (!isCurrent(g)) return null
         coreRunning = true // If JNI throws, stop must confirm it reclaimed its duplicate.
-        val error = core.startTunnel(tun.fd, mtu, snapshot.servers.joinToString(","), host.protector, host.owners)
+        val error = core.startTunnel(tun.fd, mtu, snapshot.servers.joinToString(","), noIpv6, host.protector, host.owners)
         if (error != null) {
             coreRunning = false
             return StartFailure(FailureReason.StartFailed, coreStartError(error))

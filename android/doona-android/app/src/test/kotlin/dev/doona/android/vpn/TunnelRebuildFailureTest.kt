@@ -169,6 +169,7 @@ class TunnelRebuildFailureTest {
         controller.retryHeld(held.status as Status.Failed)
         await { it.generation > held.generation && it.status is Status.Running }
         assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
+        assertEquals(listOf(true, true), core.starts.map { it.ipv6Off })
         assertEquals("one establish in all", 1, host.routings.size)
         assertFalse(initial.closed)
         controller.stop()
@@ -328,6 +329,7 @@ class TunnelRebuildFailureTest {
         assertEquals(Status.Failed(FailureReason.StartFailed), failed.status)
         assertEquals(REFUSAL, failed.startError)
         assertEquals(listOf(false, true), host.ipv6Choices)
+        assertEquals(listOf(false, true), core.starts.map { it.ipv6Off })
         assertEquals(listOf(1, 1), host.tuns.map { it.closeCount })
     }
 

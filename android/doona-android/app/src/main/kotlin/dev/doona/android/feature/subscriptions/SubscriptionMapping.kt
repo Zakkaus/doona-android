@@ -52,6 +52,7 @@ internal fun rvAddFailure(code: ErrorCode, fetch: SubscriptionFetchDetails? = nu
         fetch?.stage == SubscriptionFetchStage.ContentEncodingRejected -> RvAddFailure.Compression
         fetch?.stage == SubscriptionFetchStage.DownloadTimeout -> RvAddFailure.Timeout
         fetch?.stage == SubscriptionFetchStage.TlsFailed -> RvAddFailure.Tls
+        fetch?.stage == SubscriptionFetchStage.RedirectDowngrade -> RvAddFailure.Redirect
         status == 401 || status == 403 -> RvAddFailure.Refused(status)
         status != null || fetch?.stage == SubscriptionFetchStage.HttpStatusRejected -> RvAddFailure.HttpStatus(status)
         code == ErrorCode.FetchFailed -> RvAddFailure.Unreachable

@@ -102,7 +102,7 @@ class TunnelControllerTest {
         startRunning()
         assertEquals(listOf("start"), core.events)
         assertEquals(listOf(AppRouting.Exclude(setOf(SELF))), host.routings)
-        assertEquals("bootstrap DNS read before establish", FakeCore.Start(40, TunRoutes.MTU, "192.168.8.1:53"), core.starts.single())
+        assertEquals("bootstrap DNS read before establish", FakeCore.Start(40, TunRoutes.MTU, "192.168.8.1:53", ipv6Off = false), core.starts.single())
         assertSame(host.owners, core.owners)
     }
 

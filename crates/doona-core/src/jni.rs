@@ -221,17 +221,19 @@ fn state<'local>(env: &mut Env<'local>, _this: JObject<'local>) -> Result<JStrin
 #[allow(deprecated)]
 const _: NativeMethod = native_method! {
     java_type = "dev.doona.android.vpn.NativeCore",
-    fn start_tunnel(tun_fd: jint, mtu: jint, dns: JString, protector: JObject, owners: JObject) -> JString,
+    fn start_tunnel(tun_fd: jint, mtu: jint, dns: JString, ipv6_off: jboolean, protector: JObject, owners: JObject) -> JString,
     export = "Java_dev_doona_android_vpn_NativeCore_startTunnel",
     error_policy = ThrowInternal,
 };
 
+#[allow(clippy::too_many_arguments)] // NativeCore.startTunnel's own parameters.
 fn start_tunnel<'local>(
     env: &mut Env<'local>,
     _this: JObject<'local>,
     tun_fd: jint,
     mtu: jint,
     dns: JString<'local>,
+    ipv6_off: jboolean,
     protector: JObject<'local>,
     owners: JObject<'local>,
 ) -> Result<JString<'local>> {
@@ -243,7 +245,7 @@ fn start_tunnel<'local>(
     } else {
         // SAFETY: the caller keeps `tun_fd` open for this call; honk gets its own duplicate.
         let tun = unsafe { BorrowedFd::borrow_raw(tun_fd) };
-        engine::start_tunnel(tun, mtu, &dns, protector, owners)
+        engine::start_tunnel(tun, mtu, &dns, ipv6_off, protector, owners)
     };
     null_or(env, failed)
 }

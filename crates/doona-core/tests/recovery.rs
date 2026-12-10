@@ -64,8 +64,8 @@ fn a_corrupt_active_revision_opens_in_recovery_and_restores_the_earlier_one() {
     }
 }
 
-/// In recovery honk answers only its four recovery routes; restoring revision 1 brings it to
-/// standby, and the tunnel starts and stops.
+/// In recovery honk answers only its four recovery routes; restoring revision 1, refused on another
+/// head than the active one, brings it to standby, and the tunnel starts and stops.
 fn recover() {
     assert_eq!(engine::state(), "recovery");
     assert_eq!(ok("GET", "/api/v1/runtime", None)["lifecycle"], "recovery");
@@ -78,7 +78,16 @@ fn recover() {
     );
     assert_eq!(call("GET", "/api/v1/groups", None, &[]).0, 503);
     assert_eq!(call("GET", "/api/v1/runtime/settings", None, &[]).0, 503);
-    let restored = common::finished(&ok("POST", &format!("{REVISIONS}/1/activate"), None));
+    let activate = format!("{REVISIONS}/1/activate");
+    let moved = call("POST", &activate, None, &[("If-Match", "\"1\"")]);
+    assert_eq!(
+        (moved.0, &moved.1["error"]["code"]),
+        (412, &json!("stale_revision"))
+    );
+    assert_eq!(engine::state(), "recovery");
+    let (status, accepted) = call("POST", &activate, None, &[("If-Match", "\"2\"")]);
+    assert_eq!(status, 202, "{accepted}");
+    let restored = common::finished(&accepted);
     assert_eq!(restored["status"], "succeeded", "{restored}");
     assert_eq!(engine::state(), "standby");
     assert_eq!(revisions().0, 1);
@@ -88,6 +97,7 @@ fn recover() {
         tun.as_fd(),
         1500,
         "1.1.1.1:53",
+        false,
         protector,
         Arc::new(|_, _, _| None),
     );

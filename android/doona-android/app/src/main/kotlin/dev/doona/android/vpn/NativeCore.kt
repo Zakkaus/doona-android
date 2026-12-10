@@ -28,7 +28,7 @@ internal object NativeCore : HonkCore, NativeApi {
 
     external override fun state(): String
 
-    external override fun startTunnel(tunFd: Int, mtu: Int, dns: String, protector: SocketProtector, owners: ConnectionOwners): String?
+    external override fun startTunnel(tunFd: Int, mtu: Int, dns: String, ipv6Off: Boolean, protector: SocketProtector, owners: ConnectionOwners): String?
 
     external override fun stopTunnel(): String
 
@@ -73,8 +73,8 @@ internal class DeferredCore(load: () -> HonkCore) : HonkCore {
 
     override fun state() = core.state()
 
-    override fun startTunnel(tunFd: Int, mtu: Int, dns: String, protector: SocketProtector, owners: ConnectionOwners) =
-        core.startTunnel(tunFd, mtu, dns, protector, owners)
+    override fun startTunnel(tunFd: Int, mtu: Int, dns: String, ipv6Off: Boolean, protector: SocketProtector, owners: ConnectionOwners) =
+        core.startTunnel(tunFd, mtu, dns, ipv6Off, protector, owners)
 
     override fun stopTunnel() = core.stopTunnel()
 

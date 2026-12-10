@@ -14,6 +14,7 @@ enum class SubscriptionFetchStage(val wire: String) {
     HttpStatusRejected("http_status_rejected"),
     InvalidSource("invalid_source"),
     ParseFailed("parse_failed"),
+    RedirectDowngrade("redirect_downgrade"),
     ResolutionFailed("resolution_failed"),
     RouteBlocked("route_blocked"),
     TlsFailed("tls_failed"),

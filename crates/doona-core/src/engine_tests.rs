@@ -62,7 +62,7 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
         Some(10123)
     });
     assert_eq!(
-        start_tunnel(tun.as_fd(), 1500, "", Arc::new(Allow), owners),
+        start_tunnel(tun.as_fd(), 1500, "", false, Arc::new(Allow), owners),
         None
     );
     let runtime = &ENGINE.get().unwrap().runtime;

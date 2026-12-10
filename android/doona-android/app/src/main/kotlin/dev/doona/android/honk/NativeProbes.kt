@@ -5,6 +5,7 @@ import dev.doona.android.engine.ErrorCode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -74,6 +75,29 @@ internal class NativeProbes(private val api: NativeApi) {
             put("warmth", "cold")
         }.toString()
         return probe(body).also(ColdSamples::recordNodes)
+    }
+
+    /**
+     * The public addresses node [nodeId]'s traffic leaves by, over both families (`POST /x-honk/exit-ip`): honk asks a fixed
+     * Cloudflare server through the node, for 8 seconds at most, and changes no health or selection.
+     */
+    fun nodeExitIp(nodeId: String): HonkExitIp = exitIp {
+        put("type", "node")
+        put("node_id", nodeId)
+    }
+
+    /** [nodeExitIp] of the node group [groupId] goes through now. */
+    fun groupExitIp(groupId: String): HonkExitIp = exitIp {
+        put("type", "group")
+        put("group_id", groupId)
+    }
+
+    private fun exitIp(target: JsonObjectBuilder.() -> Unit): HonkExitIp {
+        val body = buildJsonObject {
+            putJsonObject("target", target)
+            put("ip_version", "both")
+        }.toString()
+        return api.read("POST", "/api/v1/x-honk/exit-ip", HonkExitIp.serializer(), body)
     }
 
     private suspend fun probe(body: String): List<ProbeResultItem> {

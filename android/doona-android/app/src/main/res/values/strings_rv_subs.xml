@@ -65,6 +65,7 @@
     <string name="rv_add_timeout">The subscription download timed out.</string>
     <string name="rv_add_dns_failed">DNS could not resolve the subscription server.</string>
     <string name="rv_add_tls_failed">Could not establish a TLS connection.</string>
+    <string name="rv_add_redirect_refused">The server redirected to an unencrypted HTTP URL, so the download was stopped.</string>
     <string name="rv_shared_file_import_failed">Could not import the shared file</string>
     <string name="rv_shared_file_too_large">Share a text file of %1$d KiB or less.</string>
     <string name="rv_import_title">Add %1$s</string>
@@ -78,6 +79,11 @@
     <string name="rv_addnode_preview_skipped">Skipped lines</string>
     <string name="rv_addnode_preview_error">Validation error</string>
     <string name="rv_addnode_preview_scheme">Unsupported protocol</string>
+    <string name="rv_addnode_preview_link">Invalid link</string>
+    <string name="rv_addnode_preview_vless_mode">The vless_mode parameter is no longer supported</string>
+    <string name="rv_addnode_preview_vless_unsupported">Unsupported VLESS parameter</string>
+    <string name="rv_addnode_preview_vless_duplicate">Duplicate VLESS parameter</string>
+    <string name="rv_addnode_preview_wireguard_peers">Multiple WireGuard peers are not supported</string>
     <string name="rv_addnode_preview_line">Line %1$d: %2$s</string>
     <string name="rv_addnode_link">Node link</string>
     <string name="rv_addnode_invalid">The node link must be a protocol://… link, such as ss://, vmess://, vless://, trojan:// or hysteria2://</string>

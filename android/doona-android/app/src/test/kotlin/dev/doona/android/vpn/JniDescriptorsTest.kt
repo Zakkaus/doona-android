@@ -43,9 +43,10 @@ class JniDescriptorsTest {
         assertEquals(string, core.getDeclaredMethod("open", string, string, string, int).returnType)
         // "()Ljava/lang/String;"
         assertEquals(string, core.getDeclaredMethod("state").returnType)
-        // "(IILjava/lang/String;Ldev/doona/android/vpn/SocketProtector;Ldev/doona/android/vpn/ConnectionOwners;)Ljava/lang/String;"
+        // "(IILjava/lang/String;ZLdev/doona/android/vpn/SocketProtector;Ldev/doona/android/vpn/ConnectionOwners;)Ljava/lang/String;"
+        val boolean = Boolean::class.javaPrimitiveType
         val owners = ConnectionOwners::class.java
-        assertEquals(string, core.getDeclaredMethod("startTunnel", int, int, string, SocketProtector::class.java, owners).returnType)
+        assertEquals(string, core.getDeclaredMethod("startTunnel", int, int, string, boolean, SocketProtector::class.java, owners).returnType)
         // "()Ljava/lang/String;"
         assertEquals(string, core.getDeclaredMethod("stopTunnel").returnType)
         assertEquals(Void.TYPE, core.getDeclaredMethod("sampleTraffic", Boolean::class.javaPrimitiveType).returnType)
