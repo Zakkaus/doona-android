@@ -1,5 +1,8 @@
 package dev.doona.android.prototype.rv.settings
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,6 +68,21 @@ class BackgroundShotTest {
     @Config(qualifiers = PAGE_SAMSUNG)
     fun backgroundSamsung() = compose.rvShot("settings-background-samsung", dark = false, before = { assertWhole() }) {
         RvBackgroundScreen(BackgroundState(null), Oem.Samsung, routes, onBack = {})
+    }
+
+    @Test
+    fun batteryStatusReplacesTheInitialSubtitle() {
+        val state = mutableStateOf(BackgroundState())
+        compose.setContent { RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvBackgroundScreen(state.value, Oem.Xiaomi, routes, onBack = {}) } }
+        val battery = hasText(rvText(R.string.rv_bg_battery))
+        val guidance = hasText(rvText(R.string.rv_bg_battery_sub))
+        compose.onNode(battery and guidance).assertIsDisplayed()
+
+        listOf(true to R.string.rv_bg_allowed, false to R.string.rv_bg_restricted).forEach { (unrestricted, subtitle) ->
+            compose.runOnIdle { state.value = BackgroundState(unrestricted) }
+            compose.onNode(battery and guidance).assertDoesNotExist()
+            compose.onNode(battery and hasText(rvText(subtitle))).assertIsDisplayed()
+        }
     }
 
     @Test

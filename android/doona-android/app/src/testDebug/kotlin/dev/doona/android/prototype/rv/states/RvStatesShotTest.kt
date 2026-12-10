@@ -56,27 +56,27 @@ class RvStatesShotTest {
     val utc = Utc()
 
     @Test
-    @Config(qualifiers = "+h967dp")
+    @Config(qualifiers = "+h995dp")
     fun welcomeLight() = shot("welcome", false, whole = true) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+h967dp")
+    @Config(qualifiers = "+h995dp")
     fun welcomeDark() = shot("welcome", true, whole = true) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+h995dp")
+    @Config(qualifiers = "+h1023dp")
     fun welcomeFs115() = shot("welcome", false, whole = true, fontScale = RV_FS115) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+h1367dp")
+    @Config(qualifiers = "+h1395dp")
     fun welcomeFs200() = shot("welcome", false, whole = true, fontScale = RV_FS200) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+en-h1025dp")
+    @Config(qualifiers = "+en-h1053dp")
     fun welcomeEnglish() = shot("welcome-en", false, whole = true) { Welcome() }
 
     @Test
-    @Config(qualifiers = "+zh-rCN-h967dp")
+    @Config(qualifiers = "+zh-rCN-h995dp")
     fun welcomeSimplified() = shot("welcome-zh-cn", false, whole = true) { Welcome() }
 
     @Test fun emptyLight() = notice(RvActivityNotice.NoSubscription, false)

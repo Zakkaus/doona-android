@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvButtonPair
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvDots
@@ -26,10 +27,8 @@ import dev.doona.android.designsystem.rv.RvDuckMark
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvHeader
 import dev.doona.android.designsystem.rv.RvIconDisc
-import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
-import dev.doona.android.designsystem.rv.RvSecondaryButton
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
@@ -45,9 +44,14 @@ internal fun RvWelcome(onAdd: () -> Unit, onPasteLinks: () -> Unit, onDismiss: (
         insets,
         scroll = scroll,
         bottomAction = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
-                RvPrimaryButton(stringResource(R.string.rv_add_subscription), onAdd)
-                RvSecondaryButton(stringResource(R.string.rv_paste_share_links), onPasteLinks)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(RvSpace.controlStack)) {
+                RvButtonPair(
+                    primary = stringResource(R.string.rv_add_subscription),
+                    onPrimary = onAdd,
+                    secondary = stringResource(R.string.rv_paste_share_links),
+                    onSecondary = onPasteLinks,
+                    over = Rv.colors.page,
+                )
                 RvTextAction(null, stringResource(R.string.rv_welcome_dismiss), onDismiss)
             }
         },

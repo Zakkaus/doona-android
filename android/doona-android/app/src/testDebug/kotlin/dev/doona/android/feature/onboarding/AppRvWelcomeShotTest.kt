@@ -31,11 +31,11 @@ class AppRvWelcomeShotTest {
     @get:Rule
     val utc = Utc()
 
-    @Config(qualifiers = "+h967dp")
+    @Config(qualifiers = "+h995dp")
     @Test
     fun welcomeLight() = shot()
 
-    @Config(qualifiers = "+h967dp")
+    @Config(qualifiers = "+h995dp")
     @Test
     fun welcomeDark() = shot(dark = true)
 
@@ -46,7 +46,7 @@ class AppRvWelcomeShotTest {
     fun welcomeEn() = shot(english = true)
 
     @Test
-    @Config(qualifiers = "+zh-rCN-h967dp")
+    @Config(qualifiers = "+zh-rCN-h995dp")
     fun welcomeZhCn() = shot("welcome-zhcn")
 
     private fun shot(name: String = "welcome", dark: Boolean = false, fontScale: Float = 1f, english: Boolean = false, whole: Boolean = true) = compose.rvShot(
@@ -67,6 +67,6 @@ class AppRvWelcomeShotTest {
     private companion object {
         /** honk with no subscription and no node: the first run's welcome page shows. */
         val NO_NODES = FakeHonk().empty()
-        const val WELCOME_EN = "en-w412dp-h1025dp-notnight-xhdpi"
+        const val WELCOME_EN = "en-w412dp-h1053dp-notnight-xhdpi"
     }
 }

@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * 背景執行 over [system]. The battery state is read off the main thread, once the page is first up and again on each
- * return to the app, since the user changes it in the system's own screen; until the first read ends the row has no chip.
+ * return to the app because the user can change it in system settings. The row shows guidance until the first read.
  */
 @Composable
 internal fun BackgroundRoute(system: BackgroundSystem, onBack: () -> Unit, io: CoroutineDispatcher = Dispatchers.IO) {
