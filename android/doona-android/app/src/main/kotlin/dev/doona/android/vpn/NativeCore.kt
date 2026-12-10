@@ -17,6 +17,8 @@ internal object NativeCore : HonkCore, NativeApi {
         System.loadLibrary("doonacore")
     }
 
+    external fun validGeoAsset(path: String): Boolean
+
     external override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int): String?
 
     external override fun state(): String

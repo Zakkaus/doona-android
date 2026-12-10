@@ -11,6 +11,7 @@
 //! `ConnectionOwners`, `NativeResponse`, `Map`; `streamNext`'s `StreamItem`).
 
 use crate::engine::{self, JavaOwners, JavaProtector, Options, Reply, StreamItem};
+use honk_core::routing::{GeoipScan, GeositeScan};
 use jni::errors::{ErrorPolicy, Result};
 use jni::objects::{IntoAuto as _, JMap, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
@@ -80,6 +81,23 @@ fn null_or<'local>(env: &mut Env<'local>, text: Option<String>) -> Result<JStrin
         Some(text) => env.new_string(text),
         None => Ok(JString::null()),
     }
+}
+
+#[allow(deprecated)]
+const _: NativeMethod = native_method! {
+    java_type = "dev.doona.android.vpn.NativeCore",
+    fn valid_geo_asset(path: JString) -> jboolean,
+    export = "Java_dev_doona_android_vpn_NativeCore_validGeoAsset",
+    error_policy = ThrowInternal,
+};
+
+fn valid_geo_asset(env: &mut Env, _this: JObject, path: JString) -> Result<jboolean> {
+    let path = PathBuf::from(path.try_to_string(env)?);
+    Ok(if path.ends_with("geoip.dat") {
+        GeoipScan::load(&path).is_ok_and(|scan| !scan.categories().is_empty())
+    } else {
+        GeositeScan::load(&path).is_ok_and(|scan| !scan.categories().is_empty())
+    })
 }
 
 #[allow(deprecated)]

@@ -67,19 +67,6 @@ class CoreOpenerTest {
     }
 
     @Test
-    fun `a complete unmarked geo pair survives opening an upgraded app`() {
-        val data = folder.root.resolve("honk").apply { mkdirs() }
-        for (name in listOf("geoip.dat", "geosite.dat")) data.resolve(name).writeText("online-$name")
-        val geo = GeoAssets { path ->
-            check(path == "geo/pins.json")
-            ("""{"release_date":"2026-12-01","files":{"geoip.dat":{"size_bytes":1,"sha256":"${"0".repeat(64)}"},"geosite.dat":{"size_bytes":1,"sha256":"${"1".repeat(64)}"}}}""").byteInputStream()
-        }
-        assertEquals(CoreState.Ready, runBlocking { opener(HonkFiles(geo, head = { "" }, template = { "" })).open() })
-        for (name in listOf("geoip.dat", "geosite.dat")) assertEquals("online-$name", data.resolve(name).readText())
-        assertFalse(data.resolve(".geo-seed-marker").exists())
-    }
-
-    @Test
     fun `performance mode gives honk four worker threads and an unreadable one two`() {
         val enabled = opener { true }
         runBlocking { enabled.open() }

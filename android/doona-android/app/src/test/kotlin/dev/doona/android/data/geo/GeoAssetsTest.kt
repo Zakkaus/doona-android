@@ -2,7 +2,6 @@ package dev.doona.android.data.geo
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,12 +21,12 @@ class GeoAssetsTest {
         }
         return """{"release_date":"$date","files":{$rows}}"""
     }
-    private fun assets(manifest: String) = GeoAssets { path ->
+    private fun assets(manifest: String) = GeoAssets(valid = { it.readText() == "online-${it.name}" }) { path ->
         (if (path == "geo/pins.json") manifest else data.getValue(path.substringAfter('/'))).byteInputStream()
     }
 
     @Test
-    fun verifiesBothFilesBeforeReplacingEitherAndRecoversInterruptedPublication() = runBlocking {
+    fun verifiesEveryNeededFileBeforePublishingAndRetriesAfterFailure() = runBlocking {
         val manifest = pins("2026-12-01")
         for (corrupt in listOf("bad", "wrong-dat")) {
             data["geosite.dat"] = corrupt
@@ -36,46 +35,30 @@ class GeoAssetsTest {
         }
         data["geosite.dat"] = "site-data"
         folder.root.resolve(".geo-seed-tmp").mkdir()
-        folder.root.resolve(".geo-seed-pending").writeText("2026-12-01")
         folder.root.resolve("geoip.dat").writeText("partial")
         assets(manifest).seed(folder.root)
         for ((name, bytes) in data) assertEquals(bytes, folder.root.resolve(name).readText())
-        assertFalse(folder.root.resolve(".geo-seed-pending").exists())
-        assertTrue(folder.root.resolve(".geo-seed-marker").readText().contains("2026-12-01"))
+        assertTrue(!folder.root.resolve(".geo-seed-tmp").exists())
     }
 
     @Test
-    fun unmarkedNonemptyLegacyPairIsNeverReplaced() = runBlocking {
+    fun validUnmarkedOnlineFilesSurviveAnApkUpdate() = runBlocking {
         for (name in data.keys) folder.root.resolve(name).writeText("online-$name")
         assets(pins("2026-12-02")).seed(folder.root)
         for (name in data.keys) assertEquals("online-$name", folder.root.resolve(name).readText())
-        assertFalse(folder.root.resolve(".geo-seed-marker").exists())
     }
 
     @Test
-    fun emptyLegacyFileRequiresInstallingTheWholeVerifiedPair() = runBlocking {
-        folder.root.resolve("geoip.dat").writeText("orphan")
-        folder.root.resolve("geosite.dat").createNewFile()
-        assets(pins("2026-12-01")).seed(folder.root)
-        for ((name, bytes) in data) assertEquals(bytes, folder.root.resolve(name).readText())
-        data["geosite.dat"] = "newer-bundle"
-        assets(pins("2026-12-02")).seed(folder.root)
-        assertEquals("newer-bundle", folder.root.resolve("geosite.dat").readText())
-    }
-
-    @Test
-    fun olderApkAndOnlineReplacementAreNotDowngraded() = runBlocking {
-        assets(pins("2026-12-01")).seed(folder.root)
-        val old = folder.root.resolve("geoip.dat").readText()
-        data["geoip.dat"] = "older"
-        assets(pins("2026-11-01")).seed(folder.root)
-        assertEquals(old, folder.root.resolve("geoip.dat").readText())
-        for (name in data.keys) folder.root.resolve(name).apply {
-            writeText("online-$name")
-            setLastModified(folder.root.resolve(".geo-seed-marker").lastModified() + 1_000)
+    fun repairsOnlyTheInvalidFileAndKeepsTheOnlineFile() = runBlocking {
+        for ((bad, bytes) in listOf("geoip.dat" to "truncated", "geosite.dat" to "", "geosite.dat" to "bad")) {
+            val dir = folder.newFolder()
+            val online = data.keys.single { it != bad }
+            dir.resolve(online).writeText("online-$online")
+            dir.resolve(bad).writeText(bytes)
+            assets(pins("2026-12-01")).seed(dir)
+            assertEquals(data.getValue(bad), dir.resolve(bad).readText())
+            assertEquals("online-$online", dir.resolve(online).readText())
         }
-        assets(pins("2026-12-02")).seed(folder.root)
-        assertEquals("online-geoip.dat", folder.root.resolve("geoip.dat").readText())
     }
 
     @Test
@@ -84,7 +67,6 @@ class GeoAssetsTest {
         val alias = Files.createSymbolicLink(folder.root.resolve("data").toPath(), target.toPath()).toFile()
         assets(pins("2026-12-01")).seed(alias.canonicalFile)
         for ((name, bytes) in data) assertEquals(bytes, target.resolve(name).readText())
-        assertTrue(alias.resolve(".geo-seed-marker").isFile)
     }
 
     @Test

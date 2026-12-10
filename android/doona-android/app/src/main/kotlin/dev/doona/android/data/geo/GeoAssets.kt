@@ -1,6 +1,7 @@
 package dev.doona.android.data.geo
 
 import android.content.Context
+import dev.doona.android.vpn.NativeCore
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -12,12 +13,14 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
-import java.time.LocalDate
 import kotlin.coroutines.coroutineContext
 
-/** The single open barrier calls seed before honk can observe either file. A marker commits the pair. */
-internal class GeoAssets(private val open: (String) -> InputStream) {
-    constructor(context: Context) : this({ context.assets.open(it) })
+/** The open barrier seeds Geo files before honk can read them. */
+internal class GeoAssets(
+    private val valid: (File) -> Boolean = { NativeCore.validGeoAsset(it.path) },
+    private val open: (String) -> InputStream,
+) {
+    constructor(context: Context) : this(open = { context.assets.open(it) })
 
     suspend fun seed(dir: File) {
         val pins = try {
@@ -25,43 +28,22 @@ internal class GeoAssets(private val open: (String) -> InputStream) {
         } catch (_: FileNotFoundException) {
             return // A deliberately offline APK with no bundled geo data.
         }
-        val release = LocalDate.parse(pins.releaseDate)
         require(pins.files.keys == names && pins.files.values.all { it.valid() }) { "Invalid Geo pins" }
         val stage = dir.resolve(".geo-seed-tmp")
-        val marker = dir.resolve(".geo-seed-marker")
-        // A kill between the two renames must never look like an online update. Until the marker
-        // commits, this journal identifies the incomplete publication on every retry.
-        val pending = dir.resolve(".geo-seed-pending")
         check(stage.deleteRecursively()) { "Cannot clear Geo staging directory" }
-        if (!pending.exists() && current(dir, marker, release)) return
+        val install = pins.files.filter { (name, pin) ->
+            val file = dir.resolve(name)
+            !file.isFile || (!pin.matches(file) && !valid(file))
+        }
+        if (install.isEmpty()) return
         Files.createDirectory(stage.toPath())
         try {
-            for ((name, expected) in pins.files) copy(name, expected, stage.resolve(name))
-            val receipt = stage.resolve("marker")
-            writeSynced(receipt, codec.encodeToString(pins))
-            val intent = stage.resolve("pending")
-            writeSynced(intent, pins.releaseDate)
-            publish(intent, pending)
-            for (name in names) publish(stage.resolve(name), dir.resolve(name))
-            publish(receipt, marker)
-            Files.delete(pending.toPath())
+            for ((name, expected) in install) copy(name, expected, stage.resolve(name))
+            for (name in install.keys) {
+                Files.move(stage.resolve(name).toPath(), dir.resolve(name).toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+            }
         } finally {
             stage.deleteRecursively()
-        }
-    }
-
-    private fun current(dir: File, marker: File, apk: LocalDate): Boolean {
-        if (!names.all { name -> dir.resolve(name).let { it.isFile && it.length() > 0 } }) return false
-        // A complete, unmarked pair belongs to an earlier app or to honk. Its age is unknown.
-        if (!marker.exists()) return true
-        // A marker torn by a power loss is no receipt: seed again.
-        val (prior, released) = runCatching { codec.decodeFromString<Pins>(marker.readText()).let { it to LocalDate.parse(it.releaseDate) } }.getOrNull()
-            ?.takeIf { (pins) -> pins.files.keys == names && pins.files.values.all { it.valid() } } ?: return false
-        if (released >= apk) return true
-        // Never downgrade a complete online replacement, even if its timestamp is coarse.
-        return prior.files.any { (name, pin) ->
-            val file = dir.resolve(name)
-            file.lastModified() > marker.lastModified() || !pin.matches(file)
         }
     }
 
@@ -83,17 +65,8 @@ internal class GeoAssets(private val open: (String) -> InputStream) {
         check(destination.length() == expected.bytes && digest.digest().toHexString() == expected.sha256) { "Invalid bundled Geo data" }
     }
 
-    private fun writeSynced(file: File, text: String) = file.outputStream().use {
-        it.write(text.toByteArray())
-        it.fd.sync()
-    }
-
-    private fun publish(from: File, to: File) {
-        Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-    }
-
     @Serializable
-    private data class Pins(@SerialName("release_date") val releaseDate: String, val files: Map<String, Fingerprint>)
+    private data class Pins(val files: Map<String, Fingerprint>)
 
     @Serializable
     private data class Fingerprint(@SerialName("size_bytes") val bytes: Long, val sha256: String) {
