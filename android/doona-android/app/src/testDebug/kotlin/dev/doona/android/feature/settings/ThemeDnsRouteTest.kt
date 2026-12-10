@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -166,10 +167,13 @@ class ThemeDnsRouteTest {
         val honk = honk()
         compose.rvContent(dark = false) { DnsRoute(honk, onBack = {}, onServers = {}, onRules = {}) }
         compose.onNodeWithText(QUAD9).performClick()
-        compose.waitForIdle()
+        // The choice shows at once, while honk is still writing, and the rows wait for it.
+        compose.onNodeWithText(QUAD9).assertIsSelected()
+        compose.onNodeWithText(CUSTOM).assertIsNotEnabled()
         // A preset also names the server after itself.
         assertEquals("quad9: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy", written(honk, 1, "quad9"))
         compose.waitUntil(5_000) { honk.calls.count { it.path == "/api/v1/operations/op-config-01" } >= 1 }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(CUSTOM) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithText(CUSTOM).performClick()
         compose.waitForIdle()
