@@ -124,7 +124,6 @@ class GroupViewModelTest {
         assertEquals("n1" to "n3", choice.tcpId to choice.udpId)
         assertTrue(choice.apart)
         assertFalse(state.isScore)
-        assertNull("honk reports no Score evidence", state.score)
         assertEquals(NOW, state.nowEpochMs)
     }
 

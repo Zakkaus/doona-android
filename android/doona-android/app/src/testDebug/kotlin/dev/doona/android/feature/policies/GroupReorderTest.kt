@@ -55,7 +55,7 @@ class GroupReorderTest {
 
     private val taps = RvTaps()
     private val honk = PolicyHonkFixtures.rvSample().apply {
-        on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups())
+        serveGroupConfig(PolicyHonkFixtures.namedGroups())
         on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
         on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
     }
@@ -74,7 +74,7 @@ class GroupReorderTest {
     @Test
     fun aGroupSharingALineIsRefusedAndTheCardGoesBack() {
         val shared = PolicyHonkFixtures.namedGroups({ it.replace("        policy: score\n    }\n    TW {", "        policy: score\n    } TW {") })
-        honk.on("GET", "/api/v1/config", 200, shared)
+        honk.serveGroupConfig(shared)
         page()
         drag("HK")
         drop("HK")

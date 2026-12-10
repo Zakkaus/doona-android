@@ -1,11 +1,9 @@
 package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
-import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.HonkGroupOptions
 import dev.doona.android.honk.HonkGroupPolicy
-import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,13 +121,5 @@ class GroupEditViewModelTest {
         vm.retry()
         advanceUntilIdle()
         assertEquals(GroupEditUiState(readFailure = ErrorCode.NotFound), vm.uiState.value)
-    }
-
-    @Test
-    fun `a brace inside a quoted group name does not end its block`() {
-        val source = HonkSource("main", "config.dae", "main", "", "group {\n    'a}b' {\n        policy: fixed\n    }\n}\n", true, 5, "")
-        val (_, block) = checkNotNull(groupBlock(HonkConfig(listOf(source), "1"), "a}b"))
-        assertEquals(1..3, block)
-        assertTrue(groupAlone(source, block))
     }
 }

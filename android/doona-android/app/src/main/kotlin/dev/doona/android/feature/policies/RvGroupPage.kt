@@ -55,7 +55,6 @@ import dev.doona.android.designsystem.rv.rvMarkName
 import dev.doona.android.designsystem.rv.rvRowSelect
 import dev.doona.android.designsystem.rv.rvShimmer
 import dev.doona.android.designsystem.rv.rvShownName
-import dev.doona.android.engine.ScoreGroup
 import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvMemberGroup
@@ -64,7 +63,6 @@ import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.feature.model.RvSubscription
-import dev.doona.android.feature.model.rvScorePick
 import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRowsComposed
@@ -75,7 +73,6 @@ import dev.doona.android.feature.nodes.ui.RvEmptyGroupsRow
 import dev.doona.android.feature.nodes.ui.RvNodePickRow
 import dev.doona.android.feature.nodes.ui.RvNodeSection
 import dev.doona.android.feature.nodes.ui.RvRowsComposed
-import dev.doona.android.feature.nodes.ui.RvScoreCard
 import dev.doona.android.feature.nodes.ui.matches
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
 import dev.doona.android.feature.nodes.ui.rvComparable
@@ -100,10 +97,7 @@ internal class RvGroupActions(
     val addNode: (() -> Unit)? = null,
 )
 
-/**
- * What a group page shows besides the group: its nodes' subscriptions, each network's node, 套用到, whether Score picks,
- * and what Score compared ([evidence], honk's `scoreState` for the group; null where honk reports none).
- */
+/** What a group page shows besides the group: its subscriptions, network choices, and whether Score picks. */
 internal class RvGroupContent(
     val group: RvPolicyGroup,
     val subscriptions: List<RvSubscription>,
@@ -111,7 +105,6 @@ internal class RvGroupContent(
     val apply: RvApplyTo,
     val score: Boolean,
     val nowEpochMs: Long,
-    val evidence: ScoreGroup? = null,
     val tcpLeaf: RvNode? = group.nodeOf(choice.tcpId),
     val udpLeaf: RvNode? = group.nodeOf(choice.udpId),
 )
@@ -131,8 +124,8 @@ internal class RvGroupFilter(val query: String = "", val source: String? = null,
  *
  * In a Score group ([RvGroupContent.score]) Score picks each network's node itself, so a tap on a node opens its detail
  * and the 套用到 control is not there; the chosen rows begin with Score's mark (Score for both networks, Score TCP, Score
- * UDP). Each member honk reports a coverage state for says it before its line ([RvPolicyGroup.states]). With honk's evidence ([RvGroupContent.evidence]) 使用中 keeps the switch and the approved Score cards follow it
- * (proto-rv-policy-group-score-*): one per network while the switch is on, else one for both, each with 已比較 n/m.
+ * UDP). Member rows show the coverage state honk reports ([RvPolicyGroup.states]); the Score cards show the group's
+ * compare count when combined and 「—」 when split.
  * A group with no member at all says so in place of the list.
  *
  * Under the search field stand the 節點 page's two chips: the subscription (one picked, only its section shows, open; or
@@ -480,21 +473,15 @@ private fun scoreNetworks(content: RvGroupContent): List<Int> {
 private fun ScoreCard(content: RvGroupContent, @StringRes label: Int, onDetail: (String) -> Unit) {
     val choice = content.choice
     val udp = label == R.string.ui_udp
-    val network = if (udp) content.evidence?.udp else content.evidence?.tcp
-    if (network != null) {
-        RvScoreCard(stringResource(label), rvScorePick(network), content.group.members)
-    } else {
-        // honk-gap:score-evidence: honk gives coverage for the group and its members, none per network
-        val both = label == R.string.rv_network_both
-        val compared = content.group.compared?.takeIf { both } ?: RV_NO_VALUE
-        RvCard {
-            RvCardHeader(stringResource(label), tag = stringResource(R.string.rv_score_coverage, compared))
-            val leaf = if (udp) content.udpLeaf else content.tcpLeaf
-            val memberId = if (udp) choice.udpId else choice.tcpId
-            val state = content.group.states[memberId]?.takeIf { both }?.let { stringResource(it.label) }
-            // A chosen member group whose leaf honk has not resolved keeps its name; the leaf shows 「—」.
-            if (leaf != null) NetworkRow(leaf, null, state, onDetail) else RvStatRow(content.group.groups.firstOrNull { it.id == memberId }?.name?.text() ?: RV_NO_VALUE, state ?: RV_NO_VALUE)
-        }
+    val both = label == R.string.rv_network_both
+    val compared = content.group.compared?.takeIf { both } ?: RV_NO_VALUE
+    RvCard {
+        RvCardHeader(stringResource(label), tag = stringResource(R.string.rv_score_coverage, compared))
+        val leaf = if (udp) content.udpLeaf else content.tcpLeaf
+        val memberId = if (udp) choice.udpId else choice.tcpId
+        val state = content.group.states[memberId]?.takeIf { both }?.let { stringResource(it.label) }
+        // A chosen member group whose leaf honk has not resolved keeps its name; the leaf shows 「—」.
+        if (leaf != null) NetworkRow(leaf, null, state, onDetail) else RvStatRow(content.group.groups.firstOrNull { it.id == memberId }?.name?.text() ?: RV_NO_VALUE, state ?: RV_NO_VALUE)
     }
 }
 

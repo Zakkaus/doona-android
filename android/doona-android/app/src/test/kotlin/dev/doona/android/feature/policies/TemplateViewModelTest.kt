@@ -103,6 +103,32 @@ class TemplateViewModelTest {
     }
 
     @Test
+    fun `a failed validation request invalidates the previous review until a successful check`() = runTest {
+        val honk = PolicyHonkFixtures.handWritten().apply {
+            on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+            on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+        }
+        val vm = TemplateImpactViewModel(honk, "services", io = UnconfinedTestDispatcher(testScheduler))
+        honk.on("POST", "/api/v1/config/validate", 503, HonkFixtures.body("errors/temporarily-unavailable"))
+        vm.load()
+        advanceUntilIdle()
+        var applied = 0
+        vm.apply { applied++ }
+        advanceUntilIdle()
+        assertEquals(ErrorCode.Busy, vm.uiState.value.failure)
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
+        assertEquals(0, applied)
+
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/rv-sample-hand"))
+        vm.load()
+        advanceUntilIdle()
+        vm.apply { applied++ }
+        advanceUntilIdle()
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+        assertEquals(1, applied)
+    }
+
+    @Test
     fun `套用 writes nothing honk's check refuses, and a second file refused puts the first back`() = runTest {
         val ads = "qname(geosite:category-ads-all) -> reject"
         val honk = PolicyHonkFixtures.rvSample().apply {

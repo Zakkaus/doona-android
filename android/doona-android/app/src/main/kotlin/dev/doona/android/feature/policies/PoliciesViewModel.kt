@@ -35,6 +35,7 @@ import dev.doona.android.honk.NativeProbes
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.SelectionNetwork
+import dev.doona.android.honk.daeCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -204,14 +205,12 @@ internal class PoliciesViewModel(
 
     /**
      * The groups card's remove control: deletes the group's block from the file that writes it. honk checks the file
-     * before it takes it, so a group a rule or another group still names is refused, with the banner; so is a group
-     * that shares a line with other code ([groupAlone]).
+     * before it takes it, so a group a rule or another group still names is refused, as is a group sharing a line.
      */
     fun removeGroup(id: String) {
-        val name = groupName(id) ?: return
         perform(PolicyAction.RemoveGroup) {
             val native = NativeConfig(api)
-            val (source, block) = groupLines(native.config(), name)
+            val (source, block) = groupLines(native.config(), id)
             native.replace(source, source.content.split('\n').filterIndexed { i, _ -> i !in block }.joinToString("\n"))
         }
     }
@@ -223,28 +222,27 @@ internal class PoliciesViewModel(
      * card shows honk's order again once it reads.
      */
     fun moveGroup(id: String, past: String) {
-        val name = groupName(id) ?: return
-        val anchor = groupName(past) ?: return
         perform(PolicyAction.MoveGroup) {
             val native = NativeConfig(api)
             val config = native.config()
-            val (source, block) = groupLines(config, name)
-            val (other, at) = groupLines(config, anchor)
+            val (source, block) = groupLines(config, id)
+            val (other, at) = groupLines(config, past)
             if (other.id != source.id) throw GroupRefused(R.string.rv_group_other_file)
             native.replace(source, linesMoved(source.content.split('\n'), block, at))
         }
     }
 
-    private fun groupName(id: String): String? = read.value?.policies?.groups?.firstOrNull { it.id == id }?.name
-
-    /**
-     * Group [name]'s file and lines in [config]: its block with its comments ([withCommentsAbove]). Refused when the
-     * block shares a line with other code (as3-01).
-     */
-    private fun groupLines(config: HonkConfig, name: String): Pair<HonkSource, IntRange> {
-        val (source, block) = groupBlock(config, name) ?: throw EngineException(ErrorCode.NotFound)
-        if (!groupAlone(source, block)) throw GroupRefused(R.string.rv_group_shared_line)
-        return source to withCommentsAbove(source.content.lines(), block)
+    /** Whole lines of the declared block, including its comments, only if no other code shares those lines. */
+    private fun groupLines(config: HonkConfig, id: String): Pair<HonkSource, IntRange> {
+        val at = read.value?.policies?.groups?.firstOrNull { it.id == id }?.source ?: throw EngineException(ErrorCode.NotFound)
+        val source = config.spanned(at.sourceId, at.sha256)
+        val lines = source.content.split('\n')
+        val span = at.span
+        val block = (span.startLine - 1) until span.endLine
+        val before = lines[block.first].encodeToByteArray().decodeToString(endIndex = span.startColumn - 1)
+        val after = lines[block.last].encodeToByteArray().decodeToString(startIndex = span.endColumn - 1)
+        if (!before.isBlank() || daeCode(after).isNotEmpty()) throw GroupRefused(R.string.rv_group_shared_line)
+        return source to withCommentsAbove(lines, block)
     }
 
     /** The banner's 重試: makes the failed call again, as it was first made. */

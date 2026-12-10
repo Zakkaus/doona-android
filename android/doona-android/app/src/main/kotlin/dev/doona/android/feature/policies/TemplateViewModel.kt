@@ -103,14 +103,14 @@ internal data class TemplateOptions(val blockAds: Boolean, val blockQuic: Boolea
 
 /**
  * What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the files 套用
- * writes (the routing's first) with their diffs; [valid] is false when honk's check refuses them.
+ * writes (the routing's first) with their diffs; [valid] requires a successful check from honk.
  */
 internal data class TemplateImpactUiState(
     val impact: RvImpact? = null,
     val failure: ErrorCode? = null,
     val edits: List<Pair<HonkSource, String>> = emptyList(),
     val diffs: List<RvDiffFile> = emptyList(),
-    val valid: Boolean = true,
+    val valid: Boolean = false,
     val applying: Boolean = false,
 ) {
     val writable: Boolean get() = edits.isNotEmpty() && edits.all { it.first.writable }
@@ -138,6 +138,7 @@ internal class TemplateImpactViewModel(
     }
 
     fun load() {
+        state.value = TemplateImpactUiState()
         viewModelScope.launch {
             try {
                 state.value = withContext(io) {
@@ -153,13 +154,13 @@ internal class TemplateImpactViewModel(
                         impact ?: rvTemplateImpact(honkRuleSource(routing), templateId),
                         edits = edits,
                         diffs = edits.mapNotNull { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
-                        valid = checked?.valid != false,
+                        valid = checked?.valid == true,
                     )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                state.update { it.copy(failure = error.errorCode()) }
+                state.value = TemplateImpactUiState(failure = error.errorCode())
             }
         }
     }
@@ -176,16 +177,12 @@ internal class TemplateImpactViewModel(
         return listOf(routing.source to written) + other
     }
 
-    /** honk's check of [edits] in their files' places against the running configuration, or null when it gives none. */
-    private fun validation(config: HonkConfig, edits: List<Pair<HonkSource, String>>): HonkValidation? {
+    /** honk's check of [edits] in their files' places against the running configuration. */
+    private fun validation(config: HonkConfig, edits: List<Pair<HonkSource, String>>): HonkValidation {
         val (main, others) = edits.partition { it.first.id == config.main.id }
         val candidates = listOf(config.main.path to (main.singleOrNull()?.second ?: config.main.content)) +
             others.map { (source, candidate) -> source.path to candidate }
-        return try {
-            NativeConfig(api).validate(candidates, includeDiff = true)
-        } catch (error: EngineException) {
-            null
-        }
+        return NativeConfig(api).validate(candidates, includeDiff = true)
     }
 
     /** 套用, once the review is read; a tap while one runs does nothing. */

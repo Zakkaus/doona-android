@@ -27,7 +27,7 @@ internal object PolicyHonkFixtures {
     /**
      * `GET /config` of [rvSample] with its file's groups named as its `GET /groups` names them (proxy as Proxy, media as
      * Streaming, …; sg and kr, which honk does not list, keep their names), then [edit]ed; with [include], a second file,
-     * `extra.dae`, holding that text. The pages that rewrite a group's block find it by that name.
+     * `extra.dae`, holding that text.
      */
     fun namedGroups(edit: (String) -> String = { it }, include: String? = null): String {
         val config = Json.parseToJsonElement(HonkFixtures.body("config/rv-sample")).jsonObject

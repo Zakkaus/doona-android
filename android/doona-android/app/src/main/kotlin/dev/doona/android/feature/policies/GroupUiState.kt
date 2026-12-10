@@ -2,7 +2,6 @@ package dev.doona.android.feature.policies
 
 import androidx.compose.runtime.Immutable
 import dev.doona.android.engine.ErrorCode
-import dev.doona.android.engine.ScoreGroup
 import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.nodes.ui.RvApplyTo
@@ -17,7 +16,8 @@ internal data class GroupFailure(val action: GroupAction, val code: ErrorCode)
 /**
  * What a group's page shows: the group with its nodes ([group], null once the engine is ready and has no such group), the
  * subscriptions its nodes come from, the node each network uses with the 分開選擇 switch ([choice]), the network the next
- * tap applies to ([apply]), and whether Score picks the nodes ([isScore]) with what it compared ([score], honk's `scoreState`). [nowEpochMs] is when it was read, for the subscriptions' end dates; [testing] while the group's latency test runs.
+ * tap applies to ([apply]), and whether Score picks the nodes ([isScore]). [nowEpochMs] is when the subscriptions were
+ * read, for their end dates; [testing] is set while the group's latency test runs.
  */
 @Immutable
 internal data class GroupUiState(
@@ -27,7 +27,6 @@ internal data class GroupUiState(
     val choice: RvApplyChoice? = null,
     val apply: RvApplyTo = RvApplyTo.Tcp,
     val isScore: Boolean = false,
-    val score: ScoreGroup? = null,
     val nowEpochMs: Long = 0L,
     val testing: Boolean = false,
     val selecting: Boolean = false,

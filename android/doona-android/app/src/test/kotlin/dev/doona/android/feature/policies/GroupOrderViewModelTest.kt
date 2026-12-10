@@ -4,7 +4,9 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.R
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +18,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,14 +29,12 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The groups card's move and remove on honk serving the RV sample, its file's groups named as `GET /groups` names them
- * ([PolicyHonkFixtures.namedGroups]): a move writes the group's block next to the one it passed, and a group whose lines
- * hold other code, or a move into another file, is refused before honk sees it (as3-01). The comment lines directly
- * above a group go with it.
+ * Group moves and removals use the declared spans supplied by [serveGroupConfig]. A block sharing a line or moving
+ * across files is refused; comments immediately above a block move with it.
  */
 class GroupOrderViewModelTest {
     private val honk = PolicyHonkFixtures.rvSample().apply {
-        on("GET", "/api/v1/config", 200, PolicyHonkFixtures.namedGroups())
+        serveGroupConfig(PolicyHonkFixtures.namedGroups())
         on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
         on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
     }
@@ -89,11 +90,11 @@ class GroupOrderViewModelTest {
     }
 
     @Test
-    fun `two groups on one line are not removed`() = runTest {
+    fun `a group preceded by another on the same line is not removed`() = runTest {
         val oneLine = Regex("""    HK \{.*?\n    }\n    TW \{.*?\n    }""", RegexOption.DOT_MATCHES_ALL)
         serve(PolicyHonkFixtures.namedGroups({ oneLine.replace(it, "    HK { policy: score } TW { policy: score }") }))
         val vm = loaded()
-        vm.removeGroup("g-HK")
+        vm.removeGroup("g-TW")
         advanceUntilIdle()
         assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, R.string.rv_group_shared_line), vm.uiState.value.failure)
         assertNull("nothing was written", replaced())
@@ -108,6 +109,18 @@ class GroupOrderViewModelTest {
         advanceUntilIdle()
         assertEquals(PolicyFailure(PolicyAction.MoveGroup, ErrorCode.Internal, R.string.rv_group_other_file), vm.uiState.value.failure)
         assertNull("nothing was written", replaced())
+    }
+
+    @Test
+    fun `a changed source hash refuses a move without writing`() = runTest {
+        val vm = loaded()
+        val config = PolicyHonkFixtures.namedGroups()
+        val hash = NativeConfig(honk).config().main.sha256
+        honk.on("GET", "/api/v1/config", 200, config.replace(hash, "0".repeat(64)))
+        vm.moveGroup("g-HK", "g-JP")
+        advanceUntilIdle()
+        assertEquals(PolicyFailure(PolicyAction.MoveGroup, ErrorCode.Busy), vm.uiState.value.failure)
+        assertNull(replaced())
     }
 
     @Test
@@ -157,7 +170,7 @@ class GroupOrderViewModelTest {
         assertNull("the first read", vm.uiState.value.failure)
     }
 
-    private fun serve(config: String) = honk.on("GET", "/api/v1/config", 200, config)
+    private fun serve(config: String) = honk.serveGroupConfig(config)
 
     /** The entry file's text as honk serves it. */
     private fun content(): String = Json.parseToJsonElement(PolicyHonkFixtures.namedGroups()).jsonObject.getValue("sources").jsonArray.first().jsonObject.getValue("content").jsonPrimitive.content
@@ -175,5 +188,28 @@ class GroupOrderViewModelTest {
 
     private companion object {
         const val NOW = 1_780_000_000_000L
+    }
+}
+
+/** Serves the declared group spans for the variants of the RV test config. */
+internal fun FakeHonk.serveGroupConfig(config: String) {
+    on("GET", "/api/v1/config", 200, config)
+    val files = Json.parseToJsonElement(config).jsonObject.getValue("sources").jsonArray
+    for (summary in Json.parseToJsonElement(HonkFixtures.body("groups/rv-sample")).jsonArray) {
+        val id = summary.jsonObject.getValue("id").jsonPrimitive.content
+        val name = summary.jsonObject.getValue("name").jsonPrimitive.content
+        for (file in files) {
+            val source = file.jsonObject
+            val text = source.getValue("content").jsonPrimitive.content
+            val span = Regex("""\b${Regex.escape(name)}\h*\{[^}]*}""").find(text)?.range ?: continue
+            val start = text.substring(0, span.first)
+            val end = text.substring(0, span.last + 1)
+            val at = """{"source_id":${source.getValue("id")},"content_sha256":${source.getValue("content_sha256")},"span":{
+                "start_line":${start.count { it == '\n' } + 1},"start_column":${start.substringAfterLast('\n').encodeToByteArray().size + 1},
+                "end_line":${end.count { it == '\n' } + 1},"end_column":${end.substringAfterLast('\n').encodeToByteArray().size + 1}}}"""
+            val group = Json.parseToJsonElement(HonkFixtures.body("groups/rv-sample-$id")).jsonObject
+            on("GET", "/api/v1/groups/$id", 200, JsonObject(group + ("source" to Json.parseToJsonElement(at))).toString())
+            break
+        }
     }
 }

@@ -12,17 +12,12 @@ import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.rereads
-import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkGroupConfig
 import dev.doona.android.honk.HonkGroupOptions
-import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.MemberKind
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeGroupConfig
-import dev.doona.android.honk.daeBraces
-import dev.doona.android.honk.daeCode
-import dev.doona.android.honk.daeDepth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -123,12 +118,13 @@ internal class GroupEditViewModel(
                 val group = read.groups.firstOrNull { it.id == groupId } ?: return@withContext GroupEditUiState(done = groupId)
                 val nodes = read.nodes(places)
                 val config = NativeGroupConfig(api).read(groupId)
+                val files = NativeConfig(api).config()
                 GroupEditUiState(
                     members = group.members.map { RvGroupMember(it.id, it.name, it.kind == MemberKind.Group, nodes[it.id]?.place?.flag) },
                     available = nodes.values.map { RvGroupMember(it.id, it.name, false, it.place.flag) } +
                         read.groups.filter { it.id != groupId }.map { RvGroupMember(it.id, it.name, true) },
                     outbounds = nodes.values.map { it.name } + read.groups.filter { it.id != groupId }.map { it.name },
-                    source = groupSource(NativeConfig(api).config(), group.name),
+                    source = (files.sources.firstOrNull { it.id == group.source?.sourceId } ?: files.main).path,
                     read = config,
                     draft = config,
                 )
@@ -158,47 +154,4 @@ private fun kept(fresh: HonkGroupConfig, before: HonkGroupConfig, draft: HonkGro
         policy = pick { it.policy },
         config = HonkGroupOptions(pick { it.config.defaultMemberId }, pick { it.config.finalOutbound }, pick { it.config.memberIds }, pick { it.config.exit }),
     )
-}
-
-/** The path of the file whose top-level `group { }` block writes the group [name], else the entry file. */
-internal fun groupSource(config: HonkConfig, name: String): String = (groupBlock(config, name)?.first ?: config.main).path
-
-/**
- * Where the group [name] is written: its file and the 0-based lines of its block `name { … }` inside a top-level
- * `group { }`, or null when no file writes it.
- */
-internal fun groupBlock(config: HonkConfig, name: String): Pair<HonkSource, IntRange>? {
-    val opens = Regex("""(['"]?)${Regex.escape(name)}\1\s*\{.*""")
-    config.files.forEach { source ->
-        var depth = 0
-        var inGroups = false
-        var start = -1
-        source.content.lines().forEachIndexed { i, line ->
-            val code = daeCode(line)
-            if (inGroups && depth == 1 && start < 0 && opens.matches(code)) start = i
-            if (depth == 0 && code.matches(Regex("""group\s*\{"""))) inGroups = true
-            depth += daeDepth(code)
-            if (start >= 0 && depth <= 1) return source to (start..i)
-            if (depth <= 0) {
-                depth = 0
-                inGroups = false
-            }
-        }
-    }
-    return null
-}
-
-/**
- * Whether the lines [block] of [source] (from [groupBlock]) hold the group alone: no other code follows its closing brace
- * on those lines, such as a second group on the same line or one opening where it closes. Only such a group can be
- * removed or moved by whole lines; otherwise the other code would go with it (as3-01, until honk gives statement ranges).
- */
-internal fun groupAlone(source: HonkSource, block: IntRange): Boolean {
-    val code = source.content.lines().slice(block).joinToString("\n", transform = ::daeCode)
-    var depth = 0
-    daeBraces(code).forEachIndexed { i, char ->
-        if (char == '{') depth++
-        if (char == '}' && --depth == 0) return code.substring(i + 1).isBlank()
-    }
-    return false
 }
