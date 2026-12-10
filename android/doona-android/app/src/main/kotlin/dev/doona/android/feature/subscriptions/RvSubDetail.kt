@@ -39,6 +39,7 @@ import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.rvReasonLine
@@ -64,7 +65,7 @@ internal data class RvSubDetailState(
 internal sealed interface RvSubDetailFailure {
     val code: ErrorCode
 
-    data class Update(override val code: ErrorCode) : RvSubDetailFailure
+    data class Update(override val code: ErrorCode, val fetch: SubscriptionFetchDetails? = null) : RvSubDetailFailure
 
     /** Saving [userAgent] (null: back to the default). */
     data class UserAgent(override val code: ErrorCode, val userAgent: String?) : RvSubDetailFailure
@@ -228,7 +229,7 @@ private fun SubDetailBody(
 ) {
     // honk's published nodes stay said when the read after them failed.
     val degraded = (state.failed as? RvSubDetailFailure.Update)?.takeIf { it.code == ErrorCode.PublicationDegraded }
-    val banner = degraded?.let { rvFailedBanner(sub, it.code, onUpdate) } ?: readFailure ?: state.failed?.let { rvSubDetailBanner(sub, it, onUpdate, onUserAgent, onInterval, onRoute, onDelete) }
+    val banner = degraded?.let { rvFailedBanner(sub, it.code, onRetry = onUpdate) } ?: readFailure ?: state.failed?.let { rvSubDetailBanner(sub, it, onUpdate, onUserAgent, onInterval, onRoute, onDelete) }
     RvGutter(banner = banner ?: if (cleared) rvClearedBanner(onUpdate) else null) { KeyStats(sub) }
     RvSectionTitle(stringResource(R.string.rv_sub_updates), Modifier.padding(horizontal = RvSpace.gutter))
     RvGutter {
@@ -264,7 +265,7 @@ private fun rvSubDetailBanner(
     onRoute: ((String) -> Unit)?,
     onDelete: () -> Unit,
 ) = when (failed) {
-    is RvSubDetailFailure.Update -> rvFailedBanner(sub, failed.code, onUpdate)
+    is RvSubDetailFailure.Update -> rvFailedBanner(sub, failed.code, failed.fetch, onUpdate)
 
     is RvSubDetailFailure.UserAgent -> rvAgentFailedBanner(failed.code) { onUserAgent(failed.userAgent) }
 
@@ -337,13 +338,14 @@ private const val PARAGRAPH_SEPARATOR = '\u2029'
  * A value the core would refuse shows the inline error.
  */
 @Composable
-internal fun RvUserAgentField(userAgent: String, onUserAgent: (String) -> Unit, label: String? = null, enabled: Boolean = true, current: String? = null) {
+internal fun RvUserAgentField(userAgent: String, onUserAgent: (String) -> Unit, label: String? = null, enabled: Boolean = true, current: String? = null, modifier: Modifier = Modifier) {
     val placeholder = current ?: stringResource(R.string.rv_sub_user_agent_default)
     val error = if (rvAgentValid(userAgent)) null else stringResource(R.string.rv_sub_user_agent_invalid)
     RvTextField(
         value = userAgent,
         onValueChange = onUserAgent,
         label = label,
+        modifier = modifier,
         name = stringResource(R.string.rv_sub_user_agent),
         placeholder = placeholder,
         error = error,

@@ -2,6 +2,8 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
+import dev.doona.android.engine.SubscriptionFetchStage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -13,6 +15,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import java.net.URLEncoder
@@ -56,7 +60,7 @@ internal class NativeCatalog(private val api: NativeApi) {
             // honk answers 409 for a name in use and for a concurrent change alike; only a listed name tells them apart.
             val duplicate = error.code == ErrorCode.Conflict &&
                 runCatching { providers().any { it.kind == ProviderKind.Subscription && it.name == name } }.getOrDefault(false)
-            throw if (duplicate) EngineException(ErrorCode.DuplicateProviderName) else error
+            throw if (duplicate) EngineException(ErrorCode.DuplicateProviderName, nativeCode = error.nativeCode) else error
         }
         return resource(response, Provider.serializer()).also { val _ = refreshes.tryEmit(Unit) }
     }
@@ -181,19 +185,16 @@ internal class NativeCatalog(private val api: NativeApi) {
         return nativeJson.decodeFromJsonElement(serializer, checkNotNull(operation.result))
     }
 
-    /** What a failed [operation] throws. A refresh's failed fetch names its stage only in provider [fetchId]'s `last_error`. */
+    /** A refresh operation may leave its fetch details only on the provider. */
     fun failure(operation: Operation<*>, fetchId: String?): EngineException {
         val failure = checkNotNull(operation.error)
-        val stage = if (fetchId != null && failure.code == "fetch_failed") {
-            try {
-                provider(fetchId).lastError?.takeIf { it.code == failure.code }
-            } catch (_: EngineException) {
-                null
-            }
-        } else {
+        if (fetchId == null || failure.code != "fetch_failed" || failure.fetchDetails() != null) return failure.catalogException()
+        val reported = try {
+            provider(fetchId).lastError?.takeIf { it.code == failure.code }
+        } catch (_: EngineException) {
             null
         }
-        return EngineException((stage ?: failure).errorCode())
+        return (reported ?: failure).catalogException()
     }
 }
 
@@ -204,9 +205,10 @@ internal class NativeCatalog(private val api: NativeApi) {
  * honk refused to publish, keeping the active ones, [ErrorCode.PublicationRejected].
  */
 internal fun SafeError.errorCode(): ErrorCode = when {
-    code == "fetch_failed" -> when ((details?.get("stage") as? JsonPrimitive)?.content) {
-        "parse_failed" -> ErrorCode.ParseFailed
-        "asset_too_large" -> ErrorCode.TooLarge
+    code == "fetch_failed" -> when (fetchStage()) {
+        SubscriptionFetchStage.ParseFailed -> ErrorCode.ParseFailed
+        SubscriptionFetchStage.AssetTooLarge -> ErrorCode.TooLarge
+        SubscriptionFetchStage.ResolutionFailed -> ErrorCode.DnsFailed
         else -> ErrorCode.FetchFailed
     }
 
@@ -220,6 +222,18 @@ internal fun SafeError.errorCode(): ErrorCode = when {
 
     else -> ErrorCode.Internal
 }
+
+internal fun SafeError.catalogException() = EngineException(errorCode(), nativeCode = code, subscriptionFetch = fetchDetails())
+
+internal fun SafeError.fetchDetails(): SubscriptionFetchDetails? {
+    val stage = fetchStage()
+    val status = (details?.get("http_status") as? JsonPrimitive)?.intOrNull?.takeIf { it in 100..599 }
+        ?: 404.takeIf { stage == SubscriptionFetchStage.HttpNotFound }
+    return if (stage != null || status != null) SubscriptionFetchDetails(stage, status) else null
+}
+
+private fun SafeError.fetchStage(): SubscriptionFetchStage? =
+    (details?.get("stage") as? JsonPrimitive)?.contentOrNull?.let(SubscriptionFetchStage::fromWire)
 
 private fun <T> pages(read: (cursor: String?) -> Pair<List<T>, String?>): List<T> {
     val items = mutableListOf<T>()

@@ -1,6 +1,8 @@
 package dev.doona.android.feature.subscriptions
 
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
+import dev.doona.android.engine.SubscriptionFetchStage
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.RvSubFormat
@@ -330,13 +332,13 @@ class SubDetailViewModelTest {
         honk.on("POST", "/api/v1/providers/s1/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))
         honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-failed"))
         val vm = detail()
-        for ((stage, code) in listOf("parse_failed" to ErrorCode.ParseFailed, "asset_too_large" to ErrorCode.TooLarge)) {
-            val error = """{"code":"fetch_failed","message":"The subscription could not be fetched.","details":{"stage":"$stage","node":null,"group_id":null}}"""
+        for ((stage, code) in listOf(SubscriptionFetchStage.ParseFailed to ErrorCode.ParseFailed, SubscriptionFetchStage.AssetTooLarge to ErrorCode.TooLarge)) {
+            val error = """{"code":"fetch_failed","message":"The subscription could not be fetched.","details":{"stage":"${stage.wire}","node":null,"group_id":null}}"""
             val providers = HonkFixtures.body("providers/rv-sample").replaceFirst("\"ok\"", "\"stale\"").replaceFirst("\"last_error\": null", "\"last_error\": $error")
             honk.on("GET", "/api/v1/providers", 200, providers)
             vm.update()
             advanceUntilIdle()
-            assertEquals(RvSubDetailFailure.Update(code), vm.uiState.value.sheet.failed)
+            assertEquals(RvSubDetailFailure.Update(code, SubscriptionFetchDetails(stage, null)), vm.uiState.value.sheet.failed)
             assertEquals(code, vm.uiState.value.sub?.lastFetchError)
         }
         honk.on("GET", "/api/v1/providers", 503, BUSY)

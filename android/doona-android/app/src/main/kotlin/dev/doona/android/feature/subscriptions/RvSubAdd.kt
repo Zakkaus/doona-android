@@ -66,13 +66,22 @@ import dev.doona.android.feature.settings.intervalHours
 import dev.doona.android.feature.settings.rvIntervalLabel
 import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 
-/**
- * Why an import failed, as the core tells them apart: no answer, not a subscription, over the 8 MiB bound, or the
- * subscription read but not saved ([NotSaved], with the core's code, said through [reasonRes]).
- */
+/** Why adding a subscription failed, without the link or response body. */
 @Immutable
 internal sealed interface RvAddFailure {
     data object Unreachable : RvAddFailure
+
+    data object Dns : RvAddFailure
+
+    data object Tls : RvAddFailure
+
+    data object Timeout : RvAddFailure
+
+    data object Compression : RvAddFailure
+
+    data class Refused(val status: Int) : RvAddFailure
+
+    data class HttpStatus(val status: Int?) : RvAddFailure
 
     data object NotSubscription : RvAddFailure
 
@@ -144,6 +153,7 @@ internal fun RvSubAdd(
     onOpenSettings: () -> Unit = {},
     onDismissScan: () -> Unit = {},
     onDismissSharedFileError: () -> Unit = {},
+    onRetryWithClashMeta: (() -> Unit)? = null,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val phase = state.phase
@@ -170,7 +180,13 @@ internal fun RvSubAdd(
         val degraded = (phase as? RvAddPhase.Done)?.takeIf { it.degraded }?.let { degradedNotice(it.sub, onBack) }
         val scan = state.scanProblem?.let { scanNotice(it, onOpenSettings, onDismissScan) }
         val sharedFile = state.sharedFileLimitKiB?.let { sharedFileNotice(it, onDismissSharedFileError) }
-        RvGutter(banner = sharedFile ?: (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failure(it, onImport) } ?: degraded ?: scan) {
+        val failed = (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failed ->
+            val retryWithClash = onRetryWithClashMeta?.takeIf {
+                failed.failure.suggestsClash && rvAgentOf(state.userAgent) != CLASH_META_AGENT && urlProblem(state.link) == null && rvNameValid(state.name)
+            }
+            failure(failed, onImport, retryWithClash)
+        }
+        RvGutter(banner = sharedFile ?: failed ?: degraded ?: scan) {
             RvFadeThrough(phase as? RvAddPhase.Done, "imported", alignment = Alignment.TopStart) { done ->
                 if (done != null) Imported(done.sub, protocols) else Form(form, onChange, onPaste, onScan) { intervalSheet = IntervalSheet.Choices }
             }
@@ -263,7 +279,7 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
                 },
                 input = RvFieldInputOptions(enabled = editable),
             )
-            RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, stringResource(R.string.rv_add_user_agent), editable)
+            RvAddUserAgentField(state.userAgent, editable) { onChange(state.copy(userAgent = it)) }
             IntervalRow(state.interval ?: state.defaultInterval, state.intervalOffered, editable, onInterval)
         }
         // One row whatever the download has reached: a new byte count updates the card, it does not bring another.
@@ -361,22 +377,43 @@ private fun sharedFileNotice(limitKiB: Int, onDismiss: () -> Unit) = RvNotice(
     onDismiss,
 )
 
-/** A failed import, an error, over the form: why, and 重試 importing again. */
-@Composable
-private fun failure(phase: RvAddPhase.Failed, onRetry: () -> Unit): RvNotice {
-    val reason = when (val failure = phase.failure) {
-        RvAddFailure.Unreachable -> stringResource(R.string.rv_add_unreachable)
-
-        RvAddFailure.NotSubscription -> stringResource(R.string.rv_add_not_subscription_reason)
-
-        RvAddFailure.TooLarge -> stringResource(R.string.rv_add_too_large, rememberRvFormat().mebibytes(BuildConfig.SUBSCRIPTION_MAX_BODY_BYTES).unbroken())
-
-        is RvAddFailure.NotSaved -> when (failure.code) {
-            ErrorCode.LocalNetwork -> stringResource(R.string.rv_lan_denied_title)
-            ErrorCode.Conflict -> stringResource(R.string.rv_add_conflict)
-            else -> stringResource(failure.code.reasonRes())
-        }
+internal val RvAddFailure.suggestsClash: Boolean
+    get() = when (this) {
+        RvAddFailure.NotSubscription -> true
+        is RvAddFailure.Refused -> status == 403
+        else -> false
     }
+
+@Composable
+private fun failure(phase: RvAddPhase.Failed, onRetry: () -> Unit, onRetryWithClashMeta: (() -> Unit)?): RvNotice {
     val title = if (phase.providerId == null) R.string.rv_add_failed else R.string.rv_add_first_refresh_failed
-    return RvNotice(RvNoticeKind.Error, stringResource(title), reason, stringResource(R.string.rv_retry), onRetry)
+    val action = if (onRetryWithClashMeta == null) stringResource(R.string.rv_retry) else stringResource(R.string.rv_add_retry_agent, CLASH_META_AGENT)
+    return RvNotice(RvNoticeKind.Error, stringResource(title), subscriptionFailureReason(phase.failure), action, onRetryWithClashMeta ?: onRetry)
+}
+
+@Composable
+internal fun subscriptionFailureReason(failure: RvAddFailure): String = when (failure) {
+    RvAddFailure.Unreachable -> stringResource(R.string.rv_add_unreachable)
+
+    RvAddFailure.Dns -> stringResource(R.string.rv_add_dns_failed)
+
+    RvAddFailure.Tls -> stringResource(R.string.rv_add_tls_failed)
+
+    RvAddFailure.Timeout -> stringResource(R.string.rv_add_timeout)
+
+    RvAddFailure.Compression -> stringResource(R.string.rv_add_compression)
+
+    RvAddFailure.NotSubscription -> stringResource(R.string.rv_add_not_subscription_reason)
+
+    RvAddFailure.TooLarge -> stringResource(R.string.rv_add_too_large, rememberRvFormat().mebibytes(BuildConfig.SUBSCRIPTION_MAX_BODY_BYTES).unbroken())
+
+    is RvAddFailure.Refused -> stringResource(R.string.rv_add_http_refused, failure.status)
+
+    is RvAddFailure.HttpStatus -> if (failure.status == null) stringResource(R.string.rv_add_http_rejected) else stringResource(R.string.rv_add_http_status, failure.status)
+
+    is RvAddFailure.NotSaved -> when (failure.code) {
+        ErrorCode.LocalNetwork -> stringResource(R.string.rv_lan_denied_title)
+        ErrorCode.Conflict -> stringResource(R.string.rv_add_conflict)
+        else -> stringResource(failure.code.reasonRes())
+    }
 }

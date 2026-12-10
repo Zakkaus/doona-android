@@ -176,9 +176,10 @@ internal class SubDetailViewModel(
     /** Updates through honk (重試 on the banner, again), then runs [done]; a refusal shows the banner, saying why. */
     fun update(done: () -> Unit = {}) {
         if (!updating.compareAndSet(expect = false, update = true)) return
-        call({ code ->
-            if (code == ErrorCode.FetchFailed || code == ErrorCode.ParseFailed || code == ErrorCode.TooLarge || code == ErrorCode.PublicationDegraded) load()
-            RvSubDetailFailure.Update(code)
+        call({ error ->
+            val code = error.errorCode()
+            if (code == ErrorCode.FetchFailed || code == ErrorCode.ParseFailed || code == ErrorCode.DnsFailed || code == ErrorCode.TooLarge || code == ErrorCode.PublicationDegraded) load()
+            RvSubDetailFailure.Update(code, (error as? EngineException)?.subscriptionFetch)
         }) {
             withCatalog {
                 try {
@@ -209,14 +210,14 @@ internal class SubDetailViewModel(
     }
 
     /** Saves [userAgent], null for honk's default (重試 on the banner, again); a refusal shows the banner, saying why. */
-    fun setUserAgent(userAgent: String?) = call({ RvSubDetailFailure.UserAgent(it, userAgent) }) {
+    fun setUserAgent(userAgent: String?) = call({ RvSubDetailFailure.UserAgent(it.errorCode(), userAgent) }) {
         // Another User-Agent may fetch another body: what the last fetch reported no longer holds.
         renamedFrom = null
         save(buildJsonObject { put("user_agent", userAgent) }) { it.withUserAgent(userAgent) }
     }
 
     /** Sets the update interval in [seconds], 0 for none (重試 on the banner, again). */
-    fun setInterval(seconds: Int) = call({ RvSubDetailFailure.Interval(it, seconds) }) {
+    fun setInterval(seconds: Int) = call({ RvSubDetailFailure.Interval(it.errorCode(), seconds) }) {
         save(buildJsonObject { put("update_interval", seconds) }) { it.withInterval(seconds) }.map {
             reading?.join()
             read.update { it.copy(interval = seconds) }
@@ -238,7 +239,7 @@ internal class SubDetailViewModel(
      * Sets the download [route] (重試 on the banner, again), [ROUTE_ROUTING] sent too: an entry without one takes
      * `assets.route`, direct in the starting configuration. The subscription is then updated through that route.
      */
-    fun setRoute(route: String) = call({ RvSubDetailFailure.Route(it, route) }) {
+    fun setRoute(route: String) = call({ RvSubDetailFailure.Route(it.errorCode(), route) }) {
         save(buildJsonObject { put("route", route) }) { it.withRoute(route) }.map {
             // A rewritten entry is read again first; honk's edit has answered with the provider already.
             reading?.join()
@@ -250,7 +251,8 @@ internal class SubDetailViewModel(
     /**
      * Deletes through honk (重試 on the banner, again); a refusal shows the banner over the page, saying why.
      */
-    fun delete() = call({ code ->
+    fun delete() = call({ error ->
+        val code = error.errorCode()
         // A delete honk did not confirm may have landed: the read finds out.
         if (code == ErrorCode.NotFound || code == ErrorCode.Unconfirmed) load()
         RvSubDetailFailure.Delete(code)
@@ -302,12 +304,12 @@ internal class SubDetailViewModel(
         return name
     }
 
-    /** Runs [action] in place of the banner; its refusal becomes the banner [failure] makes of its code. */
-    private fun call(failure: (ErrorCode) -> RvSubDetailFailure, action: suspend () -> Result<*>) {
+    /** Runs [action] in place of the banner; its refusal becomes the banner [failure] makes of it. */
+    private fun call(failure: (Throwable) -> RvSubDetailFailure, action: suspend () -> Result<*>) {
         sheet.update { it.copy(failed = null) }
         viewModelScope.launch {
             action().onFailure { e ->
-                val failed = failure(e.errorCode())
+                val failed = failure(e)
                 sheet.update { it.copy(failed = failed) }
             }
         }

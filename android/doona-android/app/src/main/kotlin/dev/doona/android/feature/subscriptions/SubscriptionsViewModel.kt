@@ -13,9 +13,13 @@ import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.OperationStatus
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
+import dev.doona.android.honk.catalogException
 import dev.doona.android.honk.errorCode
+import dev.doona.android.honk.fetchDetails
 import dev.doona.android.honk.finished
 import dev.doona.android.honk.unconfirmed
+import dev.doona.android.report.AppEvents
+import dev.doona.android.report.SubscriptionOperation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.TimeSource
 
 /** 訂閱 as the page draws it: the page's state, the subscriptions updating now, and whether the first read is running. */
 @Immutable
@@ -56,7 +61,7 @@ internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: 
     val providers = listed.orEmpty().filter { it.kind == ProviderKind.Subscription }
     val ids = providers.map { it.id }.toSet()
     val updating = (local.updating intersect ids) + providers.filter { it.refreshing }.map { it.id }
-    val reported = providers.firstNotNullOfOrNull { p -> p.lastError?.takeIf { p.id !in updating }?.let { RvSubFailure(p.id, it.errorCode()) } }
+    val reported = providers.firstNotNullOfOrNull { p -> p.lastError?.takeIf { p.id !in updating }?.let { RvSubFailure(p.id, it.errorCode(), it.fetchDetails()) } }
     val failed = local.failed?.takeIf { it.id in ids } ?: reported
     return SubsUiState(
         page = RvSubsState(
@@ -184,9 +189,17 @@ internal suspend fun <T> refreshInTurn(items: List<T>, refresh: suspend (T) -> U
  * the operation honk names, or for one it does not name (its own interval's) the provider until it stops refreshing.
  */
 internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, localNetwork: LocalNetworkAccess) {
+    val started = TimeSource.Monotonic.markNow()
+    attempt { refreshJoining(api, id, localNetwork) }.onFailure {
+        AppEvents.subscriptionFailure(SubscriptionOperation.Refresh, it, started.elapsedNow().inWholeMilliseconds)
+    }.getOrThrow()
+}
+
+private suspend fun NativeCatalog.refreshJoining(api: NativeApi, id: String, localNetwork: LocalNetworkAccess) {
     try {
         refreshAsking(id, localNetwork)
     } catch (busy: EngineException) {
+        if (busy.code != ErrorCode.Busy) throw busy
         val running = busy.operationId ?: return followRefreshing(id, busy)
         val operation = unconfirmed { api.finished("/api/v1/operations/$running") }
         if (operation.status == OperationStatus.Failed) throw failure(operation, id)
@@ -200,13 +213,13 @@ private suspend fun NativeCatalog.followRefreshing(id: String, busy: EngineExcep
         delay(REFRESH_POLL_MS)
         provider = unconfirmed { provider(id) }
     }
-    provider.lastError?.let { throw EngineException(it.errorCode()) }
+    provider.lastError?.let { throw it.catalogException() }
 }
 
 /** [id]'s update ended: a [failure] shows the banner with its code, until the next update starts. */
 private fun SubsLocal.failed(id: String, failure: Throwable?) = copy(
     updating = updating - id,
-    failed = failure?.let { RvSubFailure(id, it.errorCode()) } ?: failed,
+    failed = failure?.let { RvSubFailure(id, it.errorCode(), (it as? EngineException)?.subscriptionFetch) } ?: failed,
 )
 
 /** How long a page's state keeps flowing after its last collector stops: a rotation does not restart it. */

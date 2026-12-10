@@ -51,7 +51,7 @@ internal data class SubAddDefault(val seconds: Int? = null, val offered: Boolean
 internal fun rvAddPhase(own: Long?, import: ImportState, lanAsking: Boolean): RvAddPhase {
     if (own == null || import.lastId != own) return RvAddPhase.Editing
     if (import.busy) return if (lanAsking) RvAddPhase.Editing else RvAddPhase.Importing(downloadedBytes = null, fraction = null)
-    import.error?.let { return RvAddPhase.Failed(rvAddFailure(it), import.providerId) }
+    import.error?.let { return RvAddPhase.Failed(rvAddFailure(it, import.fetchFailure), import.providerId) }
     return import.added?.let { RvAddPhase.Done(it, import.degraded) } ?: RvAddPhase.Editing
 }
 
@@ -182,12 +182,22 @@ internal class SubAddViewModel(
     fun dismissSharedFileError() = local.update { it.copy(sharedFileLimitKiB = null) }
 
     /** Imports what the fields describe (重試 does the same). Nothing starts while an import runs or the fields are not valid. */
-    fun import() {
+    fun import() = submit(local.value)
+
+    fun retryWithClashMeta() {
         val typed = local.value
+        val last = imports.state.value
+        val failed = rvAddPhase(typed.own, last, lanAsking = false) as? RvAddPhase.Failed ?: return
+        if (!failed.failure.suggestsClash || rvAgentOf(typed.userAgent) == CLASH_META_AGENT) return
+        submit(typed.copy(userAgent = CLASH_META_AGENT), consentedUrl = last.request?.url)
+    }
+
+    private fun submit(typed: SubAddLocal, consentedUrl: String? = null) {
         val url = typed.link.trim()
         if (imports.state.value.busy || urlProblem(url) != null || !rvNameValid(typed.name) || !rvAgentValid(typed.userAgent)) return
         val request = ImportRequest(url, typed.name.trim().ifEmpty { null }, rvAgentOf(typed.userAgent), typed.interval)
-        if (needsHttpConsent(request.url)) {
+        local.update { it.copy(userAgent = typed.userAgent) }
+        if (needsHttpConsent(request.url) && request.url != consentedUrl) {
             local.update { it.copy(pendingHttp = request) }
         } else {
             startImport(request)

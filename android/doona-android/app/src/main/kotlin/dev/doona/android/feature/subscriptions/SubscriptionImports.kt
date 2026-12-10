@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.entry
@@ -18,6 +19,8 @@ import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
 import dev.doona.android.honk.nativeJson
+import dev.doona.android.report.AppEvents
+import dev.doona.android.report.SubscriptionOperation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +34,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.time.TimeSource
 
 /**
  * What an import was asked to fetch: the link, the name and User-Agent typed with it and the update [interval] chosen
@@ -53,6 +57,7 @@ data class ImportRequest(val url: String, val name: String?, val userAgent: Stri
 internal data class ImportState(
     val busy: Boolean = false,
     val error: ErrorCode? = null,
+    val fetchFailure: SubscriptionFetchDetails? = null,
     val lastId: Long = 0,
     val request: ImportRequest? = null,
     val added: RvSubscription? = null,
@@ -86,6 +91,7 @@ internal class SubscriptionImports(
     fun start(request: ImportRequest): Long? {
         val (id, lostCreate) = claim(request) ?: return null
         scope.launch {
+            val started = TimeSource.Monotonic.markNow()
             val result = try {
                 Result.success(add(request, lostCreate))
             } catch (cancelled: CancellationException) {
@@ -93,8 +99,16 @@ internal class SubscriptionImports(
             } catch (error: Exception) {
                 Result.failure(error)
             }
+            val error = result.exceptionOrNull()
+            if (error != null) AppEvents.subscriptionFailure(SubscriptionOperation.Add, error, started.elapsedNow().inWholeMilliseconds)
             current.update { state ->
-                state.copy(busy = false, error = result.exceptionOrNull()?.errorCode(), added = result.getOrNull()?.let { rvSubscription(it.first) }, degraded = result.getOrNull()?.second == true)
+                state.copy(
+                    busy = false,
+                    error = error?.errorCode(),
+                    fetchFailure = (error as? EngineException)?.subscriptionFetch,
+                    added = result.getOrNull()?.let { rvSubscription(it.first) },
+                    degraded = result.getOrNull()?.second == true,
+                )
             }
         }
         return id

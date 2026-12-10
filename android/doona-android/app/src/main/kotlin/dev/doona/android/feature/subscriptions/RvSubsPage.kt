@@ -53,6 +53,7 @@ import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvFirstNotice
 import dev.doona.android.designsystem.rv.rvRemoveTrailing
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.reasonRes
 import dev.doona.android.feature.rvReasonLine
@@ -72,7 +73,7 @@ internal data class RvSubsState(
 
 /** A subscription [id] the core refused an action on, with its [code] for why. */
 @Immutable
-internal data class RvSubFailure(val id: String, val code: ErrorCode)
+internal data class RvSubFailure(val id: String, val code: ErrorCode, val fetch: SubscriptionFetchDetails? = null)
 
 /**
  * Where the subscriptions page leads: back, a subscription's page, the add page; and what it asks for.
@@ -132,7 +133,7 @@ internal fun RvSubsPage(
         null
     } else {
         state.deleteFailed?.let { f -> state.subscriptions.firstOrNull { it.id == f.id }?.let { rvDeleteFailedBanner(it, f.code) { actions.confirmDelete(it.id) } } }
-            ?: state.failed?.let { f -> state.subscriptions.firstOrNull { it.id == f.id }?.let { rvFailedBanner(it, f.code) { actions.update(it.id) } } }
+            ?: state.failed?.let { f -> state.subscriptions.firstOrNull { it.id == f.id }?.let { rvFailedBanner(it, f.code, f.fetch) { actions.update(it.id) } } }
     }
     RvScrollPage(title, insets, onBack = actions.back, actions = updateAll, bottomAction = add) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
@@ -177,7 +178,7 @@ private val EXTRA = Any()
  * Failures after which the last nodes honk published are still the ones in use: honk refused the new ones, fetched
  * none, refused the request before it began (busy or unavailable), or was not asked (local network access refused).
  */
-private val KEEPS_NODES = setOf(ErrorCode.PublicationRejected, ErrorCode.FetchFailed, ErrorCode.ParseFailed, ErrorCode.TooLarge, ErrorCode.Busy, ErrorCode.LocalNetwork)
+private val KEEPS_NODES = setOf(ErrorCode.PublicationRejected, ErrorCode.FetchFailed, ErrorCode.ParseFailed, ErrorCode.DnsFailed, ErrorCode.NoNodes, ErrorCode.TooLarge, ErrorCode.Busy, ErrorCode.LocalNetwork)
 
 /**
  * The banner of a subscription whose last update failed, an error: why ([code]), that it keeps its last nodes when the
@@ -186,11 +187,13 @@ private val KEEPS_NODES = setOf(ErrorCode.PublicationRejected, ErrorCode.FetchFa
  * own count is read again.
  */
 @Composable
-internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, onRetry: () -> Unit) = RvNotice(
-    if (code == ErrorCode.PublicationDegraded) RvNoticeKind.Warning else RvNoticeKind.Error,
-    stringResource(if (code == ErrorCode.PublicationDegraded) R.string.rv_sub_degraded_title else R.string.rv_sub_failed_title, sub.name),
-    when {
+internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, fetch: SubscriptionFetchDetails? = null, onRetry: () -> Unit): RvNotice {
+    val fetchFailure = rvAddFailure(code, fetch)
+    val specific = code in KEEPS_NODES && fetchFailure !is RvAddFailure.NotSaved && fetchFailure != RvAddFailure.Unreachable
+    val reason = when {
         code == ErrorCode.PublicationDegraded -> stringResource(code.reasonRes())
+
+        specific -> stringResource(R.string.rv_sentences, subscriptionFailureReason(fetchFailure), pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes))
 
         code == ErrorCode.FetchFailed && sub.lastFetchError != null ->
             stringResource(R.string.rv_sentences, stringResource(R.string.rv_recent_fetch_error, stringResource(sub.lastFetchError.reasonRes())), pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes))
@@ -198,11 +201,16 @@ internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, onRetry: () ->
         code in KEEPS_NODES -> rvReasonLine(code, pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes))
 
         else -> stringResource(code.reasonRes())
-    },
-    stringResource(R.string.rv_retry),
-    onRetry,
-    titleKeepWords = false,
-)
+    }
+    return RvNotice(
+        if (code == ErrorCode.PublicationDegraded) RvNoticeKind.Warning else RvNoticeKind.Error,
+        stringResource(if (code == ErrorCode.PublicationDegraded) R.string.rv_sub_degraded_title else R.string.rv_sub_failed_title, sub.name),
+        reason,
+        stringResource(R.string.rv_retry),
+        onRetry,
+        titleKeepWords = false,
+    )
+}
 
 /** The banner of a subscription the core would not delete, an error: why ([code]), nothing changed, and 重試 deletes it again. */
 @Composable

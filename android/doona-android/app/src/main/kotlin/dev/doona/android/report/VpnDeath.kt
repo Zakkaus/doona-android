@@ -27,10 +27,15 @@ internal enum class ExitCause(@StringRes val text: Int) {
             // Android shares this reason between force stop, the app-stop control and removal from Recents.
             // AOSP includes the subreason in the public description. Never export that description.
             ApplicationExitInfo.REASON_USER_REQUESTED -> if (description?.startsWith("[FORCE STOP]") == true) ForceStopped else UserRequested
+
             ApplicationExitInfo.REASON_SIGNALED -> Killed
+
             ApplicationExitInfo.REASON_LOW_MEMORY -> LowMemory
+
             ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE -> Crashed
+
             ApplicationExitInfo.REASON_ANR -> Anr
+
             else -> Unknown
         }
     }

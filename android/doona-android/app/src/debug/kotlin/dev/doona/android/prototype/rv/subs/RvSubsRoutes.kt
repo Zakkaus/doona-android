@@ -10,6 +10,7 @@ import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.subscriptions.CHAIN_HOPS
+import dev.doona.android.feature.subscriptions.CLASH_META_AGENT
 import dev.doona.android.feature.subscriptions.RvAddFailure
 import dev.doona.android.feature.subscriptions.RvAddNodeSheet
 import dev.doona.android.feature.subscriptions.RvAddPhase
@@ -114,6 +115,7 @@ internal fun RvSubsRoute(route: String, run: RvSampleRun, push: (String) -> Unit
                 { state = it },
                 onPaste = { state = state.copy(link = RV_SAMPLE_LINK) },
                 onImport = { state = state.copy(phase = RvAddPhase.Importing(IMPORTED_BYTES, IMPORTED_SHARE)) },
+                onRetryWithClashMeta = { state = state.copy(userAgent = CLASH_META_AGENT, phase = RvAddPhase.Importing(IMPORTED_BYTES, IMPORTED_SHARE)) },
                 onBack = pop,
                 lan = lan,
                 // 繼續 stands for Android's dialog answered yes, and the import runs; 開啟設定 leaves the page as it was.

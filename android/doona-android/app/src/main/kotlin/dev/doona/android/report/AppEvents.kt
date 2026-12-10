@@ -1,7 +1,9 @@
 package dev.doona.android.report
 
+import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.SubscriptionFetchStage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -15,6 +17,19 @@ internal val ACTION_TEXT = "command=(?:$ACTION_COMMANDS) phase=(?:dispatch|compl
     "outcome=(?:ok|failed|superseded|partial) code=(?:$codes)(?: elapsedMs=\\d{1,19})?"
 internal val actionText = Regex(ACTION_TEXT)
 internal const val SUBSCRIPTION_READY_TIMEOUT = "subscription-refresh: core readiness timed out"
+
+internal enum class SubscriptionOperation(val wire: String) { Add("add"), Refresh("refresh") }
+
+private val subscriptionCodes = setOf(
+    "fetch_failed", "route_unavailable", "store_unavailable", "publication_degraded", "publication_rejected",
+    "state_conflict", "resource_not_found", "capability_not_supported", "temporarily_unavailable",
+    "unsupported_value", "request_too_large", "invalid_request", "invalid_json", "rate_limited",
+)
+private val subscriptionStages = SubscriptionFetchStage.entries.joinToString("|") { it.wire }
+internal val subscriptionEventText = Regex(
+    "subscription (?:add|refresh) failed stage=(?:$subscriptionStages|request) " +
+        "code=(?:${subscriptionCodes.joinToString("|")}|$codes)(?: httpStatus=[1-5]\\d{2})? elapsedMs=\\d{1,19}",
+)
 
 // An event is a line, not a document.
 private const val MAX_TEXT = 200
@@ -68,6 +83,15 @@ internal open class AppEventLog {
         val level = if (outcome == "failed" || outcome == "partial") AppEventLevel.Warn else AppEventLevel.Info
         val elapsed = elapsedMs?.let { " elapsedMs=$it" }.orEmpty()
         return record(level, "command=$command phase=$phase outcome=$outcome code=$code$elapsed")
+    }
+
+    internal fun subscriptionFailure(operation: SubscriptionOperation, failure: Throwable, elapsedMs: Long): AppEvent {
+        val error = failure as? EngineException
+        val fetch = error?.subscriptionFetch
+        val stage = fetch?.stage?.wire ?: "request"
+        val code = error?.nativeCode?.takeIf { it in subscriptionCodes } ?: (error?.code ?: ErrorCode.Internal).name
+        val status = fetch?.httpStatus?.let { " httpStatus=$it" }.orEmpty()
+        return record(AppEventLevel.Warn, "subscription ${operation.wire} failed stage=$stage code=$code$status elapsedMs=$elapsedMs")
     }
 
     /** The events kept in memory now, oldest first. Never waits for disk. */

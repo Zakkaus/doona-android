@@ -197,6 +197,36 @@ class SubAddViewModelTest {
     }
 
     @Test
+    fun `retry with clash meta recreates the failed provider and preserves the name URL and interval`() = runTest {
+        val url = "http://sub.example/api?token=secret"
+        val created = honk.provide(url)
+        val lastError = Json.parseToJsonElement("""{"code":"fetch_failed","message":"refused","details":{"stage":"http_status_rejected","http_status":403}}""")
+        val failed = JsonObject(created + ("last_error" to lastError))
+        honk.on("GET", "/api/v1/providers", 200, """{"providers":[$failed],"next_cursor":null}""")
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-failed"))
+        val vm = page()
+        vm.edit(vm.uiState.value.copy(link = url, name = "Harbor", interval = 7_200))
+        vm.import()
+        vm.confirmHttp()
+        advanceUntilIdle()
+        assertEquals(RvAddPhase.Failed(RvAddFailure.Refused(403), "s9"), vm.uiState.value.phase)
+        assertEquals(null, sent("user_agent"))
+
+        honk.on("DELETE", "/api/v1/providers/s9", 200, """{"deleted":1}""")
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-s1"))
+        vm.retryWithClashMeta()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.phase is RvAddPhase.Done)
+        assertFalse(vm.uiState.value.confirmHttp)
+        assertEquals(2, adds().size)
+        assertEquals(url, sent("url"))
+        assertEquals("Harbor", sent("name"))
+        assertEquals("7200", sent("update_interval"))
+        assertEquals("clash.meta", sent("user_agent"))
+        assertEquals("clash.meta", vm.uiState.value.userAgent)
+    }
+
+    @Test
     fun `the refusals honk gives an add show their reasons and keep what was typed`() = runTest {
         honk.on("GET", "/api/v1/providers", 200, """{"providers":[],"next_cursor":null}""")
         val answers = listOf(

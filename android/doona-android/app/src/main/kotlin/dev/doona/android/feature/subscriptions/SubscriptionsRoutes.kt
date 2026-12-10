@@ -221,6 +221,7 @@ internal fun SubAddRoute(
         },
         onDismissScan = viewModel::dismissScanProblem,
         onDismissSharedFileError = viewModel::dismissSharedFileError,
+        onRetryWithClashMeta = viewModel::retryWithClashMeta,
     )
     RvConfirmSheet(
         visible = state.confirmHttp,

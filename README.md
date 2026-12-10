@@ -37,6 +37,7 @@ On the welcome page, tap **Not now** to go straight to **Activity**. You can add
 
 - Search nodes, filter by subscription, and sort by **Latency**, **Name** or **Region**. Choose **Stability** when the nodes have enough measurements to compare. Open a node to see its latency history and connection details. Shareable nodes have **Copy share link** and **Show QR code** actions.
 - In **Add node**, paste share links one per line, scan a QR code, or use **Proxy chain** to put two to four existing nodes in order. You can add the resulting nodes to groups.
+- In **Add subscription**, choose a User-Agent preset or enter your own. Leave the field empty to use honk's default.
 - Update a subscription with **Update now**, or set its own update interval and User-Agent. Use **Download route** to fetch a subscription directly, by the routing rules, or through a group. This setting does not change how its nodes route traffic.
 - In **Settings**, pause scheduled subscription updates without changing individual intervals. **Reminders** can notify you when a subscription is within three days of expiry, has expired, or has used at least 90% of its quota.
 

@@ -52,9 +52,10 @@ internal fun RvSubAddSample(
     onLanConfirm: () -> Unit = {},
     onLanDismiss: () -> Unit = {},
     onScan: (() -> Unit)? = null,
+    onRetryWithClashMeta: (() -> Unit)? = null,
 ) {
     val done = state.phase as? RvAddPhase.Done
-    RvSubAdd(state, onChange, onPaste, onImport, onBack, done?.let { rvProtocolCounts(RvData.nodes, it.sub.id) }.orEmpty(), onScan = onScan)
+    RvSubAdd(state, onChange, onPaste, onImport, onBack, done?.let { rvProtocolCounts(RvData.nodes, it.sub.id) }.orEmpty(), onScan = onScan, onRetryWithClashMeta = onRetryWithClashMeta)
     RvLanSheet(lan, onLanConfirm, onLanDismiss)
 }
 

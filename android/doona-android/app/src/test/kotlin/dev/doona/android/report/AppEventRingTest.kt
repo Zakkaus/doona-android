@@ -2,6 +2,10 @@ package dev.doona.android.report
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
+import dev.doona.android.engine.SubscriptionFetchStage
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -42,6 +46,28 @@ class AppEventRingTest {
         install()
         val second = events.record(AppEventLevel.Info, ACTION, atEpochMs = 10)
         assertEquals(listOf(first, second), events.reportSnapshot())
+    }
+
+    @Test
+    fun subscriptionFailureSurvivesRestartWithoutUntrustedFields() = runTest {
+        install()
+        val refusal = EngineException(ErrorCode.FetchFailed, nativeCode = "fetch_failed", subscriptionFetch = SubscriptionFetchDetails(SubscriptionFetchStage.HttpStatusRejected, 403))
+        events.subscriptionFailure(SubscriptionOperation.Add, refusal, 19)
+        events.subscriptionFailure(SubscriptionOperation.Refresh, EngineException(ErrorCode.Busy, nativeCode = "secrettoken"), 7)
+        runCurrent()
+        install()
+
+        val scrubber = ReportScrubber(RedactionOptions(showVisitedDomains = true))
+        assertEquals(
+            listOf(
+                "subscription add failed stage=http_status_rejected code=fetch_failed httpStatus=403 elapsedMs=19",
+                "subscription refresh failed stage=request code=Busy elapsedMs=7",
+            ),
+            events.reportSnapshot().map(scrubber::eventText),
+        )
+        assertFalse(file.readText().contains("secrettoken"))
+        val forged = "subscription refresh failed stage=privatehost code=token elapsedMs=7"
+        assertEquals(REDACTED, scrubber.eventText(AppEvent(0, AppEventLevel.Warn, forged)))
     }
 
     @Test

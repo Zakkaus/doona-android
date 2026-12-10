@@ -41,7 +41,8 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     if (response.status in 200..299) return response.body
     val error = runCatching { nativeJson.parseToJsonElement(response.body).jsonObject["error"]?.jsonObject }.getOrNull()
     val details = error?.get("details") as? JsonObject
-    if (landed(details)) throw EngineException(ErrorCode.Unconfirmed)
+    val nativeCode = (error?.get("code") as? JsonPrimitive)?.contentOrNull
+    if (landed(details)) throw EngineException(ErrorCode.Unconfirmed, nativeCode = nativeCode)
     // A node a group or proxy chain still uses: honk names them, and only removing them there lets it go.
     val users = listOf("groups", "chains").flatMap { key -> (details?.get(key) as? JsonArray).orEmpty().map { it.jsonPrimitive.content } }
     if (response.status == 409 && users.isNotEmpty()) throw EngineException(ErrorCode.InUse, users)
@@ -50,7 +51,7 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     if (response.status == 422 && namesTunSetting(details)) throw EngineException(ErrorCode.TunSetting)
     // A refresh refused for the one already running names it, so the caller can wait for that one.
     val running = if (response.status == 409) (details?.get("operation_id") as? JsonPrimitive)?.contentOrNull else null
-    throw EngineException(nativeErrorCode(response.status, error, details, method, path, conflict), operationId = running)
+    throw EngineException(nativeErrorCode(response.status, error, details, method, path, conflict), operationId = running, nativeCode = nativeCode)
 }
 
 /** Whether a refused configuration's diagnostics name a TUN option honk cannot run embedded. */

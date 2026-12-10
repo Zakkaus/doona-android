@@ -123,7 +123,9 @@ class SubscriptionsViewModelTest {
     fun `honk's report of a failed fetch shows the banner too`() = runTest {
         honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample-failed"))
         val page = list().uiState.value.page
-        assertEquals(RvSubFailure("s1", ErrorCode.FetchFailed), page.failed)
+        assertEquals(ErrorCode.FetchFailed, page.failed?.code)
+        assertEquals("s1", page.failed?.id)
+        assertEquals("connection_failed", page.failed?.fetch?.stage?.wire)
     }
 
     @Test
