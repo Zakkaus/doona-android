@@ -78,10 +78,7 @@ import kotlin.math.roundToInt
  * are any: press about 60 ms, nav collapse about 130 ms, a push at once (here a slide, as a tab switch's, [TAB_MS]), a theme cross-fade
  * 330 ms, the pull-down's reveal about 700 ms and return about 400 ms, decelerating with no overshoot, a long press at
  * about 500 ms. Every animation reads them through [RvMotionScale], which makes each instant at animator scale 0.
- *
- * One motion per scene type; code outside the design system names the type it is, never its own spec
- * (`tools/check-motion.sh` fails on one):
- * push or pop: an end-side slide on [TAB_MS]'s spring (`app/RvTransitions.kt`); tab switch: a sideways slide on the
+ * One motion per scene type, never a page's own spec (`tools/check-motion.sh`). Push or pop: an end-side slide on [TAB_MS]'s spring (`app/RvTransitions.kt`); tab switch: a sideways slide on the
  * same spring ([RvKept], owner 2026-12-01); search: fade and rise in [SEARCH_MS]; sheet or menu: [MENU_MS]/[MENU_OUT_MS];
  * in-page state: [FADE_MS] fade ([RvFadeThrough], [RvValueFade], [RvLookFade]); rows: [ITEM_MS]/[ITEM_OUT_MS]; fold: [MOVE_MS].
  */
