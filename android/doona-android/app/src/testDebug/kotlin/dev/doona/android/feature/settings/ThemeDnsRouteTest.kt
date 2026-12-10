@@ -19,7 +19,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -167,8 +166,7 @@ class ThemeDnsRouteTest {
         val honk = honk()
         compose.rvContent(dark = false) { DnsRoute(honk, onBack = {}, onServers = {}, onRules = {}) }
         compose.onNodeWithText(QUAD9).performClick()
-        // The choice shows at once, while honk is still writing, and the rows wait for it.
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText(QUAD9) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        // The immediate choice is DnsViewModelTest's; here the fake honk's reload may already have replaced it.
         // A preset also names the server after itself.
         assertEquals("quad9: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy", written(honk, 1, "quad9"))
         compose.waitUntil(5_000) { honk.calls.count { it.path == "/api/v1/operations/op-config-01" } >= 1 }
