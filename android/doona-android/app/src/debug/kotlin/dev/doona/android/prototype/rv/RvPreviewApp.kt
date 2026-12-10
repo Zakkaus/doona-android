@@ -141,9 +141,8 @@ internal fun RvPreviewApp(options: RvMotionOptions = RvMotionOptions(), start: R
     // map's pulse); a frame where nothing moves votes nothing.
     Box(Modifier.fillMaxSize().preferredFrameRate(FrameRateCategory.High), propagateMinConstraints = true) {
         RvLookFade(dark to settings.appearance) { (lookDark, appearance) ->
-            val scheme = remember(context, appearance, lookDark) {
-                rvColorScheme(appearance.accent, lookDark, appearance.mode == RvThemeMode.Black) { rvSystemScheme(context, lookDark) }
-            }
+            val black = appearance.mode == RvThemeMode.Black
+            val scheme = remember(context, appearance, lookDark) { rvColorScheme(appearance.accent, lookDark, black) { rvSystemScheme(context, lookDark) } }
             RvTheme(scheme, lookDark) {
                 RvSample(options, start, settings) { settings = it }
             }
