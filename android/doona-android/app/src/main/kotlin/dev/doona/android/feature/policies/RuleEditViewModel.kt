@@ -64,6 +64,7 @@ internal class RuleEditViewModel(
     private val state = MutableStateFlow(RuleEditUiState())
     private var read: HonkPolicyRead? = null
     private var failedWrite: (() -> Unit)? = null
+    private var movedTo: Int? = null
 
     val uiState: StateFlow<RuleEditUiState> = state.asStateFlow()
 
@@ -107,15 +108,14 @@ internal class RuleEditViewModel(
     fun move(index: Int) {
         val read = read?.takeUnless { state.value.at?.sourceOnly == true } ?: return
         val other = read.rules.rules.filterNot { it.isFallback }.getOrNull(index - 1) ?: return
-        // honk numbers rules by place, so the moved rule takes the id of the one it changed places with.
-        write(landed = { ruleId = other.id }) { config, current ->
+        write(moveTo = index) { config, current ->
             val rule = rule(current) ?: throw EngineException(ErrorCode.NotFound)
             statementAt(config, rule.source).swapped(statementAt(config, other.source))
         }
     }
 
-    /** Writes [edit]'s file; once honk took it the page leaves, or with [landed] (a move) it reads the rule again. */
-    private fun write(landed: (() -> Unit)? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, edit: (HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>) {
+    /** Writes [edit]'s file; once honk took it the page leaves, or reads the rule again at [moveTo]. */
+    private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, edit: (HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>) {
         snapshot ?: return
         failedWrite = null
         state.update { it.copy(writeFailure = null) }
@@ -136,16 +136,16 @@ internal class RuleEditViewModel(
                     state.update { it.copy(writeFailure = ErrorCode.Busy) }
                     return@launch
                 }
-                if (landed == null) {
+                if (moveTo == null) {
                     state.update { it.copy(done = true) }
                 } else {
-                    landed()
+                    movedTo = moveTo
                     load()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                failedWrite = { write(landed, snapshot, candidate, edit) }
+                failedWrite = { write(moveTo, snapshot, candidate, edit) }
                 state.update { it.copy(writeFailure = error.errorCode()) }
             }
         }
@@ -160,7 +160,13 @@ internal class RuleEditViewModel(
             val groups = read.policyGroups(read.nodes(places))
             val main = read.mainGroupId?.let(groups::get)
             val targets = listOfNotNull(main) + groups.values.filter { it.id != main?.id }
-            val rule = ruleId?.let { rule(read) ?: throw EngineException(ErrorCode.NotFound) }
+            val rule = ruleId?.let {
+                val index = movedTo
+                val found = if (index == null) rule(read) else read.rules.rules.asSequence().filterNot { it.isFallback }.elementAtOrNull(index - 1)
+                found ?: throw EngineException(ErrorCode.NotFound)
+            }
+            ruleId = rule?.id
+            movedTo = null
             state.update {
                 it.copy(
                     draft = rule?.let { r -> ruleDraft(r, read) } ?: RvRuleDraft(

@@ -59,6 +59,29 @@ class HonkTemplatesTest {
     }
 
     @Test
+    fun adsWithOnlyAnImplicitFallbackGoInTheMainFilesRequestBlock() {
+        val ads = "qname(geosite:category-ads-all) -> reject"
+        val fallback = dns(HonkDnsRule("i:1:dns_request:fallback", 0, "fallback: default", "upstream", "default", null, "fallback"))
+        val emptyRequest = "        request {\n        }\n"
+        val include = source("i", "dns {\n    routing {\n$emptyRequest    }\n}\n", "include")
+        val withAds = "        request {\n            $ads\n        }\n"
+        val response = "        response {\n            fallback: accept\n        }\n"
+        val mainWithDns = "dns {\n    routing {\n"
+        val end = "    }\n}\n"
+        for ((original, expected) in listOf(
+            "# main\n" to "# main\n$mainWithDns$withAds$end",
+            "dns {\n}\n" to "$mainWithDns$withAds$end",
+            "$mainWithDns$response$end" to "$mainWithDns$response$withAds$end",
+            "$mainWithDns$emptyRequest$response$end" to "$mainWithDns$withAds$response$end",
+        )) {
+            val main = source("main", original)
+            val (file, written) = checkNotNull(adsEdit(HonkConfig(listOf(main, include), "g"), fallback, on = true))
+            assertEquals(main, file)
+            assertEquals(expected, written)
+        }
+    }
+
+    @Test
     fun aTemplateTakesTheRoutingKeepsTheFilesGroupsAddsItsOwnAndKeepsQuic() {
         val hand = HonkTemplates.text("cn-direct").replace("    fallback: proxy\n", "    domain(suffix: corp.example) -> direct\n    fallback: proxy\n")
         val routing = HonkRouting.of(config(HonkRouting.of(config(hand)).withBlockQuic()))

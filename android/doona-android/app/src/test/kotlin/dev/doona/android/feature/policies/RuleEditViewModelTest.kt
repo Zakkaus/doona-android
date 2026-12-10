@@ -5,6 +5,8 @@ import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -182,6 +184,38 @@ class RuleEditViewModelTest {
         vm.apply()
         advanceUntilIdle()
         assertEquals(commented.toMutableList().also { it[66] = "    domain(suffix: vpn.corp.example) -> direct  # work VPN" }, written())
+    }
+
+    @Test
+    fun moveReloadsTheRuleAtItsNewPlaceWhenHonkChangesIds() = runTest {
+        val rules = HonkFixtures.body("rules/rv-sample-hand").replace("traffic:", "instance:42:rule:")
+        honk.on("GET", "/api/v1/rules", 200, rules)
+        val first = "dip(geoip:cn)"
+        val second = "domain(suffix: corp.example)"
+        val movedRules = rules.replace("generation-42", "generation-43").replace("instance:42:", "instance:43:")
+            .replace(Regex("${Regex.escape(first)}|${Regex.escape(second)}")) { if (it.value == first) second else first }
+        val movedConfig = HonkFixtures.body("config/rv-sample-hand").replace("generation-42", "generation-43")
+            .replace("${before[65]}\\n${before[66]}", "${before[66]}\\n${before[65]}")
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                val response = honk.call(method, path, body, headers)
+                if (method == "GET" && path == "/api/v1/operations/op-config-01") {
+                    honk.on("GET", "/api/v1/rules", 200, movedRules)
+                    honk.on("GET", "/api/v1/config", 200, movedConfig)
+                }
+                return response
+            }
+        }
+        val vm = RuleEditViewModel(api, "instance:42:rule:4", io = io)
+        vm.move(4)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.readFailure)
+        assertEquals("corp.example", vm.uiState.value.draft?.value)
+        assertEquals(4, vm.uiState.value.at?.index)
+        vm.retry()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.readFailure)
+        assertEquals("corp.example", vm.uiState.value.draft?.value)
     }
 
     @Test

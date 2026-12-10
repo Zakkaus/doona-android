@@ -92,22 +92,26 @@ internal fun withoutBlockQuic(config: HonkConfig, rules: HonkRules): Pair<HonkSo
 internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expression == ADS }
 
 /**
- * The file of [config] that turns 封鎖廣告 [on] or off, with the file's new text: on puts the rule first in the DNS
- * requests of the file whose request fallback honk runs, off takes it out of the file honk read it from. Null when there
- * is nothing to change.
+ * The file and new text for 封鎖廣告: on puts the rule first in the running DNS requests, or in the main file when
+ * the request fallback is implicit and no request rules are written. Off removes the rule from its source file.
+ * Null when there is nothing to change.
  */
 internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<HonkSource, String>? {
-    val sources = config.sources.associateBy { it.id }
     if (!on) {
         val at = dns.request.firstOrNull { it.expression == ADS }?.source ?: return null
-        val source = sources[at.sourceId] ?: throw EngineException(ErrorCode.Busy)
+        val source = config.sources.firstOrNull { it.id == at.sourceId } ?: throw EngineException(ErrorCode.Busy)
         val lines = source.content.lines()
         if (daeCode(lines.getOrNull(at.line - 1).orEmpty()) != ADS) throw EngineException(ErrorCode.Busy)
         return source to lines.filterIndexed { index, _ -> index != at.line - 1 }.joinToString("\n")
     }
     if (blocksAds(dns)) return null
-    val at = dns.request.lastOrNull { it.source != null }?.source ?: throw EngineException(ErrorCode.InvalidArgument)
-    val source = sources[at.sourceId] ?: throw EngineException(ErrorCode.Busy)
+    val at = dns.request.lastOrNull { it.source != null }?.source
+    if (at == null) {
+        val main = config.main
+        val anchor = dns.requestFallbackAnchor?.takeIf { it.sourceId == main.id }
+        return insertStatements(HonkConfig(listOf(main), config.generationId), anchor?.place, listOf(ADS), "dns", ROUTING, "request")
+    }
+    val source = config.sources.firstOrNull { it.id == at.sourceId } ?: throw EngineException(ErrorCode.Busy)
     val lines = source.content.lines()
     val body = daeBlock(source.content, "dns", ROUTING, "request") ?: throw EngineException(ErrorCode.Busy)
     val indent = lines.getOrNull(body.first)?.takeWhile { it == ' ' } ?: "$INDENT$INDENT$INDENT"
