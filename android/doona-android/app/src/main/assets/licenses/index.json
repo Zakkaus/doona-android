@@ -6671,6 +6671,19 @@
     },
     {
       "kind": "maven",
+      "name": "me.tatarka.google.material:material-color-utilities",
+      "version": "0.1.2",
+      "license": "Apache-2.0",
+      "bodies": [
+        "Apache-2.0"
+      ],
+      "source": "https://github.com/evant/material-color-utilities",
+      "attribution": [],
+      "notice": "",
+      "extras": []
+    },
+    {
+      "kind": "maven",
       "name": "org.checkerframework:checker-qual",
       "version": "3.42.0",
       "license": "MIT",

@@ -43,8 +43,8 @@ import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvPullDown
 import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.designsystem.rv.RvTheme
-import dev.doona.android.designsystem.rv.accented
 import dev.doona.android.designsystem.rv.rememberRvPullState
+import dev.doona.android.designsystem.rv.rvColorScheme
 import dev.doona.android.designsystem.rv.rvEverySample
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.designsystem.rv.rvSystemSchemes
@@ -62,6 +62,7 @@ import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvSettingsState
+import dev.doona.android.feature.model.RvThemeMode
 import dev.doona.android.feature.model.fastest
 import dev.doona.android.feature.nodes.RvNodeDetail
 import dev.doona.android.feature.nodes.RvNodesPage
@@ -140,7 +141,10 @@ internal fun RvPreviewApp(options: RvMotionOptions = RvMotionOptions(), start: R
     // map's pulse); a frame where nothing moves votes nothing.
     Box(Modifier.fillMaxSize().preferredFrameRate(FrameRateCategory.High), propagateMinConstraints = true) {
         RvLookFade(dark to settings.appearance) { (lookDark, appearance) ->
-            RvTheme(rvSystemScheme(lookDark).accented(appearance.accent, lookDark), lookDark) {
+            val scheme = remember(context, appearance, lookDark) {
+                rvColorScheme(appearance.accent, lookDark, appearance.mode == RvThemeMode.Black) { rvSystemScheme(context, lookDark) }
+            }
+            RvTheme(scheme, lookDark) {
                 RvSample(options, start, settings) { settings = it }
             }
         }

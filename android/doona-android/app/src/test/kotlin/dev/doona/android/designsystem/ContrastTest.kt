@@ -2,6 +2,7 @@ package dev.doona.android.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import dev.doona.android.designsystem.rv.RV_ACCENTS
 import dev.doona.android.designsystem.theme.DoonaColors
 import dev.doona.android.designsystem.theme.contrastRatio
 import dev.doona.android.testing.Seed
@@ -10,8 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * WCAG contrast of every colour role against the fills it is drawn on. The roles derive from the wallpaper's scheme, so
- * the rules hold for the owner's Cyan, a warm Orange and a dark Navy accent, each in light and dark.
+ * WCAG contrast of each role against its fills for wallpaper schemes and every fixed accent in light and dark.
  */
 class ContrastTest {
     private class Theme(val name: String, val c: DoonaColors) {
@@ -20,6 +20,8 @@ class ContrastTest {
 
     private val themes = Seed.entries.flatMap { seed ->
         listOf(false, true).map { dark -> Theme("${seed.name} ${if (dark) "dark" else "light"}", seedColors(dark, seed)) }
+    } + RV_ACCENTS.flatMapIndexed { index, accent ->
+        listOf(false, true).map { dark -> Theme("accent ${index + 1} dark=$dark", DoonaColors(accent.scheme(dark), dark)) }
     }
 
     private class Check(val what: String, val ratio: Float, val minimum: Float)

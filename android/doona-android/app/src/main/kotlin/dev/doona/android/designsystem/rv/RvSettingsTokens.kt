@@ -79,7 +79,7 @@ internal object RvSettingsAlpha {
     const val HERO_DOTS = 0.5f
 }
 
-/** The fixed accent colours, each a primary in light; the dark theme's is the same hue lifted toward white. */
+/** Fixed seeds and the lift used for dark swatches on the theme page. */
 internal object RvAccentColors {
     val teal = Color(0xFF00897B)
     val blue = Color(0xFF366AD1)
@@ -87,9 +87,5 @@ internal object RvAccentColors {
     val orange = Color(0xFFD9680B)
     val pink = Color(0xFFD6336C)
 
-    /** How far the dark primary and the light container move toward white. */
     const val DARK_LIFT = 0.45f
-    const val CONTAINER_LIGHT = 0.85f
-    const val CONTAINER_DARK = 0.7f
-    val onPrimaryDark = Color(0xFF1B1B1F)
 }

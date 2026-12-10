@@ -59,7 +59,6 @@ import dev.doona.android.designsystem.rv.RvSettingsSpace
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
-import dev.doona.android.designsystem.rv.primary
 import dev.doona.android.designsystem.rv.rvActionRowFit
 import dev.doona.android.designsystem.rv.rvPress
 import dev.doona.android.engine.ErrorCode
@@ -222,7 +221,7 @@ private fun ColorRow(accent: Int, schemes: RvSchemes, onClose: () -> Unit, onAcc
                     end = RvSpace.gutter - (RvSize.touch - RvSettingsSize.accentDisc) / 2,
                 ),
         ) { each, column ->
-            val color = if (each == 0) schemes.primary(dark = true) else RV_ACCENTS[each - 1].primary(dark)
+            val color = if (each == 0) schemes.primary(dark = true) else RV_ACCENTS[each - 1].swatch(dark)
             val split = if (each == 0) schemes.primary(dark = false) else null
             RvNamedColorChoice(color, stringResource(RV_THEMES[each]), accent == each, true, { onAccent(each) }, column, split, maxLines = 4)
         }

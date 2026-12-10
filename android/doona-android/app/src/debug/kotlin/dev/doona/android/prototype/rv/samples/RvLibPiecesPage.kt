@@ -46,7 +46,6 @@ import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatsAlpha
 import dev.doona.android.designsystem.rv.RvStatsSize
 import dev.doona.android.designsystem.rv.RvUsageSize
-import dev.doona.android.designsystem.rv.primary
 import dev.doona.android.designsystem.rv.rvPictureFrame
 import dev.doona.android.feature.model.RvThemeMode
 
@@ -171,7 +170,7 @@ private fun ColorChoice(schemes: RvSchemes) {
                     val own = stringResource(R.string.rv_settings_accent_system)
                     RvNamedColorChoice(schemes.primary(dark = true), own, true, enabled, {}, Modifier.weight(1f), schemes.primary(dark = false))
                     RV_ACCENTS.forEach { accent ->
-                        RvNamedColorChoice(accent.primary(Rv.colors.dark), stringResource(accent.name), false, enabled, {}, Modifier.weight(1f))
+                        RvNamedColorChoice(accent.swatch(Rv.colors.dark), stringResource(accent.name), false, enabled, {}, Modifier.weight(1f))
                     }
                 }
             }

@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.data.settings.AppSettings
@@ -13,7 +14,9 @@ import dev.doona.android.data.settings.ThemeAccent
 import dev.doona.android.data.settings.ThemeAppearance
 import dev.doona.android.data.settings.ThemeMode
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvAccentColors
 import dev.doona.android.designsystem.theme.DoonaTheme
+import dev.doona.android.testing.seedColorScheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,13 +47,15 @@ class AppThemeTest {
     @Test
     fun aStoredChangeFadesToTheNewLookKeepingThePagesState() {
         val settings = AppSettings(AppSettings.store(io) { folder.root.resolve("app_settings.preferences_pb") })
-        fun store(mode: ThemeMode) = runBlocking { settings.setAppearance(ThemeAppearance(mode, ThemeAccent.System)) }
+        fun store(mode: ThemeMode, accent: ThemeAccent = ThemeAccent.System) = runBlocking { settings.setAppearance(ThemeAppearance(mode, accent)) }
         store(ThemeMode.Light)
         val pages = mutableListOf<Any>()
         var rvDark: Boolean? = null
         var oldDark: Boolean? = null
         var page: Color? = null
         var card: Color? = null
+        var secondaryContainer: Color? = null
+        var uploadLine: Color? = null
         var cardRim: Color? = null
         var controlRim: Color? = null
         compose.setContent {
@@ -61,22 +66,31 @@ class AppThemeTest {
                 oldDark = DoonaTheme.colors.page == Rv.colors.page && Rv.colors.dark
                 page = Rv.colors.page
                 card = Rv.colors.card
+                secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
+                uploadLine = Rv.colors.up.line
                 cardRim = Rv.colors.cardRim
                 controlRim = Rv.colors.controlRim
             }
         }
         compose.waitUntil(WAIT_MS) { rvDark == false }
-        store(ThemeMode.Dark)
+        val seed = RvAccentColors.orange.toArgb()
+        val light = seedColorScheme(seed, dark = false)
+        store(ThemeMode.Light, ThemeAccent.Orange)
+        compose.waitUntil(WAIT_MS) { page == light.surfaceContainerLow }
+        assertEquals(light.secondaryContainer, secondaryContainer)
+        assertEquals(light.tertiary, uploadLine)
+        store(ThemeMode.Dark, ThemeAccent.Orange)
         compose.waitUntil(WAIT_MS) { rvDark == true }
         compose.waitForIdle()
         assertEquals("both layers take the new look together", true, oldDark)
         assertSame("the page under the theme is the same one", pages.first(), pages.last())
         assertEquals("深色's card stands above the page, with no rim", true, card != page && cardRim == null)
-        store(ThemeMode.Black)
+        store(ThemeMode.Black, ThemeAccent.Orange)
         compose.waitUntil(WAIT_MS) { page == Color.Black }
         compose.waitForIdle()
         assertEquals("純黑 is dark, and its card is the page's black", true, rvDark == true && card == Color.Black)
         assertEquals("純黑's card is told from the page by the controls' rim", true, cardRim != null && cardRim == controlRim)
+        assertEquals(seedColorScheme(seed, dark = true).tertiary, uploadLine)
     }
 
     @Test

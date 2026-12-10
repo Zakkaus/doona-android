@@ -7,11 +7,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import dev.doona.android.R
 import dev.doona.android.designsystem.theme.DoonaTheme
 
-/** One accent: its name for a screen reader and its primary in the light theme. */
-internal class RvAccent(@StringRes val name: Int, val light: Color)
+internal class RvAccent(@StringRes val name: Int, private val seed: Color) {
+    private val lightScheme by lazy { tonalSpot(seed.toArgb(), false) }
+    private val darkScheme by lazy { tonalSpot(seed.toArgb(), true) }
+
+    fun scheme(dark: Boolean): ColorScheme = if (dark) darkScheme else lightScheme
+
+    fun swatch(dark: Boolean): Color = if (dark) lerp(seed, Color.White, RvAccentColors.DARK_LIFT) else seed
+}
 
 /** The fixed colours the theme page offers after the first theme, which follows the system's scheme (S8-10). */
 internal val RV_ACCENTS = listOf(
@@ -28,22 +35,10 @@ internal val RV_ACCENTS = listOf(
  */
 internal val RV_THEMES: List<Int> = listOf(R.string.rv_settings_accent_system) + RV_ACCENTS.map { it.name }
 
-/** The accent as a primary: as it is in light, lifted toward white in dark so it keeps its contrast on the black page. */
-internal fun RvAccent.primary(dark: Boolean): Color = if (dark) lerp(light, Color.White, RvAccentColors.DARK_LIFT) else light
-
-/**
- * This scheme under swatch [accent]: itself for 0 (the scheme's own primary), else with the [accent]-th of [RV_ACCENTS]
- * for its primary roles, which are what the 活動 page's dots, positive hue and download line read.
- */
-internal fun ColorScheme.accented(accent: Int, dark: Boolean): ColorScheme {
-    if (accent == 0) return this
-    val primary = RV_ACCENTS[accent - 1].primary(dark)
-    return copy(
-        primary = primary,
-        onPrimary = if (dark) RvAccentColors.onPrimaryDark else Color.White,
-        primaryContainer = if (dark) lerp(primary, Color.Black, RvAccentColors.CONTAINER_DARK) else lerp(primary, Color.White, RvAccentColors.CONTAINER_LIGHT),
-        onPrimaryContainer = onSurface,
-    )
+/** Read the wallpaper only for the system choice. Pure black changes the ground, not the chosen palette. */
+internal inline fun rvColorScheme(accent: Int, dark: Boolean, black: Boolean, system: () -> ColorScheme): ColorScheme {
+    val scheme = if (accent == 0) system() else RV_ACCENTS[accent - 1].scheme(dark)
+    return if (dark && black) scheme.pureBlack() else scheme
 }
 
 /**
@@ -61,15 +56,14 @@ internal fun ColorScheme.pureBlack(): ColorScheme =
 
 /** A light and a dark scheme, the wallpaper's in the app and fixed seeds in tests, which pages pass on without opening. */
 @Immutable
-internal class RvSchemes(private val light: ColorScheme, private val dark: ColorScheme) {
-    /** The scheme for [dark] or light under swatch [accent] ([accented]). */
-    fun scheme(dark: Boolean, accent: Int = 0): ColorScheme = (if (dark) this.dark else light).accented(accent, dark)
+internal class RvSchemes(private val light: ColorScheme, private val dark: ColorScheme, private val black: Boolean = false) {
+    fun scheme(dark: Boolean, accent: Int = 0): ColorScheme = rvColorScheme(accent, dark, black) { if (dark) this.dark else light }
 
     /** The RV roles of the light or [dark] scheme, without an accent: the theme page's mode pictures. */
     fun colors(dark: Boolean): RvColors = RvColors(scheme(dark), dark)
 
     /** These schemes with the dark one in 純黑 ([ColorScheme.pureBlack]). */
-    fun pureBlack(): RvSchemes = RvSchemes(light, dark.pureBlack())
+    fun pureBlack(): RvSchemes = RvSchemes(light, dark, black = true)
 
     /** The scheme's own primary, the first swatch. */
     fun primary(dark: Boolean): Color = scheme(dark).primary

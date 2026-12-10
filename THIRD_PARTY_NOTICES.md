@@ -2619,6 +2619,11 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](http://code.google.com/p/atinject/)
 
 
+### me.tatarka.google.material:material-color-utilities 0.1.2
+
+maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://github.com/evant/material-color-utilities)
+
+
 ### org.checkerframework:checker-qual 3.42.0
 
 maven · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1264) · [Source](https://checkerframework.org/)

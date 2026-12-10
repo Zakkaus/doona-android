@@ -308,6 +308,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.compose)
     implementation(libs.zxing.core)
+    implementation(libs.material.color.utilities)
     // Installs the shipped baseline profile on a sideload or an adb install too, where no store applies it.
     implementation(libs.profileinstaller)
 

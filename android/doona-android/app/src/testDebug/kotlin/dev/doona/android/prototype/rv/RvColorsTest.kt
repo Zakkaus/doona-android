@@ -3,18 +3,70 @@ package dev.doona.android.prototype.rv
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import dev.doona.android.designsystem.rv.RV_ACCENTS
+import dev.doona.android.designsystem.rv.RV_THEMES
 import dev.doona.android.designsystem.rv.RvColors
 import dev.doona.android.designsystem.rv.RvContrast
 import dev.doona.android.designsystem.rv.rvContrast
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The RV sample's contrast rules, computed from its colour roles in the owner's wallpaper scheme, light and dark, so a
- * token change that breaks one fails here rather than in a golden nobody measures.
- */
+/** Contrast on the wallpaper scheme and each fixed palette, including pure black surfaces. */
 class RvColorsTest {
-    private val themes = listOf(false, true).map { dark -> RvColors(seedColorScheme(Seed.Cyan.argb, dark), dark) }
+    private val schemes = seedSchemes()
+    private val themes = RV_THEMES.indices.flatMap { accent ->
+        listOf(schemes.scheme(false, accent) to false, schemes.scheme(true, accent) to true, schemes.pureBlack().scheme(true, accent) to true)
+            .map { (scheme, dark) -> RvColors(scheme, dark) }
+    }
+
+    @Test
+    fun fixedAccentsUseTheirSeedForTintsSurfacesAndFixedRoles() {
+        RV_ACCENTS.forEachIndexed { index, accent ->
+            for (dark in listOf(false, true)) {
+                val expected = seedColorScheme(accent.swatch(false).toArgb(), dark)
+                val actual = schemes.scheme(dark, index + 1)
+                assertEquals(expected.secondary, actual.secondary)
+                assertEquals(expected.tertiary, actual.tertiary)
+                assertEquals(expected.surfaceContainer, actual.surfaceContainer)
+                assertEquals(expected.outline, actual.outline)
+                assertEquals(expected.inversePrimary, actual.inversePrimary)
+                assertEquals(expected.primaryFixed, actual.primaryFixed)
+            }
+        }
+    }
+
+    @Test
+    fun blackChangesTheGroundButKeepsTheChosenPalette() {
+        val system = schemes.pureBlack().colors(true)
+        for (accent in RV_THEMES.indices) {
+            val dark = schemes.scheme(true, accent)
+            val black = schemes.pureBlack().scheme(true, accent)
+            assertEquals(Color.Black, black.surfaceContainerLow)
+            assertEquals(Color.Black, black.surfaceContainerLowest)
+            assertEquals(dark.surfaceContainerHighest, black.surfaceContainerHighest)
+            assertEquals(dark.tertiary, black.tertiary)
+            val colors = RvColors(black, true)
+            assertEquals(system.navGlass.over.compositeOver(system.page), colors.navGlass.over.compositeOver(colors.page))
+        }
+        assertSame(schemes.scheme(false), schemes.pureBlack().scheme(false))
+    }
+
+    @Test
+    fun labelsAndTrafficLinesReadOnTheirFills() {
+        for (c in themes) {
+            for (fill in listOf(c.page, c.card, c.discOnCard, c.pill)) {
+                assertAtLeast("${c.name} text", RvContrast.TEXT_MIN, c.text, fill)
+                assertAtLeast("${c.name} secondary text", RvContrast.TEXT_MIN, c.textSecondary, fill)
+            }
+            assertAtLeast("${c.name} positive label", RvContrast.TEXT_MIN, c.onPositive, c.positive)
+            for (series in listOf(c.down, c.up)) {
+                for (fill in listOf(c.page, c.card, series.disc)) assertAtLeast("${c.name} traffic line", RvContrast.MARK, series.line, fill)
+            }
+        }
+    }
 
     /** Item 1: each thumb 3:1 on its track, each track (or its outline) 3:1 on the card, on and off. */
     @Test
@@ -34,10 +86,12 @@ class RvColorsTest {
      */
     @Test
     fun darkGlassStandsOffThePageAndTheCard() {
-        val c = themes.single { it.dark }
-        for ((what, tint) in listOf("capsule" to c.navGlass.over, "top bar disc" to c.controlGlass.over)) {
-            assertAtLeast("$what over the page", GLASS_ON_PAGE, tint.compositeOver(c.page), c.page)
-            assertAtLeast("$what over a card", GLASS_ON_CARD, tint.compositeOver(c.card), c.card)
+        for (c in themes.filter { it.dark }) {
+            for ((what, tint) in listOf("capsule" to c.navGlass.over, "top bar disc" to c.controlGlass.over)) {
+                // Pure black has no separate page step: the page and the card are the same fill.
+                if (c.page != c.card) assertAtLeast("$what over the page", GLASS_ON_PAGE, tint.compositeOver(c.page), c.page)
+                assertAtLeast("$what over a card", GLASS_ON_CARD, tint.compositeOver(c.card), c.card)
+            }
         }
     }
 
@@ -71,7 +125,7 @@ class RvColorsTest {
         }
     }
 
-    private val RvColors.name get() = if (dark) "dark" else "light"
+    private val RvColors.name get() = "primary=$positive dark=$dark page=$page"
 
     private fun assertAtLeast(what: String, ratio: Float, a: Color, b: Color) {
         val measured = rvContrast(a, b)
