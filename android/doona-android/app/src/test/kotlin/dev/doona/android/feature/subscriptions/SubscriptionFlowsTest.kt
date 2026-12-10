@@ -251,7 +251,7 @@ class SubscriptionFlowsTest {
                     onOpen = { backStack.push(SubDetailKey(it)) },
                     onAdd = { backStack.push(SubAddKey) },
                     viewModel = remember { SubscriptionsViewModel(honk, io = Dispatchers.Unconfined) },
-                    nodes = remember { AddNodeViewModel(honk, HeldClipboard(), io = Dispatchers.Unconfined) },
+                    nodes = remember { AddNodeViewModel(honk, HeldClipboard(), scope, io = Dispatchers.Unconfined) },
                 )
             }
             entry<SubAddKey> { key ->

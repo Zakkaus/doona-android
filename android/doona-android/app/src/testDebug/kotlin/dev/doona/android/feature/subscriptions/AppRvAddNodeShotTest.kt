@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -438,19 +439,17 @@ class AppRvAddNodeShotTest {
         onNodeWithText(string(R.string.rv_scan_not_link)).assertIsDisplayed()
     }
 
-    /** The view model of the sheet [Subs] composed, for [scanOther]. */
     private var addNodes: AddNodeViewModel? = null
 
-    /** 訂閱 on [build]'s honk, the 組態內 card reading it on [io]. */
     @Composable
     private fun Subs(io: CoroutineDispatcher = Dispatchers.Unconfined, build: () -> InlineHonk = ::honk) {
         val honk = remember { build() }
         val subscriptions = remember { SubscriptionsViewModel(honk, clock = { RvData.nowEpochMs }, io = Dispatchers.Unconfined) }
-        val nodes = remember { AddNodeViewModel(honk, AndroidClipboardLinks(clipboard()), io, previewDelayMs = 0).also { addNodes = it } }
+        val scope = rememberCoroutineScope()
+        val nodes = remember { AddNodeViewModel(honk, AndroidClipboardLinks(clipboard()), scope, io, previewDelayMs = 0).also { addNodes = it } }
         SubscriptionsRoute(onBack = {}, onOpen = {}, onAdd = {}, clock = { RvData.nowEpochMs }, viewModel = subscriptions, nodes = nodes)
     }
 
-    /** The page's 新增 tapped: its menu of 訂閱 and 節點. */
     private fun ComposeContentTestRule.menu() {
         onNodeWithText(string(R.string.rv_list_add)).performClick()
         waitForIdle()

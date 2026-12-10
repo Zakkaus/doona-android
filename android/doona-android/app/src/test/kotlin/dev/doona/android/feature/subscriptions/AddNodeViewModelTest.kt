@@ -1,12 +1,19 @@
 package dev.doona.android.feature.subscriptions
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.Node
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,6 +22,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +46,7 @@ class AddNodeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.model(honk: InlineHonk = honk(), clipboard: ClipboardLinks = HeldClipboard(), io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) =
-        AddNodeViewModel(honk, clipboard, io).also { vm ->
+        AddNodeViewModel(honk, clipboard, this + UnconfinedTestDispatcher(testScheduler), io).also { vm ->
             vm.load()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         }
@@ -153,6 +166,36 @@ class AddNodeViewModelTest {
         assertEquals("        filter: name('新加坡 05')", written.lines()[written.lines().indexOf("    JP {") + 2])
         assertNull(vm.uiState.value.added?.failed)
         assertEquals(2, vm.uiState.value.added?.count)
+    }
+
+    @Test
+    fun aConfirmedBatchFinishesAndJoinsGroupsAfterTheViewModelIsCleared() = runTest {
+        val honk = honk()
+        val store = ViewModelStore()
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                val reply = honk.call(method, path, body, headers)
+                if (method == "POST" && path == "/api/v1/nodes" && honk.links.size == 1) store.clear()
+                return reply
+            }
+        }
+        val io = StandardTestDispatcher(testScheduler)
+        val factory = viewModelFactory { initializer { AddNodeViewModel(api, HeldClipboard(), this@runTest, io) } }
+        val vm = ViewModelProvider.create(store, factory)[AddNodeViewModel::class]
+        vm.load()
+        vm.open()
+        runCurrent()
+        vm.edit("$TOKYO\n$SINGAPORE")
+        vm.pick("HK")
+        vm.add()
+        advanceUntilIdle()
+
+        assertEquals(listOf(TOKYO, SINGAPORE), honk.links)
+        val (source, content) = honk.writes.single()
+        assertEquals("source-regions", source)
+        val hk = content.substringAfter("    HK {\n").substringBefore("    }")
+        assertTrue("filter: name('東京 03')" in hk)
+        assertTrue("filter: name('新加坡 05')" in hk)
     }
 
     @Test
@@ -298,6 +341,31 @@ class AddNodeViewModelTest {
         assertEquals(listOf(listOf(entry.name, exit.name)), honk.chains)
         assertEquals(listOf("經日本"), vm.uiState.value.nodes.map { it.name })
         assertEquals(listOf(entry.name, exit.name), vm.uiState.value.nodes.single().hops)
+    }
+
+    @Test
+    fun aMissingHopLeavesTheChainOpenWithoutSendingAShorterChain() = runTest {
+        val honk = honk()
+        val vm = model(honk)
+        val (entry, missing, exit, alternate) = vm.uiState.value.hopNodes.take(4)
+        vm.open()
+        vm.tab(chain = true)
+        vm.nameChain("Chain")
+        listOf(entry, missing, exit).forEach { vm.hop(it.id) }
+
+        val path = "/api/v1/nodes"
+        val page = Json.parseToJsonElement(honk.sample.call("GET", path, null).body).jsonObject
+        val remaining = page.getValue("nodes").jsonArray.filterNot { it.jsonObject.getValue("id").jsonPrimitive.content == missing.id }
+        honk.sample.on("GET", path, 200, JsonObject(page + ("nodes" to JsonArray(remaining))).toString())
+        vm.load()
+        vm.add()
+
+        assertTrue(honk.chains.isEmpty())
+        assertEquals(listOf(entry.id, exit.id), vm.sheet.hops)
+        assertFalse(vm.sheet.adding)
+        vm.hop(alternate.id)
+        vm.add()
+        assertEquals(listOf(listOf(entry.name, exit.name, alternate.name)), honk.chains)
     }
 
     @Test

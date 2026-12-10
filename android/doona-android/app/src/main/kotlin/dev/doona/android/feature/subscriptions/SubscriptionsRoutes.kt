@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.R
+import dev.doona.android.app.DoonaApplication
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
 import dev.doona.android.designsystem.rv.LocalRvUpdating
@@ -60,9 +61,11 @@ internal fun SubscriptionsRoute(
     onViewGroups: () -> Unit = {},
     clock: () -> Long = System::currentTimeMillis,
     viewModel: SubscriptionsViewModel = localNetwork().let { net -> nativeApi().let { api -> viewModel(factory = viewModelFactory { initializer { SubscriptionsViewModel(api, clock, localNetwork = net) } }) } },
-    nodes: AddNodeViewModel = nativeApi().let { api ->
-        val clipboard = LocalContext.current.applicationContext.getSystemService(ClipboardManager::class.java)
-        viewModel(factory = viewModelFactory { initializer { AddNodeViewModel(api, AndroidClipboardLinks(clipboard)) } })
+    nodes: AddNodeViewModel = run {
+        val application = LocalContext.current.applicationContext as DoonaApplication
+        val container = application.container
+        val clipboard = application.getSystemService(ClipboardManager::class.java)
+        viewModel(factory = viewModelFactory { initializer { AddNodeViewModel(container.nativeApi, AndroidClipboardLinks(clipboard), container.uiScope) } })
     },
     openNodeSheet: Boolean = false,
     nodeText: String = "",

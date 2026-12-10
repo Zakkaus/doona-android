@@ -454,7 +454,8 @@ class AppRvSubsShotTest {
     private fun Subs(honk: () -> FakeHonk = ::sampleHonk) {
         val api = remember { honk() }
         val viewModel = remember { SubscriptionsViewModel(api, clock = { RvData.nowEpochMs }, io = Dispatchers.Unconfined) }
-        val nodes = remember { AddNodeViewModel(api, HeldClipboard(), io = Dispatchers.Unconfined) }
+        val scope = rememberCoroutineScope()
+        val nodes = remember { AddNodeViewModel(api, HeldClipboard(), scope, io = Dispatchers.Unconfined) }
         SubscriptionsRoute(onBack = {}, onOpen = {}, onAdd = {}, clock = { RvData.nowEpochMs }, viewModel = viewModel, nodes = nodes)
     }
 

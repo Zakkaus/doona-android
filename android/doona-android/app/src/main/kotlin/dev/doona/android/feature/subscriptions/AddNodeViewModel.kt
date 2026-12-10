@@ -16,6 +16,7 @@ import dev.doona.android.honk.Node
 import dev.doona.android.honk.capabilities
 import dev.doona.android.honk.daeJoined
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -55,6 +56,7 @@ private data class InlineLocal(
 internal class AddNodeViewModel(
     private val api: NativeApi,
     private val clipboard: ClipboardLinks,
+    private val appScope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val places: NodePlaces = CoreNodePlaces,
     private val previewDelayMs: Long = PREVIEW_DELAY_MS,
@@ -210,20 +212,28 @@ internal class AddNodeViewModel(
      */
     fun add() {
         val sheet = local.value.sheet?.takeIf { !it.adding && if (it.chain) it.chainReady else it.check.addable } ?: return
-        val (all, names) = catalogNodes.value ?: return
+        val names = catalogNodes.value?.second ?: return
         val (sent, skipped) = if (sheet.chain) emptyList<Pair<AddNodeLine, String>>() to RvSkipped() else addNodeRows(addNodeLines(sheet.text), names)
         val unread = if (sheet.chain) 0 else addNodeUnread(sheet.text)
-        val hops = sheet.hops.mapNotNull { id -> all.firstOrNull { it.id == id }?.name }
         val mine = opened
 
         // The answer goes to the sheet that sent it; a sheet opened since is another add's.
         fun sheetUpdate(change: (RvAddNodeSheet) -> RvAddNodeSheet?) = local.update { if (opened == mine) it.copy(sheet = it.sheet?.let(change)) else it }
         sheetUpdate { it.copy(adding = true, scanProblem = null) }
-        viewModelScope.launch {
+        appScope.launch {
             val added = mutableListOf<Node>()
             val refused = mutableListOf<Int>()
             var stopped: ErrorCode? = null
-            if (sheet.chain) withCatalog { addChain(sheet.name.trim(), hops) }.fold({ added += it }) { stopped = it.errorCode() }
+            if (sheet.chain) {
+                withCatalog { nodes() }.fold({ current ->
+                    val hops = sheet.hops.mapNotNull { id -> current.firstOrNull { it.id == id } }
+                    if (hops.size != sheet.hops.size) {
+                        catalogNodes.value = current to current.mapTo(HashSet()) { it.name }
+                        return@launch sheetUpdate { it.copy(adding = false, hops = hops.map { it.id }, check = RvAddNodeCheck.None) }
+                    }
+                    withCatalog { addChain(sheet.name.trim(), hops.map { it.name }) }.fold({ added += it }) { stopped = it.errorCode() }
+                }) { stopped = it.errorCode() }
+            }
             sent.forEach { (line, name) ->
                 withCatalog { addNode(name, line.link) }.fold({ added += it }) { error ->
                     // A link honk cannot read, or a name it holds already, is that line's; any other error is honk's.

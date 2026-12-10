@@ -112,7 +112,7 @@ class AppContainer(
     }
 
     /** Outlives every screen: imports and local network prompts that a page started go on when it is left. */
-    private val uiScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    internal val uiScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
 
     /** Preference writes run in [uiScope] so they survive leaving a page. */
     internal val settingsStore: AppSettingsStore by lazy { AppSettingsStore(application, AppSettings.get(application), quickTile, uiScope, engine.appliedPerformanceMode) }
