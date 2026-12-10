@@ -92,6 +92,7 @@ internal fun AnimatedContentTransitionScope<Scene<NavKey>>.rvSceneMove(
     spec: FiniteAnimationSpec<IntOffset> = motion.rvPushSpring(),
 ): ContentTransform = when {
     motion.instant || initialState.rvTab() != targetState.rvTab() -> EnterTransition.None togetherWith ExitTransition.None
+
     else -> {
         // Navigation 3 guesses push or pop from the entries each scene holds, which a page's scene (its own page only) does
         // not give it; the stack's depth does: a deeper scene is a push, a shallower one a pop, and the same depth takes [forward].

@@ -205,7 +205,10 @@ internal fun RvPolicyPreview(
             }, targets = rvSampleTargets)
         }
 
-        r.TEMPLATE -> RvTemplatePageSample(RvTemplateData.cnDirect, { state.template = it; push(r.IMPACT) }, onBack = pop)
+        r.TEMPLATE -> RvTemplatePageSample(RvTemplateData.cnDirect, {
+            state.template = it
+            push(r.IMPACT)
+        }, onBack = pop)
 
         r.EFFECTIVE -> RvEffectiveConfigPageSample(state.policy.copy(choices = groups.associate { it.id to it.selectedId }), settings, onBack = pop, onRules = { push(r.RULES) }, onTrace = { push(RvPolicyEditRoutes.TRACE) })
 

@@ -81,13 +81,9 @@ import kotlin.math.roundToInt
  *
  * One motion per scene type; code outside the design system names the type it is, never its own spec
  * (`tools/check-motion.sh` fails on one):
- * - a page pushed or popped: a slide from and to the end side over the page under, on [TAB_MS]'s spring (`app/RvTransitions.kt`);
- * - a tab switch: the pages slide side by side on the same spring ([RvKept]), the owner's ruling of 2026-12-01 (sideways,
- *   never a cut or a fade), which stands over a fade through;
- * - the search page: a fade and a rise of [axisShift] in [SEARCH_MS];
- * - a sheet or a menu: rises and scales in [MENU_MS], goes in [MENU_OUT_MS];
- * - a state or a value that changes inside a page: a fade of [FADE_MS] ([RvFadeThrough], [RvValueFade], [RvLookFade]);
- * - rows coming and going: [ITEM_MS] with [ITEM_OUT_MS] (RvItems), a fold: [MOVE_MS].
+ * push or pop: an end-side slide on [TAB_MS]'s spring (`app/RvTransitions.kt`); tab switch: a sideways slide on the
+ * same spring ([RvKept], owner 2026-12-01); search: fade and rise in [SEARCH_MS]; sheet or menu: [MENU_MS]/[MENU_OUT_MS];
+ * in-page state: [FADE_MS] fade ([RvFadeThrough], [RvValueFade], [RvLookFade]); rows: [ITEM_MS]/[ITEM_OUT_MS]; fold: [MOVE_MS].
  */
 internal object RvMotion {
     /** The state layer under a finger comes up, and goes, in about 60 ms (measured); a press's shrink lands as fast. */
