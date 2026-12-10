@@ -199,8 +199,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # A manual run holds the allowlist to HEAD^1, which this depth brings along.
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Find the revision the components allowlist is held to
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -208,8 +207,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          # GITHUB_ENV is job-scoped, so the base is found here, not in the `android` job. The checkout is two commits
-          # deep: a base outside it is fetched on its own, which is all `git show <base>:<path>` needs.
+          # GITHUB_ENV is job-scoped. A base missing after a force-push is fetched by SHA for git show.
           base=
           case "$EVENT_NAME" in
             pull_request) base=$PR_BASE ;;
@@ -244,7 +242,9 @@ jobs:
       - name: Check Kotlin format, lint, run the JVM tests and the screenshots
         working-directory: android/doona-android
         # The release job builds the native library and bundles Geo data; JVM checks need neither.
-        run: ./gradlew -Pdoona.skipCore=true spotlessCheck :app:lintDebug :icons:lintDebug :flags:lintDebug :app:testDebugUnitTest :flags:testDebugUnitTest :app:verifyRoborazziDebug
+        run: >-
+          ./gradlew -Pdoona.skipCore=true spotlessCheck :build-logic:test
+          :app:lintDebug :icons:lintDebug :flags:lintDebug :app:testDebugUnitTest :flags:testDebugUnitTest :app:verifyRoborazziDebug
 
   doona-release:
     name: doona-android release APK
@@ -258,6 +258,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -347,7 +348,8 @@ jobs:
           printf 'version-name %s, version-code %s, certificate %s\n' "$name" "$code" "$digest"
           printf '%s\n' "$certs" | grep -E 'certificate (DN|SHA-256 digest):'
           [[ "v$name" == "$GITHUB_REF_NAME" ]]
-          [[ "$code" == 1 ]]
+          expected_code=$(jq -er --arg apk "$apk" '.elements[] | select(.outputFile == $apk) | .versionCode' output-metadata.json)
+          [[ "$code" == "$expected_code" ]]
           [[ "$digest" == 564098a5a4e1644000167fd5789f3b504e10824a9cbc74c1dfa6510e49fd98fc ]]
           sha256sum "$apk" > SHA256SUMS
       - name: Retain the verified APK for the maintainer

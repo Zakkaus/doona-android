@@ -39,6 +39,8 @@ build uses the debug key and must not be published. Only the release tag job use
 (base64-encoded PKCS12), `DOONA_KEYSTORE_PASSWORD` (store and key) and `DOONA_KEY_ALIAS` (`doona`).
 It checks the APK's certificate fingerprint, manifest version and version code before retaining the APK
 and `SHA256SUMS`. Publish that artifact without rebuilding or signing it again.
+Tag releases with `v` followed by a SemVer version. Minor and patch must each be below 100 for the
+APK version code. Untagged builds add their Git commit distance and hash as SemVer build metadata.
 The build checks that every native library in the APK has ELF LOAD segments aligned to at least 16 KiB.
 
 Production RV pages have their own screenshot and layout tests. `RvPageEndTest` checks that the last line clears

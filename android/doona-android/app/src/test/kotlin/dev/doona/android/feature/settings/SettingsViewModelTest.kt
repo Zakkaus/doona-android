@@ -249,6 +249,11 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `a development build still offers the next prerelease`() {
+        assertEquals(RvUpdate.Available("1.2.3-alpha.2"), rvUpdate("1.2.3-alpha.1+dev.30.g123abcd", "v1.2.3-alpha.2"))
+    }
+
+    @Test
     fun `the update check shows Checking while it asks, then the answer, and a retry asks again`() = runTest {
         val answer = CompletableDeferred<Result<String?>>()
         var asked = 0

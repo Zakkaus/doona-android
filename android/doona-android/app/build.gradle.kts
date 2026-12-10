@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import dev.doona.android.buildlogic.CheckNativeLibraries
+import dev.doona.android.buildlogic.apkVersion
 import java.security.MessageDigest
 
 plugins {
@@ -191,8 +192,15 @@ android {
         applicationId = "org.daeuniverse.doona"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-alpha.1"
+        val (name, code) = apkVersion(providers.environmentVariable("GITHUB_REF").orNull) {
+            providers.exec {
+                workingDir(rootDir)
+                commandLine("git", "describe", "--tags", "--long", "--match", "v[0-9]*.[0-9]*.[0-9]*")
+                isIgnoreExitValue = true
+            }.standardOutput.asText.get()
+        }
+        versionName = name
+        versionCode = code
         // The subscription download bound for 新增訂閱's 太大 notice: 8 MiB.
         buildConfigField("long", "SUBSCRIPTION_MAX_BODY_BYTES", "8388608L")
         ndk {
