@@ -20,8 +20,6 @@ import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRevisions
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.daeCode
-import dev.doona.android.honk.nativeJson
-import dev.doona.android.vpn.NativeCore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +102,7 @@ internal class ConfigOverviewViewModel(
     private val api: NativeApi,
     private val now: () -> Long = System::currentTimeMillis,
     reads: CoroutineDispatcher = Dispatchers.IO,
-    private val httpOrigins: (String) -> List<String> = { nativeJson.decodeFromString(NativeCore.daeHttpOrigins(it)) },
+    private val httpOrigins: (String) -> List<String> = api::daeHttpOrigins,
 ) : ConfigReadViewModel<RvConfigState>(reads) {
     private val _imported = MutableStateFlow<RvConfigImport?>(null)
     private var importing: Job? = null

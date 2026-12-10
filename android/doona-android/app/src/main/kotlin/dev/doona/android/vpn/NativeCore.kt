@@ -4,6 +4,7 @@ import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.NativeStream
 import dev.doona.android.honk.NativeStreamItem
+import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -19,7 +20,9 @@ internal object NativeCore : HonkCore, NativeApi {
 
     external fun validGeoAsset(path: String): Boolean
 
-    external fun daeHttpOrigins(text: String): String
+    private external fun daeHttpOriginsJson(text: String): String
+
+    override fun daeHttpOrigins(text: String): List<String> = nativeJson.decodeFromString(daeHttpOriginsJson(text))
 
     external override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int): String?
 

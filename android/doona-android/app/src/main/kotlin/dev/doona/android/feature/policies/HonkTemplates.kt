@@ -175,6 +175,7 @@ private fun routingBodies(text: String): List<IntRange> = buildList {
         daeBraces(code).forEachIndexed { i, brace ->
             when (brace) {
                 '{' -> if (depth++ == 0 && code.substring(start, i).trim().ifEmpty { header } == ROUTING) body = at + i + 1
+
                 '}' -> if (--depth == 0) {
                     if (body >= 0) add(body until at + i)
                     body = -1

@@ -213,8 +213,12 @@ internal class TemplateImpactViewModel(
                 val landed = withContext(io + NonCancellable) {
                     val config = NativeConfig(api)
                     val current = config.config().files.associateBy { it.id }
-                    val alreadyWritten = if (review.failure == null) emptySet() else review.edits.mapNotNullTo(HashSet()) { (source, candidate) ->
-                        source.id.takeIf { current[it]?.content == candidate }
+                    val alreadyWritten = if (review.failure == null) {
+                        emptySet()
+                    } else {
+                        review.edits.mapNotNullTo(HashSet()) { (source, candidate) ->
+                            source.id.takeIf { current[it]?.content == candidate }
+                        }
                     }
                     if (current.keys != review.sourceHashes.keys || review.sourceHashes.any { (id, hash) -> id !in alreadyWritten && current[id]?.sha256 != hash }) {
                         return@withContext false

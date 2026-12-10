@@ -13,6 +13,9 @@ interface NativeApi {
      * given. Blocking, as [call] is; read it with [events]. An API without streams refuses to open one.
      */
     fun stream(path: String, lastEventId: String?): NativeStream = throw UnsupportedOperationException("no streams")
+
+    /** The origins of the plain-HTTP subscriptions in a dae config [text], as honk parses it. */
+    fun daeHttpOrigins(text: String): List<String> = throw UnsupportedOperationException("no config parser")
 }
 
 /**

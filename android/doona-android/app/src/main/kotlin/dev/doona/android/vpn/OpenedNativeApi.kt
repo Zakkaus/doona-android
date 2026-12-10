@@ -11,6 +11,8 @@ internal class OpenedNativeApi(private val opener: CoreOpener, private val load:
 
     override fun stream(path: String, lastEventId: String?): NativeStream = opened { it.stream(path, lastEventId) }
 
+    override fun daeHttpOrigins(text: String): List<String> = opened { it.daeHttpOrigins(text) }
+
     private inline fun <T> opened(use: (NativeApi) -> T): T {
         val state = runBlocking { opener.open() }
         check(state !is CoreState.Failed) { "Core unavailable" }

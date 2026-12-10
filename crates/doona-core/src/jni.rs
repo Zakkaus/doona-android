@@ -327,7 +327,7 @@ fn network_changed<'local>(
 const _: NativeMethod = native_method! {
     java_type = "dev.doona.android.vpn.NativeCore",
     fn dae_http_origins(text: JString) -> JString,
-    export = "Java_dev_doona_android_vpn_NativeCore_daeHttpOrigins",
+    export = "Java_dev_doona_android_vpn_NativeCore_daeHttpOriginsJson",
     error_policy = ThrowInternal,
 };
 
