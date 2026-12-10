@@ -21,10 +21,11 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvAppDisc
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvEndSub
+import dev.doona.android.designsystem.rv.RvEndValue
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFlag
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -34,6 +35,7 @@ import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSegmented
+import dev.doona.android.designsystem.rv.RvSettingsAddRow
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -48,8 +50,8 @@ import dev.doona.android.feature.nodes.rememberRowsComposed
 /**
  * 流量記錄 (doona web's 分流 › 記錄): what honk recorded of the flows it routed, newest first. The two
  * chips filter by the web toolbar's 網路協定 and 狀態, each shown while the list has a choice. 流量路徑 opens
- * the web's map tab as a page of its own. Each flow is its app (honk's uid), its target, the rule that decided and where
- * it went, its state over its transport and start; a tap opens the flow. Under the list a footnote counts the retained flows,
+ * the web's map tab as a page of its own. Each flow is its app (honk's uid), its target, the outbound it
+ * went to, its state over its start; a tap opens the flow. Under the list a footnote counts the retained flows,
  * 觀測涵蓋範圍 says what honk can
  * see (the web's coverage badge spelt out), and 記錄設定 shows the recorder's mode (`recording.flows`); doona has no page
  * to change it yet.
@@ -90,7 +92,11 @@ internal fun RvFlowsScreen(
             // The rows that fill the window in the page's first frame, the rest one a frame after, as the node picker's.
             val composed = rememberRowsComposed(shown.size)
             Column {
-                if (shown.isEmpty() && flows.isNotEmpty()) RvNoMatches() else RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
+                when {
+                    shown.isNotEmpty() -> RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
+                    flows.isNotEmpty() -> RvNoMatches()
+                    else -> RvNoRecords()
+                }
                 RvFootnote(pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size))
             }
         }
@@ -102,32 +108,30 @@ internal fun RvFlowsScreen(
     }
 }
 
-/** One flow: the app, target:port cut in the middle, the rule and its outbound, the state over transport and start. */
+/** One flow, as 連線's rows: the app's icon, target:port cut in the middle over the app and the outbound, the state over the start. */
 @Composable
 private fun FlowLine(flow: RvFlow, onClick: () -> Unit) {
     val format = rememberRvFormat()
     val clock = flow.startedAtEpochMs?.let(format::clock) ?: RV_NO_VALUE
-    val recomputed = if (flow.recomputed) stringResource(R.string.rv_diag_re_evaluated) + SEPARATOR else ""
     RvRow(
         { RvAppDisc(flow.packageName) },
         (flow.target ?: flow.id) + flow.port?.let { PORT + it }.orEmpty(),
-        recomputed + ruleText(flow) + (flow.out?.let { ARROW + outText(it) } ?: ""),
+        listOfNotNull(flow.app.ifEmpty { null }, flow.out?.group?.text()).joinToString(SEPARATOR),
         onClick = onClick,
-        titleEnd = { RvEndValue(stringResource(flow.state.label), flow.state.trouble) },
-        subtitleEnd = { RvEndSub(stringResource(if (flow.udp) R.string.ui_udp else R.string.ui_tcp) + SEPARATOR + clock) },
         titleLines = 1,
         titleOverflow = TextOverflow.MiddleEllipsis,
         subtitleKeepWords = false,
-    )
+    ) {
+        Column(horizontalAlignment = Alignment.End) {
+            RvEndValue(stringResource(flow.state.label), flow.state.trouble)
+            RvEndSub(clock)
+        }
+    }
 }
 
 /** The rule that decided, the fallback in the rule pages' words; 「—」 without one. */
 @Composable
 private fun ruleText(flow: RvFlow): String = if (flow.rest) stringResource(R.string.rv_policy_rest) else flow.rule ?: RV_NO_VALUE
-
-/** A group and its node, or 直連 or 拒絕 alone. */
-@Composable
-private fun outText(out: RvFlowOut): String = listOfNotNull(out.group.text(), out.node).joinToString(NODE)
 
 /**
  * A flow (doona web's record drawer): the app's disc over the target, and the trace's chips:
@@ -175,7 +179,7 @@ internal fun RvFlowDetailScreen(flow: RvFlow, onBack: () -> Unit, onConnection: 
                 val ended = flow.state == RvFlowState.Closed || flow.state == RvFlowState.Blocked || flow.state == RvFlowState.Failed
                 RvCard { RvDiagNavRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_view_connection), onClick = if (ended) null else ({ onConnection(id) })) }
             }
-            RvCard { RvAddRow(stringResource(R.string.rv_policy_new_rule), onAddRule) }
+            RvCard { RvSettingsAddRow(stringResource(R.string.rv_policy_new_rule), onAddRule, disc = true) }
         }
         if (flow.steps.isNotEmpty()) {
             RvDiagSection(stringResource(R.string.rv_diag_trace))
@@ -207,19 +211,29 @@ internal fun RvFlowMapScreen(map: RvFlowMap, total: Int, byDevice: Boolean, onBy
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         val options = listOf(stringResource(R.string.rv_diag_by_rule), stringResource(R.string.rv_diag_by_device))
         RvPageHeader(title, titleBlock, insets, control = { RvSegmented(options, if (byDevice) 1 else 0, { onByDevice(it == 1) }) })
-        RvGutter { RvCard { RvStatRow(stringResource(R.string.rv_diag_flows), rvCount(total.toLong())) } }
+        RvGutter {
+            RvCard { RvStatRow(stringResource(R.string.rv_diag_flows), rvCount(total.toLong())) }
+            if (total == 0) RvNoRecords()
+        }
         // The control stays; the other grouping fades through this one under it.
         RvFadeThrough(byDevice, "flow map", alignment = Alignment.TopCenter) { devices ->
             Column(Modifier.fillMaxWidth()) {
-                RvDiagSection(if (devices) stringResource(R.string.rv_diag_devices) else stringResource(R.string.rv_mode_rule))
-                RvGutter { RvCard { (if (devices) map.devices else map.rules).forEach { Tile(it) { RvIconDisc(if (devices) R.drawable.rv_sym_apps else R.drawable.rv_sym_rule) } } } }
+                Tiles(stringResource(if (devices) R.string.rv_diag_devices else R.string.rv_mode_rule), if (devices) map.devices else map.rules) {
+                    RvIconDisc(if (devices) R.drawable.rv_sym_apps else R.drawable.rv_sym_rule)
+                }
             }
         }
-        RvDiagSection(stringResource(R.string.rv_diag_outbounds))
-        RvGutter { RvCard { map.outbounds.forEach { Tile(it) { RvIconDisc(it.glyph ?: R.drawable.rv_sym_account_tree) } } } }
-        RvDiagSection(stringResource(R.string.rv_nodes_title))
-        RvGutter { RvCard { map.nodes.forEach { Tile(it) { RvFlag(it.place?.flag, RvSize.rowDisc) } } } }
+        Tiles(stringResource(R.string.rv_diag_outbounds), map.outbounds) { RvIconDisc(it.glyph ?: R.drawable.rv_sym_account_tree) }
+        Tiles(stringResource(R.string.rv_nodes_title), map.nodes) { RvFlag(it.place?.flag, RvSize.rowDisc) }
     }
+}
+
+/** A section of the map: its [tiles] in a card under its [title], nothing without any. */
+@Composable
+private fun Tiles(title: String, tiles: List<RvMapTile>, leading: @Composable (RvMapTile) -> Unit) {
+    if (tiles.isEmpty()) return
+    RvDiagSection(title)
+    RvGutter { RvCard { tiles.forEach { Tile(it) { leading(it) } } } }
 }
 
 /** A tile of the map as a row: its glyph, its name, its line, and its count of flows at the end. */
@@ -238,5 +252,3 @@ private fun Tile(tile: RvMapTile, leading: @Composable () -> Unit) {
 }
 
 private const val PORT = ":"
-private const val ARROW = " → "
-private const val NODE = " › "

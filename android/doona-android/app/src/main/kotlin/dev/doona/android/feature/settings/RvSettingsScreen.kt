@@ -48,6 +48,7 @@ import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSettingsSection
 import dev.doona.android.designsystem.rv.RvSettingsSize
 import dev.doona.android.designsystem.rv.RvSettingsSpace
+import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvText
@@ -67,7 +68,7 @@ import dev.doona.android.feature.model.RvSettingsState
  * doona mark beside the centred title on a faint dot map, two round actions under it, then a card for each group of
  * settings with a section title over it and, where it helps, a footer under it, all scrolling under the floating nav.
  * There is no search capsule; the title collapses into the bar as the page scrolls. [version] is the app's version name. The state is the caller's, so the
- * switches turn; the rows open [routes], 主題 opens [onOpenTheme] and the nav's tabs [onTab].
+ * switches turn, and until it is read (null) the hero stands alone; the rows open [routes], 主題 opens [onOpenTheme] and the nav's tabs [onTab].
  * 進階 lists 設定檔 with the applied revision when known ([configRev]), and opens the configuration's
  * overview ([RvSettingsRoutes.config]). Just before 關於, the last group, 更新 holds 檢查更新 and the GeoIP/GeoSite row
  * ([RvUpdateGroup]; [geoData], whose 更新 runs [RvSettingsRoutes.geoUpdate]). Where the [update] check stands shows on
@@ -77,7 +78,7 @@ import dev.doona.android.feature.model.RvSettingsState
  */
 @Composable
 internal fun RvSettingsScreen(
-    state: RvSettingsState,
+    state: RvSettingsState?,
     version: String,
     onChange: (RvSettingsState) -> Unit,
     onOpenTheme: () -> Unit,
@@ -112,17 +113,21 @@ internal fun RvSettingsScreen(
                 }
             }
         }
-        RvSettingsColumn {
-            ConnectionGroup(state, onChange, routes, perAppLoaded)
-            SubscriptionGroup(state, onChange, routes)
-            AppearanceGroup(state, onOpenTheme, routes.language)
-            AdvancedGroup(state, routes, configRev, dnsLoaded, logLevel)
-            RvUpdateGroup(version, update, routes.checkUpdate, geoData, routes.geoUpdate, routes.lab, state.geoInterval, routes.geoInterval)
-            RvAboutEntry(version, routes.about)
+        RvSkeletonFade(state == null, {}) {
+            if (state != null) {
+                RvSettingsColumn {
+                    ConnectionGroup(state, onChange, routes, perAppLoaded)
+                    SubscriptionGroup(state, onChange, routes)
+                    AppearanceGroup(state, onOpenTheme, routes.language)
+                    AdvancedGroup(state, routes, configRev, dnsLoaded, logLevel)
+                    RvUpdateGroup(version, update, routes.checkUpdate, geoData, routes.geoUpdate, routes.lab, state.geoInterval, routes.geoInterval)
+                    RvAboutEntry(version, routes.about)
+                }
+            }
         }
     }
     val manual = stringResource(R.string.rv_settings_quick_tile_manual)
-    RvInfoSheet(state.tileSheet, stringResource(R.string.rv_settings_quick_tile), manual, stringResource(R.string.rv_done)) { onChange(state.copy(tileSheet = false)) }
+    if (state != null) RvInfoSheet(state.tileSheet, stringResource(R.string.rv_settings_quick_tile), manual, stringResource(R.string.rv_done)) { onChange(state.copy(tileSheet = false)) }
 }
 
 /**

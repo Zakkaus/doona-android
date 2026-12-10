@@ -58,7 +58,7 @@ class RvDnsRulesShotTest {
     fun listFs200() = compose.rvShot("dns-rules", false, before = { assertWhole() }, fontScale = RV_FS200) { Page(editing = false) }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h997dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h1005dp-notnight-xhdpi")
     fun listEnLight() = compose.rvShot("dns-rules", false, before = { assertWhole() }, english = true) { Page(editing = false) }
 
     @Test
@@ -135,7 +135,7 @@ class RvDnsRulesShotTest {
         const val CORP = "qname(suffix: corp.example)"
 
         /** Windows as tall as each whole page. */
-        const val WHOLE = "+h975dp"
+        const val WHOLE = "+h983dp"
         const val WHOLE_LIST_FS200 = "+h1540dp"
         const val WHOLE_EDIT = "+h1153dp"
         const val WHOLE_EDIT_FS200 = "+h1998dp"

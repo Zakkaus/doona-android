@@ -50,7 +50,6 @@ import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGlyph
 import dev.doona.android.designsystem.rv.RvNamedColorChoice
 import dev.doona.android.designsystem.rv.RvNotice
-import dev.doona.android.designsystem.rv.RvPageLoading
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvSchemes
 import dev.doona.android.designsystem.rv.RvScrollPage
@@ -253,13 +252,19 @@ private fun ChoiceRow(onClose: () -> Unit, choices: @Composable BoxScope.() -> U
 @Composable
 internal fun ThemeRoute(store: SettingsStore, schemes: RvSchemes, previewPages: List<RvThemePreviewPage>, onBack: () -> Unit) {
     val viewModel: ThemeViewModel = viewModel(factory = ThemeViewModel.factory(store))
-    // The page waits for the store, as 設定 does, rather than show a choice the user may not have made.
-    val stored = viewModel.stored.collectAsStateWithLifecycle().value ?: return RvPageLoading()
+    // The page waits for the store under its title alone, as 設定 does, rather than show a choice the user may not have made.
+    val stored = viewModel.stored.collectAsStateWithLifecycle().value ?: return ThemeLoading(onBack)
     val staged = viewModel.staged.collectAsStateWithLifecycle().value ?: stored
     val failed = viewModel.failed.collectAsStateWithLifecycle().value
     RvRejectHaptic(failed)
     val banner = failed?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { viewModel.set(it, onBack) } }
     RvThemeScreen(stored, staged, { viewModel.stage(stored, it) }, { viewModel.apply(onBack) }, schemes, previewPages, onBack, banner)
+}
+
+@Composable
+private fun ThemeLoading(onBack: () -> Unit) {
+    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
+    RvScrollPage(stringResource(R.string.rv_settings_theme), insets, onBack = onBack) { titleBlock -> Box(titleBlock) { RvBarSpacer(insets) } }
 }
 
 /**

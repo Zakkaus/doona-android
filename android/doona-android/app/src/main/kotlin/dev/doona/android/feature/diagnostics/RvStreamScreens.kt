@@ -1,6 +1,5 @@
 package dev.doona.android.feature.diagnostics
 
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +9,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFootnoted
@@ -18,7 +18,6 @@ import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSettingsCard
-import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.SEPARATOR
@@ -32,7 +31,7 @@ import dev.doona.android.feature.model.text
  * and the web's level map in figures: the records of each level and the busiest minute. Each record is its level's glyph, its message (with
  * its typed fields), and its time, level and target under it; a gap in the stream is a row of its own. With no record
  * yet, a caption says the stream waits for one. 暫停, 匯出, 清空 and 記錄設定 stay disabled. Without [records] (null)
- * the stream is not connected and the state row says so; [banner] says why.
+ * the stream is not connected and a caption says so; [banner] says why.
  */
 @Composable
 internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banner: RvNotice? = null, level: RvLevel = RvLevel.Info) {
@@ -53,31 +52,38 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
             rvDiagPick(stringResource(R.string.rv_diag_all_targets), targets, target, R.drawable.rv_sym_account_tree) { target = it },
         ),
     ) {
-        val visible = records?.filter { it.gap || (it.level <= threshold && (target == null || it.target == target)) }
-        val logged = visible?.filterNot { it.gap }
-        val counts = logged?.groupingBy { it.level }?.eachCount()
-        val peak = logged?.groupingBy { it.atEpochMs / MINUTE_MS }?.eachCount()?.entries
-            ?.maxWithOrNull(compareBy<Map.Entry<Long, Int>> { it.value }.thenByDescending { it.key })?.key
-        // The card stays without the stream, its figures 「—」.
+        RvBannerSlot(banner)
+        if (records == null) {
+            RvGutter {
+                RvStreamOff()
+                LogActions()
+            }
+            return@RvDiagPage
+        }
+        val visible = records.filter { it.gap || (it.level <= threshold && (target == null || it.target == target)) }
+        val logged = visible.filterNot { it.gap }
+        val counts = logged.groupingBy { it.level }.eachCount()
+        val peak = logged.groupingBy { it.atEpochMs / MINUTE_MS }.eachCount().entries
+            .maxWithOrNull(compareBy<Map.Entry<Long, Int>> { it.value }.thenByDescending { it.key })?.key
         RvDiagSection(stringResource(R.string.rv_diag_log_activity), first = true)
-        RvGutter(banner = banner) {
+        RvGutter {
             RvCard {
-                RvStatRow(stringResource(R.string.rv_diag_state), stringResource(if (records != null) R.string.rv_diag_streaming else R.string.status_stopped))
-                RvStatRow(stringResource(R.string.rv_settings_log_level), if (records != null) stringResource(R.string.rv_diag_level_and_above, levelName) else RV_NO_VALUE)
+                RvStatRow(stringResource(R.string.rv_diag_state), stringResource(R.string.rv_diag_streaming))
+                RvStatRow(stringResource(R.string.rv_settings_log_level), stringResource(R.string.rv_diag_level_and_above, levelName))
                 RvLevel.entries.filter { it <= threshold }.forEach { shown ->
-                    val n = counts?.let { it[shown] ?: 0 }
-                    RvStatRow(stringResource(shown.label), n?.let { pluralStringResource(R.plurals.rv_diag_n_records, it, it) } ?: RV_NO_VALUE)
+                    val n = counts[shown] ?: 0
+                    RvStatRow(stringResource(shown.label), pluralStringResource(R.plurals.rv_diag_n_records, n, n))
                 }
                 RvStatRow(stringResource(R.string.rv_diag_busiest), peak?.let { "${format.time(it * MINUTE_MS)}–${format.time((it + 1) * MINUTE_MS)}" } ?: RV_NO_VALUE)
             }
         }
-        if (visible != null) RvDiagSection(stringResource(R.string.rv_diag_records))
+        RvDiagSection(stringResource(R.string.rv_diag_records))
         RvGutter {
-            if (visible?.isEmpty() == true && held.isNotEmpty()) {
+            if (visible.isEmpty() && held.isNotEmpty()) {
                 RvNoMatches()
-            } else if (visible?.isEmpty() == true) {
+            } else if (visible.isEmpty()) {
                 RvEmptyCaption(stringResource(R.string.rv_diag_no_new_records), stringResource(R.string.rv_diag_no_new_records_caption, levelName))
-            } else if (visible != null) {
+            } else {
                 RvCard {
                     visible.forEach { r ->
                         if (r.gap) {
@@ -98,21 +104,25 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
                     }
                 }
             }
-            RvSettingsCard {
-                RvSwitchRow(R.drawable.rv_sym_schedule, stringResource(R.string.rv_diag_pause), false, onChange = null)
-                OffRow(stringResource(R.string.rv_config_export_confirm), R.drawable.rv_sym_download)
-                OffRow(stringResource(R.string.rv_diag_clear), R.drawable.rv_sym_delete)
-                OffRow(stringResource(R.string.rv_diag_recording_settings), R.drawable.rv_sym_settings, RV_NO_VALUE)
-            }
+            LogActions()
         }
     }
+}
+
+/** 日誌's actions, which doona cannot run yet. */
+@Composable
+private fun LogActions() = RvSettingsCard {
+    RvSwitchRow(R.drawable.rv_sym_schedule, stringResource(R.string.rv_diag_pause), false, onChange = null)
+    RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_config_export_confirm), onClick = null)
+    RvDiagNavRow(R.drawable.rv_sym_delete, stringResource(R.string.rv_diag_clear), onClick = null)
+    RvDiagNavRow(R.drawable.rv_sym_settings, stringResource(R.string.rv_diag_recording_settings), RV_NO_VALUE, onClick = null)
 }
 
 /**
  * 事件 (doona web's 事件, `GET /events`): the chip picks one kind (by default all but 運作狀態更新), shown while the
  * events have two. Each event is its summary over its kind, with its time; neighbouring losses of flow records for one
  * reason are one row with their count. Under the list a footnote says how many events the page keeps, whether the VPN is [connected] and
- * that the stream can resume. 匯出 JSON stays disabled. Without [events] (null) the stream is not connected and a card
+ * that the stream can resume. 匯出 JSON stays disabled. Without [events] (null) the stream is not connected and a caption
  * says so; [banner] says why.
  */
 @Composable
@@ -129,25 +139,27 @@ internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: 
             if (events != null) {
                 val state = stringResource(if (connected) R.string.backend_connected else R.string.status_stopped)
                 RvFootnoted(stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT, state)) {
-                    RvCard {
-                        rvCollapsed(events.filter { picked == null || (it.kind as? RvLabel.Res)?.id == picked }).forEach { e ->
-                            val kind = if (e.repeats > 1) stringResource(R.string.rv_diag_event_repeats, e.kind.text(), e.repeats) else e.kind.text()
-                            RvRow(null, e.summary.text(), kind + SEPARATOR + format.clock(e.atEpochMs), titleKeepWords = false, subtitleKeepWords = false)
+                    val shown = rvCollapsed(events.filter { picked == null || (it.kind as? RvLabel.Res)?.id == picked })
+                    when {
+                        shown.isNotEmpty() -> RvCard {
+                            shown.forEach { e ->
+                                val kind = if (e.repeats > 1) stringResource(R.string.rv_diag_event_repeats, e.kind.text(), e.repeats) else e.kind.text()
+                                RvRow(null, e.summary.text(), kind + SEPARATOR + format.clock(e.atEpochMs), titleKeepWords = false, subtitleKeepWords = false)
+                            }
                         }
+
+                        events.isNotEmpty() -> RvNoMatches()
+
+                        else -> RvNoRecords()
                     }
                 }
             } else {
-                RvCard { RvRow(null, stringResource(R.string.rv_diag_stream_off), null) }
+                RvStreamOff()
             }
             RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_json), onClick = null) }
         }
     }
 }
-
-/** A row of a settings card doona cannot act on yet: faded, it takes no press. */
-@Composable
-private fun OffRow(title: String, @DrawableRes icon: Int, subtitle: String? = null) =
-    RvSettingsRow(title, icon = icon, subtitle = subtitle, enabled = false)
 
 /** The events the page keeps, newest first, as doona web keeps them. */
 internal const val EVENT_LIMIT = 50

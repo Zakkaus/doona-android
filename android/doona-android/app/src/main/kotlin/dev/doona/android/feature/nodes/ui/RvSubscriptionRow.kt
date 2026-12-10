@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvEndValue
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.rememberRvFormat
-import dev.doona.android.feature.diagnostics.RvEndValue
 import dev.doona.android.feature.model.RvSubscription
 
 /**

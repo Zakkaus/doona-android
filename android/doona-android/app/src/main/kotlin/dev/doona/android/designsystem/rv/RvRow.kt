@@ -348,6 +348,18 @@ private fun onLine(end: @Composable () -> Unit): @Composable () -> Unit = { Comp
 @Composable
 internal fun RvRowEndName(name: String) = RvText(name, Rv.type.rowValue, align = TextAlign.End, maxLines = RV_ROW_TITLE_LINES, keepWords = false)
 
+/** A row's value on its title's line, in the row's value type; [trouble] in the error hue. */
+@Composable
+internal fun RvEndValue(text: String, trouble: Boolean = false) {
+    RvText(text, Rv.type.rowValue, color = if (trouble) Rv.colors.error else Rv.colors.text, align = TextAlign.End)
+}
+
+/** A row's second value on its subtitle's line, in secondary text. */
+@Composable
+internal fun RvEndSub(text: String) {
+    RvText(text, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)
+}
+
 /** [end] keeping its room, neither drawn nor read out. */
 private fun hidden(end: @Composable () -> Unit): @Composable () -> Unit = { Box(Modifier.alpha(0f).clearAndSetSemantics {}) { end() } }
 

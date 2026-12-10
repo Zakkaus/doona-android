@@ -223,12 +223,12 @@ private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (
 }
 
 /**
- * A banner in the sheet on the sheet's own edges: it comes and goes as a page's banner does ([RvBannerSlot]'s row), so
+ * A banner in the sheet on the sheet's own edges, a card's gap under what precedes it: it comes and goes as a page's banner does ([RvBannerSlot]'s row), so
  * what follows moves instead of jumping.
  */
 @Composable
 private fun SheetBanner(notice: RvNotice?) {
-    RvItems(listOfNotNull(notice), { SHEET_BANNER }) { RvBanner(it) }
+    RvItems(listOfNotNull(notice), { SHEET_BANNER }) { Box(Modifier.padding(top = RvSpace.cardGap)) { RvBanner(it) } }
 }
 
 /** [SheetBanner]'s one row. */

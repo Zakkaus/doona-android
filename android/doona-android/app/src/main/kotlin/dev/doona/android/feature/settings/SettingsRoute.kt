@@ -16,7 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RvPageLoading
+import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
@@ -101,13 +101,13 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     RvActionHaptic(state.geoData.update) { before, now -> rvAnswered(before == RvGeoUpdate.Updating, now == RvGeoUpdate.Failed) }
     RvActionHaptic(state.update) { before, now -> rvAnswered(before == RvUpdate.Checking, now == RvUpdate.Failed) }
     RvActionHaptic(state.settings?.tileAdded) { before, now -> HapticFeedbackType.Confirm.takeIf { before == false && now == true } }
-    val drawn = state.settings ?: return RvPageLoading()
+    val drawn = state.settings
     // The page's switches send the state they were drawn from, so the ViewModel writes only the field turned.
     RvSettingsScreen(
-        drawn.copy(notificationsBlocked = notificationsBlocked),
+        drawn?.copy(notificationsBlocked = notificationsBlocked),
         // A shell that could not read its version shows a dash, as every row with no value does.
         version.ifBlank { RV_NO_VALUE },
-        { viewModel.onChange(drawn, it) },
+        { change -> drawn?.let { viewModel.onChange(it, change) } },
         nav.theme,
         onTab,
         routes,
@@ -127,7 +127,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
 /** 更新間隔 for new subscriptions, kept in the [store]; each subscription's own is set on its page. */
 @Composable
 internal fun IntervalRoute(store: SettingsStore, onBack: () -> Unit) {
-    val seconds = store.subscriptionInterval.collectAsStateWithLifecycle(null).value ?: return RvPageLoading()
+    val seconds = store.subscriptionInterval.collectAsStateWithLifecycle(null).value ?: return RvSettingsPage(stringResource(R.string.rv_settings_update_interval), onBack) {}
     var failed by remember(store) { mutableStateOf<Int?>(null) }
     RvRejectHaptic(failed)
     val save = { value: Int -> store.setSubscriptionInterval(value) { saved -> failed = value.takeUnless { saved } } }
@@ -163,12 +163,12 @@ internal fun GeoIntervalRoute(honk: NativeSettings, onBack: () -> Unit) =
     GeoIntervalPage(viewModel(factory = GeoIntervalViewModel.factory(honk)), onBack)
 
 /**
- * 自動更新 on [viewModel]'s schedule, the page's background alone until the first read ends, then disabled with 未連線
+ * 自動更新 on [viewModel]'s schedule, the page's title alone until the first read ends, then disabled with 未連線
  * when honk did not answer; the goldens drive their own ViewModel through it.
  */
 @Composable
 internal fun GeoIntervalPage(viewModel: GeoIntervalViewModel, onBack: () -> Unit) {
-    val state = viewModel.state.collectAsStateWithLifecycle().value ?: return RvPageLoading()
+    val state = viewModel.state.collectAsStateWithLifecycle().value ?: return RvSettingsPage(stringResource(R.string.rv_settings_geo_auto_update), onBack) {}
     RvRejectHaptic(state.failure)
     val banner = state.failure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { if (code.rereads) viewModel.load() else viewModel.select(choice) } }
         ?: state.readFailure?.let { readBanner(it, viewModel::load) }
@@ -187,12 +187,12 @@ internal fun LogLevelRoute(levels: LogLevels, onBack: () -> Unit) {
 /**
  * 實驗室 over the [store]: 效能模式 is stored at once, and the core reads it when it starts (owner, 2026-11-25 15:20).
  * While the switch differs from what this run started with, the page offers 重開 App, which runs [onRestart]. Until
- * the store answers, the page's background alone.
+ * the store answers, the page's title alone.
  */
 @Composable
 internal fun LabRoute(store: SettingsStore, onBack: () -> Unit, onRestart: () -> Unit) {
     val viewModel: LabViewModel = viewModel(factory = LabViewModel.factory(store))
-    val state = viewModel.uiState.collectAsStateWithLifecycle().value ?: return RvPageLoading()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value ?: return RvSettingsPage(stringResource(R.string.rv_settings_lab), onBack) {}
     val failed = viewModel.failed.collectAsStateWithLifecycle().value
     RvRejectHaptic(failed)
     val banner = failed?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { viewModel.setPerformance(it) } }

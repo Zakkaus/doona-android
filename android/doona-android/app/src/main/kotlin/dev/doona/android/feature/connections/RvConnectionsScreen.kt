@@ -39,6 +39,8 @@ import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEmptyCaption
+import dev.doona.android.designsystem.rv.RvEndSub
+import dev.doona.android.designsystem.rv.RvEndValue
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -70,8 +72,6 @@ import dev.doona.android.designsystem.rv.rvItem
 import dev.doona.android.designsystem.rv.rvKeepRuns
 import dev.doona.android.designsystem.rv.rvShimmer
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
-import dev.doona.android.feature.diagnostics.RvEndSub
-import dev.doona.android.feature.diagnostics.RvEndValue
 import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.honk.wide
 import java.math.BigInteger

@@ -3,9 +3,11 @@ package dev.doona.android.feature.settings
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.doona.android.prototype.rv.rvContent
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,6 +39,19 @@ class LabRouteTest {
 
         compose.onNode(isToggleable()).performClick()
         compose.onNodeWithText(HINT).assertDoesNotExist()
+    }
+
+    @Test
+    fun theTitleAndTheBackButtonShowBeforeTheStoreAnswers() {
+        val waiting = object : SettingsStore by FakeSettingsStore() {
+            override val performanceMode = emptyFlow<Boolean>()
+        }
+        var left = 0
+        compose.rvContent(dark = false) { LabRoute(waiting, onBack = { left++ }, onRestart = {}) }
+        compose.onNodeWithText("實驗室").assertExists()
+        compose.onNode(isToggleable()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("返回").performClick()
+        assertEquals(1, left)
     }
 
     @Test

@@ -10,8 +10,6 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvGutter
-import dev.doona.android.designsystem.rv.RvNavEnd
-import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
@@ -89,16 +87,16 @@ private fun StatusCards(o: RvOverview, onHistory: () -> Unit) {
     val reloadState = o.reloadOk?.let { stringResource(if (it) R.string.rv_diag_succeeded else R.string.rv_score_trial_failed) }
     RvCard {
         RvCardHeader(stringResource(R.string.rv_diag_status))
-        RvStatRow(stringResource(R.string.rv_diag_state), o.state?.text() ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_diag_engine), o.state?.text() ?: RV_NO_VALUE)
         val version = o.configRevision?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE
-        RvRow(null, stringResource(R.string.rv_diag_configuration), null, onClick = onHistory) { RvNavEnd(value = version) }
+        RvStatRow(stringResource(R.string.rv_diag_configuration), version, onClick = onHistory)
         RvStatRow(stringResource(R.string.rv_diag_uptime), o.uptimeS?.let { stringResource(R.string.rv_duration, (it / HOUR_S).toInt(), (it % HOUR_S / MINUTE_S).toInt()) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_cpu), o.cpuPercent?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_last_reload), listOfNotNull(o.reloadAtMs?.let(format::clock), reloadState).joinToString(SEPARATOR).ifEmpty { RV_NO_VALUE })
     }
     RvCard {
         RvCardHeader(stringResource(R.string.rv_diag_engine), tag = o.profile?.text())
-        RvStatRow(stringResource(R.string.rv_diag_engine), o.engine ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_settings_version), o.engine ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_api), o.api?.let { stringResource(R.string.rv_diag_api_value, it.name, it.major, it.status) } ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_build), o.build ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_diag_target), o.target ?: RV_NO_VALUE)

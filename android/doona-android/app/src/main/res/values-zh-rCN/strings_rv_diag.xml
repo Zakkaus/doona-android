@@ -201,6 +201,8 @@
     <string name="rv_diag_with_expired">包含已过期</string>
     <string name="rv_diag_no_matches">没有匹配的记录</string>
     <string name="rv_diag_no_matches_caption">请调整筛选条件。</string>
+    <string name="rv_diag_empty">尚无记录</string>
+    <string name="rv_diag_empty_caption">新记录会显示在此处。</string>
     <string name="rv_diag_dns_unrecorded">honk 尚未记录 DNS 查询</string>
     <string name="rv_diag_dns_unrecorded_caption">DNS 查询仍计入统计。</string>
     <string name="rv_diag_dns_no_records">尚无解析记录</string>

@@ -1,5 +1,6 @@
 package dev.doona.android.feature.diagnostics
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,13 +24,13 @@ import androidx.compose.ui.text.input.ImeAction
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
+import dev.doona.android.designsystem.rv.RvEndSub
+import dev.doona.android.designsystem.rv.RvEndValue
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFieldInputOptions
-import dev.doona.android.designsystem.rv.RvFieldStack
 import dev.doona.android.designsystem.rv.RvFootnoted
 import dev.doona.android.designsystem.rv.RvGlass
 import dev.doona.android.designsystem.rv.RvGutter
@@ -41,10 +42,12 @@ import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSeeAll
+import dev.doona.android.designsystem.rv.RvSettingsAddRow
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
@@ -90,7 +93,7 @@ internal fun RvDnsQueryScreen(
         bottomAction = { RvPrimaryButton(stringResource(R.string.rv_diag_query), submit, enabled = onQuery != null || querying, busy = querying) },
     ) {
         RvGutter(banner = banner) {
-            RvFieldStack {
+            Column(verticalArrangement = Arrangement.spacedBy(RvSpace.formGap)) {
                 RvTextField(
                     value = domain,
                     onValueChange = onDomain,
@@ -100,22 +103,25 @@ internal fun RvDnsQueryScreen(
                         onAction = KeyboardActionHandler { submit() },
                     ),
                 )
-            }
-            RvSettingsCard {
-                // The type and the upstream have no picker yet: doona asks honk for A and AAAA through dns.routing.
-                RvSettingsRow(stringResource(R.string.rv_diag_type), icon = R.drawable.rv_sym_dns, subtitle = RV_DNS_TYPES.joinToString(SEPARATOR)) {}
-                RvSettingsRow(stringResource(R.string.rv_diag_upstream), icon = R.drawable.rv_sym_link, subtitle = stringResource(R.string.rv_diag_automatic)) {}
-                RvSwitchRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_bypass_cache), bypass, onChange = onBypass)
+                RvSettingsCard {
+                    // The type and the upstream have no picker yet: doona asks honk for A and AAAA through dns.routing.
+                    RvSettingsRow(stringResource(R.string.rv_diag_type), icon = R.drawable.rv_sym_dns, subtitle = RV_DNS_TYPES.joinToString(SEPARATOR)) {}
+                    RvSettingsRow(stringResource(R.string.rv_diag_upstream), icon = R.drawable.rv_sym_link, subtitle = stringResource(R.string.rv_diag_automatic)) {}
+                    RvSwitchRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_bypass_cache), bypass, onChange = onBypass)
+                }
             }
         }
         // The first answer opens under the fields as one block; another answer fades through it in place.
         RvItems(listOfNotNull(results.takeIf { it.isNotEmpty() }), key = { RESULTS }) { shown ->
             RvFadeThrough(shown, "dns results", alignment = Alignment.TopCenter) { answer ->
                 Column(Modifier.fillMaxWidth()) {
-                    answer.forEach { Result(it) }
-                    RvGutter {
-                        RvCard { RvAddRow(stringResource(R.string.rv_policy_new_rule), onAddRule) }
-                        RvCard { RvDiagNavRow(R.drawable.rv_sym_memory, stringResource(R.string.rv_diag_view_cache), onClick = onViewCache) }
+                    answer.forEach { result ->
+                        Result(result) {
+                            if (result === answer.last()) {
+                                RvCard { RvSettingsAddRow(stringResource(R.string.rv_policy_new_rule), onAddRule, disc = true) }
+                                RvCard { RvDiagNavRow(R.drawable.rv_sym_memory, stringResource(R.string.rv_diag_view_cache), onClick = onViewCache) }
+                            }
+                        }
                     }
                 }
             }
@@ -124,7 +130,7 @@ internal fun RvDnsQueryScreen(
 }
 
 @Composable
-private fun Result(result: RvDnsResult) {
+private fun Result(result: RvDnsResult, after: @Composable ColumnScope.() -> Unit) {
     RvDiagSection(result.domain + " " + result.type)
     RvGutter {
         RvCard {
@@ -136,7 +142,7 @@ private fun Result(result: RvDnsResult) {
             RvStatRow(stringResource(R.string.rv_diag_elapsed), rvMs(result.elapsedMs))
         }
     }
-    Answers(result.answers, result.domain, result.status) {}
+    Answers(result.answers, result.domain, result.status, after)
 }
 
 /** 回答記錄: each answer as a row, or with none the library's empty caption with the [status] honk answered; then [after]. */
@@ -194,12 +200,16 @@ internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, bann
             RvFootnoted(pluralStringResource(R.plurals.rv_diag_cache_caption, total?.toInt() ?: 0, count)) {
                 RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { held ->
                     val shown = held.filter { (withExpired == true || !it.expired) && (type == null || it.type == type) && it.domain.contains(query.trim(), ignoreCase = true) }
-                    if (shown.isEmpty() && held.isNotEmpty()) RvNoMatches() else CacheEntries(shown.take(composed()))
+                    when {
+                        shown.isNotEmpty() -> CacheEntries(shown.take(composed()))
+                        held.isNotEmpty() -> RvNoMatches()
+                        total != null -> RvNoRecords()
+                    }
                 }
             }
             RvCard {
                 RvRow(
-                    { RvIconDisc(R.drawable.rv_sym_delete) },
+                    { RvIconDisc(R.drawable.rv_sym_delete, destructive = true) },
                     stringResource(R.string.rv_diag_clear_all_cache),
                     null,
                     onClick = { if (!clearing) onClear() },
@@ -360,7 +370,7 @@ internal fun RvDnsRecordScreen(record: RvDnsLogRecord, onBack: () -> Unit, onAdd
                 RvStatRow(stringResource(R.string.rv_diag_time), clock)
             }
         }
-        Answers(record.answers, record.name, record.status) { RvCard { RvAddRow(stringResource(R.string.rv_policy_new_rule), onAddRule) } }
+        Answers(record.answers, record.name, record.status) { RvCard { RvSettingsAddRow(stringResource(R.string.rv_policy_new_rule), onAddRule, disc = true) } }
     }
 }
 

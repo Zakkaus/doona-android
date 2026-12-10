@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import dev.doona.android.BuildConfig
 import dev.doona.android.R
@@ -45,6 +46,7 @@ import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvProgress
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSheet
 import dev.doona.android.designsystem.rv.RvSheetBody
 import dev.doona.android.designsystem.rv.RvSheetHead
@@ -55,6 +57,7 @@ import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rememberRvLast
+import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.reasonRes
@@ -294,12 +297,13 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
 @Composable
 private fun IntervalRow(seconds: Int?, offered: Boolean, editable: Boolean, onClick: () -> Unit) {
     RvCard {
-        RvRow(
-            { RvIconDisc(R.drawable.rv_sym_schedule) },
+        val enabled = offered && editable
+        RvSettingsRow(
             stringResource(R.string.rv_settings_update_interval),
+            if (enabled) Modifier.rvRowPress(Role.Button, onClick) else Modifier,
+            R.drawable.rv_sym_schedule,
             seconds?.let { rvIntervalLabel(it) } ?: RV_NO_VALUE,
-            onClick = onClick,
-            enabled = offered && editable,
+            enabled = enabled,
             trailing = if (offered) ({ RvChevron() }) else null,
         )
     }

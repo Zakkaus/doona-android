@@ -8,27 +8,21 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
-import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvGlass
-import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvMenuItem
 import dev.doona.android.designsystem.rv.RvPageHeader
-import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSectionTitle
+import dev.doona.android.designsystem.rv.RvSettingsNavRow
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSpace
-import dev.doona.android.designsystem.rv.RvStatRow
-import dev.doona.android.designsystem.rv.RvText
 
 /**
  * A diagnostic page: a pushed page with the back disc, the large title and an optional
@@ -54,23 +48,10 @@ internal fun RvDiagPage(
 @Composable
 internal fun RvDiagSection(title: String, first: Boolean = false) = RvSectionTitle(title, Modifier.padding(horizontal = RvSpace.gutter), first = first)
 
-/** A row that opens another page: its glyph, its label, an optional value under it, and the chevron; without [onClick] (doona has no such page yet) a disabled row. */
+/** A settings row that opens another page: its glyph, its label, an optional value under it, and the chevron; without [onClick] (doona has no such page or action yet) a disabled row. */
 @Composable
-internal fun RvDiagNavRow(@DrawableRes icon: Int, title: String, subtitle: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)?) {
-    RvRow({ RvIconDisc(icon) }, title, subtitle, modifier, onClick = onClick, enabled = onClick != null, trailing = onClick?.let { { RvChevron() } })
-}
-
-/** A row's value on its title's line, in the row's value type; [trouble] in the error hue. */
-@Composable
-internal fun RvEndValue(text: String, trouble: Boolean = false) {
-    RvText(text, Rv.type.rowValue, color = if (trouble) Rv.colors.error else Rv.colors.text, align = TextAlign.End)
-}
-
-/** A row's second value on its subtitle's line, in secondary text. */
-@Composable
-internal fun RvEndSub(text: String) {
-    RvText(text, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)
-}
+internal fun RvDiagNavRow(@DrawableRes icon: Int, title: String, subtitle: String? = null, onClick: (() -> Unit)?) =
+    if (onClick == null) RvSettingsRow(title, icon = icon, subtitle = subtitle, enabled = false) else RvSettingsNavRow(title, icon, onClick, subtitle)
 
 /** A count with the thousands grouped, as both of the samples' languages write it. */
 internal fun rvCount(n: Long): String = String.format(java.util.Locale.ROOT, "%,d", n)
@@ -108,3 +89,11 @@ internal fun rvDiagChips(start: RvChipPick?, end: RvChipPick? = null): (@Composa
 /** What a list says when its filters leave nothing of what it holds. */
 @Composable
 internal fun RvNoMatches() = RvEmptyCaption(stringResource(R.string.rv_diag_no_matches), stringResource(R.string.rv_diag_no_matches_caption))
+
+/** What a list says when honk has nothing for it. */
+@Composable
+internal fun RvNoRecords() = RvEmptyCaption(stringResource(R.string.rv_diag_empty), stringResource(R.string.rv_diag_empty_caption))
+
+/** What a stream's page says without its stream. */
+@Composable
+internal fun RvStreamOff() = RvEmptyCaption(stringResource(R.string.rv_diag_stream_off), stringResource(R.string.rv_diag_empty_caption))

@@ -19,6 +19,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvDelta
+import dev.doona.android.designsystem.rv.RvEndSub
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvFlag
 import dev.doona.android.designsystem.rv.RvGutter
@@ -38,7 +39,6 @@ import dev.doona.android.designsystem.rv.rvLatencyWaiting
 import dev.doona.android.designsystem.rv.rvRaisedReach
 import dev.doona.android.designsystem.rv.rvRowSelect
 import dev.doona.android.designsystem.rv.rvSharedSearch
-import dev.doona.android.feature.diagnostics.RvEndSub
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeGroup
 import dev.doona.android.feature.model.RvNodeSort

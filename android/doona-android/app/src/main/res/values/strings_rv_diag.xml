@@ -214,6 +214,8 @@
     <string name="rv_diag_with_expired">With expired</string>
     <string name="rv_diag_no_matches">No matching records</string>
     <string name="rv_diag_no_matches_caption">Change the filters.</string>
+    <string name="rv_diag_empty">No records yet</string>
+    <string name="rv_diag_empty_caption">New records appear here.</string>
     <string name="rv_diag_dns_unrecorded">honk is not recording DNS queries</string>
     <string name="rv_diag_dns_unrecorded_caption">DNS lookups are still counted.</string>
     <string name="rv_diag_dns_no_records">No lookup records yet</string>

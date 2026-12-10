@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
@@ -32,12 +33,15 @@ import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
+import dev.doona.android.designsystem.rv.RvSettingsNavRow
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonStatRow
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.rememberRvFormat
+import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.feature.model.RvSubFormat
@@ -244,7 +248,7 @@ private fun SubDetailBody(
     RvSectionTitle(stringResource(R.string.rv_sub_section), Modifier.padding(horizontal = RvSpace.gutter))
     RvGutter {
         RvCard {
-            RvRow({ RvIconDisc(R.drawable.rv_sym_edit) }, stringResource(R.string.rv_sub_name), sub.name, onClick = { onChange(state.copy(sheet = RvSubSheet.Rename, name = sub.name)) }, subtitleKeepWords = false) { RvChevron() }
+            RvSettingsNavRow(stringResource(R.string.rv_sub_name), R.drawable.rv_sym_edit, { onChange(state.copy(sheet = RvSubSheet.Rename, name = sub.name)) }, sub.name, subtitleKeepWords = false)
             // A link to copy, or none: no chevron either way, since nothing opens.
             RvRow({ RvIconDisc(R.drawable.rv_sym_link) }, stringResource(R.string.rv_sub_link), sub.host, onClick = onCopyLink?.takeIf { sub.host.isNotEmpty() }, subtitleKeepWords = false)
         }
@@ -389,25 +393,25 @@ private fun KeyStats(sub: RvSubscription) {
 @Composable
 private fun UpdatesCard(userAgent: String?, interval: Int?, onInterval: (() -> Unit)?, route: String?, onRoute: (() -> Unit)?, onUserAgent: () -> Unit) {
     RvCard {
-        RvRow(
-            { RvIconDisc(R.drawable.rv_sym_schedule) },
+        RvSettingsRow(
             stringResource(R.string.rv_sub_auto_update),
+            onInterval?.let { Modifier.rvRowPress(Role.Button, it) } ?: Modifier,
+            R.drawable.rv_sym_schedule,
             interval?.let { rvIntervalLabel(it) } ?: RV_NO_VALUE,
-            onClick = onInterval,
             trailing = onInterval?.let { { RvChevron() } },
         )
-        RvRow(
-            { RvIconDisc(R.drawable.rv_sym_dns) },
+        RvSettingsNavRow(
             stringResource(R.string.rv_sub_user_agent),
+            R.drawable.rv_sym_dns,
+            onUserAgent,
             userAgent ?: stringResource(R.string.rv_sub_user_agent_default),
-            onClick = onUserAgent,
             subtitleKeepWords = false,
-        ) { RvChevron() }
-        RvRow(
-            { RvIconDisc(R.drawable.rv_sym_directions) },
+        )
+        RvSettingsRow(
             stringResource(R.string.rv_sub_route),
+            onRoute?.let { Modifier.rvRowPress(Role.Button, it) } ?: Modifier,
+            R.drawable.rv_sym_directions,
             route?.let { rvRouteLabel(it) } ?: RV_NO_VALUE,
-            onClick = onRoute,
             subtitleKeepWords = route == null || route == ROUTE_ROUTING || route == ROUTE_DIRECT,
             trailing = onRoute?.let { { RvChevron() } },
         )

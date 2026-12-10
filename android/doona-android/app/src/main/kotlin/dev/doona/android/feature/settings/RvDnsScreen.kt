@@ -23,6 +23,7 @@ import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSettingsSection
 import dev.doona.android.designsystem.rv.RvSkeletonFade
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
@@ -53,18 +54,17 @@ internal fun RvDnsScreen(
 ) {
     val title = stringResource(R.string.rv_settings_dns)
     RvSettingsPage(title, onBack) {
-        RvBannerSlot(banner)
+        RvBannerSlot(banner, RvSpace.none)
         RvBusySlot(saving)
-        RvSkeletonFade(loading, {}) { DnsCards(selected, editable, onSelect, onCustom, onServers, onRules) }
+        RvSkeletonFade(loading, {}) { DnsCards(banner == null, selected, editable, onSelect, onCustom, onServers, onRules) }
     }
 }
 
-/** The servers' card under its title, the footer, and 設定檔's card. */
+/** The servers' card under its title ([first] under the page's header), the footer, and 設定檔's card. */
 @Composable
-private fun DnsCards(selected: RvDnsUpstream?, editable: Boolean, onSelect: (RvDnsUpstream) -> Unit, onCustom: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
+private fun DnsCards(first: Boolean, selected: RvDnsUpstream?, editable: Boolean, onSelect: (RvDnsUpstream) -> Unit, onCustom: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
     RvSettingsColumn {
-        // The first section sits on the header's gap, as 主題's does.
-        RvSettingsSection(stringResource(R.string.rv_settings_dns_server), first = true)
+        RvSettingsSection(stringResource(R.string.rv_settings_dns_server), first = first)
         RvSettingsCard {
             RvDnsUpstream.entries.forEach { RvRadioRow(null, stringResource(it.label), it == selected, it.address, enabled = editable, subtitleKeepWords = false, onSelect = { onSelect(it) }) }
             // No glyph, so its text lines up with the servers above it.

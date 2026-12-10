@@ -3,6 +3,7 @@ package dev.doona.android.feature.diagnostics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,13 +17,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvCardNote
 import dev.doona.android.designsystem.rv.RvControlLine
+import dev.doona.android.designsystem.rv.RvEndValue
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFigure
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -34,7 +36,6 @@ import dev.doona.android.designsystem.rv.RvMeter
 import dev.doona.android.designsystem.rv.RvMeterTrack
 import dev.doona.android.designsystem.rv.RvProgress
 import dev.doona.android.designsystem.rv.RvRow
-import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSegmented
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -43,7 +44,6 @@ import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvUsageSize
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.feature.stats.RvStatsFigure
-import dev.doona.android.feature.stats.cardBody
 import kotlin.math.ceil
 
 /**
@@ -55,7 +55,7 @@ import kotlin.math.ceil
  * 上游查詢的延遲, the web's beeswarm as the library's latency dots ([RvLatencySpread]) on the web's log axis, each lookup
  * that reached an upstream in its outcome's colour, the outcomes' key,
  * a row per upstream with its count and median, and 開啟 DNS 組態; 回應結果, 統計's 分流比例 card
- * body over the four outcomes ([RvMeter]); 查詢排行 by device or by domain, the [TOP] most asked, a row each with its count
+ * body under a section title, over the four outcomes ([RvMeter]); 查詢排行 by device or by domain, the [TOP] most asked, a row each with its count
  * and the web's bar under it ([RvMeterTrack], against the most asked), the rest counted under the card; and 快取狀態, the entries against the
  * capacity as the progress bar, what the cache keeps, and 檢視快取.
  */
@@ -99,12 +99,8 @@ internal fun RvDnsStatsScreen(
             }
         }
         if (records.isEmpty()) {
-            // One gutter, so the cards keep the page's gap between them.
-            RvGutter {
-                keyStats()
-                Outcomes(totals)
-                RvDnsLogEmpty(unrecorded)
-            }
+            RvGutter { keyStats() }
+            Outcomes(totals) { RvDnsLogEmpty(unrecorded) }
             Cache(cache, onViewCache)
             return@RvDiagPage
         }
@@ -113,7 +109,9 @@ internal fun RvDnsStatsScreen(
         RvGutter {
             RvCard {
                 val ink = outcomeInk()
-                Column(Modifier.padding(start = RvSpace.rowPadding, top = RvSpace.rowPadding, end = RvSpace.rowPadding), verticalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
+                // With no upstream's row under it the legend keeps the card's padding itself.
+                val foot = if (s.upstreams.isEmpty()) RvSpace.rowPadding else RvSpace.none
+                Column(Modifier.padding(start = RvSpace.rowPadding, top = RvSpace.rowPadding, end = RvSpace.rowPadding, bottom = foot), verticalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
                     RvLatencySpread(all, null, "", median(all), unit, dotColors = samples.map { ink.getValue(it.outcome) }, scale = RvLatencyScale.Log)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(RvUsageSize.legendItemGap)) {
                         listOf(RvDnsOutcome.Answered, RvDnsOutcome.NoSuchName, RvDnsOutcome.Failed).forEach { RvLegendItem(ink.getValue(it), outcomeLabel(it)) }
@@ -123,46 +121,64 @@ internal fun RvDnsStatsScreen(
                     val m = median(values.map { it.ms })
                     RvStatRow(name, pluralStringResource(R.plurals.rv_diag_upstream_median, values.size, values.size, rvMs(m)))
                 }
-                RvSeeAll(stringResource(R.string.rv_diag_open_dns_configuration), onClick = onDnsConfig)
             }
-            Outcomes(totals)
+            RvCard { RvDiagNavRow(R.drawable.rv_sym_dns, stringResource(R.string.rv_diag_open_dns_configuration), onClick = onDnsConfig) }
         }
+        Outcomes(totals)
         Ranking(s, byDomain, onByDomain)
         Cache(cache, onViewCache)
     }
 }
 
 /**
- * 回應結果, in 統計's 分流比例 grammar: its title in the card ([RvCardHeader]), honk's cache hit rate as the figure, and a
- * meter each for the four outcomes with its count since honk started counting, filled to its share of the four; 「—」
- * and empty tracks without [totals].
+ * 回應結果, in 統計's 分流比例 grammar: honk's cache hit rate as the figure, and a meter each for the four outcomes with
+ * its count since honk started counting, filled to its share of the four; 「—」 and empty tracks without [totals]. The
+ * meters stand beside the figure, or under it where their labels would wrap there. [after] follows the card.
  */
 @Composable
-private fun Outcomes(totals: RvDnsTotals?) {
+private fun Outcomes(totals: RvDnsTotals?, after: @Composable ColumnScope.() -> Unit = {}) {
     val ink = outcomeInk()
     val outcomes = listOf(RvDnsOutcome.Cached to totals?.cached, RvDnsOutcome.Answered to totals?.answered, RvDnsOutcome.NoSuchName to totals?.nxdomain, RvDnsOutcome.Failed to totals?.failed)
     val all = outcomes.sumOf { it.second ?: 0 }.coerceAtLeast(1)
-    RvCard {
-        RvCardHeader(stringResource(R.string.rv_diag_outcomes))
-        Row(cardBody, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                RvStatsFigure(RvFigure(percent(totals?.cached, totals?.lookups), ""))
-                RvText(stringResource(R.string.rv_diag_from_the_cache), Rv.type.rowSub, color = Rv.colors.textSecondary)
+    val figure: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
+            RvStatsFigure(RvFigure(percent(totals?.cached, totals?.lookups), ""))
+            RvText(stringResource(R.string.rv_diag_from_the_cache), Rv.type.rowSub, color = Rv.colors.textSecondary)
+        }
+    }
+    val texts = outcomes.map { (o, n) -> (n?.let(::rvCount) ?: RV_NO_VALUE) to meterLabel(o) }
+    val meters: @Composable (Modifier, Dp) -> Unit = { modifier, labelWidth ->
+        Column(modifier) {
+            outcomes.forEachIndexed { i, (o, n) ->
+                RvMeter((n ?: 0).toFloat() / all, texts[i].first, texts[i].second, ink.getValue(o), known = n != null, labelWidth = labelWidth)
             }
-            val texts = outcomes.map { (o, n) -> (n?.let(::rvCount) ?: RV_NO_VALUE) to meterLabel(o) }
-            val measurer = rememberTextMeasurer()
-            val style = Rv.type.rowSub
-            val widest = with(LocalDensity.current) { texts.maxOf { (n, label) -> measurer.measure("$n $label", style).size.width }.toDp() }
-            BoxWithConstraints(Modifier.weight(1f)) {
-                // The labels take at most this share of the column, so the tracks keep the rest; longer ones wrap.
-                val labelWidth = minOf(maxOf(widest, RvStatsSize.ratingLabel), maxWidth * LABEL_SHARE)
-                Column {
-                    outcomes.forEachIndexed { i, (o, n) ->
-                        RvMeter((n ?: 0).toFloat() / all, texts[i].first, texts[i].second, ink.getValue(o), known = n != null, labelWidth = labelWidth)
+        }
+    }
+    val measurer = rememberTextMeasurer()
+    val style = Rv.type.rowSub
+    val widest = with(LocalDensity.current) { texts.maxOf { (n, label) -> measurer.measure("$n $label", style).size.width }.toDp() }
+    RvDiagSection(stringResource(R.string.rv_diag_outcomes))
+    RvGutter {
+        RvCard {
+            BoxWithConstraints(Modifier.padding(RvSpace.rowPadding)) {
+                // The labels take at most this share of the meters' column, so the tracks keep the rest; longer ones wrap.
+                val whole = maxWidth * LABEL_SHARE
+                val half = whole / 2
+                val label = maxOf(widest, RvStatsSize.ratingLabel)
+                if (widest <= half) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        figure(Modifier.weight(1f))
+                        meters(Modifier.weight(1f), minOf(label, half))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(RvSpace.rowPadding)) {
+                        figure(Modifier)
+                        meters(Modifier, minOf(label, whole))
                     }
                 }
             }
         }
+        after()
     }
 }
 
@@ -239,8 +255,8 @@ private fun Cache(cache: RvDnsCacheUsage?, onViewCache: () -> Unit) {
                     RvControlLine(stringResource(R.string.rv_diag_caches_positive_answers_negative_answers), Modifier.padding(horizontal = RvSpace.rowPadding))
                 }
             }
-            RvSeeAll(stringResource(R.string.rv_diag_view_cache), onClick = onViewCache)
         }
+        RvCard { RvDiagNavRow(R.drawable.rv_sym_memory, stringResource(R.string.rv_diag_view_cache), onClick = onViewCache) }
     }
 }
 
