@@ -162,6 +162,7 @@ class RvSkeletonTest {
         val loading = mutableStateOf(true)
         compose.rvContent(dark = false) { Page(page, loading.value) }
         compose.waitForIdle()
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         val clock = compose.mainClock
         val shots = mutableListOf("skeleton" to compose.rvCapture())

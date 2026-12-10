@@ -141,6 +141,7 @@ class RvSharedMotionTest {
             }
         }
         val skeleton = below()
+        compose.rvWaited()
         compose.rvChange { on = true }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS + RvMotion.MOVE_MS / 2L)
         val up = below()

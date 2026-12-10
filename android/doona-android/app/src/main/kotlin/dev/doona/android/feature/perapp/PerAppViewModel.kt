@@ -145,8 +145,8 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
     }
 
     /**
-     * Reads the device's apps on the page's first resume, and again whenever it is resumed, as an app may have come or
-     * gone. A resume during a read does not start a second one beside it; it is remembered, and the read that is running
+     * Reads the device's apps when the page is first shown, and again whenever it shows again, as an app may have come or
+     * gone. Showing during a read does not start a second one beside it; it is remembered, and the read that is running
      * is followed by one more, since it may have looked at the device before the change.
      */
     private fun readApps() {

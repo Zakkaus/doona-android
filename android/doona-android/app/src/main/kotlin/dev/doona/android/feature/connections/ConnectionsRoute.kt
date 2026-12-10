@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvNotice
@@ -22,9 +22,9 @@ import dev.doona.android.feature.settings.readBanner
  */
 @Composable
 internal fun ConnectionsRoute(model: ConnectionsViewModel, session: Long?, onOpen: (String) -> Unit, onTab: (Int) -> Unit) {
-    LifecycleResumeEffect(model, session) {
+    LifecycleStartEffect(model, session) {
         val job = model.watch(session)
-        onPauseOrDispose { job.cancel() }
+        onStopOrDispose { job.cancel() }
     }
     val ui by model.ui.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf<String?>(null) }
@@ -60,9 +60,9 @@ private fun closedBanner(count: CloseAllCount, dismiss: () -> Unit) = RvNotice(
  */
 @Composable
 internal fun ConnectionRoute(model: ConnectionsViewModel, id: String, session: Long?, onBack: () -> Unit, onNewRule: (String) -> Unit) {
-    LifecycleResumeEffect(model, session, id) {
+    LifecycleStartEffect(model, session, id) {
         val job = model.watch(session)
-        onPauseOrDispose { job.cancel() }
+        onStopOrDispose { job.cancel() }
     }
     val ui by model.ui.collectAsStateWithLifecycle()
     val snapshot = ui.takeIf { it.session == session }

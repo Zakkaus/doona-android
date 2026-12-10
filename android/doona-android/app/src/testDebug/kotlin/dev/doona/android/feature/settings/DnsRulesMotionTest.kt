@@ -13,6 +13,7 @@ import dev.doona.android.prototype.rv.policy.RvNativeSample
 import dev.doona.android.prototype.rv.rvChange
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvCount
+import dev.doona.android.prototype.rv.rvWaited
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,6 +46,7 @@ class DnsRulesMotionTest {
         val first = RvNativeSample.dnsLists.query.first().source!!
         assertEquals("the sections' titles stand before the read", 1, compose.rvCount(QUERIES))
         assertEquals("before the read no statement is drawn", 0, compose.rvCount(first))
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { lists = RvNativeSample.dnsLists }
         compose.mainClock.advanceTimeByFrame()
@@ -60,6 +62,7 @@ class DnsRulesMotionTest {
         compose.rvContent(dark = false) { RvDnsRuleEditPage(draft, { draft = it }, RvNativeSample.upstreams, RvNativeRuleAt(0, 0), {}, {}, {}, list = RvDnsList.Query) }
         val page = titleId(QUERY_TITLE)
         assertEquals("before the read there is no form", 0, compose.rvCount(ACTION))
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { draft = RvNativeSample.dnsAsIs }
         compose.mainClock.advanceTimeByFrame()

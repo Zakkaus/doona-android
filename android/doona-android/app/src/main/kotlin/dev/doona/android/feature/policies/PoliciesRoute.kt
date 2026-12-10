@@ -58,7 +58,7 @@ internal fun PoliciesRoute(
     routes: RvPolicyRoutes = RvPolicyRoutes(),
     onNewGroup: () -> Unit = {},
 ) {
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.load() }
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val profile = ui.profile
     val newGroup: NewGroupViewModel = viewModel()

@@ -41,6 +41,7 @@ import dev.doona.android.prototype.rv.rvCount
 import dev.doona.android.prototype.rv.rvStrip
 import dev.doona.android.prototype.rv.rvTagged
 import dev.doona.android.prototype.rv.rvText
+import dev.doona.android.prototype.rv.rvWaited
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -170,6 +171,7 @@ class RvConnectionsMotionTest {
         compose.rvContent(dark = false) { RvConnectionDetail(shown, onBack = {}, onClose = null, onNewRule = {}, nowEpochMs = RV_NOW) }
         val title = rvText(R.string.rv_nav_connections)
         assertTrue(compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty())
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { shown = connection(3) }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS / 2L)

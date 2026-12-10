@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -80,9 +81,14 @@ internal fun SubscriptionsRoute(
             onSheetOpened()
         }
     }
-    LifecycleResumeEffect(viewModel, nodes) {
+    // Read on start, as the page comes in: it resumes only once its push has ended.
+    LifecycleStartEffect(viewModel, nodes) {
         viewModel.load()
         nodes.load()
+        onStopOrDispose {}
+    }
+    // Android gives the clipboard only to the app in front.
+    LifecycleResumeEffect(nodes) {
         nodes.refreshClipboard()
         onPauseOrDispose {}
     }

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.testing.drawFully
 import org.junit.Assert.assertEquals
 import org.robolectric.RuntimeEnvironment
@@ -40,6 +41,9 @@ internal fun ComposeContentTestRule.rvChange(write: () -> Unit) = runOnIdle {
     write()
     Snapshot.sendApplyNotifications()
 }
+
+/** Lets a wait last until it is seen ([RvMotion.WAIT_MS]), so what it ends in fades in. */
+internal fun ComposeContentTestRule.rvWaited() = mainClock.advanceTimeBy(RvMotion.WAIT_MS * 2L)
 
 /** The whole window as it is drawn now. */
 internal fun ComposeContentTestRule.rvCapture(): ImageBitmap {

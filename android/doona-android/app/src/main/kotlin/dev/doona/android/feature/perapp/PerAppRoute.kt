@@ -37,8 +37,8 @@ internal class PerAppSystem(val addSubscription: () -> Unit, val checkUpdate: ()
 @Composable
 internal fun PerAppPage(viewModel: PerAppViewModel, system: PerAppSystem, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // The first resume reads the device's apps; each later one reads them again, since an app may have come or gone.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(PerAppAction.Resume) }
+    // The first start reads the device's apps; each later one reads them again, since an app may have come or gone.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(PerAppAction.Resume) }
     // 儲存 is felt when the engine answers: a reject when the write failed or the tunnel could not be rebuilt on it.
     RvActionHaptic(state.save) { before, now -> rvAnswered(before == RvSave.Saving && now != RvSave.Saving, now == RvSave.Failed || state.rebuildFailed) }
     val failure = state.retryFailure

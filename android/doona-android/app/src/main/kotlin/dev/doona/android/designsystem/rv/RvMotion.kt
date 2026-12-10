@@ -145,6 +145,9 @@ internal object RvMotion {
     /** A placeholder turning into the hero art, and a theme change, cross-fade in 330 ms (measured on Revolut's hero art). */
     const val HERO_FADE_MS = 330
 
+    /** A wait for data shorter than this is too short to see, so what it ends in does not fade in ([RvSkeletonFade]). */
+    const val WAIT_MS = 100
+
     /**
      * A long-press menu (as Revolut's More popup) scales from [MENU_FROM] (Material's menu's) and fades in, from where it
      * was asked for, in about 267 ms ([Decelerate]), and goes the same way in about 233 ms ([Accelerate]); both measured.

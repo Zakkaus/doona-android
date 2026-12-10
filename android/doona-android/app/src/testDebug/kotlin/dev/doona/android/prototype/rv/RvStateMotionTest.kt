@@ -24,6 +24,8 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvRow
+import dev.doona.android.designsystem.rv.RvSkeletonDisc
+import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.feature.nodes.RvNodesPage
 import dev.doona.android.feature.nodes.RvNodesPageState
@@ -52,7 +54,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The content states' motion on a clock the test drives (m-18, m-19, the library's leftovers from mo-lists): a row still
  * arriving lands at once when animations turn off; a row's busy bar fades out where its ends come back; 節點's skeleton
- * fades into its empty state; the template review's skeleton fades out under a failed first read's banner, where it
+ * fades into its empty state, and a wait too short to see ends with no fade; the template review's skeleton fades out under a failed first read's banner, where it
  * shimmered on; and a group's page drawn from 策略's list keeps its query once honk has read the group.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -124,6 +126,7 @@ class RvStateMotionTest {
         compose.rvContent(dark = false) {
             RvNodesPage(RvNodesPageState(emptyList(), emptySet()), onBack = {}, onOpen = {}, onAllNodes = {}, loading = loading, onAddNode = null)
         }
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { loading = false }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS / 2L)
@@ -138,11 +141,35 @@ class RvStateMotionTest {
         var banner by mutableStateOf<RvNotice?>(null)
         compose.rvContent(dark = false) { RvTemplateImpactPage(null, onBack = {}, onApply = null, banner = banner) }
         assertTrue("the review waits as its skeleton", compose.rvTagged(RvPart.SKELETON_DISC) > 0)
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { banner = RvNotice(RvNoticeKind.Error, FAILED, FAILED, RETRY, {}) }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS * 2L)
         assertEquals("the skeleton has faded out", 0, compose.rvTagged(RvPart.SKELETON_DISC))
         assertTrue("under the banner", compose.rvCount(FAILED, unmerged = true) > 0)
+    }
+
+    @Test
+    fun aWaitTooShortToSeeEndsWithNoFade() {
+        var loading by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.rvContent(dark = false) {
+            RvSkeletonFade(loading, { RvSkeletonDisc() }) { RvText(NODE, Rv.type.rowTitle) }
+        }
+        val loadedAfter = { wait: Long ->
+            compose.rvChange { loading = true }
+            compose.mainClock.advanceTimeBy(wait)
+            compose.rvChange { loading = false }
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("the content is there", 1, compose.rvCount(NODE))
+        }
+        loadedAfter(RvMotion.WAIT_MS / 2L)
+        assertEquals("with no skeleton fading under it", 0, compose.rvTagged(RvPart.SKELETON_DISC))
+        loadedAfter(RvMotion.WAIT_MS * 2L)
+        assertEquals("a wait that was seen fades", 1, compose.rvTagged(RvPart.SKELETON_DISC))
+        compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS * 2L)
+        assertEquals("to its end", 0, compose.rvTagged(RvPart.SKELETON_DISC))
     }
 
     @Test

@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,6 +81,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import kotlinx.coroutines.delay
 
 // The skeleton: grey bars, discs and blocks in the places of the parts they stand for, while a page waits for its data.
 
@@ -174,7 +174,7 @@ internal val LocalRvShimmerAt = staticCompositionLocalOf<Float?> { null }
  * [RvMotion.HERO_FADE_MS] (Revolut's grey placeholder turning into the hero art, revolut-UX §11), both at [alignment] in
  * the room the wider takes, its height moving to the content's ([rvSwapHeight]), so what follows moves instead of
  * jumping; the skeleton's parts share one shimmer pass ([RvShimmerPass]). At animator scale 0 at once. A place that has
- * not waited yet draws its content alone, with no fade's layer round it, so a page that never loads draws as before.
+ * not waited, or for less than [RvMotion.WAIT_MS], draws its content alone and at once, with no fade's layer round it.
  */
 @Composable
 internal fun RvSkeletonFade(
@@ -185,10 +185,14 @@ internal fun RvSkeletonFade(
     content: @Composable () -> Unit,
 ) {
     val motion = Rv.motion
-    var waited by remember { mutableStateOf(loading) }
-    if (loading && !waited) SideEffect { waited = true }
-    if (!waited) {
-        Box(modifier, contentAlignment = alignment) { if (loading) RvShimmerPass(skeleton) else content() }
+    var waited by remember { mutableStateOf(false) }
+    if (loading) {
+        LaunchedEffect(Unit) {
+            delay(RvMotion.WAIT_MS.toLong())
+            waited = true
+        }
+    } else if (!waited) {
+        Box(modifier, contentAlignment = alignment) { content() }
         return
     }
     val transition = updateTransition(loading, "skeleton")

@@ -56,7 +56,8 @@ internal fun GroupRoute(
 /** A group's page on a given [viewModel]: the page as [GroupRoute] draws it, for a caller (a test) that makes its own. */
 @Composable
 internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -> Unit, onNodeDetail: (String) -> Unit = {}, onEdit: (() -> Unit)? = null, onMissing: () -> Unit = onBack, onAddSubscription: (() -> Unit)? = null, onAddNode: (() -> Unit)? = null) {
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+    // On start, as the page comes in: it resumes only once its push has ended.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onResume() }
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val group = ui.group
     val choice = ui.choice

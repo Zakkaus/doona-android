@@ -18,6 +18,7 @@ import dev.doona.android.prototype.rv.data.rvTestTimes
 import dev.doona.android.prototype.rv.rvChange
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvCount
+import dev.doona.android.prototype.rv.rvWaited
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,6 +51,7 @@ class NodeDetailMotionTest {
         compose.rvContent(dark = false) { RvNodeDetail(shown, current = false, rvTestTimes(), onBack = {}, onUse = {}, onTest = {}) }
         val back = backId()
         assertEquals("before the read the page has no action", 0, compose.rvCount(USE))
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { shown = node }
         compose.mainClock.advanceTimeByFrame()

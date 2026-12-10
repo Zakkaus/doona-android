@@ -61,10 +61,8 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     var notificationsBlocked by remember(system) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val refreshNotifications = { scope.launch { notificationsBlocked = !withContext(Dispatchers.Default) { system.notificationsAllowed() } } }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.onResume()
-        refreshNotifications()
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onResume() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshNotifications() }
     val routes = remember(viewModel, system, nav, version) {
         RvSettingsRoutes(
             alwaysOn = system::openVpnSettings,

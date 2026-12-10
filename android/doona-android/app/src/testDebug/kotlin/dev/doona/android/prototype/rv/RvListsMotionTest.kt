@@ -119,6 +119,7 @@ class RvListsMotionTest {
         val field = compose.onNode(hasSetTextAction())
         field.performClick()
         field.performTextInput(QUERY)
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { loading = false }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS / 2L)

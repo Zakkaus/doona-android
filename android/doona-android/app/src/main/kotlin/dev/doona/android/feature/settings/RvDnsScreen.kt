@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
@@ -86,9 +86,10 @@ private fun DnsCards(first: Boolean, selected: RvDnsUpstream?, editable: Boolean
 @Composable
 internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
     val viewModel: DnsViewModel = viewModel(factory = DnsViewModel.factory(api))
-    LifecycleResumeEffect(viewModel) {
+    // On start, as the page comes in: it resumes only once its push has ended.
+    LifecycleStartEffect(viewModel) {
         val read = viewModel.refresh()
-        onPauseOrDispose { read.cancel() }
+        onStopOrDispose { read.cancel() }
     }
     // One page from the first wait on: the title alone until honk answers, then the cards fade in under it.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value

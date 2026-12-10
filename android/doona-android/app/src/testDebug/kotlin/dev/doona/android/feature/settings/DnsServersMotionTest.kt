@@ -13,6 +13,7 @@ import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.rvChange
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvCount
+import dev.doona.android.prototype.rv.rvWaited
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,7 @@ class DnsServersMotionTest {
         compose.rvContent(dark = false) { RvDnsServersPage(servers, onBack = {}) }
         val page = titleId()
         assertEquals("before the read no server is drawn", 0, compose.rvCount(ADDRESS))
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { servers = listOf(RvDnsServer(NAME, ADDRESS)) }
         compose.mainClock.advanceTimeByFrame()

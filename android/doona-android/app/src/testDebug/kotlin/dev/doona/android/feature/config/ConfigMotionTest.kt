@@ -10,6 +10,7 @@ import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.rvChange
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvCount
+import dev.doona.android.prototype.rv.rvWaited
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +40,7 @@ class ConfigMotionTest {
         compose.rvContent(dark = false) { RvConfigOverviewPage(state, onBack = {}) }
         assertEquals("before the read only 範本 stands under the title", 1, compose.rvCount(TEMPLATE))
         val page = titleId()
+        compose.rvWaited()
         compose.mainClock.autoAdvance = false
         compose.rvChange { state = RvConfigData.overview }
         compose.mainClock.advanceTimeByFrame()
