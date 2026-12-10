@@ -74,11 +74,15 @@ internal fun Scene<*>.rvTop(): NavKey? = (this as? RvScene)?.top?.invoke()
 /** The tab this scene is on. */
 internal fun Scene<*>.rvTab(): Tab? = (this as? RvScene)?.tab?.invoke()
 
+/** How many pages this scene has over the tab roots: 0 for the roots' scene. */
+internal fun Scene<*>.rvDepth(): Int = (this as? RvScene)?.depth ?: 0
+
 /**
  * The app's move from one scene to the next ([forward] for a push, else a pop, predictive or not): none when the tab
  * changes, as a tab switch from a pushed page shows the new tab at once (活動 stays at the bottom of the stack, so a tab switch can look
  * like a push, and the tab of each side tells them apart); the search page's rise of [rise] px when it is the page
- * pushed or popped; else the push ([rvPushMove]) on [spec], so a detail opened from search and the pop back to search
+ * pushed or popped; else the push ([rvPushMove]) on [spec], the direction from the scenes' depth ([rvDepth]) and [forward] only
+ * between scenes of one depth, so a detail opened from search and the pop back to search
  * move as any detail does. At animator scale 0 nothing moves.
  */
 internal fun AnimatedContentTransitionScope<Scene<NavKey>>.rvSceneMove(
@@ -88,8 +92,13 @@ internal fun AnimatedContentTransitionScope<Scene<NavKey>>.rvSceneMove(
     spec: FiniteAnimationSpec<IntOffset> = motion.rvPushSpring(),
 ): ContentTransform = when {
     motion.instant || initialState.rvTab() != targetState.rvTab() -> EnterTransition.None togetherWith ExitTransition.None
-    (if (forward) targetState else initialState).rvTop() == NodeSearchKey -> rvSearchMove(motion, rise, forward)
-    else -> rvPushMove(spec, forward)
+    else -> {
+        // Navigation 3 guesses push or pop from the entries each scene holds, which a page's scene (its own page only) does
+        // not give it; the stack's depth does: a deeper scene is a push, a shallower one a pop, and the same depth takes [forward].
+        val deeper = targetState.rvDepth() - initialState.rvDepth()
+        val push = if (deeper == 0) forward else deeper > 0
+        if ((if (push) targetState else initialState).rvTop() == NodeSearchKey) rvSearchMove(motion, rise, push) else rvPushMove(spec, push)
+    }
 }
 
 /**

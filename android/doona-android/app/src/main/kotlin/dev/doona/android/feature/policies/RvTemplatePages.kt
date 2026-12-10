@@ -46,36 +46,36 @@ import dev.doona.android.feature.model.text
 
 /**
  * 範本 (the 策略 options row), doona web's routing modes on a phone: one card of templates, each its glyph, its name over
- * one line on what it does, and a radio; the one in use says so after its line, and one the core cannot build yet is
- * listed, dimmed, with the reason after its line, and cannot be chosen. 檢視變更 opens the impact review, and only once a
- * template other than [current] is [selected]; [current] is null when the rules come from no template, and [selected]
- * when nothing is chosen yet. The card lists [templates], null until they are read, when the page shows the title alone
- * and the card fades in once they come; a failed read shows as [banner] above it.
+ * one line on what it does, and a radio; the one in use ([current], null when the rules come from no template) says so
+ * after its line, and one the core cannot build yet is listed, dimmed, with the reason after its line, and cannot be
+ * chosen. Choosing another template is [onSelect]: it opens the impact review at once, whose 套用 is the one confirmation.
+ * The card lists [templates], null until they are read, when the page shows the title alone and the card fades in once
+ * they come; a failed read shows as [banner] above it.
  */
 @Composable
 internal fun RvTemplatePage(
     current: RvTemplate?,
-    selected: RvTemplate?,
     onSelect: (RvTemplate) -> Unit,
     onBack: () -> Unit,
-    onReview: () -> Unit,
     templates: List<RvTemplate>?,
     banner: RvNotice? = null,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_policy_template)
-    RvScrollPage(
-        title,
-        insets,
-        onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_template_review), onReview, enabled = selected != null && selected.id != current?.id) },
-    ) { titleBlock ->
+    RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)
         // Until the templates are read nothing stands under the title; the card then fades in rather than appearing.
         RvSkeletonFade(templates == null && banner == null, {}) {
             RvGutter {
-                if (!templates.isNullOrEmpty()) RvCard { templates.forEach { RvTemplateRow(it, it.id == selected?.id, it.id == current?.id) { onSelect(it) } } }
+                if (!templates.isNullOrEmpty()) {
+                    RvCard {
+                        templates.forEach { template ->
+                            val inUse = template.id == current?.id
+                            RvTemplateRow(template, inUse, inUse) { if (!inUse) onSelect(template) }
+                        }
+                    }
+                }
             }
         }
     }

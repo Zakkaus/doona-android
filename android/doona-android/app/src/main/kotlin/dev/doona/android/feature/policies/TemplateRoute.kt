@@ -2,9 +2,6 @@ package dev.doona.android.feature.policies
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,10 +18,9 @@ import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rvAnswerHaptic
 
 /**
- * 範本 (the 策略 options row) on the app's [nativeApi]: doona's templates, the one honk's routing is marked, and 檢視變更
- * ([onReview], with the chosen template's id) once another is chosen; with rules from no template, the first buildable
- * one starts chosen. The choice is the page's own until the review applies it. A failed read shows as the page's banner
- * with 重試.
+ * 範本 (the 策略 options row) on the app's [nativeApi]: doona's templates and the one honk's routing is marked; choosing
+ * another opens its review at once ([onReview], with the template's id), whose 套用 is the one confirmation. A failed
+ * read shows as the page's banner with 重試.
  */
 @Composable
 internal fun TemplateRoute(onBack: () -> Unit, onReview: (String) -> Unit) {
@@ -36,13 +32,10 @@ internal fun TemplateRoute(onBack: () -> Unit, onReview: (String) -> Unit) {
 internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onReview: (String) -> Unit) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val current = (ui.source as? RvRuleSource.Template)?.template
-    val templates = ui.templates
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = templates?.firstOrNull { it.id == picked } ?: current ?: templates?.firstOrNull { it.unsupported == null }
     val banner = ui.failure?.let {
         RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_template_read_failed), stringResource(it.readMessageRes()), stringResource(R.string.rv_retry), viewModel::retry)
     }
-    RvTemplatePage(current, selected, { picked = it.id }, onBack, { selected?.let { onReview(it.id) } }, templates, banner)
+    RvTemplatePage(current, { onReview(it.id) }, onBack, ui.templates, banner)
 }
 
 /**

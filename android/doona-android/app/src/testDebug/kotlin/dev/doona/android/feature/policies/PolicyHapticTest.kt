@@ -110,16 +110,16 @@ class PolicyHapticTest {
         assertEquals(listOf(HapticFeedbackType.Reject, HapticFeedbackType.Confirm), answers())
     }
 
-    /** A template is a radio row: it ticks once when the choice moves, and the route adds nothing. */
+    /** A template is a radio row: choosing one ticks once and opens its review, and the route adds nothing. */
     @Test
-    fun aTemplatePickedTicksOnlyWhenTheChoiceMoves() {
+    fun aTemplatePickedTicksOnceAndOpensItsReview() {
         val vm = TemplateViewModel(handWritten(), io = io)
-        felt { TemplateRoute(vm, onBack = {}, onReview = {}) }
+        val opened = mutableListOf<String>()
+        felt { TemplateRoute(vm, onBack = {}, onReview = { opened += it }) }
         val other = checkNotNull(vm.uiState.value.templates).last { it.unsupported == null }
-        val name = rvText((other.name as RvLabel.Res).id)
-        tap(name)
-        tap(name)
+        tap(rvText((other.name as RvLabel.Res).id))
         assertEquals(listOf(HapticFeedbackType.SegmentTick), taps.kinds)
+        assertEquals(listOf(other.id), opened)
     }
 
     @Test

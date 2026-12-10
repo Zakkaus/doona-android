@@ -162,7 +162,7 @@ private data class RvScenes(val roots: Int, val shown: () -> Tab, val warm: Muta
             val tab = top.metadata[RV_NAV_TAB] as? Tab
             // The pages under it and its tab's root, which back brings back.
             val under = entries.dropLast(1).filterIndexed { i, it -> i >= roots || rvKeyOf(it) == tab?.key }
-            return RvScene(top.contentKey, { tab }, { key }, listOf(top), entries.dropLast(1)) { RvStacked(under) { top.Content() } }
+            return RvScene(top.contentKey, { tab }, { key }, listOf(top), entries.dropLast(1), entries.size - roots) { RvStacked(under) { top.Content() } }
         }
         val keys = entries.map { it.contentKey }
         // A scene still leaving after a root became a page may not hold the tab shown now: it draws its first root.
@@ -171,7 +171,7 @@ private data class RvScenes(val roots: Int, val shown: () -> Tab, val warm: Muta
         // A root's place in the nav, which the slide between roots goes by.
         val order = tabs.mapValues { (_, tab) -> APP_NAV.indexOfFirst { it.id == tab?.navId } }
         val home = tabs.entries.firstOrNull { it.value == Tab.Activity }?.key
-        return RvScene(RV_ROOTS, shown, { rvKeyOf(root()) }, entries, emptyList()) {
+        return RvScene(RV_ROOTS, shown, { rvKeyOf(root()) }, entries, emptyList(), 0) {
             RvStacked(emptyList()) {
                 RvKept(keys, root().contentKey, warm.value, { warm.value = false }, { order[it] ?: -1 }, home.takeIf { backs() }, { key -> tabs[key]?.let(pick) }) { key ->
                     entries.first { it.contentKey == key }.Content()
@@ -219,6 +219,7 @@ internal fun <K : Any> RvUnder(pages: List<K>, page: @Composable (K) -> Unit) {
 /**
  * A scene of [RvScenes]: it draws [top]'s page, on [tab]. Two are equal when they hold the same entries under the same
  * [key], as Navigation 3's single pane scenes are, so a scene worked out again for the same stack is the same scene.
+ * [depth] is the number of pages over the tab roots (0 for the roots' scene), which tells a push from a pop ([rvSceneMove]).
  */
 internal class RvScene(
     override val key: Any,
@@ -226,6 +227,7 @@ internal class RvScene(
     val top: () -> NavKey?,
     override val entries: List<NavEntry<NavKey>>,
     override val previousEntries: List<NavEntry<NavKey>>,
+    val depth: Int,
     override val content: @Composable () -> Unit,
 ) : Scene<NavKey> {
     override fun equals(other: Any?): Boolean = other is RvScene && key == other.key && entries == other.entries && previousEntries == other.previousEntries

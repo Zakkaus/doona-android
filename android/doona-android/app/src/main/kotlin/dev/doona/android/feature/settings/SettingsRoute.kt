@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
@@ -25,6 +26,9 @@ import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.rereads
 import dev.doona.android.feature.rvAnswered
 import dev.doona.android.honk.NativeSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The 設定 tab: builds the ViewModel over the [engine], [honk], the app's [store], [releases] (檢查更新) and the core's log
@@ -52,11 +56,14 @@ internal fun SettingsRoute(
 @Composable
 internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, nav: SettingsNav, version: String, onTab: (Int) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // Read again on each return: the user may have changed it in the system settings meanwhile.
-    var notificationsBlocked by remember(system) { mutableStateOf(!system.notificationsAllowed()) }
+    // Asked of the system off the main thread (a binder call), when the page resumes, first time and each return: the user may
+    // have changed it in the system settings meanwhile. Until it answers the row shows allowed, so no frame waits for it.
+    var notificationsBlocked by remember(system) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val refreshNotifications = { scope.launch { notificationsBlocked = !withContext(Dispatchers.Default) { system.notificationsAllowed() } } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onResume()
-        notificationsBlocked = !system.notificationsAllowed()
+        refreshNotifications()
     }
     val routes = remember(viewModel, system, nav, version) {
         RvSettingsRoutes(

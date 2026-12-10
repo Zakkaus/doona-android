@@ -153,7 +153,7 @@ class RvRulesShotTest {
         RvRulesPage(RvPolicyData.allRules, pending, editing, onBack = {})
 
     @Composable
-    private fun Template() = RvTemplatePageSample(RvTemplateData.cnDirect, RvTemplateData.services, onSelect = {}, onBack = {}, onReview = {})
+    private fun Template() = RvTemplatePageSample(RvTemplateData.cnDirect, onSelect = {}, onBack = {})
 
     @Composable
     private fun Impact() = RvTemplateImpactPage(RvTemplateData.impact, onBack = {}, onApply = {})

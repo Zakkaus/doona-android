@@ -84,8 +84,8 @@ internal fun RvEffectiveConfigPageSample(
 
 /** 範本 on the sample: the page with every template [RvTemplateData] has. The page itself takes the list as a parameter. */
 @Composable
-internal fun RvTemplatePageSample(current: RvTemplate, selected: RvTemplate, onSelect: (RvTemplate) -> Unit, onBack: () -> Unit, onReview: () -> Unit) =
-    RvTemplatePage(current, selected, onSelect, onBack, onReview, RvTemplateData.all)
+internal fun RvTemplatePageSample(current: RvTemplate, onSelect: (RvTemplate) -> Unit, onBack: () -> Unit) =
+    RvTemplatePage(current, onSelect, onBack, RvTemplateData.all)
 
 /**
  * 串流 (a selector) for 活動's samples of choosing TCP and UDP apart: [rules], 活動's rule groups with 串流 on Taipei 04

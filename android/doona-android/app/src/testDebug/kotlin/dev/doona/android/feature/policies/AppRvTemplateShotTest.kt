@@ -192,12 +192,12 @@ class AppRvTemplateShotTest {
         assertEquals(RvSampleConfig.exported, vm.exported.value)
     }
 
-    /** With the template in use 檢視變更 stays off; from a hand-written file it opens the review of the first template. */
+    /** Choosing a template opens its review at once, one tap; the template in use opens nothing. */
     @Test
-    fun theReviewOpensOnlyForAnotherTemplate() {
+    fun choosingATemplateOpensItsReviewAtOnce() {
         val opened = mutableListOf<String>()
         compose.rvContent(dark = false) { Templates(PolicyHonkFixtures.handWritten(), onReview = { opened += it }) }
-        compose.onNode(hasText(text(R.string.rv_template_review)), useUnmergedTree = true).performClick()
+        compose.onNode(hasText(text(R.string.rv_template_cn_direct_line), substring = true), useUnmergedTree = true).performClick()
         assertEquals(listOf("cn-direct"), opened)
     }
 
