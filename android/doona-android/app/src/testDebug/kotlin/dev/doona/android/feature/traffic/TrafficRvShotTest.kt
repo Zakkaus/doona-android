@@ -152,9 +152,9 @@ class TrafficRvShotTest {
         const val SCRUB = 30
 
         /** Screens as tall as the whole page: 56 dp past the phone's 915 at 1.0, 223.5 at 2.0, 56.5 in English. */
-        const val FULL_PAGE = "+h971dp"
-        const val FULL_PAGE_FS200 = "+h1139dp"
-        const val FULL_PAGE_EN = "en-w412dp-h972dp-notnight-xhdpi"
+        const val FULL_PAGE = "+h995dp"
+        const val FULL_PAGE_FS200 = "+h1173dp"
+        const val FULL_PAGE_EN = "en-w412dp-h996dp-notnight-xhdpi"
         val SHOTS: String = System.getProperty("doona.shots") ?: "src/test/screenshots"
     }
 }

@@ -61,7 +61,7 @@ internal fun RvWelcome(onAdd: () -> Unit, onPasteLinks: () -> Unit, onDismiss: (
             Spacer(Modifier.height(RvSpace.headerTop))
             Column(titleBlock, horizontalAlignment = Alignment.CenterHorizontally) {
                 RvDuckMark(RvSize.emptyGlyph)
-                Spacer(Modifier.height(RvSpace.rowGap))
+                Spacer(Modifier.height(RvSpace.markToTitle))
                 RvText(stringResource(R.string.rv_welcome_title), Rv.type.largeTitle, Modifier.semantics { heading() })
             }
             Spacer(Modifier.height(RvSpace.noteGap))

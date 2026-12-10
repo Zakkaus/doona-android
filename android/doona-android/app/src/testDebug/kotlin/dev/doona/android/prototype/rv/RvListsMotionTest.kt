@@ -134,7 +134,7 @@ class RvListsMotionTest {
     fun aNodeEnteringTheFastestComesInAsTheOneItReplacesGoes() {
         val ranked = RvData.nodes.sortedBy { it.latencyMs ?: Int.MAX_VALUE }
         var top by mutableStateOf(ranked.take(TOP))
-        compose.rvContent(dark = false) { RvFastestCard(top, RvData.CURRENT_ID) {} }
+        compose.rvContent(dark = false) { RvFastestCard(top, RvData.CURRENT_ID, {}) {} }
         val leaving = ranked[TOP - 1]
         compose.mainClock.autoAdvance = false
         compose.rvChange { top = ranked.take(TOP - 1) + ranked[TOP] }

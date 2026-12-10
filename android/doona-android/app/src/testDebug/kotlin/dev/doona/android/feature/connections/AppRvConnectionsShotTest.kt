@@ -102,7 +102,7 @@ class AppRvConnectionsShotTest {
                 }, onNewRule = {})
             }
         }
-        compose.onNodeWithText("1001 條連線，下載 —，上傳 —").assertIsDisplayed()
+        compose.onNodeWithText("1001\u00a0條連線，下載 —，上傳 —").assertIsDisplayed()
         val last = compose.onNodeWithText("host-998.example", substring = true)
         last.assertDoesNotExist()
         val list = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
@@ -138,7 +138,7 @@ class AppRvConnectionsShotTest {
         val body = HonkFixtures.body("connections/connections-sample").replace("\"1842310\"", "null").replace(Regex("\"owner_uid\": \\d+"), "\"owner_uid\": null")
         honk.on("GET", LIST_PATH, 200, body)
         compose.rvContent(dark = false) { ConnectionsRoute(model, session = 1L, onOpen = {}, onTab = {}) }
-        compose.onNodeWithText("7 條連線，下載 —，上傳 8.68 MB").assertIsDisplayed()
+        compose.onNodeWithText("7\u00a0條連線，下載 —，上傳 8.68 MB").assertIsDisplayed()
         val ruler = RvMeasure(compose.rvParts(), rvBarBottom(Top.Tab))
         assertEquals(1, ruler.blocks().count { it.first == RvPart.CARD })
         assertEquals(emptyList<String>(), ruler.run(Top.Tab))
@@ -247,8 +247,8 @@ class AppRvConnectionsShotTest {
 
         /** The prototype's windows, as tall as each whole page. */
         const val WHOLE_LIST = "+h958dp"
-        const val WHOLE_DETAIL = "+h1167dp"
-        const val WHOLE_WRAPPED = "+h1147dp"
-        const val WHOLE_WRAPPED_FS200 = "+h1518dp"
+        const val WHOLE_DETAIL = "+h1193dp"
+        const val WHOLE_WRAPPED = "+h1173dp"
+        const val WHOLE_WRAPPED_FS200 = "+h1544dp"
     }
 }

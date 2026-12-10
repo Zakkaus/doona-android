@@ -288,15 +288,15 @@ class AppRvNodesShotTest {
     private companion object {
         val SHOTS = System.getProperty("doona.shots") ?: "src/test/screenshots"
         const val PERCENT = 100
-        const val WHOLE_PAGE = "+h2953dp"
-        const val WHOLE_PAGE_FS200 = "+h4980dp"
-        const val WHOLE_PAGE_EN = "en-w412dp-h2972dp-notnight-xhdpi"
-        const val WHOLE_DETAIL = "+h1301dp"
-        const val WHOLE_DETAIL_SAMPLE = "+h1329dp"
-        const val WHOLE_DETAIL_BANNER = "+h1478dp"
+        const val WHOLE_PAGE = "+h2961dp"
+        const val WHOLE_PAGE_FS200 = "+h5258dp"
+        const val WHOLE_PAGE_EN = "en-w412dp-h2979dp-notnight-xhdpi"
+        const val WHOLE_DETAIL = "+h1306dp"
+        const val WHOLE_DETAIL_SAMPLE = "+h1334dp"
+        const val WHOLE_DETAIL_BANNER = "+h1483dp"
 
         /** The node's page with the footnote that says why 使用 is disabled: no main group. */
-        const val WHOLE_DETAIL_NOMAIN = "+h1361dp"
+        const val WHOLE_DETAIL_NOMAIN = "+h1366dp"
         const val INLINE_ID = "inline-home-01"
         const val HK1 = "n-0001938e00000000"
         const val HK2 = "n-0001938f00000000"
@@ -307,6 +307,6 @@ class AppRvNodesShotTest {
         }
         const val WHOLE_PICKER = "+h4850dp"
         const val WHOLE_DETAIL_FS200 = "+h1900dp"
-        const val WHOLE_DETAIL_EN = "en-w412dp-h1326dp-notnight-xhdpi"
+        const val WHOLE_DETAIL_EN = "en-w412dp-h1332dp-notnight-xhdpi"
     }
 }

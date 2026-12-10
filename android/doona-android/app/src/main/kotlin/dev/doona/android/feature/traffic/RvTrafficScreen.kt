@@ -27,7 +27,6 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAmount
 import dev.doona.android.designsystem.rv.RvCard
-import dev.doona.android.designsystem.rv.RvChartSize
 import dev.doona.android.designsystem.rv.RvDetailChart
 import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.designsystem.rv.RvPageHeader
@@ -101,7 +100,7 @@ internal fun RvTrafficScreen(state: RvTrafficState, onRange: (Int) -> Unit, onBa
                     empty = stringResource(R.string.rv_stats_no_data),
                 )
             }
-            Spacer(Modifier.height(RvChartSize.pillClear))
+            Spacer(Modifier.height(RvSpace.controlGap))
             Ranges(range) { range = it }
         }
         Column(Modifier.padding(horizontal = RvSpace.gutter)) {

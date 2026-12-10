@@ -14,7 +14,6 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.messageRes
-import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.settings.readBanner
 
 /**
@@ -74,7 +73,7 @@ internal fun ConnectionRoute(model: ConnectionsViewModel, id: String, session: L
         LaunchedEffect(session, id) { onBack() }
         return
     }
-    // Before the list is read the page stands with its bar over 連線 (or why the list could not be read), and the
+    // Before the list is read the page stands as its skeleton (or says why the list could not be read), and the
     // connection fades in under the same bar once it is.
     RvConnectionDetail(
         connection,
@@ -83,7 +82,7 @@ internal fun ConnectionRoute(model: ConnectionsViewModel, id: String, session: L
         onClose = if (model.canClose(id)) ({ model.close(session, id) }) else null,
         onNewRule = { connection?.let { onNewRule(rvRuleTarget(it.host)) } },
         nowEpochMs = ui.nowEpochMs,
-        pending = snapshot?.error?.let { stringResource(it.readMessageRes()) } ?: stringResource(R.string.rv_nav_connections),
+        banner = snapshot?.error?.let { readBanner(it) { model.refresh.trySend(Unit) } },
     )
 }
 

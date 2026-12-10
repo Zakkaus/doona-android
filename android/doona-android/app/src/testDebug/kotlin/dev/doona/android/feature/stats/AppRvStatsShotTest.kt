@@ -92,7 +92,7 @@ class AppRvStatsShotTest {
     fun statsLight() = shot("stats", dark = false) { Page(::scoring) }
 
     @Test
-    @Config(qualifiers = "zh-rCN-w412dp-h2528dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rCN-w412dp-h2558dp-notnight-xhdpi")
     fun statsSimplified() = shot("stats-zh-cn", dark = false) { Page(::scoring) }
 
     @Test
@@ -307,13 +307,13 @@ class AppRvStatsShotTest {
         const val SWIPE_MS = 300L
 
         /** Windows as tall as each page whole, rounded up to a whole dp; measured by assertWhole. */
-        const val WINDOW = "+h2528dp"
-        const val WINDOW_FS200 = "+h3028dp"
-        const val WINDOW_EN = "en-w412dp-h2545dp-notnight-xhdpi"
-        const val WINDOW_SUB = "+h2482dp"
-        const val WINDOW_SUB_FS200 = "+h2957dp"
-        const val WINDOW_SUB_EN = "en-w412dp-h2505dp-notnight-xhdpi"
-        const val WINDOW_EMPTY = "+h1999dp"
-        const val WINDOW_EMPTY_FS200 = "+h2201dp"
+        const val WINDOW = "+h2558dp"
+        const val WINDOW_FS200 = "+h3121dp"
+        const val WINDOW_EN = "en-w412dp-h2574dp-notnight-xhdpi"
+        const val WINDOW_SUB = "+h2512dp"
+        const val WINDOW_SUB_FS200 = "+h3030dp"
+        const val WINDOW_SUB_EN = "en-w412dp-h2534dp-notnight-xhdpi"
+        const val WINDOW_EMPTY = "+h2002dp"
+        const val WINDOW_EMPTY_FS200 = "+h2286dp"
     }
 }

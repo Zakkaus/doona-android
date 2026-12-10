@@ -67,4 +67,4 @@ class RvStatsSpentEmptyShotTest {
 }
 
 /** At 2x text the page outgrows the class window: as tall as the page whole (measured by assertWhole, with the page dots). */
-private const val FS200_WINDOW = "+h2201dp"
+private const val FS200_WINDOW = "+h2426dp"

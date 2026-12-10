@@ -60,7 +60,7 @@ class ActivityPageTest {
         var sum = ""
         compose.rvContent(dark = false) {
             sum = rememberRvFormat().bytes(max + max).toString()
-            RvSubscriptionsCard(subs.value, RvData.nowEpochMs) {}
+            RvSubscriptionsCard(subs.value, RvData.nowEpochMs, {}) {}
         }
         compose.onNodeWithText(sum).assertExists()
         compose.onNodeWithText(rvText(R.string.rv_remaining), useUnmergedTree = true).assertExists()
@@ -262,6 +262,7 @@ internal fun activityTestRoutes(
         rule = { opened += "rule:$it" },
         rules = to("rules"),
         subscriptions = to("subscriptions"),
+        subscription = { opened += "subscription:$it" },
         trace = to("trace"),
         diagnostics = to("diagnostics"),
         report = to("report"),

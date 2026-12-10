@@ -56,7 +56,10 @@ import dev.doona.android.designsystem.rv.RvSearchPill
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonEnd
 import dev.doona.android.designsystem.rv.RvSkeletonFade
+import dev.doona.android.designsystem.rv.RvSkeletonLine
 import dev.doona.android.designsystem.rv.RvSkeletonRow
+import dev.doona.android.designsystem.rv.RvSkeletonSize
+import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTabHeader
 import dev.doona.android.designsystem.rv.RvValueFade
@@ -64,6 +67,8 @@ import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvCardRim
 import dev.doona.android.designsystem.rv.rvItem
+import dev.doona.android.designsystem.rv.rvKeepRuns
+import dev.doona.android.designsystem.rv.rvShimmer
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
 import dev.doona.android.feature.diagnostics.RvEndSub
 import dev.doona.android.feature.diagnostics.RvEndValue
@@ -124,11 +129,7 @@ internal fun RvConnectionsPage(
     // Only the capsule's tap brings the keyboard up: a search kept while a connection's page was open is not started anew.
     var tapped by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf<List<String>?>(null) }
-    val head = when {
-        !connected || !loaded -> Head.Bare
-        query == null -> Head.Summary
-        else -> Head.Matches
-    }
+    val head = headOf(connected, loaded, query, banner)
     RvLazyTabPage(
         insets,
         scroll = scroll,
@@ -151,7 +152,7 @@ internal fun RvConnectionsPage(
         // move once to the new height (the item's placement, not a height tween they would chase). The count and the
         // summary follow the list as it changes.
         item(key = head.name) {
-            Header(rvItem(), head, insets, shown.size, { Summary(connections, truncatedTotal) }) { Filters(connections, picked, { app = it }, order) { order = it } }
+            Header(rvItem(), head, insets, shown.size, { Summary(connections, truncatedTotal, loaded) }) { Filters(connections, loaded, picked, { app = it }, order) { order = it } }
         }
         // One item always, so the banner's slot grows and shrinks it as it comes and goes.
         item(key = BANNER) { RvGutter(banner = banner) {} }
@@ -239,11 +240,17 @@ private fun CloseAllSheet(ids: List<String>?, onDone: () -> Unit, onClose: (List
     )
 }
 
-/** What the header shows: nothing under the bar before the list is read or with the tunnel off, the summary and the chips, or a search's count. */
+/** What the header shows: nothing under the bar with the tunnel off, or before the list is read in a search or after a failed read; the summary and the chips; or a search's count. */
 private enum class Head {
     Bare,
     Summary,
     Matches,
+}
+
+private fun headOf(connected: Boolean, loaded: Boolean, query: String?, banner: RvNotice?) = when {
+    !connected || (!loaded && (query != null || banner != null)) -> Head.Bare
+    query == null -> Head.Summary
+    else -> Head.Matches
 }
 
 private const val BANNER = "banner"
@@ -282,9 +289,9 @@ private fun Disconnected(modifier: Modifier) {
     RvGutter(modifier) { RvEmptyCaption(stringResource(R.string.rv_conn_off_title), stringResource(R.string.rv_conn_off_line)) }
 }
 
-/** How many connections are open and what they moved each way: the list's header, under the chips. */
+/** How many connections are open and what they moved each way: the list's header, under the chips; its skeleton until they are [loaded]. */
 @Composable
-private fun Summary(connections: List<RvConnection>, truncatedTotal: Long?) {
+private fun Summary(connections: List<RvConnection>, truncatedTotal: Long?, loaded: Boolean) {
     val format = rememberRvFormat()
     fun total(bytes: (RvConnection) -> ULong?): BigInteger? {
         if (truncatedTotal != null) return null
@@ -293,19 +300,21 @@ private fun Summary(connections: List<RvConnection>, truncatedTotal: Long?) {
     val down = format.bytes(total(RvConnection::downBytes)).toString()
     val up = format.bytes(total(RvConnection::upBytes)).toString()
     val count = truncatedTotal ?: connections.size.toLong()
-    RvCaption(pluralStringResource(R.plurals.rv_conn_summary, count.toInt(), count, down, up))
+    RvSkeletonFade(!loaded, { RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, Modifier.rvShimmer(), RvSkeletonText.Mixed) }, alignment = Alignment.TopStart) {
+        RvCaption(rvKeepRuns(pluralStringResource(R.plurals.rv_conn_summary, count.toInt(), count, down, up)))
+    }
 }
 
-/** The app and order chips, the header's control row: one at each end of the gutter. With no app known, the app chip has no menu. */
+/** The app and order chips, the header's control row: one at each end of the gutter. With no app known, the app chip has no menu; before the list is [loaded], neither has. */
 @Composable
-private fun Filters(connections: List<RvConnection>, picked: String?, onApp: (String?) -> Unit, order: Int, onOrder: (Int) -> Unit) {
+private fun Filters(connections: List<RvConnection>, loaded: Boolean, picked: String?, onApp: (String?) -> Unit, order: Int, onOrder: (Int) -> Unit) {
     val choices = listOf(R.string.rv_conn_newest, R.string.rv_conn_oldest).map { label ->
         RvMenuItem(stringResource(label), R.drawable.rv_sym_schedule) { onOrder(label) }
     }
     val all = stringResource(R.string.rv_conn_all_apps)
     val owned = connections.filter { it.packageName.isNotEmpty() }.distinctBy { it.packageName }.sortedBy { it.app }
     val apps = if (owned.isEmpty()) emptyList() else listOf(RvMenuItem(all, R.drawable.rv_sym_apps) { onApp(null) }) + owned.map { RvMenuItem(it.app, R.drawable.rv_sym_apps, app = it.packageName) { onApp(it.packageName) } }
-    RvFilterChipRow(RvChipPick(owned.firstOrNull { it.packageName == picked }?.app ?: all, items = apps), RvChipPick(stringResource(order), items = choices))
+    RvFilterChipRow(RvChipPick(owned.firstOrNull { it.packageName == picked }?.app ?: all, items = apps), RvChipPick(stringResource(order), items = if (loaded) choices else emptyList()))
 }
 
 /**

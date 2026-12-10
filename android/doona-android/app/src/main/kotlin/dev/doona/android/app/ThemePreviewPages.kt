@@ -60,6 +60,7 @@ private val ACTIVITY_ROUTES = RvActivityRoutes(
     rules = {},
     test = {},
     subscriptions = {},
+    subscription = {},
     perApp = {},
     trace = {},
     diagnostics = {},

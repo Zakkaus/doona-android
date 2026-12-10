@@ -49,6 +49,7 @@ import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBackDisc
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvChrome
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSpace
@@ -145,7 +146,7 @@ private fun QrScanScreen(onCode: (String) -> Unit, onFailed: () -> Unit, onBack:
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         request?.let { CameraXViewfinder(it, Modifier.fillMaxSize()) }
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Rv.colors.page))
-        RvBackDisc(onBack, Modifier.statusBarsPadding())
+        RvBackDisc(onBack, Modifier.statusBarsPadding().padding(top = RvChrome.barTop - RvChrome.touchPad))
         RvCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(RvSpace.gutter)) {
             RvRow({ RvIconDisc(R.drawable.rv_sym_qr_code_scanner) }, stringResource(R.string.rv_qr_scan_hint), null)
         }

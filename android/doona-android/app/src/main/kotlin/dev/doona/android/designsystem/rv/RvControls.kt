@@ -187,7 +187,7 @@ internal fun RvRangeRow(labels: List<String>, selected: Int, onSelect: (Int) -> 
 
 /**
  * One of a few choices in a row, Revolut's range chip: only the selected one has a fill, raised off the page; no track.
- * The pill ([height], 36 dp at the default size) is its layout box, so a row of them measures from its visible edge; its
+ * The pill ([height], 40 dp at the default size) is its layout box, so a row of them measures from its visible edge; its
  * target reaches 48 dp through Compose's touch target expansion, which does not move the layout.
  */
 @Composable

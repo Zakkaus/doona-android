@@ -1,5 +1,6 @@
 package dev.doona.android.feature.connections
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,18 +31,27 @@ import dev.doona.android.designsystem.rv.RvHero
 import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNameDisc
+import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
 import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvSkeletonCard
+import dev.doona.android.designsystem.rv.RvSkeletonDisc
 import dev.doona.android.designsystem.rv.RvSkeletonFade
+import dev.doona.android.designsystem.rv.RvSkeletonLine
+import dev.doona.android.designsystem.rv.RvSkeletonRow
+import dev.doona.android.designsystem.rv.RvSkeletonSize
+import dev.doona.android.designsystem.rv.RvSkeletonStatRow
+import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvValueFade
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
+import dev.doona.android.designsystem.rv.rvShimmer
 import dev.doona.android.designsystem.rv.rvShownName
 import dev.doona.android.feature.model.RvRuleEnd
 import dev.doona.android.feature.nodes.ui.rvNodeLine
@@ -59,8 +69,8 @@ import dev.doona.android.honk.wide
  * the node, one row each as the other pages draw them (直連 ends at the arrow); 新增規則 alone in its card, the row 規則
  * draws for it, which opens the quick rule from this connection; and 關閉連線 alone in the last card with its glyph in
  * the error hue, as 訂閱's 刪除訂閱. The bar holds only the back disc: nothing on the page belongs in a menu. Opened
- * before the list is read ([connection] null), the page has the same bar over [pending] as its large title (連線, or why
- * the list could not be read), and the connection's own parts fade in in its place once it is.
+ * before the list is read ([connection] null), the page has the same bar over its skeleton, or a failed read's [banner]
+ * under 連線, and the connection's own parts fade in in its place once it is.
  */
 @Composable
 internal fun RvConnectionDetail(
@@ -70,14 +80,20 @@ internal fun RvConnectionDetail(
     onNewRule: () -> Unit,
     nowEpochMs: Long,
     closeNotice: String? = null,
-    pending: String = stringResource(R.string.rv_nav_connections),
+    banner: RvNotice? = null,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    RvScrollPage(connection?.title ?: stringResource(R.string.rv_nav_connections), insets, onBack = onBack) { titleBlock ->
-        RvSkeletonFade(connection == null, { Column(Modifier.fillMaxWidth()) { RvLargeTitle(pending, titleBlock, insets) } }, Modifier.fillMaxWidth(), Alignment.TopStart) {
-            // Gone while it fades back out (the list read again without it), it leaves an empty page until the page goes.
-            if (connection != null) {
-                Column(Modifier.fillMaxWidth()) {
+    val connections = stringResource(R.string.rv_nav_connections)
+    RvScrollPage(connection?.title ?: connections, insets, onBack = onBack) { titleBlock ->
+        RvSkeletonFade(connection == null && banner == null, { DetailSkeleton(connections, titleBlock, insets) }, Modifier.fillMaxWidth(), Alignment.TopStart) {
+            Column(Modifier.fillMaxWidth()) {
+                // Gone while it fades back out (the list read again without it), it leaves an empty page until the page goes.
+                if (connection == null) {
+                    if (banner != null) {
+                        RvLargeTitle(connections, titleBlock, insets)
+                        RvGutter(banner = banner) {}
+                    }
+                } else {
                     Header(connection, titleBlock, insets)
                     RvGutter { StatsCard(connection, nowEpochMs) }
                     RvSectionTitle(stringResource(R.string.rv_conn_path), Modifier.padding(horizontal = RvSpace.gutter))
@@ -93,8 +109,8 @@ internal fun RvConnectionDetail(
 }
 
 /**
- * The centred header: the app's disc at [RvSize.headerDisc], the size of node detail's flag, [RvSpace.discToLabel] over
- * its name, as a round action sets its label; the bytes moved both ways as [RvHero]; the host and port in secondary
+ * The centred header: the app's disc at [RvSize.headerDisc], the size of node detail's flag, [RvSpace.markToTitle]
+ * over its name, as a page header sets its mark; on the gaps of 活動's hero, the bytes moved both ways as [RvHero]; the host and port in secondary
  * text, breaking only after a dot of the domain, and for a connection the core had no name for, that only an address
  * rule could match it. The first card follows [RvSpace.headerGap] under it, as under every page header.
  */
@@ -109,14 +125,44 @@ private fun Header(connection: RvConnection, titleBlock: Modifier, insets: Windo
     // One block of the page's column, which RvLayoutTest measures from where a large title starts.
     Column(Modifier.fillMaxWidth().testTag(RvPart.BLOCK).padding(horizontal = RvSpace.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
         RvAppDisc(connection.packageName, size = RvSize.headerDisc)
-        Spacer(Modifier.height(RvSpace.discToLabel))
+        Spacer(Modifier.height(RvSpace.markToTitle))
         RvText(connection.title, Rv.type.rowTitle, titleBlock.semantics { heading() }, align = TextAlign.Center)
+        Spacer(Modifier.height(RvSpace.tight))
         // The bytes cross-fade as the figure shown changes, as the list's row does.
         RvValueFade(format.bytes(connection.totalBytes), Alignment.TopCenter) { RvHero(it) }
+        Spacer(Modifier.height(RvSpace.subGap))
         RvText(endpoint, Rv.type.rowSub, color = secondary, align = TextAlign.Center, maxLines = Int.MAX_VALUE, keepWords = false)
         if (!connection.hasDomain) RvText(stringResource(R.string.rv_conn_no_domain), Rv.type.rowSub, color = secondary, align = TextAlign.Center)
     }
     Spacer(Modifier.height(RvSpace.headerGap))
+}
+
+/**
+ * The page before the list is read: the [title] on the name's line, under the bar of the app's disc and over those of
+ * the figure and the endpoint, then the stats' labels and the path's rows, each in the bounds of what replaces it.
+ */
+@Composable
+private fun DetailSkeleton(title: String, titleBlock: Modifier, insets: WindowInsets) {
+    val labels = listOf(R.string.rv_nodes_protocol, R.string.rv_conn_started, R.string.rv_conn_age, R.string.rv_downloaded, R.string.rv_uploaded)
+    Column(Modifier.fillMaxWidth()) {
+        RvBarSpacer(insets)
+        Spacer(Modifier.height(RvChrome.largeTitleTop))
+        Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.rvShimmer()) { RvSkeletonDisc(RvSize.headerDisc) }
+            Spacer(Modifier.height(RvSpace.markToTitle))
+            RvText(title, Rv.type.rowTitle, titleBlock.semantics { heading() })
+            Spacer(Modifier.height(RvSpace.tight))
+            Column(Modifier.rvShimmer(), horizontalAlignment = Alignment.CenterHorizontally) {
+                RvSkeletonLine(Rv.type.hero, RvSkeletonSize.HERO_FIGURE, kind = RvSkeletonText.Figures)
+                Spacer(Modifier.height(RvSpace.subGap))
+                RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.HERO_LINE, kind = RvSkeletonText.Figures)
+            }
+        }
+        Spacer(Modifier.height(RvSpace.headerGap))
+        RvGutter { RvSkeletonCard { labels.forEachIndexed { i, label -> RvSkeletonStatRow(stringResource(label), i) } } }
+        RvSectionTitle(stringResource(R.string.rv_conn_path), Modifier.padding(horizontal = RvSpace.gutter))
+        RvGutter { RvSkeletonCard { repeat(PATH_ROWS) { RvSkeletonRow(it) } } }
+    }
 }
 
 /** Key stats: TCP or UDP, when it started and for how long, and its bytes each way. */
@@ -156,6 +202,9 @@ private fun PathCard(connection: RvConnection) {
 }
 
 private const val TCP = "TCP"
+
+/** The path's steps: app, rule, group and node. */
+private const val PATH_ROWS = 4
 private const val DOT = "."
 private const val BREAK = "\u200B"
 private const val UDP = "UDP"

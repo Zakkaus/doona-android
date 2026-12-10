@@ -15,12 +15,13 @@ import dev.doona.android.feature.model.RvSubscription
  * what is left; what the subscription does not report is left out.
  */
 @Composable
-internal fun RvSubscriptionRow(sub: RvSubscription, nowEpochMs: Long) {
+internal fun RvSubscriptionRow(sub: RvSubscription, nowEpochMs: Long, onClick: (() -> Unit)? = null) {
     val format = rememberRvFormat()
     RvRow(
         { RvIconDisc(R.drawable.rv_sym_rss_feed) },
         sub.name,
         rvSubscriptionUsage(sub, nowEpochMs),
+        onClick = onClick,
         titleKeepWords = false,
         trailing = if (sub.leftBytes == null) null else ({ RvEndValue(format.bytes(sub.leftBytes).toString()) }),
     )

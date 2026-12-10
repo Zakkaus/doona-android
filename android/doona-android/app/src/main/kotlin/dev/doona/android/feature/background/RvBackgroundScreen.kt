@@ -12,7 +12,7 @@ import dev.doona.android.designsystem.rv.RvSettingsSection
 
 /**
  * Background execution settings. The battery optimization row shows [BackgroundState.batteryUnrestricted] as its
- * subtitle once read. The [oem] section keeps the numbered steps in one untruncated footnote so the settings paths
+ * subtitle once read. The phone maker's section names the [oem] in its row's subtitle and keeps the numbered steps in one untruncated footnote so the settings paths
  * stay readable. [routes] opens the battery, manufacturer, and always-on VPN settings.
  */
 @Composable
@@ -34,9 +34,9 @@ internal fun RvBackgroundScreen(state: BackgroundState, oem: Oem, routes: Backgr
                 )
             }
             RvFootnote(stringResource(R.string.rv_bg_maker_footer))
-            RvSettingsSection(stringResource(oem.system))
+            RvSettingsSection(stringResource(R.string.rv_bg_group_maker))
             RvSettingsCard {
-                RvSettingsNavRow(stringResource(oem.open), R.drawable.rv_sym_settings, routes.maker)
+                RvSettingsNavRow(stringResource(oem.open), R.drawable.rv_sym_settings, routes.maker, subtitle = stringResource(oem.system))
             }
             // The steps are one footnote, a line each: a footnote stands under a card, not under another footnote.
             RvFootnote(oem.steps.mapIndexed { index, step -> stringResource(R.string.rv_bg_step, index + 1, stringResource(step)) }.joinToString("\n"), whole = true)

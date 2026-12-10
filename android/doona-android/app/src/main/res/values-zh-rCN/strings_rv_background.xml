@@ -8,6 +8,7 @@
     <string name="rv_bg_allowed">已允许</string>
     <string name="rv_bg_restricted">受限制</string>
     <string name="rv_bg_step">%1$d. %2$s</string>
+    <string name="rv_bg_group_maker">厂商设置</string>
     <string name="rv_bg_open_autostart">打开自启动设置</string>
     <string name="rv_bg_open_battery">打开电池设置</string>
     <string name="rv_bg_open_app">打开应用设置</string>

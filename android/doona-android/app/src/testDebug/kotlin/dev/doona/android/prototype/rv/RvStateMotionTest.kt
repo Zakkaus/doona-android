@@ -128,7 +128,7 @@ class RvStateMotionTest {
         compose.rvChange { loading = false }
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS / 2L)
         assertTrue("half way the skeleton is still there", compose.rvTagged(RvPart.SKELETON_DISC) > 0)
-        assertEquals("and the empty state under it", 1, compose.rvCount(rvText(R.string.rv_no_nodes_yet), unmerged = true))
+        assertEquals("and the empty state under it", 1, compose.rvCount(rvText(R.string.rv_empty_subscription), unmerged = true))
         compose.mainClock.advanceTimeBy(RvMotion.HERO_FADE_MS.toLong())
         assertEquals("the skeleton has gone", 0, compose.rvTagged(RvPart.SKELETON_DISC))
     }

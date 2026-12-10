@@ -96,9 +96,9 @@ class BackgroundShotTest {
 
     private companion object {
         // A window as tall as the page, whole (assertWhole), at each variant's measured height.
-        const val PAGE = "zh-rTW-w412dp-h841dp-notnight-xhdpi"
+        const val PAGE = "zh-rTW-w412dp-h846dp-notnight-xhdpi"
         const val PAGE_FS200 = "zh-rTW-w412dp-h1346dp-notnight-xhdpi"
         const val PAGE_EN = "en-w412dp-h897dp-notnight-xhdpi"
-        const val PAGE_SAMSUNG = "zh-rTW-w412dp-h825dp-notnight-xhdpi"
+        const val PAGE_SAMSUNG = "zh-rTW-w412dp-h830dp-notnight-xhdpi"
     }
 }

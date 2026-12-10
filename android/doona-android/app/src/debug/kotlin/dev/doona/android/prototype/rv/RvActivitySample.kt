@@ -169,6 +169,7 @@ internal fun rvSampleActivityRoutes() = RvActivityRoutes(
     rules = {},
     test = NOT_WIRED,
     subscriptions = {},
+    subscription = {},
     perApp = {},
     trace = {},
     diagnostics = {},

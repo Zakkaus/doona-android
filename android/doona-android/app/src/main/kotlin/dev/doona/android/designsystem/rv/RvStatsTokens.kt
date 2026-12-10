@@ -21,10 +21,6 @@ internal object RvStatsSpace {
 }
 
 internal object RvStatsSize {
-    /** The 已用流量 card, Revolut's 'Spent' (384 x 188 dp at 423 dp): its chart takes the right part of it. */
-    val spent = 188.dp
-    const val SPENT_CHART_SHARE = 0.56f
-
     /** The empty grid's rows. */
     const val GRID_ROWS = 6
 
@@ -42,6 +38,9 @@ internal object RvStatsSize {
     val ratingBar = 8.dp
     val ratingRow = 28.dp
     val ratingLabel = 72.dp
+
+    /** The shortest bar that still reads as one; a figure's bars with less room beside it go under it. */
+    val ratingTrack = 48.dp
 }
 
 internal object RvStatsAlpha {

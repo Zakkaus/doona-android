@@ -345,7 +345,6 @@ private fun ConnectionsPage(route: String, pages: RvSamplePages, running: Boolea
 private fun ActivityPage(route: String, run: RvSampleRun, options: RvMotionOptions, pages: RvSamplePages, picking: Boolean, policy: RvPolicyPreviewState) {
     val pull = rememberRvPullState(picking)
     // The outbound card's mode row opens 策略 and 查看全部 all rules; a rule group opens its group's page.
-    val toPolicy = { pages.tab(RV_NAV_POLICY) }
     val add = { pages.push(RvSubsRoutes.ADD) }
     val routes = RvActivityRoutes(
         traffic = { upload -> pages.push(if (upload) "$TRAFFIC:up" else TRAFFIC) },
@@ -354,11 +353,12 @@ private fun ActivityPage(route: String, run: RvSampleRun, options: RvMotionOptio
         nodes = { pages.push(NODES) },
         node = { pages.push("$NODE:$it") },
         tab = pages.tab,
-        mode = toPolicy,
-        rule = { id -> RvPolicyData.groups.firstOrNull { it.id == id }?.let { pages.push("${RvPolicyPreviewRoutes.GROUP}:${it.id}") } ?: toPolicy() },
+        mode = { pages.tab(RV_NAV_POLICY) },
+        rule = { id -> RvPolicyData.groups.firstOrNull { it.id == id }?.let { pages.push("${RvPolicyPreviewRoutes.GROUP}:${it.id}") } ?: pages.tab(RV_NAV_POLICY) },
         rules = { pages.push(RvPolicyPreviewRoutes.RULES) },
         test = run::test,
         subscriptions = { pages.push(RvSubsRoutes.LIST) },
+        subscription = { pages.push("${RvSubsRoutes.DETAIL}:$it") },
         perApp = { pages.push(PERAPP) },
         trace = NOT_WIRED,
         diagnostics = NOT_WIRED,

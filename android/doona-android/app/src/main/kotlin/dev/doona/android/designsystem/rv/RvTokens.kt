@@ -127,7 +127,7 @@ internal object RvSpace {
     /** From a page's mark (a node's flag) to the large title under it. */
     val markToTitle = 16.dp
 
-    /** Between a card's lines of text and its progress bar. */
+    /** Between a card's lines of text and its progress bar or sparkline. */
     val barGap = 14.dp
 
     /** In a notice card ([RvBanner]), from its text to its action's pill (revolut-ux3 §3: 16 dp). */
@@ -320,16 +320,16 @@ internal object RvChartSize {
     val markerGap = 8.dp
 
     /** A range chip under the chart (only the selected one filled and raised), and the round buttons after the chips. */
-    val range = 36.dp
+    val range = 40.dp
     val rangePad = 12.dp
     val rangeGap = 4.dp
 
-    /** The pill's room above and below its label's line at the default size: (36 − 24) / 2, kept as the line grows. */
-    val rangeInset = 6.dp
+    /** The pill's room above and below its label's line at the default size: (40 − 24) / 2, kept as the line grows. */
+    val rangeInset = 8.dp
     val rangeShadow = 2.dp
 
     /**
-     * How far the selected chip's shadow shows under its 36 dp pill in light (proto-rv-policy-picker-light: the pill ends
+     * How far the selected chip's shadow shows under its pill in light (proto-rv-policy-picker-light: the pill ends
      * at 299 dp, its shadow at 302.5), so a gap under a row of chips measures from what the eye sees, as under a flat chip.
      */
     val rangeShadowReach = 3.5.dp
@@ -573,7 +573,6 @@ internal object RvChrome {
  */
 internal object RvUsageSize {
     val card = 188.dp
-    val pad = 16.dp
     val legendSquare = 9.dp
     val legendGap = 6.dp
     val legendItemGap = 16.dp

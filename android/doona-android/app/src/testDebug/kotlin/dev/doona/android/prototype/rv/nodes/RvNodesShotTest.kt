@@ -77,10 +77,10 @@ class RvNodesShotTest {
 
     private companion object {
         /** A window as tall as the whole 節點 page, so one capture holds every card. */
-        const val WHOLE_PAGE = "+h2953dp"
+        const val WHOLE_PAGE = "+h2961dp"
 
         /** [WHOLE_PAGE] for the page that hides the failed nodes. */
-        const val WHOLE_HIDING = "+h3027dp"
+        const val WHOLE_HIDING = "+h3035dp"
 
         /** A window as tall as the whole node page, so one capture holds every stat above the floating actions. */
         const val WHOLE_DETAIL = "+h1359dp"

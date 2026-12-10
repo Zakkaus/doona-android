@@ -8,6 +8,7 @@
     <string name="rv_bg_allowed">Allowed</string>
     <string name="rv_bg_restricted">Restricted</string>
     <string name="rv_bg_step">%1$d. %2$s</string>
+    <string name="rv_bg_group_maker">Phone maker settings</string>
     <string name="rv_bg_open_autostart">Open autostart settings</string>
     <string name="rv_bg_open_battery">Open battery settings</string>
     <string name="rv_bg_open_app">Open app settings</string>

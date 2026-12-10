@@ -1,23 +1,27 @@
 package dev.doona.android.feature.stats
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
@@ -51,7 +55,9 @@ import dev.doona.android.designsystem.rv.RvWorldMap
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.figure
 import dev.doona.android.designsystem.rv.rememberRvFormat
+import dev.doona.android.designsystem.rv.rvBoldWidth
 import dev.doona.android.feature.config.rvConfigWhen
+import dev.doona.android.feature.model.RvDay
 import dev.doona.android.feature.model.RvSplit
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvMedian
@@ -71,36 +77,75 @@ internal fun RvSpentCard(state: RvStatsState) {
     val period = state.period
     val day = if (period != null) period.days else state.today
     val scope = stringResource(R.string.rv_stats_all_subscriptions).takeIf { state.subscriptionId != null }
-    RvCard(Modifier.height(RvStatsSize.spent)) {
-        Row(Modifier.weight(1f)) {
-            Column(Modifier.weight(1f - RvStatsSize.SPENT_CHART_SHARE)) {
-                RvCardHeader(stringResource(R.string.rv_stats_used), tag = scope)
-                Column(Modifier.padding(horizontal = RvSpace.rowPadding)) {
-                    RvStatsFigure(day?.let { format.bytes(it.total).figure() } ?: RvFigure(RV_NO_VALUE, ""))
-                    val before = if (period != null) period.before else state.yesterdaySoFar
-                    val against = state.range.against
-                    when {
-                        day == null -> RvText(stringResource(R.string.rv_stats_no_data), Rv.type.rowSub, color = Rv.colors.textSecondary)
+    val chart: @Composable () -> Unit = {
+        // Another range's chart cross-fades over the last one where it stands; new hours of the same range draw in place.
+        val drawn = if (period == null) Triple(day, state.nowHour, HOURS) else Triple(day, period.now, period.slots)
+        RvValueFade(drawn, Alignment.Center, Modifier.testTag(RV_SPENT_CHART), keyOf = { it.third }) { (shown, now, slots) ->
+            RvUsageChart(shown, now, Modifier.fillMaxSize(), slots, gridEvery(slots))
+        }
+    }
+    RvUsageLayout(stringResource(R.string.rv_stats_used), day, chart, scope) {
+        val before = if (period != null) period.before else state.yesterdaySoFar
+        val against = state.range.against
+        when {
+            day == null -> RvText(stringResource(R.string.rv_stats_no_data), Rv.type.rowSub, color = Rv.colors.textSecondary)
 
-                        day.quiet -> RvText(stringResource(state.range.quiet), Rv.type.rowSub, color = Rv.colors.textSecondary)
+            day.quiet -> RvText(stringResource(state.range.quiet), Rv.type.rowSub, color = Rv.colors.textSecondary)
 
-                        before != null && before > 0 && against != null -> {
-                            val change = (day.total - before).toDouble() / before
-                            val percent = format.percent(abs(change))
-                            RvStatsDelta(change >= 0, percent, against, Rv.colors.positive)
-                        }
-                    }
-                }
-            }
-            val share = Modifier.weight(RvStatsSize.SPENT_CHART_SHARE).testTag(RV_SPENT_CHART).fillMaxHeight().padding(top = RvSpace.rowPadding, end = RvSpace.rowPadding)
-            // Another range's chart cross-fades over the last one where it stands; new hours of the same range draw in place.
-            val chart = if (period == null) Triple(day, state.nowHour, HOURS) else Triple(day, period.now, period.slots)
-            RvValueFade(chart, Alignment.Center, share, keyOf = { it.third }) { (shown, now, slots) ->
-                RvUsageChart(shown, now, Modifier.fillMaxSize(), slots, gridEvery(slots))
+            before != null && before > 0 && against != null -> {
+                val change = (day.total - before).toDouble() / before
+                val percent = format.percent(abs(change))
+                RvStatsDelta(change >= 0, percent, against, Rv.colors.positive)
             }
         }
-        Spacer(Modifier.height(RvUsageSize.chartAboveLegend))
-        RvUsageLegend(day, cardBody)
+    }
+}
+
+/**
+ * The card of 已用流量 and 活動's 今日用量: the header, [day]'s total and the [line] under it at the start, the [chart] in
+ * the right half, and the legend at the bottom start. The card grows past [RvUsageSize.card] with its text; where the
+ * text does not fit beside the chart (a large font size) it takes the whole width, and the chart follows
+ * [RvSpace.chartGap] under it at the whole width and its height.
+ */
+@Composable
+internal fun RvUsageLayout(title: String, day: RvDay?, chart: @Composable () -> Unit, tag: String? = null, line: @Composable () -> Unit) {
+    val format = rememberRvFormat()
+    val legendLine = with(LocalDensity.current) { Rv.type.tileCaption.lineHeight.toDp() }
+    // The header has no intrinsic width, so the text under it is as wide as its title and tag at least.
+    val titled = listOfNotNull(title, tag).maxOf { rvBoldWidth(it, Rv.type.cardTitle) } + RvSpace.rowPadding * 2
+    RvCard {
+        Layout(
+            {
+                RvCardHeader(title, tag = tag)
+                Column(Modifier.widthIn(min = titled).padding(start = RvSpace.rowPadding, end = RvSpace.trailingGap)) {
+                    RvStatsFigure(day?.let { format.bytes(it.total).figure() } ?: RvFigure(RV_NO_VALUE, ""))
+                    line()
+                }
+                Box(propagateMinConstraints = true) { chart() }
+                RvUsageLegend(day, cardBody)
+            },
+        ) { (head, text, chart, legend), constraints ->
+            val width = constraints.maxWidth
+            val half = width / 2
+            val pad = RvSpace.rowPadding.roundToPx()
+            val gap = RvUsageSize.chartAboveLegend.roundToPx()
+            val plot = (RvUsageSize.card - RvSpace.rowPadding * 2 - legendLine).roundToPx() - gap
+            val beside = text.maxIntrinsicWidth(Constraints.Infinity) <= width - half && legend.maxIntrinsicWidth(Constraints.Infinity) <= width
+            val column = Constraints(maxWidth = if (beside) width - half else width)
+            val headPart = head.measure(column)
+            val textPart = text.measure(column)
+            val legendPart = legend.measure(Constraints(maxWidth = width))
+            val textEnd = headPart.height + textPart.height
+            val chartTop = if (beside) pad else textEnd + RvSpace.chartGap.roundToPx()
+            val chartEnd = maxOf(chartTop + plot, textEnd)
+            val chartPart = chart.measure(Constraints.fixed((if (beside) half else width - pad) - pad, chartEnd - chartTop))
+            layout(width, chartEnd + gap + legendPart.height) {
+                headPart.place(0, 0)
+                textPart.place(0, headPart.height)
+                chartPart.place(width - pad - chartPart.width, chartTop)
+                legendPart.place(0, chartEnd + gap)
+            }
+        }
     }
 }
 
@@ -246,8 +291,8 @@ internal fun RvLatencyCard(state: RvStatsState) {
 
 /**
  * 分流比例, Revolut's analyst ratings: the share that went through a proxy as the figure, and a bar each for proxy and
- * direct, from the bytes of each route target (`direct` against the rest); with no
- * figures it is its own empty state: a dash, 尚無資料 and the two bars as bare tracks (N-14). Its tag names what it
+ * direct, beside it or, where their labels leave too little bar, under it, from the bytes of each route target (`direct`
+ * against the rest); with no figures it is its own empty state: a dash, 尚無資料 and the two bars as bare tracks (N-14). Its tag names what it
  * counts when that differs from the chips ([scope]).
  */
 @Composable
@@ -256,16 +301,32 @@ internal fun RvSplitCard(split: RvSplit?, scope: List<String> = emptyList()) {
     val proxy = split?.proxyShare ?: 0f
     RvCard {
         RvCardHeader(stringResource(R.string.rv_stats_split), tag = scope.takeIf { it.isNotEmpty() }?.joinToString(SEPARATOR))
-        Column(cardBody) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    RvStatsFigure(RvFigure(split?.let { format.percent(proxy.toDouble()) } ?: RV_NO_VALUE, ""))
+        val viaProxy = format.percent(proxy.toDouble())
+        val direct = format.percent(1.0 - proxy)
+        val names = listOf(stringResource(R.string.rv_stats_proxy), stringResource(R.string.rv_stats_direct))
+        val label = listOf(viaProxy, direct).zip(names).maxOf { (part, name) -> rvBoldWidth(stringResource(R.string.rv_meter_value, part, name), Rv.type.rowSub) }
+        Layout(
+            {
+                Column {
+                    RvStatsFigure(RvFigure(if (split != null) viaProxy else RV_NO_VALUE, ""))
                     RvText(stringResource(if (split != null) R.string.rv_stats_via_proxy else R.string.rv_stats_no_data), Rv.type.rowSub, color = Rv.colors.textSecondary)
                 }
-                Column(Modifier.weight(1f)) {
-                    RvMeter(proxy, format.percent(proxy.toDouble()), stringResource(R.string.rv_stats_proxy), Rv.colors.down.line, split != null)
-                    RvMeter(1f - proxy, format.percent(1.0 - proxy), stringResource(R.string.rv_stats_direct), Rv.colors.textSecondary, split != null)
+                Column {
+                    RvMeter(proxy, viaProxy, names[0], Rv.colors.down.line, split != null)
+                    RvMeter(1f - proxy, direct, names[1], Rv.colors.textSecondary, split != null)
                 }
+            },
+            cardBody,
+        ) { (figure, meters), constraints ->
+            val width = constraints.maxWidth
+            val beside = width / 2 >= (label + RvSpace.trailingGap + RvStatsSize.ratingTrack).roundToPx()
+            val part = Constraints(maxWidth = if (beside) width / 2 else width)
+            val figurePart = figure.measure(part)
+            val metersPart = meters.measure(part)
+            val height = if (beside) maxOf(figurePart.height, metersPart.height) else figurePart.height + metersPart.height
+            layout(width, height) {
+                figurePart.place(0, if (beside) (height - figurePart.height) / 2 else 0)
+                metersPart.place(width - metersPart.width, if (beside) (height - metersPart.height) / 2 else figurePart.height)
             }
         }
     }

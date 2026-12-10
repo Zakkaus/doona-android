@@ -49,6 +49,7 @@ import dev.doona.android.designsystem.rv.RvSkeletonStatRow
 import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
+import dev.doona.android.designsystem.rv.RvStatsSpace
 import dev.doona.android.designsystem.rv.RvStatusChip
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.Tone
@@ -165,7 +166,7 @@ private fun DetailSkeleton(insets: WindowInsets) {
                 Column(Modifier.padding(horizontal = RvSpace.rowPadding)) {
                     RvSkeletonLine(Rv.type.cardValue, RvSkeletonSize.TILE_FIGURE, kind = RvSkeletonText.Figures)
                     RvSkeletonLine(Rv.type.rowSub, RvSkeletonSize.CAPTION, kind = RvSkeletonText.Mixed)
-                    Spacer(Modifier.height(RvSpace.barGap))
+                    Spacer(Modifier.height(RvStatsSpace.chartGap))
                     RvSkeletonBlock(rvLatencyDotsHeight(time))
                 }
                 Spacer(Modifier.height(RvSpace.rowPadding))
@@ -241,7 +242,7 @@ private fun HistoryCard(node: RvNode, times: List<String>, picked: Int, onPick: 
             RvFigureText(rvLatencyFigure(node.history.getOrNull(picked)), Rv.type.cardValue, Rv.type.cardUnit)
             val median = stringResource(R.string.rv_nodes_median, latencyText(node.medianMs))
             RvText(rvNodeLine(times.getOrNull(picked), median), Rv.type.rowSub, color = Rv.colors.textSecondary)
-            Spacer(Modifier.height(RvSpace.barGap))
+            Spacer(Modifier.height(RvStatsSpace.chartGap))
             RvLatencyDots(node.history, node.medianMs, times, picked, onPick, rvNodeLine(latencyText(node.history.getOrNull(picked)), times.getOrNull(picked)))
         }
         Spacer(Modifier.height(RvSpace.rowPadding))

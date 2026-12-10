@@ -50,7 +50,7 @@ class RvStatsScoreShotTest {
     fun scoreFs200() = shot(fontScale = RV_FS200)
 
     @Test
-    @Config(qualifiers = "en-w412dp-h2564dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h2718dp-notnight-xhdpi")
     fun scoreEn() = compose.rvShot(NAME, dark = false, english = true, before = { assertWhole() }) { Page() }
 
     /** The card counts the connections and the trials by outcome, and says each network's choice and state. */
@@ -87,9 +87,9 @@ class RvStatsScoreShotTest {
         const val NAME = "stats-score"
 
         /** Windows as tall as the page whole, rounded up to a whole dp; measured by assertWhole. */
-        const val WINDOW = "+h2528dp"
-        const val WINDOW_FS115 = "+h2545dp"
-        const val WINDOW_FS200 = "+h3069dp"
+        const val WINDOW = "+h2558dp"
+        const val WINDOW_FS115 = "+h2704dp"
+        const val WINDOW_FS200 = "+h3313dp"
 
         const val WORD_JOINER = "⁠"
     }

@@ -146,8 +146,8 @@ internal fun RvActivityScreen(
                                 TrafficTiles(state, routes.traffic)
                                 RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
                                 // Nodes with no subscription (組態內 or a file's) leave no card to sum: no 「0 B 剩餘」 over nothing.
-                                if (subscriptions.isNotEmpty()) RvSubscriptionsCard(subscriptions, cards.nowEpochMs, routes.subscriptions)
-                                RvFastestCard(fastest, steady.node?.id ?: cards.mainNodeId, routes.nodes)
+                                if (subscriptions.isNotEmpty()) RvSubscriptionsCard(subscriptions, cards.nowEpochMs, routes.subscription, routes.subscriptions)
+                                RvFastestCard(fastest, steady.node?.id ?: cards.mainNodeId, routes.node, routes.nodes)
                             }
                         }
                     }
@@ -174,9 +174,10 @@ private fun ColumnScope.NoSubscription(shown: Boolean, onAdd: () -> Unit, onPast
 
 /**
  * Where 活動 leads: a traffic tile (流量詳情 on its direction), 統計, the search page (the search pill), 節點 (最快節點's header, and the hero's 節點 pill
- * where 活動 has no pull), the node row's node
- * page (by its node; with no node the row opens nothing), the nav's tabs, the mode picker, a rule row (by its group), the
- * full list of rules, the latency test, 訂閱 (the top bar's disc and the card's header), and the pages only the round 更多
+ * where 活動 has no pull), a node row's
+ * page (by its node; with no main node its row opens nothing), the nav's tabs, the mode picker, a rule row (by its group), the
+ * full list of rules, the latency test, 訂閱 (the top bar's disc and the card's header), a
+ * subscription's page (by its id), and the pages only the round 更多
  * action's menu lists, with 新增訂閱.
  */
 internal class RvActivityRoutes(
@@ -191,6 +192,7 @@ internal class RvActivityRoutes(
     val rules: () -> Unit,
     val test: () -> Unit,
     val subscriptions: () -> Unit,
+    val subscription: (String) -> Unit,
     val perApp: () -> Unit,
     val trace: () -> Unit,
     val diagnostics: () -> Unit,

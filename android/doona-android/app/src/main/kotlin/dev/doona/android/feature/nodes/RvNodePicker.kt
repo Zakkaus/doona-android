@@ -201,7 +201,7 @@ internal fun RvNodePicker(
                         }
                     }
                 }
-                RvNoSubscription(empty, onAdd, onAddNode)
+                RvNoSubscription(empty, subscriptions.isEmpty(), onAdd, onAddNode)
                 if (empty) Spacer(Modifier.height(RvSpace.gutter))
                 Spacer(Modifier.windowInsetsBottomHeight(bottom))
             }

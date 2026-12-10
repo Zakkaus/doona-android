@@ -350,6 +350,7 @@ private fun activityRoutes(backStack: MutableList<NavKey>, refusals: ConnectRefu
     rule = { backStack.push(GroupKey(it)) },
     rules = { backStack.push(RulesKey) },
     subscriptions = { backStack.push(SubscriptionsKey) },
+    subscription = { backStack.push(SubDetailKey(it)) },
     trace = { backStack.push(RouteTraceKey) },
     diagnostics = { backStack.push(DiagnosticsKey) },
     report = { backStack.push(ReportKey) },

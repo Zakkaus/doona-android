@@ -1,7 +1,6 @@
 package dev.doona.android.feature.nodes
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -166,7 +165,7 @@ internal fun RvNodesPage(
                 }
             }
         }
-        RvNoSubscription(empty, onAdd, onAddNode)
+        RvNoSubscription(empty, state.subscriptions.isEmpty(), onAdd, onAddNode)
     }
 }
 
@@ -182,11 +181,7 @@ private fun NodesSkeleton(onAllNodes: () -> Unit) {
             RvSkeletonHeader(stringResource(R.string.rv_nodes_fastest_card))
             RvSkeletonBlock(rvSegmentHeight(Rv.type.rowTitle), Modifier.padding(horizontal = RvSpace.rowPadding), CircleShape)
             Spacer(Modifier.height(RvNodesSize.topRowGap))
-            repeat(TOP_ROWS) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = RvSpace.rowPadding - RvSpace.tight)) {
-                    repeat(TOP_COLUMNS) { TopNodeSkeleton(Modifier.weight(1f)) }
-                }
-            }
+            TopCells { repeat(TOP_ROWS * TOP_COLUMNS) { TopNodeSkeleton() } }
             Spacer(Modifier.height(RvSpace.rowPadding - RvSpace.tight))
         }
         RvSkeletonCard {
@@ -209,8 +204,8 @@ private fun NodesSkeleton(onAllNodes: () -> Unit) {
 
 /** One of 'Top movers' before its node: the flag's disc over the short name's and a latency's bars, centred. */
 @Composable
-private fun TopNodeSkeleton(modifier: Modifier) {
-    Column(modifier.padding(vertical = RvSpace.tight), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun TopNodeSkeleton() {
+    Column(Modifier.padding(vertical = RvSpace.tight), horizontalAlignment = Alignment.CenterHorizontally) {
         RvSkeletonDisc(RvNodesSize.topFlag)
         Spacer(Modifier.height(RvNodesSize.topLabelGap))
         RvSkeletonLine(Rv.type.pill, RvSkeletonSize.FLAG_NAME, kind = RvSkeletonText.Figures)
@@ -219,7 +214,7 @@ private fun TopNodeSkeleton(modifier: Modifier) {
     }
 }
 
-/** 'Top movers': the card's header (it opens the list, as on 活動), 最快 | 最穩, then the eight nodes in two rows of four. */
+/** 'Top movers': the card's header (it opens the list, as on 活動), 最快 | 最穩, then the eight nodes ([TopCells]). */
 @Composable
 private fun TopCard(top: List<RvNode>, current: Set<String>, steadiest: Boolean, comparable: Boolean, onSteadiest: (Boolean) -> Unit, onOpen: (String) -> Unit, onAll: () -> Unit) {
     RvCard {
@@ -238,8 +233,7 @@ private fun TopCard(top: List<RvNode>, current: Set<String>, steadiest: Boolean,
 }
 
 /**
- * The top nodes in rows of [TOP_COLUMNS] cells of one width, laid out as a row of cells weighted alike lays them out. Each
- * tile is keyed by its node, in one parent: when a test or 最快 | 最穩 re-ranks them, each tile moves to its new cell,
+ * The top nodes in [TopCells]. Each tile is keyed by its node, in one parent: when a test or 最快 | 最穩 re-ranks them, each tile moves to its new cell,
  * from one row to the other too ([rvMoves]), and a node new to the grid fades in where it lands. The tiles shown first
  * stand at rest.
  */
@@ -247,20 +241,29 @@ private fun TopCard(top: List<RvNode>, current: Set<String>, steadiest: Boolean,
 private fun TopGrid(top: List<RvNode>, current: Set<String>, onOpen: (String) -> Unit) {
     val composed = remember { booleanArrayOf(false) }
     SideEffect { composed[0] = true }
-    Layout(
-        content = {
-            top.forEach { node ->
-                key(node.id) { TopNode(node, node.id in current, onOpen, Modifier.rvMoves().rvArrives(composed[0])) }
-            }
-        },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = RvSpace.rowPadding - RvSpace.tight),
-    ) { measurables, constraints ->
-        // A weighted row's share: each cell the rounded quarter, the rounding's remainder a pixel each from the first.
-        val unit = (constraints.maxWidth.toFloat() / TOP_COLUMNS).roundToInt()
-        var remainder = constraints.maxWidth - unit * TOP_COLUMNS
-        val cells = IntArray(TOP_COLUMNS) { unit + remainder.sign.also { remainder -= it } }
-        val placeables = measurables.mapIndexed { i, tile -> tile.measure(Constraints.fixedWidth(cells[i % TOP_COLUMNS])) }
-        val lines = placeables.chunked(TOP_COLUMNS)
+    TopCells {
+        top.forEach { node ->
+            key(node.id) { TopNode(node, node.id in current, onOpen, Modifier.rvMoves().rvArrives(composed[0])) }
+        }
+    }
+}
+
+/**
+ * [tiles] in rows of [TOP_COLUMNS] cells of one width, laid out as a row of cells weighted alike lays them out; in rows
+ * of half as many at a font larger than the default, once a tile's line does not fit its cell with a gutter to its
+ * neighbour's, as round actions stack ([dev.doona.android.designsystem.rv.rvActionsStack]).
+ */
+@Composable
+private fun TopCells(tiles: @Composable () -> Unit) {
+    Layout(tiles, Modifier.fillMaxWidth().padding(horizontal = RvSpace.rowPadding - RvSpace.tight)) { measurables, constraints ->
+        val room = constraints.maxWidth / TOP_COLUMNS - RvSpace.gutter.roundToPx()
+        val columns = if (fontScale > 1f && measurables.any { it.maxIntrinsicWidth(Constraints.Infinity) > room }) TOP_COLUMNS / 2 else TOP_COLUMNS
+        // A weighted row's share: each cell the rounded share, the rounding's remainder a pixel each from the first.
+        val unit = (constraints.maxWidth.toFloat() / columns).roundToInt()
+        var remainder = constraints.maxWidth - unit * columns
+        val cells = IntArray(columns) { unit + remainder.sign.also { remainder -= it } }
+        val placeables = measurables.mapIndexed { i, tile -> tile.measure(Constraints.fixedWidth(cells[i % columns])) }
+        val lines = placeables.chunked(columns)
         layout(constraints.maxWidth, lines.sumOf { line -> line.maxOf { it.height } }) {
             var y = 0
             lines.forEach { line ->
