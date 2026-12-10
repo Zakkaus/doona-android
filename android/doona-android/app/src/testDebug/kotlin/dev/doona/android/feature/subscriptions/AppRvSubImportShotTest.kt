@@ -2,16 +2,23 @@ package dev.doona.android.feature.subscriptions
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.prototype.rv.RV_EN
 import dev.doona.android.prototype.rv.RV_FS200
+import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvShot
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +63,17 @@ class AppRvSubImportShotTest {
     @Test
     @Config(qualifiers = RV_EN)
     fun notSubscriptionEn() = contentError(english = true)
+
+    @Test
+    fun theUserAgentHeadingKeepsItsFieldGapAndPresetTouchTarget() {
+        compose.rvContent(dark = false) { RvAddUserAgentField("", enabled = true, onChange = {}) }
+        val resources = RuntimeEnvironment.getApplication().resources
+        val label = compose.onNodeWithText(resources.getString(R.string.rv_add_user_agent)).getUnclippedBoundsInRoot()
+        val field = compose.onNode(hasSetTextAction() and hasContentDescription(resources.getString(R.string.rv_sub_user_agent))).getUnclippedBoundsInRoot()
+        val presets = compose.onNodeWithText(resources.getString(R.string.rv_add_agent_presets)).getUnclippedBoundsInRoot()
+        assertTrue("the field leaves the standard gap below the label", field.top - label.bottom >= RvSpace.noteGap)
+        assertTrue("the preset action keeps its touch height", presets.bottom - presets.top >= RvSize.touch)
+    }
 
     private fun presets(dark: Boolean = false, fontScale: Float = 1f, english: Boolean = false) = compose.rvShot(
         "sub-add-agent-presets",

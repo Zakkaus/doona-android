@@ -175,7 +175,7 @@ internal fun RvPolicyScreen(
     ) {
         RvTabHeader(insets)
         RvBannerSlot(banner)
-        if (changing) RvGutter { RvBusy() }
+        if (changing) RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
         // One host: the skeleton only while the cards are still waiting; the empty state and the cards fade in over it.
         RvSkeletonFade(loading && noSubscription == null, { if (!skeletonHeld) Column { PolicySkeleton(state, profile) } }) {
             Column {

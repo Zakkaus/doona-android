@@ -5,11 +5,15 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -202,6 +206,12 @@ class AppRvTemplateShotTest {
     }
 
     @Test
+    fun theTemplateInUseIsSelectedAndReadOnly() {
+        compose.rvContent(dark = false) { Templates() }
+        compose.onNodeWithText(text(R.string.rv_template_in_use), substring = true).assertIsSelected().assertHasNoClickAction()
+    }
+
+    @Test
     fun retryReadsThePreviewWithoutWriting() {
         val honk = applying().apply { on("GET", "/api/v1/config", 503, HonkFixtures.body("errors/snapshot-unavailable")) }
         compose.rvContent(dark = false) { Impact(honk) }
@@ -219,7 +229,9 @@ class AppRvTemplateShotTest {
         compose.rvContent(dark = false) { Impact(honk, io = io, onApplied = { left++ }) }
         io.scheduler.advanceUntilIdle()
         compose.waitForIdle()
-        compose.onNode(hasText(text(R.string.rv_policy_apply)), useUnmergedTree = true).performClick()
+        val apply = compose.onNodeWithText(text(R.string.rv_policy_apply))
+        apply.performClick()
+        apply.assertIsEnabled().performClick()
         io.scheduler.advanceUntilIdle()
         compose.waitForIdle()
         assertEquals(listOf("PUT /api/v1/config/sources/source-main"), puts(honk))

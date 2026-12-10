@@ -1,11 +1,13 @@
 package dev.doona.android.prototype.rv
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import dev.doona.android.designsystem.rv.RvBanner
 import dev.doona.android.designsystem.rv.RvNotice
@@ -13,6 +15,7 @@ import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.RvSpace
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +46,18 @@ class RvBannerReasonTest {
 
     @Test
     fun aNoticeWithoutAReasonIsItsTitleAloneOnTheDiscAt200() = withoutReason(RV_FS200)
+
+    @Test
+    fun anOrdinaryNoticeStillCutsItsReasonAtThreeLines() {
+        val reason = REASON.repeat(6)
+        compose.rvContent(dark = false, fontScale = RV_FS200) { RvBanner(RvNotice(RvNoticeKind.Error, TITLE, reason, ACTION, {})) }
+        val node = compose.onNodeWithText(reason, useUnmergedTree = true).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertEquals(3, layout.lineCount)
+        assertTrue(layout.isLineEllipsized(2))
+    }
 
     private fun withReason(fontScale: Float) {
         compose.rvContent(dark = false, fontScale = fontScale) { RvBanner(RvNotice(RvNoticeKind.Error, TITLE, REASON, ACTION, {})) }

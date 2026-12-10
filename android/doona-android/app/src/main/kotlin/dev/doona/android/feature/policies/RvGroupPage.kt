@@ -171,7 +171,7 @@ internal fun RvGroupPage(
                 }
             }
         })
-        if (selecting) RvGutter { RvBusy() }
+        if (selecting) RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
         RvSkeletonFade(waiting, {}) {
             if (content != null) {
                 Column(Modifier.fillMaxWidth()) { GroupBody(content, actions, banner, typed, picked, sorted) }

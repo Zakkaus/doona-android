@@ -1,14 +1,20 @@
 package dev.doona.android.prototype.rv
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvChevronSize
 import dev.doona.android.designsystem.rv.RvPart
+import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
@@ -22,7 +28,13 @@ import dev.doona.android.feature.nodes.RvNodeDetail
 import dev.doona.android.feature.nodes.RvNodePicker
 import dev.doona.android.feature.nodes.RvNodePickerPage
 import dev.doona.android.feature.nodes.RvNodesPage
+import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.perapp.RvPerAppScreen
+import dev.doona.android.feature.policies.RvApplyChoice
+import dev.doona.android.feature.policies.RvGroupActions
+import dev.doona.android.feature.policies.RvGroupContent
+import dev.doona.android.feature.policies.RvGroupPage
+import dev.doona.android.feature.policies.RvPolicyScreen
 import dev.doona.android.feature.policies.RvRuleEditPage
 import dev.doona.android.feature.policies.RvRulesPage
 import dev.doona.android.feature.policies.RvTemplateImpactPage
@@ -50,8 +62,10 @@ import dev.doona.android.prototype.rv.policy.RvPolicyScreenSample
 import dev.doona.android.prototype.rv.policy.RvServiceRulesPage
 import dev.doona.android.prototype.rv.policy.RvTemplateData
 import dev.doona.android.prototype.rv.policy.RvTemplatePageSample
+import dev.doona.android.prototype.rv.policy.rvSamplePolicyProfile
 import dev.doona.android.prototype.rv.policy.rvSampleTargets
 import dev.doona.android.prototype.rv.policy.sampleRuleDraft
+import dev.doona.android.prototype.rv.samples.RvGroupFullSample
 import dev.doona.android.prototype.rv.settings.RV_SAMPLE_THEME_PREVIEW
 import dev.doona.android.prototype.rv.settings.RvSettingsScreenSample
 import dev.doona.android.prototype.rv.settings.rvAboutRoutes
@@ -179,6 +193,33 @@ class RvLayoutTest {
     fun dns() = measure("settings-dns", Top.Title) { RvDnsScreen(RvDnsUpstream.Cloudflare, onSelect = {}, onBack = {}, onCustom = {}, onServers = {}, onRules = {}) }
 
     @Test
+    fun nodePickerBusyUsesTheCardGrid() = measureBusy { busy ->
+        RvNodePicker(RvData.nodes, RvData.subscriptions, RvData.CURRENT_ID, RvData.nowEpochMs, {}, {}, {}, selecting = busy, onAddNode = null)
+    }
+
+    @Test
+    fun mainNodePickerBusyUsesTheCardGrid() = measureBusy { busy ->
+        RvNodePickerPage(RvData.nodes, RvData.subscriptions, RvData.CURRENT_ID, RvNodeSort.Region, {}, {}, {}, {}, {}, RvData.nowEpochMs, selecting = busy, onAddNode = null)
+    }
+
+    @Test
+    fun dnsBusyUsesTheCardGrid() = measureBusy(RvPart.SECTION) { busy ->
+        RvDnsScreen(RvDnsUpstream.Cloudflare, {}, {}, {}, {}, {}, saving = busy)
+    }
+
+    @Test
+    fun groupBusyUsesTheCardGrid() = measureBusy { busy ->
+        val sample = RvGroupFullSample.two
+        val choice = RvApplyChoice(sample.tcpId, sample.tcpId, false)
+        RvGroupPage(RvGroupContent(sample.group, sample.subscriptions, choice, RvApplyTo.Tcp, false, RvData.nowEpochMs), RvGroupActions(), selecting = busy)
+    }
+
+    @Test
+    fun policyBusyUsesTheCardGrid() = measureBusy { busy ->
+        RvPolicyScreen(RvPolicyState(mode = RvRouteMode.Direct), {}, profile = rvSamplePolicyProfile, changing = busy)
+    }
+
+    @Test
     fun connections() = measure("connections", Top.Tab) { RvConnectionsPage(RvPolicyData.connections) }
 
     @Test
@@ -231,6 +272,19 @@ class RvLayoutTest {
         val drift = RvMeasure(compose.rvParts(), rvBarBottom(top)).run(top)
         printHeight(page)
         assertTrue("$page drifts from the tokens:\n" + drift.joinToString("\n"), drift.isEmpty())
+    }
+
+    private fun measureBusy(next: String = RvPart.CARD, content: @Composable (Boolean) -> Unit) {
+        val busy = mutableStateOf(false)
+        show { content(busy.value) }
+        val first = compose.onAllNodes(hasTestTag(next), useUnmergedTree = true).onFirst()
+        val before = first.getUnclippedBoundsInRoot().top
+        compose.runOnIdle { busy.value = true }
+        val progress = SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate)
+        val bar = compose.onNode(progress, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(RvSpace.gutter.value, bar.left.value, HALF_DP)
+        assertEquals((PHONE_WIDTH - RvSpace.gutter).value, bar.right.value, HALF_DP)
+        assertEquals((RvSize.progress + RvSpace.cardGap).value, (first.getUnclippedBoundsInRoot().top - before).value, HALF_DP)
     }
 
     private fun show(content: @Composable () -> Unit) {

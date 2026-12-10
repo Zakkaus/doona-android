@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,7 +104,7 @@ internal fun RvNodePickerPage(
         }
         RvPageHeader(title, titleBlock, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = controls)
         RvBannerSlot(banner)
-        if (selecting) RvBusy()
+        if (selecting) RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
         // The list's skeleton fades into the list (or the empty state) in its place, under the same controls and scroll;
         // a failed read leaves the banner alone.
         RvSkeletonFade(loading && banner == null, { RvNodeSectionSkeleton() }) {

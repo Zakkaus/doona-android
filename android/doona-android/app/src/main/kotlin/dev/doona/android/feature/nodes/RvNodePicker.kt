@@ -180,7 +180,7 @@ internal fun RvNodePicker(
                     val chips: (@Composable () -> Unit)? = if (rvNoChips(empty, loading, banner)) null else ({ RvFilterChipRow(subChip, rvHidingFailed(orderChip, hideFailed) { hideFailed = !hideFailed }) })
                     RvPageHeader(title, Modifier, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = chips)
                     RvBannerSlot(banner)
-                    if (selecting) RvBusy()
+                    if (selecting) RvGutter(Modifier.padding(bottom = RvSpace.cardGap)) { RvBusy() }
                 }
                 // The list's skeleton fades into the list in its place, under the same field and scroll.
                 if (!loading || banner == null) {

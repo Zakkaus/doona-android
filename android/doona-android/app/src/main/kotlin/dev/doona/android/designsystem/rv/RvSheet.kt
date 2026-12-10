@@ -391,7 +391,7 @@ internal fun RvConfirmSheet(
         words.body = body
     }
     RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst), onGone) {
-        RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra)
+        RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra = extra)
     }
 }
 
@@ -431,6 +431,7 @@ internal fun ColumnScope.RvConfirmContent(
     onDismiss: () -> Unit,
     confirmEnabled: Boolean = true,
     bodyKeepWords: Boolean = true,
+    confirmBusy: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     // The yes to what cannot be taken back (a delete, a removal) is felt as well as seen.
@@ -440,7 +441,7 @@ internal fun ColumnScope.RvConfirmContent(
         onConfirm()
     }
     RvSheetBody(body, bodyKeepWords, extra) {
-        RvPrimaryButton(confirm, yes, enabled = confirmEnabled)
+        RvPrimaryButton(confirm, yes, enabled = confirmEnabled, busy = confirmBusy)
         Spacer(Modifier.height(RvSheetSize.actionGap))
         // As tall as the primary over it, as [RvButtonPair] sets the two.
         RvSecondaryButton(dismiss, onDismiss, height = RvControlSize.primary, labelStyle = Rv.type.button)

@@ -46,7 +46,7 @@ internal fun ColumnScope.RvInputContent(
     keyboardType: KeyboardType,
     saving: Boolean = false,
 ) {
-    val canSave = !saving && text.isNotBlank()
+    val hasText = text.isNotBlank()
     // Done on the keyboard saves as 儲存 does, felt as its yes is (RvConfirmContent).
     val haptic = LocalHapticFeedback.current
     RvConfirmContent(
@@ -55,9 +55,9 @@ internal fun ColumnScope.RvInputContent(
         dismiss = stringResource(R.string.rv_cancel),
         onConfirm = onSave,
         onDismiss = onDismiss,
-        confirmEnabled = canSave,
+        confirmEnabled = hasText,
+        confirmBusy = saving,
     ) {
-        if (saving) RvBusy()
         RvTextField(
             value = text,
             onValueChange = onText,
@@ -70,7 +70,7 @@ internal fun ColumnScope.RvInputContent(
                 enabled = !saving,
                 keyboard = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
                 onAction = {
-                    if (canSave) {
+                    if (!saving && hasText) {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         onSave()
                     }

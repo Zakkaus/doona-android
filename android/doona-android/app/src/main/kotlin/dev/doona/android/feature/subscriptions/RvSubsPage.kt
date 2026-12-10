@@ -209,6 +209,7 @@ internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, fetch: Subscri
         stringResource(R.string.rv_retry),
         onRetry,
         titleKeepWords = false,
+        reasonMaxLines = Int.MAX_VALUE.takeUnless { code == ErrorCode.PublicationDegraded },
     )
 }
 

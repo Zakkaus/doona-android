@@ -167,6 +167,7 @@ private fun RvFieldBlock(heading: (@Composable () -> Unit)?, field: @Composable 
     } else {
         Column(block) {
             heading()
+            Spacer(Modifier.height(RvSpace.noteGap))
             field(Modifier)
         }
     }

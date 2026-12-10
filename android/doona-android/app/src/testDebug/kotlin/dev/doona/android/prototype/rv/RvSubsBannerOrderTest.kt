@@ -1,19 +1,26 @@
 package dev.doona.android.prototype.rv
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.rvFirstNotice
+import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
+import dev.doona.android.engine.SubscriptionFetchStage
 import dev.doona.android.feature.subscriptions.RvSubsActions
+import dev.doona.android.feature.subscriptions.RvSubFailure
 import dev.doona.android.feature.subscriptions.RvSubsPage
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.subs.rvFetchFailedSample
 import dev.doona.android.prototype.rv.subs.rvSubsStateSample
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +47,16 @@ class RvSubsBannerOrderTest {
     }
 
     @Test
+    fun aRefusedUpdateShowsAllOfItsReasonAt200() = assertFullUpdateReason(
+        ErrorCode.FetchFailed,
+        ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.rv_add_http_refused, 403),
+        SubscriptionFetchDetails(SubscriptionFetchStage.HttpStatusRejected, 403),
+    )
+
+    @Test
+    fun aContentErrorShowsAllOfItsReasonAt200() = assertFullUpdateReason(ErrorCode.ParseFailed, rvText(R.string.rv_add_not_subscription_reason))
+
+    @Test
     fun theAddsBannerShowsWhenNothingFailed() {
         compose.rvContent(dark = false) { RvSubsPage(rvSubsStateSample(), RvSubsActions(), banner = notice(RvNoticeKind.Info, ADDED)) }
         compose.onNodeWithText(ADDED).assertIsDisplayed()
@@ -54,6 +71,20 @@ class RvSubsBannerOrderTest {
         assertEquals(error, rvFirstNotice(info, warning, error, second))
         assertEquals(warning, rvFirstNotice(null, info, warning))
         assertNull(rvFirstNotice(null, null))
+    }
+
+    private fun assertFullUpdateReason(code: ErrorCode, cause: String, fetch: SubscriptionFetchDetails? = null) {
+        val sub = RvData.subscriptions.first()
+        val failed = RvSubFailure(sub.id, code, fetch)
+        compose.rvContent(dark = false, fontScale = RV_FS200) { RvSubsPage(rvSubsStateSample(failed = failed), RvSubsActions()) }
+        val resources = ApplicationProvider.getApplicationContext<android.content.Context>().resources
+        val kept = resources.getQuantityString(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes)
+        val reason = resources.getString(R.string.rv_sentences, cause, kept)
+        val node = compose.onNodeWithText(reason, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertFalse(layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1))
     }
 
     private fun notice(kind: RvNoticeKind, title: String) = RvNotice(kind, title, null, "OK", {})

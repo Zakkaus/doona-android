@@ -9,6 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
@@ -21,10 +25,12 @@ import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvLargeTitle
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPrimaryButton
+import dev.doona.android.designsystem.rv.RvRadio
 import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSectionTitle
+import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSkeletonCard
 import dev.doona.android.designsystem.rv.RvSkeletonEnd
 import dev.doona.android.designsystem.rv.RvSkeletonFade
@@ -69,10 +75,10 @@ internal fun RvTemplatePage(
         RvSkeletonFade(templates == null && banner == null, {}) {
             RvGutter {
                 if (!templates.isNullOrEmpty()) {
-                    RvCard {
+                    RvSettingsRadioCard {
                         templates.forEach { template ->
                             val inUse = template.id == current?.id
-                            RvTemplateRow(template, inUse, inUse) { if (!inUse) onSelect(template) }
+                            RvTemplateRow(template, inUse, inUse, onSelect = if (inUse) null else { { onSelect(template) } })
                         }
                     }
                 }
@@ -92,7 +98,15 @@ internal fun RvTemplateRow(template: RvTemplate, selected: Boolean, inUse: Boole
     val parts = listOfNotNull(template.line?.let { stringResource(it) }, state)
     val line = if (kept) rvConfigPhrase(parts) else parts.joinToString(SEPARATOR)
     val title = template.name.text().let { if (kept) rvConfigPhrase(listOf(it)) else it }
-    RvRadioRow(template.glyph, title, selected, line, enabled = reason == null && onSelect != null, onSelect = { onSelect?.invoke() })
+    if (inUse && selected && onSelect == null) {
+        val selection = Modifier.semantics(mergeDescendants = true) {
+            role = Role.RadioButton
+            this.selected = true
+        }
+        RvRow({ RvIconDisc(template.glyph) }, title, line, selection, endFirstLine = true) { RvRadio(true) }
+    } else {
+        RvRadioRow(template.glyph, title, selected, line, enabled = reason == null && onSelect != null, onSelect = { onSelect?.invoke() })
+    }
 }
 
 /**
@@ -111,7 +125,7 @@ internal fun RvTemplateImpactPage(impact: RvImpact?, onBack: () -> Unit, onApply
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply ?: {}, enabled = impact != null && onApply != null && !applying, busy = applying) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply ?: {}, enabled = impact != null && onApply != null, busy = applying) },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)

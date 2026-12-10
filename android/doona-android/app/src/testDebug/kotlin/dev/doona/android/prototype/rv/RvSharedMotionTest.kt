@@ -18,6 +18,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -180,6 +186,26 @@ class RvSharedMotionTest {
         compose.onNodeWithText(rvText(R.string.rv_save)).performClick()
         assertEquals(2, saved)
         assertEquals(listOf(HapticFeedbackType.Confirm, HapticFeedbackType.Confirm), taps.kinds)
+    }
+
+    @Test
+    fun aSavingInputSheetShowsProgressInSaveAndTakesNoSecondTap() {
+        show(paused = false) {
+            Column {
+                RvInputContent(TITLES[0], VALUE, {}, {
+                    saved++
+                    on = true
+                }, {}, VALUE, VALUE, null, KeyboardType.Text, saving = on)
+            }
+        }
+        val save = compose.onNodeWithText(rvText(R.string.rv_save))
+        save.performClick()
+        val bar = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        compose.onAllNodes(bar, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNode(bar and hasAnyAncestor(hasClickAction()), useUnmergedTree = true).assertExists()
+        save.assertIsEnabled().performClick()
+        assertEquals(1, saved)
+        assertEquals(listOf(HapticFeedbackType.Confirm), taps.kinds)
     }
 
     /** From rest to [on], frames at [at] ms, cropped under [BELOW]. */

@@ -52,7 +52,7 @@ internal enum class RvNoticeKind(@DrawableRes val glyph: Int) {
  * One banner: its [kind], the [title] over its [reason] (none when the title says all there is), and the one [action]
  * that [onAction] runs. [titleKeepWords] and
  * [reasonKeepWords] false for a title or reason that names something (a subscription, a file's path: [RvText]'s
- * `keepWords`).
+ * `keepWords`). [reasonMaxLines] overrides the default reason limit of three lines.
  */
 @Immutable
 internal class RvNotice(
@@ -63,6 +63,7 @@ internal class RvNotice(
     val onAction: () -> Unit,
     val titleKeepWords: Boolean = true,
     val reasonKeepWords: Boolean = true,
+    val reasonMaxLines: Int? = null,
 )
 
 /**
@@ -88,7 +89,7 @@ internal fun RvBanner(notice: RvNotice, modifier: Modifier = Modifier) {
                         RvText(words.title, Rv.type.rowTitle, maxLines = BANNER_TITLE_LINES, keepWords = words.titleKeepWords, lineBox = true)
                         words.reason?.let {
                             Spacer(Modifier.height(RvSpace.titleToSubtitle))
-                            RvText(it, Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = BANNER_REASON_LINES, keepWords = words.reasonKeepWords, lineBox = true)
+                            RvText(it, Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = words.reasonMaxLines ?: BANNER_REASON_LINES, keepWords = words.reasonKeepWords, lineBox = true)
                         }
                     }
                 }
@@ -99,8 +100,16 @@ internal fun RvBanner(notice: RvNotice, modifier: Modifier = Modifier) {
 }
 
 /** What a banner shows of its [RvNotice], to tell one notice from another by what is seen (never by its action's lambda). */
-private data class RvNoticeWords(val kind: RvNoticeKind, val title: String, val reason: String?, val action: String, val titleKeepWords: Boolean, val reasonKeepWords: Boolean) {
-    constructor(notice: RvNotice) : this(notice.kind, notice.title, notice.reason, notice.action, notice.titleKeepWords, notice.reasonKeepWords)
+private data class RvNoticeWords(
+    val kind: RvNoticeKind,
+    val title: String,
+    val reason: String?,
+    val action: String,
+    val titleKeepWords: Boolean,
+    val reasonKeepWords: Boolean,
+    val reasonMaxLines: Int?,
+) {
+    constructor(notice: RvNotice) : this(notice.kind, notice.title, notice.reason, notice.action, notice.titleKeepWords, notice.reasonKeepWords, notice.reasonMaxLines)
 }
 
 /**
@@ -200,6 +209,6 @@ internal fun RvEmptyCaption(title: String, caption: String, modifier: Modifier =
     }
 }
 
-/** A banner's or an empty state's title wraps to two lines at most, and its reason, line or caption to three. */
+/** Defaults for a banner's or empty state's title and supporting text. */
 private const val BANNER_TITLE_LINES = 2
 private const val BANNER_REASON_LINES = 3
