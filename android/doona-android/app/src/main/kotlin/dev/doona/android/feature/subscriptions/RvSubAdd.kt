@@ -345,19 +345,25 @@ private fun Progress(phase: RvAddPhase.Importing, modifier: Modifier = Modifier)
 internal data class RvProtocolCount(val protocol: String, val nodes: Int)
 
 /**
- * What came in: the subscription with its node count and the format found, then a stat row per protocol in the order
- * given, as Revolut's Key stats.
+ * What came in: the subscription with its node count and the format found, then a card of one stat row per protocol in
+ * the order given, as Revolut's Key stats; apart, so the stat rows keep their own height ([rvCardRow]).
  */
 @Composable
 private fun Imported(sub: RvSubscription, protocols: List<RvProtocolCount>) {
-    RvCard {
-        RvRow(
-            { RvIconDisc(R.drawable.rv_nodes_ic_check_circle, color = Rv.colors.done) },
-            stringResource(R.string.rv_add_done, sub.name),
-            pluralStringResource(R.plurals.rv_nodes_nodes, sub.nodes, sub.nodes) + sub.format?.let { SEPARATOR + stringResource(it.label) }.orEmpty(),
-            titleKeepWords = false,
-        )
-        protocols.forEach { (protocol, count) -> RvStatRow(protocol, pluralStringResource(R.plurals.rv_nodes_nodes, count, count)) }
+    Column(verticalArrangement = Arrangement.spacedBy(RvSpace.cardGap)) {
+        RvCard {
+            RvRow(
+                { RvIconDisc(R.drawable.rv_nodes_ic_check_circle, color = Rv.colors.done) },
+                stringResource(R.string.rv_add_done, sub.name),
+                pluralStringResource(R.plurals.rv_nodes_nodes, sub.nodes, sub.nodes) + sub.format?.let { SEPARATOR + stringResource(it.label) }.orEmpty(),
+                titleKeepWords = false,
+            )
+        }
+        if (protocols.isNotEmpty()) {
+            RvCard {
+                protocols.forEach { (protocol, count) -> RvStatRow(protocol, pluralStringResource(R.plurals.rv_nodes_nodes, count, count)) }
+            }
+        }
     }
 }
 

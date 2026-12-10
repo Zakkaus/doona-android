@@ -63,10 +63,6 @@
     <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，沒有任何變動。</string>
     <string name="rv_config_pick_again">選擇其他檔案</string>
     <string name="rv_config_edit_source">編輯原始碼</string>
-    <string name="rv_template_global">全域代理</string>
-    <string name="rv_template_global_line">區域網路以外的流量都經由代理</string>
-    <string name="rv_template_single">單一策略群組</string>
-    <string name="rv_template_single_line">代理流量都經由同一個策略群組</string>
     <string name="rv_template_by_service_line">Telegram、Apple 與國外媒體各用一個策略群組</string>
     <string name="rv_template_options">選項</string>
     <string name="rv_template_group_proxy">代理</string>

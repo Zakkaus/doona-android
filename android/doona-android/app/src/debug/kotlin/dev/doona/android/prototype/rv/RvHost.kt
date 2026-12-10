@@ -114,7 +114,7 @@ internal fun RvStackHost(stack: List<String>, onBack: () -> Unit, modifier: Modi
             } else if (state.targetState != target) {
                 // A cancelled back gesture: the pop runs back from where the finger left it, then the page is at rest.
                 if (!motion.instant) {
-                    val ms = (state.fraction * RvMotion.TAB_MS).roundToInt()
+                    val ms = (state.fraction * RvMotion.PUSH_MS).roundToInt()
                     Animatable(state.fraction).animateTo(0f, tween(ms, easing = LinearEasing)) { launch { state.seekTo(value) } }
                 }
                 state.snapTo(target)
@@ -141,7 +141,7 @@ internal fun RvStackHost(stack: List<String>, onBack: () -> Unit, modifier: Modi
     }
     SharedTransitionLayout(modifier) {
         transition.AnimatedContent(transitionSpec = { move(motion, rise, stack.first(), if (backing) motion.rvBackSpec() else motion.rvPushSpring()) }, contentKey = { it.last() }) { shown ->
-            val shared = remember(this) { RvShared(this@SharedTransitionLayout, this, RvMotion.TAB_MS) }
+            val shared = remember(this) { RvShared(this@SharedTransitionLayout, this, RvMotion.PUSH_MS) }
             CompositionLocalProvider(LocalRvShared provides { shared }) {
                 val from = transition.currentState
                 val to = transition.targetState

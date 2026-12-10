@@ -58,8 +58,8 @@ internal class RvTemplateApply(
 )
 
 /**
- * doona's templates (`plans/refs-doona/src/dae/templates.ts`, 2026-11-22): 繞過中國大陸, 只代理被封鎖的網站 and 全域代理,
- * which add no group, then the ones that do (單一策略組, 依服務分流, 依地區分流, 回國); its region groups (six regions with their flags, and
+ * doona's templates (`plans/refs-doona/src/dae/templates.ts`, 2026-11-22): 繞過中國大陸 and 只代理被封鎖的網站,
+ * which add no group, then the ones that do (依服務分流, 依地區分流, 回國); its region groups (six regions with their flags, and
  * 回國節點) and service groups. The sample applies 依服務分流 to a `config.dae` that 繞過中國大陸 wrote with the
  * default options.
  */
@@ -86,8 +86,6 @@ internal object RvConfigTemplateData {
 
     val bypass = RvConfigTemplate(rvTemplate("cn-direct"), emptyList())
     private val gfw = RvConfigTemplate(rvTemplate("gfw"), emptyList())
-    private val global = RvConfigTemplate(rvTemplate("global"), emptyList())
-    private val single = RvConfigTemplate(rvTemplate("single"), listOf(proxy, auto))
     val services = RvConfigTemplate(
         rvTemplate("services"),
         listOf(proxy, auto, telegram, media, apple),
@@ -108,7 +106,7 @@ internal object RvConfigTemplateData {
         listOf(RvTemplateGroup("cn", R.string.rv_template_group_cn, RvTemplatePolicy.Score, "cn")),
     )
 
-    val templates = listOf(bypass, gfw, global, single, services, regions, homebound)
+    val templates = listOf(bypass, gfw, services, regions, homebound)
 
     /** 依服務分流 over 繞過中國大陸 with the default options: four groups and six rules in, the `proxy` group kept. */
     val apply = RvTemplateApply(

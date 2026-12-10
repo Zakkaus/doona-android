@@ -512,7 +512,7 @@ private const val RV_NAV_TAB = "dev.doona.android.app.tab"
  */
 private fun rvEntryDecorator(layout: SharedTransitionScope, moves: RvTabMoves) = NavEntryDecorator<NavKey> { entry ->
     val scope = LocalNavAnimatedContentScope.current
-    val shared = remember(scope) { RvShared(layout, scope, RvMotion.TAB_MS) }
+    val shared = remember(scope) { RvShared(layout, scope, RvMotion.PUSH_MS) }
     val key = rvKeyOf(entry)
     val move = scope.transition
     val under = LocalRvUnder.current()

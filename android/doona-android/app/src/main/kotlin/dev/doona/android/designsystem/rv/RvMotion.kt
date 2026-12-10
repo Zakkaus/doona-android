@@ -75,11 +75,11 @@ import kotlin.math.roundToInt
 
 /**
  * Every duration and easing of the sample's motion, in one place (brief rv-motion). Revolut's measured values where there
- * are any: press about 60 ms, nav collapse about 130 ms, a push at once (here a slide, as a tab switch's, [TAB_MS]), a theme cross-fade
+ * are any: press about 60 ms, nav collapse about 130 ms, a push at once (here a slide, [PUSH_MS]), a theme cross-fade
  * 330 ms, the pull-down's reveal about 700 ms and return about 400 ms, decelerating with no overshoot, a long press at
  * about 500 ms. Every animation reads them through [RvMotionScale], which makes each instant at animator scale 0.
- * One motion per scene type, never a page's own spec (`tools/check-motion.sh`). Push or pop: an end-side slide on [TAB_MS]'s spring (`app/RvTransitions.kt`); tab switch: a sideways slide on the
- * same spring ([RvKept], owner 2026-12-01); search: fade and rise in [SEARCH_MS]; sheet or menu: [MENU_MS]/[MENU_OUT_MS];
+ * One motion per scene type, never a page's own spec (`tools/check-motion.sh`). Push or pop: an end-side slide on [PUSH_MS]'s spring (`app/RvTransitions.kt`); tab switch: a sideways slide on
+ * [TAB_MS]'s ([RvKept], owner 2026-12-01); search: fade and rise in [SEARCH_MS]; sheet or menu: [MENU_MS]/[MENU_OUT_MS];
  * in-page state: [FADE_MS] fade ([RvFadeThrough], [RvValueFade], [RvLookFade]); rows: [ITEM_MS]/[ITEM_OUT_MS]; fold: [MOVE_MS].
  */
 internal object RvMotion {
@@ -107,10 +107,16 @@ internal object RvMotion {
 
     /**
      * A push: the new page slides in from the right edge over the old one, which moves 1/[PUSH_UNDER_PARTS] of the width
-     * left, both on the tab switch's spring ([TAB_MS]); a pop runs it backwards (the owner, 2026-12-01: a push at 80 ms
-     * read as a cut).
+     * left, both on a spring of [PUSH_MS]; a pop runs it backwards (the owner, 2026-12-01: a push at 80 ms read as a
+     * cut).
      */
     const val PUSH_UNDER_PARTS = 4
+
+    /**
+     * A push's or a pop's spring comes within 1 % of the way in about this (the owner, 2026-12-11, was [TAB_MS]: the last
+     * of a whole screen's slide ended after the system Settings' short one; perf.md of audit-1211).
+     */
+    const val PUSH_MS = 220
 
     /**
      * A tab switch: the page leaving and the one coming in slide side by side a screen's width, on a critically damped

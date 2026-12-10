@@ -2,7 +2,7 @@
 <resources>
     <string name="rv_welcome_title">欢迎使用 doona</string>
     <string name="rv_welcome_line">添加订阅或节点即可连接。</string>
-    <string name="rv_welcome_dismiss">暂不</string>
+    <string name="rv_welcome_dismiss">稍后再说</string>
     <string name="rv_paste_share_links">粘贴分享链接</string>
     <string name="rv_no_nodes_yet">尚无节点</string>
     <string name="rv_welcome_core">自研内核</string>

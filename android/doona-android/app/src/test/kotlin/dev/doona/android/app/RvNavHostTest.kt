@@ -585,8 +585,8 @@ private class Probe(val name: String, private val cleared: MutableList<String>) 
  */
 private const val PIPELINE_FRAMES = 3
 
-/** The frames of a push, the tab switch's spring within 1 % of its way ([RvMotion.TAB_MS]), less one for rounding. */
-private const val PUSH_FRAMES = (RvMotion.TAB_MS / 16) - 1
+/** The frames of a push, its spring within 1 % of its way ([RvMotion.PUSH_MS]), less one for rounding. */
+private const val PUSH_FRAMES = (RvMotion.PUSH_MS / 16) - 1
 private const val SECOND_FRAMES = 60
 
 /** Long enough for any pop (its spring at rest within a pixel), or a cancelled one running back, to finish. */

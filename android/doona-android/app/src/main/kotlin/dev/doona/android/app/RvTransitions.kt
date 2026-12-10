@@ -30,7 +30,7 @@ import dev.doona.android.designsystem.rv.RvMotionScale
 /**
  * A push: the new page slides in from the right edge over the old one, which moves 1/[RvMotion.PUSH_UNDER_PARTS] of the
  * width left; a pop runs it backwards, the page on top going out to the right over the one under it, which comes back
- * from the left. Both move on [spec]: the tab switch's spring ([rvPushSpring]) for a push or a pop, linear for a
+ * from the left. Both move on [spec]: a spring ([rvPushSpring]) for a push or a pop, linear for a
  * predictive back ([rvBackSpec]), so the page follows the gesture's progress and a commit goes on from where it is.
  */
 internal fun rvPushMove(spec: FiniteAnimationSpec<IntOffset>, forward: Boolean): ContentTransform {
@@ -42,12 +42,12 @@ internal fun rvPushMove(spec: FiniteAnimationSpec<IntOffset>, forward: Boolean):
     }
 }
 
-/** The tab switch's spring ([RvMotion.TAB_MS]), for a page's offset: as fast as the pages of a tab switch move. */
+/** A push's and a pop's spring ([RvMotion.PUSH_MS]), for a page's offset. */
 internal fun RvMotionScale.rvPushSpring(): FiniteAnimationSpec<IntOffset> =
-    (settle(RvMotion.TAB_MS, RvMotion.REST_WIDTH) as? SpringSpec<*>)?.let { spring(it.dampingRatio, it.stiffness, IntOffset.VisibilityThreshold) } ?: snap()
+    (settle(RvMotion.PUSH_MS, RvMotion.REST_WIDTH) as? SpringSpec<*>)?.let { spring(it.dampingRatio, it.stiffness, IntOffset.VisibilityThreshold) } ?: snap()
 
 /** A predictive back's pop: as long as a push, linear, so the finger's progress is the pages' share of the way. */
-internal fun RvMotionScale.rvBackSpec(): FiniteAnimationSpec<IntOffset> = tween(RvMotion.TAB_MS, LinearEasing)
+internal fun RvMotionScale.rvBackSpec(): FiniteAnimationSpec<IntOffset> = tween(RvMotion.PUSH_MS, LinearEasing)
 
 /**
  * The search page (G7): it fades in rising [shift] px while the pill becomes its field,

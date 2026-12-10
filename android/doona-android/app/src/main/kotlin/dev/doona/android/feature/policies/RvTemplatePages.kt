@@ -81,8 +81,7 @@ internal fun RvTemplatePage(
                     RvGutter {
                         RvSettingsRadioCard {
                             templates.forEach { template ->
-                                val choose = { onSelect(template.id) }
-                                TemplateRow(template, template.id == selected, template.id == current, choose.takeIf { template.id in HonkTemplates.ids })
+                                TemplateRow(template, template.id == selected, template.id == current) { onSelect(template.id) }
                             }
                         }
                     }
@@ -104,11 +103,11 @@ internal fun RvTemplatePage(
 
 /** One template; after its line, why it cannot be chosen, or that it is in use. */
 @Composable
-private fun TemplateRow(template: RvTemplate, selected: Boolean, inUse: Boolean, onSelect: (() -> Unit)?) {
+private fun TemplateRow(template: RvTemplate, selected: Boolean, inUse: Boolean, onSelect: () -> Unit) {
     val reason = template.unsupported
     val state = reason?.let { stringResource(it) } ?: stringResource(R.string.rv_template_in_use).takeIf { inUse }
     val line = rvConfigPhrase(listOfNotNull(template.line?.let { stringResource(it) }, state))
-    RvRadioRow(template.glyph, rvConfigPhrase(listOf(template.name.text())), selected, line, enabled = reason == null && onSelect != null, onSelect = { onSelect?.invoke() })
+    RvRadioRow(template.glyph, rvConfigPhrase(listOf(template.name.text())), selected, line, enabled = reason == null, onSelect = onSelect)
 }
 
 /**

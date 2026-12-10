@@ -68,10 +68,6 @@
     <string name="rv_config_import_rejected_reason">honk did not accept this file. Nothing changed.</string>
     <string name="rv_config_pick_again">Choose another file</string>
     <string name="rv_config_edit_source">Edit source</string>
-    <string name="rv_template_global">Global proxy</string>
-    <string name="rv_template_global_line">Everything but the local network goes through the proxy</string>
-    <string name="rv_template_single">Single group</string>
-    <string name="rv_template_single_line">Proxied traffic shares one group</string>
     <string name="rv_template_by_service_line">Telegram, Apple and overseas media each get a group</string>
     <string name="rv_template_options">Options</string>
     <string name="rv_template_group_proxy">Proxy</string>

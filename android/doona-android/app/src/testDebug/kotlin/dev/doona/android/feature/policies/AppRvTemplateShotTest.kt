@@ -195,7 +195,6 @@ class AppRvTemplateShotTest {
         compose.rvContent(dark = false) { Templates(PolicyHonkFixtures.handWritten(), onReview = { id, options -> opened += id to options }) }
         val review = compose.onNodeWithText(text(R.string.rv_template_review))
         review.assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.rv_template_global), substring = true).assertIsNotEnabled()
         compose.onNode(hasText(text(R.string.rv_template_cn_direct_line), substring = true)).performClick().assertIsSelected()
         assertEquals(emptyList<Any>(), opened)
         review.performClick()

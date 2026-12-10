@@ -326,7 +326,7 @@ class TemplateViewModelTest {
 }
 
 /** 範本's rows, in order: `global` and `single` have no configuration to write. */
-private val LISTED = listOf("cn-direct", "gfw", "global", "single", "services", "regions", "homebound")
+private val LISTED = listOf("cn-direct", "gfw", "services", "regions", "homebound")
 
 /** The two options as the sample's configuration has them, so the review keeps both. */
 private val HELD = TemplateOptions(blockAds = true, blockQuic = false)
