@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv_bg_title">后台运行</string>
+    <string name="rv_settings_background_sub">应用在后台时保持 VPN 连接</string>
+    <string name="rv_bg_group_battery">电池</string>
+    <string name="rv_bg_battery">电池优化</string>
+    <string name="rv_bg_battery_sub">允许 doona 在后台持续运行</string>
+    <string name="rv_bg_allowed">已允许</string>
+    <string name="rv_bg_restricted">受限制</string>
+    <string name="rv_bg_step">%1$d. %2$s</string>
+    <string name="rv_bg_open_autostart">打开自启动设置</string>
+    <string name="rv_bg_open_battery">打开电池设置</string>
+    <string name="rv_bg_open_app">打开应用设置</string>
+    <string name="rv_bg_maker_footer">部分系统会自行停止后台 VPN。</string>
+    <string name="rv_bg_group_always_on">系统</string>
+    <string name="rv_bg_always_on_sub">重启后自动连接</string>
+    <string name="rv_bg_prompt_title">让 VPN 在后台持续连接</string>
+    <string name="rv_bg_prompt_body">部分系统会在应用进入后台时停止 VPN。完成后台运行设置可避免中断。</string>
+    <string name="rv_bg_prompt_open">前往设置</string>
+    <string name="rv_bg_prompt_dismiss">知道了</string>
+    <string name="rv_bg_oem_other">其他系统</string>
+    <string name="rv_bg_xiaomi_1">开启 doona 的“自启动”（设置 &gt; 应用设置 &gt; 权限 &gt; 自启动）。</string>
+    <string name="rv_bg_xiaomi_2">在 doona 的“省电策略”中选择“无限制”。</string>
+    <string name="rv_bg_xiaomi_3">在最近任务中，下拉 doona 卡片或长按后点按锁定。</string>
+    <string name="rv_bg_oppo_1">允许 doona 自启动和后台活动（设置 &gt; 应用 &gt; 自启动）。</string>
+    <string name="rv_bg_oppo_2">在 doona 的耗电管理中允许后台行为，并选择“无限制”。</string>
+    <string name="rv_bg_oppo_3">在最近任务中，长按 doona 卡片并锁定。</string>
+    <string name="rv_bg_vivo_1">开启 doona 的“自启动”（设置 &gt; 应用与权限 &gt; 权限管理 &gt; 自启动）。</string>
+    <string name="rv_bg_vivo_2">在“设置 &gt; 电池 &gt; 后台高耗电”中允许 doona 后台高耗电。</string>
+    <string name="rv_bg_vivo_3">在最近任务中，下拉 doona 卡片以锁定。</string>
+    <string name="rv_bg_huawei_1">在“设置 &gt; 应用和服务 &gt; 应用启动管理”中关闭 doona 的“自动管理”，并允许自启动、关联启动和后台活动。</string>
+    <string name="rv_bg_huawei_2">在“设置 &gt; 电池”中，不让系统限制 doona 的耗电。</string>
+    <string name="rv_bg_huawei_3">在最近任务中，点按 doona 卡片上方的锁图标。</string>
+    <string name="rv_bg_samsung_1">在“设置 &gt; 电池 &gt; 后台使用限制 &gt; 永不自动休眠的应用”中添加 doona。</string>
+    <string name="rv_bg_samsung_2">在“设置 &gt; 应用 &gt; doona &gt; 电池”中选择“不受限制”。</string>
+    <string name="rv_bg_samsung_3">在最近任务中，点按 doona 图标并选择“保持打开”。</string>
+    <string name="rv_bg_meizu_1">在“手机管家 &gt; 权限管理 &gt; 后台管理”中允许 doona 后台运行。</string>
+    <string name="rv_bg_meizu_2">在“手机管家 &gt; 权限管理 &gt; 自启动”中开启 doona。</string>
+    <string name="rv_bg_meizu_3">在最近任务中，下拉 doona 卡片以锁定。</string>
+    <string name="rv_bg_other_1">在“设置 &gt; 应用 &gt; doona &gt; 电池”中选择“无限制”。</string>
+    <string name="rv_bg_other_2">若系统提供“自启动”或“后台活动”，将 doona 设为允许。</string>
+    <string name="rv_bg_other_3">若系统提供锁定功能，在最近任务中锁定 doona 卡片。</string>
+</resources>

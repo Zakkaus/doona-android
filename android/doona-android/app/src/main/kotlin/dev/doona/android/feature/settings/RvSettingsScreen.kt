@@ -215,6 +215,7 @@ internal class RvSettingsRoutes(
     val lab: () -> Unit,
     val diagnostics: () -> Unit,
     val notifySettings: () -> Unit = {},
+    val background: () -> Unit = {},
 )
 
 /**
@@ -233,6 +234,12 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
             R.drawable.rv_sym_vpn_lock,
             routes.alwaysOn,
             subtitle = stringResource(R.string.rv_settings_always_on_sub),
+        )
+        RvSettingsNavRow(
+            stringResource(R.string.rv_bg_title),
+            R.drawable.rv_sym_sync_alt,
+            routes.background,
+            subtitle = stringResource(R.string.rv_settings_background_sub),
         )
         // Once the tile is added its entry folds away as a row does, and the rows under it move up.
         RvItems(listOfNotNull(QUICK_TILE.takeUnless { state.tileAdded }), { it }) {

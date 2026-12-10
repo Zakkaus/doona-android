@@ -22,6 +22,8 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.rvSystemSchemes
 import dev.doona.android.engine.BuildInfo
 import dev.doona.android.engine.Engine
+import dev.doona.android.feature.background.BackgroundRoute
+import dev.doona.android.feature.background.BackgroundSystem
 import dev.doona.android.feature.diagnostics.DiagFlowMapRoute
 import dev.doona.android.feature.diagnostics.DiagFlowRoute
 import dev.doona.android.feature.diagnostics.DiagNav
@@ -225,12 +227,14 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
                 interval = { backStack.push(IntervalKey) },
                 lab = { backStack.push(LabKey) },
                 diagnostics = { backStack.push(DiagnosticsKey) },
+                background = { backStack.push(BackgroundKey) },
             )
         }
         SettingsRoute(engine, rememberNativeSettings(), rememberSettingsStore(), APP_RELEASES, rememberLogLevels(), rememberSettingsSystem(), nav, version, onTab)
     }
     diagnosticsEntries(backStack)
     entry<LogLevelKey> { key -> LogLevelRoute(rememberLogLevels(), onBack = { backStack.pop(key) }) }
+    entry<BackgroundKey> { key -> BackgroundRoute(rememberBackgroundSystem(), onBack = { backStack.pop(key) }) }
     entry<GeoIntervalKey> { key -> GeoIntervalRoute(rememberNativeSettings(), onBack = { backStack.pop(key) }) }
     entry<ReportKey> { key ->
         val context = LocalContext.current
@@ -289,6 +293,12 @@ private fun rememberNativeSettings(): NativeSettings = container().nativeSetting
 private fun rememberLogLevels(): LogLevels {
     val container = container()
     return remember(container) { AppLogLevels(container.logLevels) }
+}
+
+@Composable
+private fun rememberBackgroundSystem(): BackgroundSystem {
+    val context = LocalContext.current
+    return remember(context) { ActivityBackgroundSystem(context as Activity) }
 }
 
 @Composable

@@ -30,6 +30,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.background.BackgroundOffer
 import dev.doona.android.feature.localnetwork.LocalNetworkHost
 import dev.doona.android.feature.permissions.NotifyState
 import dev.doona.android.feature.permissions.Permission
@@ -107,6 +108,16 @@ class MainActivity : ComponentActivity() {
         val localNetwork = LocalNetworkHost(container.localNetwork, ::requestLocalNetwork, ::openAppSettings)
         val lanAsking = container.localNetwork.prompt.map { it != null }
         val settings = AppSettings.get(this)
+        // Answered in this run at once, whether or not the store takes it, so a failed write never offers it twice.
+        val backgroundAnswered = MutableStateFlow(false)
+        val backgroundOffer = BackgroundOffer(
+            due = combine(engine.status, settings.backgroundPromptDismissed, backgroundAnswered) { status, dismissed, answered -> status is Status.Running && !dismissed && !answered },
+            open = { page.value = BackgroundKey },
+            dismiss = {
+                backgroundAnswered.value = true
+                dismissBackgroundPrompt(settings)
+            },
+        )
         setContent {
             AppTheme(settings) {
                 // Every layer that moves, the pages and the sheets over them, votes for the display's high rate while it
@@ -127,7 +138,7 @@ class MainActivity : ComponentActivity() {
                         incoming = incoming,
                         page = page,
                     )
-                    AppSheets(asks, ::onPermissionStep, localNetwork)
+                    AppSheets(asks, ::onPermissionStep, localNetwork, backgroundOffer)
                 }
             }
         }
@@ -251,6 +262,17 @@ class MainActivity : ComponentActivity() {
                         VpnLog.warn("permissions: settings failed (${e.javaClass.simpleName})")
                     }
                 }
+            }
+        }
+    }
+
+    /** The one-time offer of 背景執行 is answered for good; a write that fails only means it is offered again next run. */
+    private fun dismissBackgroundPrompt(settings: AppSettings) {
+        lifecycleScope.launch {
+            try {
+                settings.dismissBackgroundPrompt()
+            } catch (e: IOException) {
+                VpnLog.warn("background: prompt not saved (${e.javaClass.simpleName})")
             }
         }
     }

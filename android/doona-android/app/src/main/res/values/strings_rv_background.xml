@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv_bg_title">Background running</string>
+    <string name="rv_settings_background_sub">Keep the VPN connected in the background</string>
+    <string name="rv_bg_group_battery">Battery</string>
+    <string name="rv_bg_battery">Battery optimization</string>
+    <string name="rv_bg_battery_sub">Let doona keep running in the background</string>
+    <string name="rv_bg_allowed">Allowed</string>
+    <string name="rv_bg_restricted">Restricted</string>
+    <string name="rv_bg_step">%1$d. %2$s</string>
+    <string name="rv_bg_open_autostart">Open autostart settings</string>
+    <string name="rv_bg_open_battery">Open battery settings</string>
+    <string name="rv_bg_open_app">Open app settings</string>
+    <string name="rv_bg_maker_footer">Some systems stop a background VPN on their own.</string>
+    <string name="rv_bg_group_always_on">System</string>
+    <string name="rv_bg_always_on_sub">Reconnects after a restart</string>
+    <string name="rv_bg_prompt_title">Keep the VPN running in the background</string>
+    <string name="rv_bg_prompt_body">Some systems stop the VPN when the app goes to the background. Background running settings prevent this.</string>
+    <string name="rv_bg_prompt_open">Open settings</string>
+    <string name="rv_bg_prompt_dismiss">Got it</string>
+    <string name="rv_bg_oem_xiaomi" translatable="false">Xiaomi, Redmi, POCO (MIUI, HyperOS)</string>
+    <string name="rv_bg_oem_oppo" translatable="false">OPPO, realme, OnePlus (ColorOS, OxygenOS)</string>
+    <string name="rv_bg_oem_vivo" translatable="false">vivo, iQOO (OriginOS, Funtouch OS)</string>
+    <string name="rv_bg_oem_huawei" translatable="false">Huawei, Honor (EMUI, HarmonyOS, MagicOS)</string>
+    <string name="rv_bg_oem_samsung" translatable="false">Samsung (One UI)</string>
+    <string name="rv_bg_oem_meizu" translatable="false">Meizu (Flyme)</string>
+    <string name="rv_bg_oem_other">Other systems</string>
+    <string name="rv_bg_xiaomi_1">Turn on Autostart for doona (Settings &gt; Apps &gt; Permissions &gt; Autostart).</string>
+    <string name="rv_bg_xiaomi_2">Open doona under Battery saver and choose No restrictions.</string>
+    <string name="rv_bg_xiaomi_3">In Recents, pull the doona card down, or press and hold it, then tap the lock.</string>
+    <string name="rv_bg_oppo_1">Allow doona to autostart and run in the background (Settings &gt; Apps &gt; Auto launch).</string>
+    <string name="rv_bg_oppo_2">Under battery usage for doona, allow background activity and choose Unrestricted.</string>
+    <string name="rv_bg_oppo_3">In Recents, press and hold the doona card and lock it.</string>
+    <string name="rv_bg_vivo_1">Turn on Autostart for doona (Settings &gt; Apps &gt; Permission management &gt; Autostart).</string>
+    <string name="rv_bg_vivo_2">Under Settings &gt; Battery &gt; Background power consumption, allow high background power use for doona.</string>
+    <string name="rv_bg_vivo_3">In Recents, pull the doona card down to lock it.</string>
+    <string name="rv_bg_huawei_1">Under Settings &gt; Apps &gt; App launch, turn off Manage automatically for doona, then allow Auto-launch, Secondary launch and Run in background.</string>
+    <string name="rv_bg_huawei_2">Under Settings &gt; Battery, do not let the system limit power use for doona.</string>
+    <string name="rv_bg_huawei_3">In Recents, tap the lock above the doona card.</string>
+    <string name="rv_bg_samsung_1">Under Settings &gt; Battery &gt; Background usage limits &gt; Never auto sleeping apps, add doona.</string>
+    <string name="rv_bg_samsung_2">Under Settings &gt; Apps &gt; doona &gt; Battery, choose Unrestricted.</string>
+    <string name="rv_bg_samsung_3">In Recents, tap the doona icon and choose Keep open.</string>
+    <string name="rv_bg_meizu_1">Under Phone Manager &gt; Permissions &gt; Background management, allow doona to run in the background.</string>
+    <string name="rv_bg_meizu_2">Under Phone Manager &gt; Permissions &gt; Autostart, turn on doona.</string>
+    <string name="rv_bg_meizu_3">In Recents, pull the doona card down to lock it.</string>
+    <string name="rv_bg_other_1">Under Settings &gt; Apps &gt; doona &gt; Battery, choose Unrestricted.</string>
+    <string name="rv_bg_other_2">If the system lists Autostart or Background activity for doona, allow both.</string>
+    <string name="rv_bg_other_3">If the system can lock apps, lock the doona card in Recents.</string>
+</resources>

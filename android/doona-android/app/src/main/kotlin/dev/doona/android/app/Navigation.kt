@@ -221,6 +221,10 @@ data class FlowKey(val flowId: String) : AppKey
 @Serializable
 data object LogLevelKey : AppKey
 
+/** 背景執行, from 設定's connection group and the offer after the first connection. */
+@Serializable
+data object BackgroundKey : AppKey
+
 @Serializable
 data object GeoIntervalKey : AppKey
 

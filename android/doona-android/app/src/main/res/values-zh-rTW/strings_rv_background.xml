@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv_bg_title">背景執行</string>
+    <string name="rv_settings_background_sub">App 在背景時保持 VPN 連線</string>
+    <string name="rv_bg_group_battery">電池</string>
+    <string name="rv_bg_battery">電池最佳化</string>
+    <string name="rv_bg_battery_sub">允許 doona 在背景持續執行</string>
+    <string name="rv_bg_allowed">已允許</string>
+    <string name="rv_bg_restricted">受限制</string>
+    <string name="rv_bg_step">%1$d. %2$s</string>
+    <string name="rv_bg_open_autostart">開啟自動啟動設定</string>
+    <string name="rv_bg_open_battery">開啟電池設定</string>
+    <string name="rv_bg_open_app">開啟 App 設定</string>
+    <string name="rv_bg_maker_footer">部分系統會自行停止背景 VPN。</string>
+    <string name="rv_bg_group_always_on">系統</string>
+    <string name="rv_bg_always_on_sub">重新開機後自動連線</string>
+    <string name="rv_bg_prompt_title">讓 VPN 在背景持續連線</string>
+    <string name="rv_bg_prompt_body">部分系統會在 App 進入背景時停止 VPN。完成背景執行設定可避免中斷。</string>
+    <string name="rv_bg_prompt_open">前往設定</string>
+    <string name="rv_bg_prompt_dismiss">知道了</string>
+    <string name="rv_bg_oem_other">其他系統</string>
+    <string name="rv_bg_xiaomi_1">開啟 doona 的「自動啟動」（設定 &gt; 應用程式 &gt; 權限 &gt; 自動啟動）。</string>
+    <string name="rv_bg_xiaomi_2">在 doona 的「省電策略」選擇「無限制」。</string>
+    <string name="rv_bg_xiaomi_3">在最近使用的 App 畫面，下拉 doona 卡片或長按後點選鎖定。</string>
+    <string name="rv_bg_oppo_1">允許 doona 自動啟動與背景活動（設定 &gt; 應用程式 &gt; 自動啟動）。</string>
+    <string name="rv_bg_oppo_2">在 doona 的耗電管理中允許背景活動，並選擇「無限制」。</string>
+    <string name="rv_bg_oppo_3">在最近使用的 App 畫面，長按 doona 卡片並鎖定。</string>
+    <string name="rv_bg_vivo_1">開啟 doona 的「自動啟動」（設定 &gt; 應用程式 &gt; 權限管理 &gt; 自動啟動）。</string>
+    <string name="rv_bg_vivo_2">在「設定 &gt; 電池 &gt; 背景耗電管理」允許 doona 背景高耗電。</string>
+    <string name="rv_bg_vivo_3">在最近使用的 App 畫面，下拉 doona 卡片以鎖定。</string>
+    <string name="rv_bg_huawei_1">在「設定 &gt; 應用程式 &gt; 應用啟動管理」關閉 doona 的「自動管理」，並允許自動啟動、關聯啟動與背景活動。</string>
+    <string name="rv_bg_huawei_2">在「設定 &gt; 電池」不讓系統限制 doona 的耗電。</string>
+    <string name="rv_bg_huawei_3">在最近使用的 App 畫面，點選 doona 卡片上方的鎖頭。</string>
+    <string name="rv_bg_samsung_1">在「設定 &gt; 電池 &gt; 背景使用限制 &gt; 永不自動休眠的應用程式」加入 doona。</string>
+    <string name="rv_bg_samsung_2">在「設定 &gt; 應用程式 &gt; doona &gt; 電池」選擇「不受限制」。</string>
+    <string name="rv_bg_samsung_3">在最近使用的 App 畫面，點選 doona 圖示並選擇「保持開啟」。</string>
+    <string name="rv_bg_meizu_1">在「手機管家 &gt; 權限管理 &gt; 背景管理」允許 doona 在背景執行。</string>
+    <string name="rv_bg_meizu_2">在「手機管家 &gt; 權限管理 &gt; 自動啟動」開啟 doona。</string>
+    <string name="rv_bg_meizu_3">在最近使用的 App 畫面，下拉 doona 卡片以鎖定。</string>
+    <string name="rv_bg_other_1">在「設定 &gt; 應用程式 &gt; doona &gt; 電池」選擇「無限制」。</string>
+    <string name="rv_bg_other_2">若系統提供「自動啟動」或「背景活動」，將 doona 設為允許。</string>
+    <string name="rv_bg_other_3">若系統提供鎖定功能，在最近使用的 App 畫面鎖定 doona 卡片。</string>
+</resources>

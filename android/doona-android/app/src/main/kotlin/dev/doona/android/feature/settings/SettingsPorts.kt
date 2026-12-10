@@ -116,4 +116,5 @@ internal class SettingsNav(
     val lab: () -> Unit,
     val config: () -> Unit,
     val diagnostics: () -> Unit,
+    val background: () -> Unit = {},
 )

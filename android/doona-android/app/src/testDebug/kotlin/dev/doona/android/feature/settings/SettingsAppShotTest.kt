@@ -361,7 +361,7 @@ class SettingsAppEnShotTest {
     val compose = createComposeRule()
 
     @Test
-    @Config(qualifiers = "+h2593dp")
+    @Config(qualifiers = "+h2600dp")
     fun settings() = compose.app("settings-en", dark = false, whole = true, content = settingsPage())
 
     @Test fun lab() = compose.app("settings-lab-en", dark = false, whole = true) { LabRoute(FakeSettingsStore(), onBack = {}, onRestart = {}) }
@@ -508,7 +508,7 @@ private const val WEEK_HOURS = 168
 
 private const val TYPED = "1.1.1.1"
 private const val LONG_PAGE_FS115 = "+h2631dp"
-private const val LONG_PAGE_FS200 = "+h3329dp"
+private const val LONG_PAGE_FS200 = "+h3356dp"
 
 private fun ComposeContentTestRule.openModes() {
     onNodeWithText("模式").performClick()
