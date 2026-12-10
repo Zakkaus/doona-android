@@ -273,13 +273,13 @@ class RvUpdateShotTest {
          */
         const val WHOLE = "+h2590dp"
         const val WHOLE_FS115 = "+h2631dp"
-        const val WHOLE_FS200 = "+h3329dp"
+        const val WHOLE_FS200 = "+h3356dp"
         const val NEW_WHOLE = "+h2747dp"
         const val NEW_WHOLE_FS115 = "+h2793dp"
-        const val NEW_WHOLE_FS200 = "+h3562dp"
+        const val NEW_WHOLE_FS200 = "+h3589dp"
         const val FAILED_WHOLE = WHOLE
         const val FAILED_WHOLE_FS115 = WHOLE_FS115
-        const val FAILED_WHOLE_FS200 = "+h3370dp"
+        const val FAILED_WHOLE_FS200 = "+h3397dp"
 
         const val VERSION = "0.1.0"
 

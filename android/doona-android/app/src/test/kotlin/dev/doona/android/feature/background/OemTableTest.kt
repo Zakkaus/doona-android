@@ -70,6 +70,7 @@ class OemTableTest {
                     }
 
                     is OemLaunch.Action -> assertTrue("${oem.name} action ${it.action}", PACKAGE.matches(it.action))
+
                     OemLaunch.AppDetails -> Unit
                 }
             }

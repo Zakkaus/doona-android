@@ -30,7 +30,10 @@ fun BackgroundPrompt(offer: BackgroundOffer, visible: Boolean = true, onGone: ((
         stringResource(R.string.rv_bg_prompt_body),
         stringResource(R.string.rv_bg_prompt_open),
         stringResource(R.string.rv_bg_prompt_dismiss),
-        onConfirm = { offer.open(); offer.dismiss() },
+        onConfirm = {
+            offer.open()
+            offer.dismiss()
+        },
         onDismiss = offer.dismiss,
         onGone = onGone,
     )
