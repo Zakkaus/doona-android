@@ -2454,13 +2454,6 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 
 - [META-INF/androidx/lifecycle/lifecycle-viewmodel-ktx/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### androidx.lifecycle:lifecycle-viewmodel-navigation3-android 2.11.1
-
-maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1)
-
-
-- [META-INF/androidx/lifecycle/lifecycle-viewmodel-navigation3/LICENSE.txt](android/doona-android/app/src/main/assets/licenses/notices.txt#L1721) Upstream omits the end of the SPDX Apache-2.0 text.
-
 ### androidx.lifecycle:lifecycle-viewmodel-savedstate-android 2.11.1
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L242) · [Source](https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1)

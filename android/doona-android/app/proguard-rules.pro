@@ -27,19 +27,9 @@
     int owner(int, java.lang.String, java.lang.String);
 }
 
-# @Serializable DTOs and back stack keys: kotlinx.serialization looks serializers up by name at run time, and the
-# keys are saved across process death under their class names.
--keep @kotlinx.serialization.Serializable class dev.doona.android.** { *; }
--keepclassmembers class dev.doona.android.** {
-    *** Companion;
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keepclassmembers @kotlinx.serialization.Serializable class dev.doona.android.** {
-    *** Companion;
-    *** INSTANCE;
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keep class dev.doona.android.**$$serializer { *; }
+# NavKeySerializer restores concrete keys with Class.forName. Kotlin serialization's consumer rules keep
+# the serializer lookup members.
+-keep,allowoptimization @kotlinx.serialization.Serializable class dev.doona.android.** implements androidx.navigation3.runtime.NavKey
 
 # Crash files (report/CrashCapture.kt) keep only the app's own frames, picked by package, as `class.method:line`:
 # the package names and line numbers stay, so a release build's frames are found and retrace with the mapping.

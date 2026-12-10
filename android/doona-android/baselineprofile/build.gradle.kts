@@ -4,10 +4,7 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
-// Records the app's baseline profile on a phone: the journeys of BaselineProfileGenerator run on the profile build's
-// non-minified twin (nonMinifiedProfile, made by the baselineprofile plugin), which carries the RV prototype and its
-// demo data; release has no data to drive yet. The profile lands in app/src/main/generated/baselineProfiles, which
-// release and profile both ship. How to run it: README.md.
+// Records MainActivity startup on the profile build's non-minified twin; release ships the result.
 android {
     namespace = "dev.doona.android.baselineprofile"
     compileSdk {
@@ -44,7 +41,6 @@ baselineProfile {
 }
 
 androidComponents {
-    // Only the profile build has the demo data the journeys drive.
     beforeVariants { it.enable = it.buildType == "nonMinifiedProfile" }
     // The tested app's id, as installed (the profile build's suffix, or one a local build forces), for the generator.
     onVariants { variant ->
@@ -55,7 +51,6 @@ androidComponents {
 
 dependencies {
     implementation(libs.androidx.test.ext.junit)
-    implementation(libs.uiautomator)
     implementation(libs.benchmark.macro.junit4)
 }
 

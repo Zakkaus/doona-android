@@ -23,7 +23,7 @@ internal object RvTypeScale {
 
     /** A row's title, also a segment's label (measured §7: 19 sp semibold), and its subtitle (17 sp regular). */
     val rowTitle = RvTypeStep(19, 26, FontWeight.SemiBold)
-    val rowSub = RvTypeStep(17, 24, FontWeight.Normal)
+    val rowSub = sub
 
     /** A round action's label and a range chip (measured §6, §8: 17 sp semibold). */
     val action = RvTypeStep(17, 24, FontWeight.SemiBold)
@@ -48,7 +48,7 @@ internal object RvTypeScale {
     val stat = RvTypeStep(19, 26, FontWeight.Normal)
 
     /** What a text field holds and its placeholder: the stat value's 19 sp regular (measured §11). */
-    val field = RvTypeStep(19, 26, FontWeight.Normal)
+    val field = stat
     val navLabel = RvTypeStep(15, 18, FontWeight.SemiBold)
 
     /** A primary button's label (measured §8 and revolut-ux3 §4: 22 sp semibold in the 52 dp pill). */

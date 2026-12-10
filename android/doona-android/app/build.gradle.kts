@@ -61,10 +61,9 @@ val coreCheckout = MessageDigest.getInstance("SHA-256")
     .take(8)
     .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 val skipCore = providers.gradleProperty("doona.skipCore").orNull.toBoolean()
-val coreProfile = providers.gradleProperty("doona.coreProfile").getOrElse("release")
 
-// The profile build type and the twins the baselineprofile plugin makes of it, which carry the RV sample.
-val profileBuildTypes = setOf("profile", "nonMinifiedProfile", "benchmarkProfile")
+// The profile build and its benchmark twin carry the RV sample for gesture benchmarks.
+val profileBuildTypes = setOf("profile", "benchmarkProfile")
 
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { variant ->
@@ -83,7 +82,7 @@ androidComponents {
                     "-o", outputDir.get().asFile.absolutePath,
                     // Cargo applies `lto` only when every crate type of the unit supports it; the manifest's `rlib`
                     // (for the host tests) would turn fat LTO off, so build the cdylib alone.
-                    "rustc", "--lib", "--crate-type", "cdylib", "--profile", coreProfile, "--locked",
+                    "rustc", "--lib", "--crate-type", "cdylib", "--release", "--locked",
                 )
             }
             environment("PATH", cargoBin + File.pathSeparator + System.getenv("PATH"))
@@ -98,7 +97,6 @@ androidComponents {
                 listOf("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml").map(coreDir::resolve),
             ).withPropertyName("manifests").withPathSensitivity(PathSensitivity.RELATIVE)
             inputs.property("ndk", coreNdk)
-            inputs.property("profile", coreProfile)
             inputs.property("target", "arm64-v8a android-31")
             doFirst {
                 // cargo-ndk 4.1.2 keeps a copy in -o that is newer than Cargo's artifact and never removes other
@@ -158,9 +156,7 @@ androidComponents {
             tasks.named { it == "assemble$name" }.configureEach { dependsOn(check) }
         }
     }
-    // The profile build carries the debug source set: the RV prototype, its assets, strings and launcher entry. So do the
-    // two twins the baselineprofile plugin makes of it (not minified, for recording the profile; benchmark), since the
-    // generator drives the prototype's demo data. The baseline profile itself is main's, shipped by release too.
+    // Gesture benchmarks use the debug source set's RV prototype. Baseline profile collection does not.
     onVariants { variant ->
         if (variant.buildType !in profileBuildTypes) return@onVariants
         variant.sources.kotlin?.addStaticSourceDirectory("src/debug/kotlin")
@@ -279,9 +275,8 @@ android {
     }
 }
 
-// The baseline profile is recorded from the profile build only (:baselineprofile drives its demo data) and kept in
-// src/main/generated/baselineProfiles, so release and profile ship the same file. A build never records it on its own:
-// see baselineprofile/README.md.
+// Record startup from the non-minified profile build. Release ships the result from
+// src/main/generated/baselineProfiles; see baselineprofile/README.md.
 baselineProfile {
     mergeIntoMain = true
     automaticGenerationDuringBuild = false
@@ -300,7 +295,6 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.tracing)
