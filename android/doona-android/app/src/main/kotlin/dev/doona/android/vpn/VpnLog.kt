@@ -3,6 +3,7 @@ package dev.doona.android.vpn
 import android.util.Log
 import dev.doona.android.report.AppEventLevel
 import dev.doona.android.report.AppEvents
+import dev.doona.android.report.VpnStopCause
 
 /**
  * The VPN lane's log. Messages carry command names, error codes, counts and durations only: never URLs, node addresses,
@@ -21,6 +22,11 @@ internal object VpnLog {
     fun warn(message: String, atEpochMs: Long = System.currentTimeMillis()) {
         Log.w(TAG, message)
         AppEvents.record(AppEventLevel.Warn, message, atEpochMs)
+    }
+
+    fun stop(cause: VpnStopCause) = when (cause.level) {
+        AppEventLevel.Info -> info(cause.eventText)
+        AppEventLevel.Warn -> warn(cause.eventText)
     }
 
     fun action(command: String, phase: String, outcome: String, code: String, elapsedMs: Long? = null) {

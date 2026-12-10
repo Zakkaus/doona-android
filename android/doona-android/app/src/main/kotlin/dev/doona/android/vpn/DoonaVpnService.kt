@@ -23,6 +23,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
+import dev.doona.android.report.VpnStopCause
 import dev.doona.android.report.connectionOwnerUid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
@@ -53,6 +54,9 @@ internal class DoonaVpnService :
     // The opening start owns subsequent IDs until disconnect or until its terminal notice has been posted.
     private var openingId = 0
     private var pendingId = 0
+
+    @Volatile
+    private var sessionPolicy: VpnPolicy? = null
 
     /**
      * A second binding on the intent system_server's VPN binds with (Vpn.establish). When this process dies, the tun goes
@@ -101,6 +105,8 @@ internal class DoonaVpnService :
                     opened(startId)
                     // Android redelivers the system start after process death; an explicit stop cancels it.
                     restart = START_REDELIVER_INTENT
+                } else if (session.open) {
+                    sessionPolicy = vpnPolicy()
                 }
             }
 
@@ -122,12 +128,13 @@ internal class DoonaVpnService :
 
     private fun stopRequestedSession(intent: Intent) {
         val request = engine.controller.currentRequest
-        if (request != 0L && intent.identifier == stopKey(request)) engine.controller.stop(request)
+        if (request != 0L && intent.identifier == stopKey(request)) engine.controller.stop(VpnStopCause.Notification, request)
     }
 
     /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
     private fun opened(startId: Int) {
         openingId = startId
+        sessionPolicy = vpnPolicy()
         notifications.cancelDrop()
         notifications.markSession(open = true)
         if (holding) return
@@ -204,12 +211,19 @@ internal class DoonaVpnService :
     }
 
     override fun onRevoke() {
-        engine.controller.revoke(this) {
+        engine.controller.revoke(this, policyStopCause(VpnStopCause.SystemRevoked)) {
             // Android revokes before the other app establishes its VPN. Fence retries now and classify the stop later.
             do delay(TAKEOVER_POLL_MS) while (!otherVpnUp())
             true
         }
     }
+
+    private data class VpnPolicy(val alwaysOn: Boolean, val lockdown: Boolean)
+
+    private fun vpnPolicy() = VpnPolicy(isAlwaysOn, isLockdownEnabled)
+
+    private fun policyStopCause(otherwise: VpnStopCause): VpnStopCause =
+        if (sessionPolicy?.let { it != vpnPolicy() } == true) VpnStopCause.VpnPolicyChanged else otherwise
 
     @Suppress("DEPRECATION") // allNetworks: a callback reports no network that is absent, and this asks for a few seconds only.
     private fun otherVpnUp(): Boolean = connectivity.allNetworks.any { network ->
@@ -222,7 +236,7 @@ internal class DoonaVpnService :
         if (session.open) notifications.cancelDrop()
         letGo()
         // Only the session this instance took: a start requested after this instance stopped itself is not its own.
-        if (engine.controller.release(this)) notifications.markSession(open = false)
+        if (engine.controller.release(this, policyStopCause(VpnStopCause.ServiceDestroyed))) notifications.markSession(open = false)
         super.onDestroy()
     }
 

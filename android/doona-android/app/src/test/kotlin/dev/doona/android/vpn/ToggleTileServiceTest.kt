@@ -15,6 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = FakeEngineApplication::class)
@@ -73,5 +75,18 @@ class ToggleTileServiceTest {
     private fun assertSubtitle(expected: String) {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(expected, service.qsTile.subtitle)
+    }
+}
+
+@Implements(android.service.quicksettings.TileService::class)
+class LockedTile {
+    lateinit var afterUnlock: Runnable
+
+    @Implementation
+    fun isLocked() = true
+
+    @Implementation
+    fun unlockAndRun(action: Runnable) {
+        afterUnlock = action
     }
 }

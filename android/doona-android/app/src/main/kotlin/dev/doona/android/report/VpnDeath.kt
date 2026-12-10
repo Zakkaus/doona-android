@@ -10,20 +10,27 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Why Android ended the process a session died with, as the next process reads it: the words of its drop. */
 internal enum class ExitCause(@StringRes val text: Int) {
     ForceStopped(R.string.vpn_drop_force_stopped),
+    UserRequested(R.string.vpn_drop_killed),
     Killed(R.string.vpn_drop_killed),
     LowMemory(R.string.vpn_drop_low_memory),
     Crashed(R.string.vpn_drop_crashed),
+    Anr(R.string.vpn_drop_crashed),
 
     /** Android recorded no exit for it, or one doona has no words for. */
     Unknown(R.string.vpn_failure_core_stopped),
     ;
 
+    val eventText = "session: ended with its process (cause=$name)"
+
     companion object {
-        fun of(reason: Int?): ExitCause = when (reason) {
-            ApplicationExitInfo.REASON_USER_REQUESTED -> ForceStopped
+        fun of(reason: Int?, description: String? = null): ExitCause = when (reason) {
+            // Android shares this reason between force stop, the app-stop control and removal from Recents.
+            // AOSP includes the subreason in the public description. Never export that description.
+            ApplicationExitInfo.REASON_USER_REQUESTED -> if (description?.startsWith("[FORCE STOP]") == true) ForceStopped else UserRequested
             ApplicationExitInfo.REASON_SIGNALED -> Killed
             ApplicationExitInfo.REASON_LOW_MEMORY -> LowMemory
-            ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR -> Crashed
+            ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE -> Crashed
+            ApplicationExitInfo.REASON_ANR -> Anr
             else -> Unknown
         }
     }
@@ -45,8 +52,10 @@ internal fun vpnDeath(context: Context, opened: Long, now: Long = System.current
     val process = context.applicationInfo.processName
     val exit = context.getSystemService(ActivityManager::class.java)
         .getHistoricalProcessExitReasons(context.packageName, 0, 0)
-        .filter { it.processName == process }
+        .asSequence()
+        .filter { it.processName == process && it.timestamp >= opened }
         .maxByOrNull { it.timestamp }
-        ?.takeIf { it.timestamp >= opened }
-    return VpnDeath(exit?.timestamp ?: now, ExitCause.of(exit?.reason))
+    val reason = exit?.reason
+    val description = exit?.takeIf { reason == ApplicationExitInfo.REASON_USER_REQUESTED }?.description
+    return VpnDeath(exit?.timestamp ?: now, ExitCause.of(reason, description))
 }

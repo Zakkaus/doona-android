@@ -70,6 +70,7 @@ On the welcome page, tap **Not now** to go straight to **Activity**. You can add
 
 - Open **Diagnostics** to inspect **Flows** and **Traffic path**, run a **DNS query**, and view **DNS cache**, **DNS log**, **DNS statistics**, **Logs** and **Events**. Change **Log level** in **Settings**.
 - In **Report a problem**, use **Share file** to export a diagnostic ZIP or **Report on GitHub** to open a prefilled issue. Attach the ZIP yourself if you file the issue.
+- If the report contains a VPN stop, `lastVpnStopCause` in `report.json` gives the most recent recorded cause.
 
 <img src="android/doona-android/app/src/test/screenshots/proto-rv-diag-events-en.png" width="280" alt="Recent events in Diagnostics">
 

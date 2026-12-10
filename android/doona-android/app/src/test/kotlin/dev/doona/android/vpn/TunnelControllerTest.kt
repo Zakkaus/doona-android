@@ -8,6 +8,7 @@ import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.report.AppEvents
+import dev.doona.android.report.lastVpnStopCause
 import dev.doona.android.vpn.FakeHost.Companion.FIREFOX
 import dev.doona.android.vpn.FakeHost.Companion.SELF
 import kotlinx.coroutines.CoroutineScope
@@ -412,6 +413,7 @@ class TunnelControllerTest {
         assertFalse(seen.dropWhile { it !is Status.Running }.contains(Status.Stopped))
         val entries = AppEvents.snapshot().map { it.text }.filter { it.startsWith("command=stop") || it.startsWith("stop ") }
         assertEquals(listOf("command=stop phase=complete outcome=failed code=Internal"), entries)
+        assertEquals("InApp", lastVpnStopCause(AppEvents.snapshot()))
     }
 
     @Test
@@ -477,6 +479,16 @@ class TunnelControllerTest {
         controller.coreStopped(session)
         assertEquals(Status.Failed(FailureReason.CoreStopped), awaitStatus { it is Status.Failed })
         assertEquals(listOf("start", "stop"), core.events)
+        assertEquals("EngineFailure", lastVpnStopCause(AppEvents.snapshot()))
+    }
+
+    @Test
+    fun aFatalNetworkUpdateRecordsWhyTheTunnelStopped() {
+        startRunning()
+        core.networkThrows = UnsatisfiedLinkError("missing JNI entry")
+        controller.refreshBootstrapDns(controller.networkEpoch.value, 6, listOf("192.0.2.53:53"))
+        assertEquals(Status.Failed(FailureReason.IncompatibleCore), awaitStatus { it is Status.Failed })
+        assertEquals("NetworkUpdateFailed", lastVpnStopCause(AppEvents.snapshot()))
     }
 
     @Test

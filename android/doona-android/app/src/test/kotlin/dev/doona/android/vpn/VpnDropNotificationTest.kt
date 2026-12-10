@@ -230,7 +230,7 @@ class VpnDropNotificationTest {
         assertTrue(manager.activeNotifications.isEmpty())
 
         val forceStop = System.currentTimeMillis() + 60_000
-        exit(ApplicationExitInfo.REASON_USER_REQUESTED, forceStop)
+        exit(ApplicationExitInfo.REASON_USER_REQUESTED, forceStop, "[FORCE STOP] from pid 1234")
         notifications.markSession(open = true)
         notifications.showDeath({ settings }) { true }
         val stopped = context.getString(R.string.vpn_drop_force_stopped)
@@ -249,26 +249,29 @@ class VpnDropNotificationTest {
 
     @Test
     fun eachExitReasonHasItsWords() {
-        val causes = listOf(
-            ApplicationExitInfo.REASON_USER_REQUESTED,
-            ApplicationExitInfo.REASON_SIGNALED,
-            ApplicationExitInfo.REASON_LOW_MEMORY,
-            ApplicationExitInfo.REASON_CRASH,
-            ApplicationExitInfo.REASON_CRASH_NATIVE,
-            ApplicationExitInfo.REASON_ANR,
-            ApplicationExitInfo.REASON_OTHER,
-            null,
-        ).map(ExitCause::of)
-        assertEquals("ForceStopped Killed LowMemory Crashed Crashed Crashed Unknown Unknown", causes.joinToString(" "))
-        assertEquals(ExitCause.entries.size, ExitCause.entries.map { it.text }.toSet().size)
+        val cases = listOf(
+            Triple(ApplicationExitInfo.REASON_USER_REQUESTED, "[FORCE STOP] from pid 1234", ExitCause.ForceStopped),
+            Triple(ApplicationExitInfo.REASON_USER_REQUESTED, "[STOP APP] by user request", ExitCause.UserRequested),
+            Triple(ApplicationExitInfo.REASON_USER_REQUESTED, null, ExitCause.UserRequested),
+            Triple(ApplicationExitInfo.REASON_SIGNALED, null, ExitCause.Killed),
+            Triple(ApplicationExitInfo.REASON_LOW_MEMORY, null, ExitCause.LowMemory),
+            Triple(ApplicationExitInfo.REASON_CRASH, null, ExitCause.Crashed),
+            Triple(ApplicationExitInfo.REASON_CRASH_NATIVE, null, ExitCause.Crashed),
+            Triple(ApplicationExitInfo.REASON_ANR, null, ExitCause.Anr),
+            Triple(ApplicationExitInfo.REASON_USER_STOPPED, null, ExitCause.Unknown),
+            Triple(ApplicationExitInfo.REASON_OTHER, null, ExitCause.Unknown),
+            Triple(null, null, ExitCause.Unknown),
+        )
+        for ((reason, description, cause) in cases) assertEquals(cause, ExitCause.of(reason, description))
     }
 
     /** Android's record of this app's process ending with [reason] [at] a time. */
-    private fun exit(reason: Int, at: Long) {
+    private fun exit(reason: Int, at: Long, description: String = "") {
         val info = ApplicationExitInfoBuilder.newBuilder()
             .setProcessName(context.applicationInfo.processName)
             .setReason(reason)
             .setTimestamp(at)
+            .setDescription(description)
             .build()
         shadowOf(context.getSystemService(ActivityManager::class.java)).addApplicationExitInfo(info)
     }

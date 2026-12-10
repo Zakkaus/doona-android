@@ -70,6 +70,7 @@ doona 是 [honk](https://github.com/daeuniverse/honk) 代理引擎的 Android VP
 
 - 在「診斷」檢視「流程記錄」與「流量路徑」、執行「DNS 查詢」，也能查看「DNS 快取」、「DNS 日誌」、「DNS 統計」、「日誌」及「事件」。可在「設定」調整「日誌等級」。
 - 在「回報問題」點「分享檔案」可匯出診斷 ZIP；點「在 GitHub 回報」會開啟已填入部分資料的問題表單。送出前請自行附上 ZIP。
+- 如果報告包含 VPN 中斷連線的事件，`report.json` 的 `lastVpnStopCause` 會列出最近一次記錄的原因。
 
 <img src="android/doona-android/app/src/test/screenshots/proto-rv-diag-events-light.png" width="280" alt="診斷頁面中的近期事件">
 

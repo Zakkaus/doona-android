@@ -37,6 +37,8 @@ internal class FakeCore : HonkCore {
 
     @Volatile var failure = CompletableDeferred<String>()
 
+    @Volatile var networkThrows: Throwable? = null
+
     @Volatile var beforeWatcherExit: () -> Unit = {}
     val watchEntered = CountDownLatch(1)
     val startEntered = CountDownLatch(1)
@@ -102,6 +104,7 @@ internal class FakeCore : HonkCore {
     }
 
     override fun networkChanged(dns: String) {
+        networkThrows?.let { throw it }
         networks += dns
     }
 }

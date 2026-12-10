@@ -8,6 +8,7 @@ import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.honk.nativeJson
+import dev.doona.android.report.VpnStopCause
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -189,28 +190,28 @@ internal class TunnelController(
     }
 
     /** Also invalidates an unfinished restore after a failed start. A revoke already in progress owns teardown. */
-    fun stop(expectedRequest: Long? = null) {
+    fun stop(cause: VpnStopCause = VpnStopCause.InApp, expectedRequest: Long? = null) {
         close(accept = {
             if (expectedRequest != null && expectedRequest != request) return@close false
             request = 0
             if (!canStop(it)) return@close false
             host?.cancelRestart()
             true
-        }, terminal = Status.Stopped)
+        }, terminal = Status.Stopped, cause = cause)
     }
 
-    fun revoke(host: TunHost, awaitTakeover: (suspend () -> Boolean)? = null) {
+    fun revoke(host: TunHost, cause: VpnStopCause = VpnStopCause.SystemRevoked, awaitTakeover: (suspend () -> Boolean)? = null) {
         synchronized(lock) {
             if (this.host !== host || revoking) return
             revoking = true
             request = 0
             // Supersede even an in-flight close: only this probe can classify a takeover.
-            close({ true }, REVOKED, awaitTakeover = awaitTakeover)
+            close({ true }, Status.Failed(FailureReason.Revoked), cause, awaitTakeover = awaitTakeover)
         }
     }
 
     /** Ends only the session this service took, including one it can no longer resume after a restore. */
-    fun release(host: TunHost): Boolean = close({ ownsSession(host, it) }, Status.Stopped)
+    fun release(host: TunHost, cause: VpnStopCause = VpnStopCause.ServiceDestroyed): Boolean = close({ ownsSession(host, it) }, Status.Stopped, cause)
 
     private fun ownsSession(host: TunHost, status: Status): Boolean {
         if (this.host !== host || !canStop(status)) return false
@@ -222,7 +223,7 @@ internal class TunnelController(
 
     /** The start [requested] never reached the service: ends it, unless the service took it or a newer command replaced it. */
     fun abandon(requested: Long) {
-        close({ requested == generation && host == null }, Status.Stopped)
+        close({ requested == generation && host == null }, Status.Stopped, cause = null)
     }
 
     /**
@@ -241,11 +242,11 @@ internal class TunnelController(
     }
 
     /** Only the observed generation may fail; two generations may have the same running timestamp. */
-    fun coreStopped(observed: Session, reason: FailureReason = FailureReason.CoreStopped) {
-        close({ it is Status.Running && _session.value == observed }, Status.Failed(reason), recover = reason != FailureReason.IncompatibleCore)
+    fun coreStopped(observed: Session, reason: FailureReason = FailureReason.CoreStopped, cause: VpnStopCause = VpnStopCause.EngineFailure) {
+        close({ it is Status.Running && _session.value == observed }, Status.Failed(reason), cause, recover = reason != FailureReason.IncompatibleCore)
     }
 
-    private fun close(accept: (Status) -> Boolean, terminal: Status, recover: Boolean = false, awaitTakeover: (suspend () -> Boolean)? = null): Boolean {
+    private fun close(accept: (Status) -> Boolean, terminal: Status, cause: VpnStopCause?, recover: Boolean = false, awaitTakeover: (suspend () -> Boolean)? = null): Boolean {
         val g = submit(Status.Stopping, accept) { g ->
             if (!recover) {
                 systemOwned = false
@@ -254,7 +255,8 @@ internal class TunnelController(
             } else if (systemOwned && runningSinceMs?.let { clock() - it >= STABLE_SESSION_MS } == true) {
                 recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
             }
-            Command.Close(g, terminal, recover && systemOwned, awaitTakeover)
+            if (awaitTakeover == null && cause != null) VpnLog.stop(cause)
+            Command.Close(g, terminal, recover && systemOwned, awaitTakeover, cause)
         } ?: return false
         // A blocked native start can keep the lane from reaching stop. Opening honk holds no tun and is unbounded.
         val bound = startBoundMs + stopDeadlineMs + if (awaitTakeover == null) 0 else TAKEOVER_WAIT_MS
@@ -276,9 +278,12 @@ internal class TunnelController(
         if (!isCurrent(command.generation)) return
         // Keep the capture until takeover is decided. Disconnect is already fenced by Stopping.
         val taken = command.awaitTakeover?.let { withTimeoutOrNull(TAKEOVER_WAIT_MS) { it() } == true }
+        val begun = System.nanoTime()
+        if (taken != null && isCurrent(command.generation)) VpnLog.stop(if (taken) VpnStopCause.OtherVpn else checkNotNull(command.cause))
         stopCapture()
         synchronized(lock) {
             if (command.generation == generation) {
+                if (command.cause != null) VpnLog.action("stop", "complete", "ok", "ok", (System.nanoTime() - begun) / 1_000_000)
                 if (command.recover && systemOwned) {
                     scheduleRecovery(command.generation, command.terminal)
                 } else {
@@ -422,6 +427,7 @@ internal class TunnelController(
                 publish(g, status, startError = heldStartError)
             } else {
                 closeTun()
+                if (runningSinceMs != null) VpnLog.stop(VpnStopCause.EngineFailure)
                 publish(g, Status.Failed(failure.reason), startError = failure.error)
             }
         }
@@ -508,7 +514,7 @@ internal class TunnelController(
             VpnLog.warn("networkChanged failed: ${e.javaClass.simpleName}")
         } catch (e: LinkageError) {
             opener.disable()
-            coreStopped(_session.value, FailureReason.IncompatibleCore)
+            coreStopped(_session.value, FailureReason.IncompatibleCore, VpnStopCause.NetworkUpdateFailed)
         }
     }
 
@@ -554,25 +560,21 @@ internal class TunnelController(
         tun?.close()
     }
 
-    private suspend fun stopCapture() {
-        try {
-            closeTun()
-        } finally {
-            stopCore()
-        }
+    private suspend fun stopCapture() = try {
+        closeTun()
+    } finally {
+        stopCore()
     }
 
     private suspend fun stopCore() {
         if (!coreRunning) return
         coreRunning = false
         capturedAtMs = null
-        val begun = System.nanoTime()
         core.stopTunnelWithWatchdog(scope, stopDeadlineMs, killProcess) {
             withContext(NonCancellable) { watcherJob?.join() }
             watcherJob = null
         }
         synchronized(lock) { captureFailed = false }
-        VpnLog.action("stop", "complete", "ok", "ok", (System.nanoTime() - begun) / 1_000_000)
     }
 
     private class StartFailure(val reason: FailureReason, val error: String? = null)
@@ -580,13 +582,12 @@ internal class TunnelController(
     private sealed interface Command {
         data class Open(val generation: Long, val host: TunHost, val startBlock: VpnStartBlock? = null) : Command
 
-        data class Close(val generation: Long, val terminal: Status, val recover: Boolean, val awaitTakeover: (suspend () -> Boolean)?) : Command
+        data class Close(val generation: Long, val terminal: Status, val recover: Boolean, val awaitTakeover: (suspend () -> Boolean)?, val cause: VpnStopCause?) : Command
 
         data class RefreshDns(val epoch: Long, val dns: BootstrapDns) : Command
     }
 
     companion object {
-        private val REVOKED = Status.Failed(FailureReason.Revoked)
         private val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.VpnNotEstablished)
 
         const val START_BOUND_MS = 10_000L

@@ -15,6 +15,7 @@ import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
+import dev.doona.android.report.VpnStopCause
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -61,13 +62,14 @@ class ToggleTileService : TileService() {
     }
 
     override fun onClick() {
-        val action = (engine as ServiceEngine).controller.sessionAction(::applyTap)
+        val serviceEngine = engine as ServiceEngine
+        val action = serviceEngine.controller.sessionAction { applyTap(it, serviceEngine) }
         if (isLocked) unlockAndRun(action) else action.run()
     }
 
-    private fun applyTap(atTap: Status) {
+    private fun applyTap(atTap: Status, engine: ServiceEngine) {
         when {
-            atTap.active -> engine.disconnect()
+            atTap.active -> engine.controller.stop(VpnStopCause.QuickTile)
 
             // Consent needs an activity; the app asks for it and then connects.
             VpnService.prepare(this) != null -> openApp()

@@ -64,6 +64,36 @@ class ReportExportTest : ExportFixture() {
     }
 
     @Test
+    fun `the ZIP keeps stop causes across restart and summarizes the latest actual stop`() = runTest {
+        val store = tmp.root.resolve("app-events.tsv")
+        val io = StandardTestDispatcher(testScheduler)
+        AppEvents.install(io) { store }
+        try {
+            val userStop = "session: stopping (cause=Notification)"
+            val olderDeath = "session: ended with its process (cause=Anr)"
+            AppEvents.record(AppEventLevel.Info, userStop, 20)
+            AppEvents.record(AppEventLevel.Warn, olderDeath, 10)
+            AppEvents.record(AppEventLevel.Warn, "session: stopping (cause=privatehost)", 30)
+            runCurrent()
+            AppEvents.clear()
+            AppEvents.install(io) { store }
+
+            val zip = entries(export(fixtureEngine()).build()!!.file)
+            val report = Json.parseToJsonElement(zip.getValue(ReportExport.REPORT_ENTRY)).jsonObject
+            assertEquals("Notification", report.getValue("lastVpnStopCause").jsonPrimitive.content)
+            val events = report.getValue("events").jsonArray.map { it.jsonObject.getValue("text").jsonPrimitive.content }
+            assertEquals(listOf(userStop, olderDeath, REDACTED), events)
+
+            AppEvents.record(AppEventLevel.Warn, "session: ended with its process (cause=ForceStopped)", 40)
+            val nextZip = entries(export(fixtureEngine()).build()!!.file)
+            val nextReport = Json.parseToJsonElement(nextZip.getValue(ReportExport.REPORT_ENTRY)).jsonObject
+            assertEquals("ForceStopped", nextReport.getValue("lastVpnStopCause").jsonPrimitive.content)
+        } finally {
+            AppEvents.clear()
+        }
+    }
+
+    @Test
     fun `each network's selection goes by its place in honk's lists, with whether it is pinned`() = runTest {
         val auto = Json.parseToJsonElement(HonkFixtures.body("groups/report-secrets-Auto")).jsonObject
         val runtime = auto.getValue("runtime").jsonObject

@@ -33,6 +33,8 @@ import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.RestoreOffer
+import dev.doona.android.report.AppEvents
+import dev.doona.android.report.lastVpnStopCause
 import dev.doona.android.testing.runBlockingWithMainLooper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +110,7 @@ class DoonaVpnServiceTest {
 
         engine.disconnect()
         engine.awaitSession { it.status == Status.Stopped }
+        assertEquals("InApp", lastVpnStopCause(AppEvents.snapshot()))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, shadowOf(service).stopSelfResultId)
     }
@@ -163,6 +166,7 @@ class DoonaVpnServiceTest {
         assertEquals(current, engine.controller.session.value)
         service.onStartCommand(shadowOf(currentStop).savedIntent, 0, 4)
         engine.awaitSession { it.status == Status.Stopped }
+        assertEquals("Notification", lastVpnStopCause(AppEvents.snapshot()))
     }
 
     @Test
@@ -183,19 +187,7 @@ class DoonaVpnServiceTest {
         assertEquals(running, engine.controller.session.value)
         lock.afterUnlock.run()
         engine.awaitSession { it.status == Status.Stopped }
-    }
-
-    @Implements(android.service.quicksettings.TileService::class)
-    class LockedTile {
-        lateinit var afterUnlock: Runnable
-
-        @Implementation
-        fun isLocked() = true
-
-        @Implementation
-        fun unlockAndRun(action: Runnable) {
-            afterUnlock = action
-        }
+        assertEquals("QuickTile", lastVpnStopCause(AppEvents.snapshot()))
     }
 
     @Test
@@ -271,6 +263,7 @@ class DoonaVpnServiceTest {
         manager.setNetworkCapabilities(other, internet(NetworkCapabilities.TRANSPORT_VPN))
 
         assertEquals(Status.Failed(FailureReason.Revoked), engine.awaitSession { it.status is Status.Failed }.status)
+        assertEquals("OtherVpn", lastVpnStopCause(AppEvents.snapshot()))
         runBlockingWithMainLooper {
             withTimeout(2_000) {
                 val notifications = app.getSystemService(NotificationManager::class.java)
@@ -289,6 +282,7 @@ class DoonaVpnServiceTest {
 
         service.onRevoke()
         assertEquals(Status.Stopped, engine.awaitSession { it.status.ended }.status)
+        assertEquals("SystemRevoked", lastVpnStopCause(AppEvents.snapshot()))
     }
 
     @Test
@@ -307,6 +301,7 @@ class DoonaVpnServiceTest {
             lifecycle.destroy()
         }
         engine.awaitSession { it.status == Status.Stopped }
+        assertEquals("ServiceDestroyed", lastVpnStopCause(AppEvents.snapshot()))
         assertFalse(held.fileDescriptor.valid())
     }
 
@@ -346,13 +341,22 @@ class DoonaVpnServiceTest {
     }
 
     @Test
-    fun aSystemStartUnderLockdownRunsTheTunnel() = withService { service, app, engine ->
-        Shadow.extract<VpnPolicy>(service).lockdown = true
-
-        assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1))
-
-        engine.awaitSession { it.status is Status.Running }
-        assertEquals(1, app.establishCalls)
+    fun aSystemStartCanStopAfterAlwaysOnOrLockdownChanges() {
+        for (locked in listOf(false, true)) withService { service, app, engine ->
+            AppEvents.clear()
+            val policy = Shadow.extract<VpnPolicy>(service).apply {
+                alwaysOn = true
+                lockdown = locked
+            }
+            val before = app.establishCalls
+            assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1))
+            engine.awaitSession { it.status is Status.Running }
+            assertEquals(before + 1, app.establishCalls)
+            if (locked) policy.lockdown = false else policy.alwaysOn = false
+            service.onRevoke()
+            engine.awaitSession { it.status == Status.Stopped }
+            assertEquals("VpnPolicyChanged", lastVpnStopCause(AppEvents.snapshot()))
+        }
     }
 
     @Test
@@ -547,10 +551,14 @@ class DoonaVpnServiceTest {
 
     @Implements(VpnService::class)
     class VpnPolicy : ShadowVpnService() {
+        var alwaysOn = false
         var lockdown = false
 
         @Implementation
         fun isLockdownEnabled() = lockdown
+
+        @Implementation
+        fun isAlwaysOn() = alwaysOn
     }
 
     @Implements(VpnService.Builder::class)

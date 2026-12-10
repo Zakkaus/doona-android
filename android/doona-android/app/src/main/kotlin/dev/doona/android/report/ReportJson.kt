@@ -99,6 +99,7 @@ internal fun reportJson(
             }
         }
         put("settings", settingsSummary(engine, scrubber.options.showNodeEndpoints))
+        lastVpnStopCause(events)?.let { put("lastVpnStopCause", it) }
         putJsonArray("events") {
             events.forEach { e ->
                 addJsonObject {

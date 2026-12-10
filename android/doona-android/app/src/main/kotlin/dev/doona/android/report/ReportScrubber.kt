@@ -40,7 +40,7 @@ internal class ReportScrubber(val options: RedactionOptions) {
 }
 
 internal fun safeAppEventText(text: String): String = text.takeIf {
-    it in APP_MESSAGES || actionText.matches(it) || READ_EVENT.matches(it) || FAILURE_EVENT.matches(it)
+    it in APP_MESSAGES || vpnStopCause(it) != null || actionText.matches(it) || READ_EVENT.matches(it) || FAILURE_EVENT.matches(it)
 } ?: REDACTED
 
 private fun dnsName(text: String): String? = text.takeIf { it.length <= 254 && DNS_NAME.matches(it) }

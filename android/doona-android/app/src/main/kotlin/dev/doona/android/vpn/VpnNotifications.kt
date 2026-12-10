@@ -184,7 +184,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     internal suspend fun showDeath(settings: () -> DropNoticeSettings, down: () -> Boolean) {
         val death = withContext(markIo) { takeDeath() } ?: return
         VpnDeaths.last.value = death
-        VpnLog.warn("session: ended with its process (cause=${death.cause})", death.atEpochMs)
+        VpnLog.warn(death.cause.eventText, death.atEpochMs)
         if (!dropEnabled(settings()) || !down()) return
         // A notice already there, such as 設定無法使用 for honk opened in recovery, says more than this one.
         if (manager.activeNotifications.any { it.id == DROP_ID }) return
