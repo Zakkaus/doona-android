@@ -64,7 +64,9 @@ internal class CloseSwitched(
             open.forEach { connection ->
                 if (route is RouteSwitch.Member &&
                     (!leftBehind(route, connection) || !leftBehind(latest.getValue(route.groupId to connection.udp), connection))
-                ) return@forEach
+                ) {
+                    return@forEach
+                }
                 val _ = runCatching { connections.close(connection.id) }
             }
         }

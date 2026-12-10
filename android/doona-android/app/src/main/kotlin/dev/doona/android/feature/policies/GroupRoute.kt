@@ -79,7 +79,12 @@ internal fun GroupRoute(viewModel: GroupViewModel, groupId: String, onBack: () -
     // sections and scroll carry over and only what the read changed moves.
     val shown = when {
         read -> RvGroupContent(
-            group, ui.subscriptions, choice, ui.apply, ui.isScore, ui.nowEpochMs,
+            group,
+            ui.subscriptions,
+            choice,
+            ui.apply,
+            ui.isScore,
+            ui.nowEpochMs,
             if (ui.selecting && choice.tcpId != group.selectedId) group.nodeOf(choice.tcpId) else group.tcpLeaf,
             if (ui.selecting && choice.udpId != group.udpId) group.nodeOf(choice.udpId) else group.udpLeaf,
         )
