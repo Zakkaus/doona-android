@@ -12,6 +12,7 @@ import dev.doona.android.honk.ActivityHonkFixtures.refusingProbes
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkExamples
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.epochMs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -79,6 +80,88 @@ class ActivityViewModelTest {
     }
 
     private fun FakeHonk.reads(path: String) = calls.count { it.method == "GET" && it.path == path }
+
+    private fun FakeHonk.exitAsks() = calls.filter { it.path == ActivityHonkFixtures.EXIT_IP_PATH }.map { it.body }
+
+    /** Asks for the public address as the page does while it is on screen. */
+    private fun TestScope.watching(vm: ActivityViewModel) = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.watchExit() }
+
+    @Test
+    fun `the public address is asked of the group the main node comes from, once, and only while the page is on screen`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        val vm = shown(honk)
+        assertEquals(emptyList<String?>(), honk.exitAsks())
+        assertNull(vm.ui.value.state.exit)
+
+        val page = watching(vm)
+        assertEquals(listOf("""{"target":{"type":"group","group_id":"g-Proxy"},"ip_version":"auto"}"""), honk.exitAsks())
+        assertEquals("203.0.113.7", vm.ui.value.state.exit?.address)
+        assertEquals(epochMs("2026-11-22T10:20:00Z"), vm.ui.value.state.exit?.atEpochMs)
+        assertFalse("the address reaches no text a log could take", "203.0.113.7" in vm.ui.value.toString())
+
+        vm.load()
+        advanceTimeBy(60 * ActivityViewModel.USAGE_MS)
+        page.cancel()
+        watching(vm)
+        assertEquals("a read of the same way out, time and a return to the page ask nothing", 1, honk.exitAsks().size)
+    }
+
+    @Test
+    fun `the public address is asked again when the node changes and when the VPN connects, never while it is not connected`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        val engine = FakeEngine(status = Status.Stopped)
+        val vm = shown(honk, engine)
+        val page = watching(vm)
+        assertEquals(0, honk.exitAsks().size)
+        engine.status.value = Status.Starting
+        assertEquals(0, honk.exitAsks().size)
+        engine.status.value = Status.Running(sinceEpochMs = 1)
+        assertEquals(1, honk.exitAsks().size)
+
+        val proxy = HonkFixtures.body("groups/rv-sample-g-Proxy")
+        val tcp = Regex(""""resolved_leaf_node_id":\s*"n-0001938f00000000"""")
+        honk.on("GET", "/api/v1/groups/g-Proxy", 200, proxy.replace(tcp, """"resolved_leaf_node_id": "n-0001938e00000000""""))
+        honk.on("POST", ActivityHonkFixtures.EXIT_IP_PATH, 200, ActivityHonkFixtures.exitIp(ipv4 = null, ipv6 = "2001:db8::7"))
+        vm.load()
+        assertEquals(2, honk.exitAsks().size)
+        assertEquals("2001:db8::7", vm.ui.value.state.exit?.address)
+
+        engine.status.value = Status.Stopped
+        assertNull(vm.ui.value.state.exit)
+        page.cancel()
+        engine.status.value = Status.Running(sinceEpochMs = 2)
+        assertEquals(2, honk.exitAsks().size)
+        assertNull("the last connection's address is not this one's", vm.ui.value.state.exit)
+        watching(vm)
+        assertEquals(3, honk.exitAsks().size)
+    }
+
+    @Test
+    fun `a public address honk cannot tell is none, with no failure shown`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        for (answer in listOf(503 to HonkExamples.UNAVAILABLE, 200 to ActivityHonkFixtures.exitIp(ipv4 = null))) {
+            honk.on("POST", ActivityHonkFixtures.EXIT_IP_PATH, answer.first, answer.second)
+            val vm = shown(honk)
+            watching(vm)
+            assertNull(vm.ui.value.state.exit)
+            assertNull(vm.ui.value.failure)
+            assertNull(vm.ui.value.notice)
+            assertNull(vm.ui.value.readError)
+        }
+    }
+
+    @Test
+    fun `全域 pinned to a node asks of that node, and 直連 asks nothing`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        val pinned = HonkFixtures.body("runtime-mode/rv-sample-global").replace(Regex(""""kind":\s*"group""""), """"kind":"node"""").replace("g-Proxy", "n-0001938e00000000")
+        honk.on("GET", HonkFixtures.MODE_PATH, 200, pinned)
+        watching(shown(honk))
+        assertEquals(listOf("""{"target":{"type":"node","node_id":"n-0001938e00000000"},"ip_version":"auto"}"""), honk.exitAsks())
+
+        val direct = ActivityHonkFixtures.sample().apply { on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule").replace("\"rule\"", "\"direct\"")) }
+        watching(shown(direct))
+        assertEquals(emptyList<String?>(), direct.exitAsks())
+    }
 
     @Test
     fun notificationReadsOnlyTheSelectedOutbound() {

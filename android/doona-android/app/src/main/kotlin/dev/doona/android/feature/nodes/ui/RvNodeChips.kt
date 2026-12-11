@@ -44,8 +44,7 @@ internal fun rvNodeChips(
 }
 
 /** Whether 穩定 has two of [subscription]'s nodes to compare. */
-// honk-gap:node-history
-internal fun rvComparable(nodes: List<RvNode>, subscription: String?): Boolean = nodes.count { inPicked(it, subscription) && it.answered >= 2 } >= 2
+internal fun rvComparable(nodes: List<RvNode>, subscription: String?): Boolean = nodes.count { inPicked(it, subscription) && it.comparable } >= 2
 
 /** [chosen], but 延遲 while 穩定 has nothing to compare; the choice itself is kept. */
 internal fun rvShownOrder(chosen: RvNodeSort, comparable: Boolean): RvNodeSort = if (!comparable && chosen == RvNodeSort.Stability) RvNodeSort.Latency else chosen

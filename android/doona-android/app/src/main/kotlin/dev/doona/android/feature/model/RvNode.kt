@@ -3,6 +3,7 @@ package dev.doona.android.feature.model
 import androidx.compose.runtime.Immutable
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.designsystem.rv.RvSpot
+import dev.doona.android.honk.ProbeStability
 import kotlin.math.sqrt
 
 /**
@@ -19,7 +20,8 @@ import kotlin.math.sqrt
  * null for any other node. [shareable]: honk may write the node as a share link, which it never does for a built-in or a
  * chain; a node it still cannot write is refused only when asked.
  * [trendMs] is honk's trend, the last probe against the average of the last ten (`latency_ms` − `avg10_ms`); null where
- * honk has no such average, and after a test of the app's own ([withTest]).
+ * honk has no such average, and after a test of the app's own ([withTest]). [stability] is how steady honk's own checks
+ * found the node; null before their first round.
  */
 @Immutable
 internal data class RvNode(
@@ -39,6 +41,7 @@ internal data class RvNode(
     val shareable: Boolean,
     val trendMs: Int? = null,
     val hops: List<String>? = null,
+    val stability: ProbeStability? = null,
 ) {
     /** A node the profile lists itself, of no subscription (組態內): its [subscriptionId] is [RV_INLINE]. */
     val inline: Boolean get() = subscriptionId == RV_INLINE
@@ -75,11 +78,17 @@ internal data class RvNode(
             return sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
         }
 
-    /** [spreadMs] over all tests; a node that ever timed out, or has too few tests to tell, is the least steady. */
-    val jitterMs: Double get() = if (answered < history.size) Double.MAX_VALUE else spreadMs ?: Double.MAX_VALUE
+    /** The share of the tests that answered: of honk's last rounds ([stability]), else of the [RV_TESTS] kept. */
+    val answeredShare: Double get() = stability?.share ?: (answered.toDouble() / RV_TESTS)
+
+    /** How much the answered tests differ, in ms: honk's jitter where it has [stability], else [spreadMs]; null with fewer than two. */
+    val jitterMs: Double? get() = if (stability != null) stability.jitterMs else spreadMs
+
+    /** Whether the node has had two tests or more, so 穩定 can compare it. */
+    val comparable: Boolean get() = (stability?.attempts ?: answered) >= 2
 
     /** The same node before any test ran. */
-    fun untested(): RvNode = copy(history = emptyList(), trendMs = null)
+    fun untested(): RvNode = copy(history = emptyList(), trendMs = null, stability = null)
 
     /** This node after one more test, [ms] being null when it timed out: the history keeps the newest [RV_TESTS] tests. */
     fun withTest(ms: Int?): RvNode = copy(history = (history + ms).takeLast(RV_TESTS), trendMs = null)
@@ -88,8 +97,8 @@ internal data class RvNode(
 /** The [count] fastest nodes by their last test, ties in list order; every page's 最快 list is this one. */
 internal fun List<RvNode>.fastest(count: Int): List<RvNode> = filter { it.latencyMs != null }.sortedBy { it.latencyMs }.take(count)
 
-/** The [count] steadiest nodes over all tests. */
-internal fun List<RvNode>.steadiest(count: Int): List<RvNode> = filter { it.answered >= 2 }.sortedBy { it.jitterMs }.take(count)
+/** The [count] steadiest nodes ([rvSteadiness]). */
+internal fun List<RvNode>.steadiest(count: Int): List<RvNode> = filter { it.comparable && it.latencyMs != null }.sortedWith(rvSteadiness).take(count)
 
 /** The middle of [values], the mean of the two middle ones when there are an even number; null when there are none. */
 internal fun rvMedian(values: List<Int>): Int? = values.sorted().takeIf { it.isNotEmpty() }?.let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }

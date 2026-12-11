@@ -60,6 +60,8 @@ internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: Ho
         }
     },
     nowEpochMs = nowEpochMs,
+    unapplied = config.honk?.compatibility?.skipped,
+    partlyApplied = config.honk?.compatibility?.partiallyApplied,
 )
 
 /** honk's messages for a group filter it ignores (`legacy-config-warning` on `groups.filter`). */

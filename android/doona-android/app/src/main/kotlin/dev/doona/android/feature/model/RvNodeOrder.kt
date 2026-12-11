@@ -19,7 +19,7 @@ internal enum class RvNodeSort(@StringRes val label: Int) {
      */
     Latency(R.string.rv_nodes_sort_latency),
 
-    /** How many of the kept tests answered, more first, then how little the answered ones spread ([rvSteadiness]). */
+    /** The share of the tests that answered, larger first, then how little the answered ones differ ([rvSteadiness]). */
     Stability(R.string.rv_nodes_sort_stability),
 
     /** The node's name as the row draws it: a name's emoji is left out (s1125d), so 🇭🇰 HK 01 sorts as HK 01. */
@@ -36,15 +36,13 @@ private val lastAnswered: Comparator<RvNode> = compareBy { it.latencyMs == null 
 internal val rvByLatency: Comparator<RvNode> = lastAnswered.thenBy { it.latencyMs ?: Int.MAX_VALUE }
 
 /**
- * Steadiest first: the success ratio ([RvNode.answered] of the [RV_TESTS] kept), then the jitter of the answered tests
- * ([RvNode.spreadMs]), then the last test. honk keeps no such per-node figure for the app: its native API gives a node's
- * state, last latency and two averages (honk-core/src/native_api/catalog.rs:110-124), and the per-node history it keeps
- * (honk-outbound/src/alive/mod.rs:331, 100 records, alive/probe.rs:782) is not served. So the app derives it from the
- * tests it keeps.
+ * Steadiest first: the share of the tests that answered ([RvNode.answeredShare]), then their jitter ([RvNode.jitterMs]),
+ * both honk's over the last ten rounds of its check, then the last test. A node honk has no round of yet is placed by the
+ * tests the app keeps.
  */
 internal val rvSteadiness: Comparator<RvNode> = lastAnswered
-    .thenByDescending { it.answered }
-    .thenBy { it.spreadMs ?: Double.MAX_VALUE }
+    .thenByDescending { it.answeredShare }
+    .thenBy { it.jitterMs ?: Double.MAX_VALUE }
     .thenBy { it.latencyMs ?: Int.MAX_VALUE }
 
 /**

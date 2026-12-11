@@ -72,6 +72,7 @@ interface Engine {
 enum class ErrorCode {
     Unsupported,
     DuplicateProviderName,
+    FileExists,
     InvalidArgument,
     NotFound,
     FetchFailed,

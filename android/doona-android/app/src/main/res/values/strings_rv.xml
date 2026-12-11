@@ -43,6 +43,7 @@
     <string name="rv_fastest_nodes">Fastest nodes</string>
     <string name="rv_mode_rule">Rule</string>
     <string name="rv_main_node">Main node</string>
+    <string name="rv_exit_ip">Exit IP</string>
     <string name="rv_main_node_hint">Tap a node to make it the main node</string>
     <!-- 節點's caption with no main group: why every node is faded. -->
     <string name="rv_main_node_none">There is no main group, so no node can be the main node</string>

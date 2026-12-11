@@ -47,6 +47,7 @@ internal fun rvNode(node: Node, providers: Map<String, Provider>, places: NodePl
         shareable = node.providerId != null && node.hops == null,
         trendMs = trend,
         hops = node.hops,
+        stability = node.stability,
     )
 }
 

@@ -125,6 +125,10 @@ internal class Node(
         get() = (health.filter { timed(it.measurement, it.warmth) } + listOfNotNull(ColdSamples.node(id))).latest()
             ?: health.latest()?.takeIf { it.state == HealthState.Unavailable }
 
+    /** How steady the node is over TCP, else over UDP: over the IP version that answers more, as a node without the other is not unsteady. */
+    val stability: ProbeStability?
+        get() = health.filter { it.stability != null }.maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { it.stability?.share }))?.stability
+
     private fun List<HealthObservation>.latest() = maxWithOrNull(compareBy({ it.transport == Transport.Tcp }, { epochMs(it.observedAt) }))
 }
 
@@ -161,7 +165,9 @@ internal class HealthObservation(
  * two answers' latencies are; null with fewer than two among those rounds.
  */
 @Serializable
-internal class ProbeStability(val attempts: Int, val successes: Int, @SerialName("jitter_ms") val jitterMs: Double?)
+internal data class ProbeStability(val attempts: Int, val successes: Int, @SerialName("jitter_ms") val jitterMs: Double?) {
+    val share: Double get() = successes.toDouble() / attempts
+}
 
 @Serializable
 internal class LatencySample(@SerialName("observed_at") val observedAt: String, @SerialName("latency_ms") val latencyMs: Double)

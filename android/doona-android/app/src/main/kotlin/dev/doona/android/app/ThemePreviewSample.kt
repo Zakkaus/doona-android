@@ -3,6 +3,7 @@ package dev.doona.android.app
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.RvActivityCards
 import dev.doona.android.feature.activity.RvActivityState
+import dev.doona.android.feature.activity.RvExit
 import dev.doona.android.feature.activity.RvMainNode
 import dev.doona.android.feature.connections.RvConnection
 import dev.doona.android.feature.connections.RvConnectionGroup
@@ -54,6 +55,7 @@ internal object ThemePreviewSample {
         upRate = 310_000u,
         downHistory = List(SAMPLES) { (1_600_000 + 900_000 * sin(it / 5.0)).toFloat() },
         upHistory = List(SAMPLES) { (240_000 + 90_000 * sin(it / 4.0 + 1)).toFloat() },
+        exit = RvExit("203.0.113.7", NOW - 2 * HOUR_MS),
     )
 
     val cards = RvActivityCards(

@@ -21,6 +21,7 @@ import dev.doona.android.feature.activity.RvActivityRoutes
 import dev.doona.android.feature.activity.RvActivityRule
 import dev.doona.android.feature.activity.RvActivityScreen
 import dev.doona.android.feature.activity.RvActivityState
+import dev.doona.android.feature.activity.RvExit
 import dev.doona.android.feature.activity.RvMainNode
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.RvNode
@@ -96,6 +97,7 @@ private fun pageState(state: RvActivitySampleState, mode: RvRouteMode) = RvActiv
     upRate = state.upRate.toULong(),
     downHistory = state.downHistory,
     upHistory = state.upHistory,
+    exit = RvExit("203.0.113.7", RvData.session.startEpochMs).takeIf { state.status is Status.Running },
 )
 
 /**

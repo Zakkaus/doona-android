@@ -95,7 +95,9 @@ import dev.doona.android.feature.nodes.ui.RvNodeGroups
 import dev.doona.android.feature.nodes.ui.RvNodeListControls
 import dev.doona.android.feature.nodes.ui.RvRowActions
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
+import dev.doona.android.feature.nodes.ui.rvShownOrder
 
 /**
  * Where the 策略 tab leads: a group's page, the main node's picker, all rules, the template, a new rule, the other tabs,
@@ -368,9 +370,8 @@ private fun mainLine(main: RvPolicyGroup): String {
 private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChange: (RvPolicyState) -> Unit) {
     val main = profile.main?.let(state::group)
     val titles = rememberRvNodeTitles()
-    // honk-gap:node-history
-    val comparable = profile.nodes.count { it.answered >= 2 } >= 2
-    val sort = if (!comparable && state.nodeSort == RvNodeSort.Stability) RvNodeSort.Latency else state.nodeSort
+    val comparable = rvComparable(profile.nodes, null)
+    val sort = rvShownOrder(state.nodeSort, comparable)
     val groups = remember(sort, profile.nodes, profile.subscriptions, titles) { rvNodeGroups(profile.nodes, profile.subscriptions, sort, titles) }
     // A pick pins 全域 to that group or node; the main group's choice stays as it is.
     val pin: (String) -> Unit = { onChange(state.copy(globalTarget = it)) }

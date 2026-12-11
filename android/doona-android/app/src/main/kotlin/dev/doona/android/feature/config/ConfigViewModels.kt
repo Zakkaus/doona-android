@@ -219,7 +219,7 @@ internal class ConfigOverviewViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val code = error.errorCode()
+                val code = if ((error as? EngineException)?.nativeReason == ALREADY_EXISTS) ErrorCode.FileExists else error.errorCode()
                 when {
                     !includes && code == ErrorCode.InvalidArgument -> _notIncluded.value = path
                     includes && code == ErrorCode.Unconfirmed -> unconfirmedCreate(native, path)

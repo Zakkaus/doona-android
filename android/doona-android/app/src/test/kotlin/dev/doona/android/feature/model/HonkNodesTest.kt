@@ -7,6 +7,7 @@ import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.NodeList
 import dev.doona.android.honk.ProbeResultItem
+import dev.doona.android.honk.ProbeStability
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.Transport
 import dev.doona.android.honk.nativeJson
@@ -54,6 +55,19 @@ class HonkNodesTest {
         assertEquals(emptyList<Int?>(), rvNode(node("inline", warm), emptyMap(), NOWHERE).history)
         assertEquals(emptyList<Int?>(), rvNode(node("inline", connected), emptyMap(), NOWHERE).history)
         assertEquals(listOf(null), rvNode(node("inline", refused), emptyMap(), NOWHERE).history)
+    }
+
+    /** IPv6 checks that all fail do not make a node that answers over IPv4 unsteady. */
+    @Test
+    fun aNodesStabilityIsHonksOverTcpWhereItAnswersMore() {
+        fun sample(transport: String, stability: String?) = """{"transport":"$transport","state":"healthy","latency_ms":20,"observed_at":"2026-11-22T06:00:00Z","error":null${stability?.let { ""","stability":$it""" }.orEmpty()}}"""
+        val udp = sample("udp", """{"window":10,"attempts":10,"successes":10,"jitter_ms":1}""")
+        val v4 = sample("tcp", """{"window":10,"attempts":10,"successes":9,"jitter_ms":4.5}""")
+        val v6 = sample("tcp", """{"window":10,"attempts":10,"successes":0,"jitter_ms":null}""")
+
+        assertEquals(ProbeStability(10, 9, 4.5), rvNode(node("inline", "$udp,$v4,$v6"), emptyMap(), NOWHERE).stability)
+        assertEquals(ProbeStability(10, 10, 1.0), rvNode(node("inline", udp), emptyMap(), NOWHERE).stability)
+        assertEquals(null, rvNode(node("inline", sample("tcp", null)), emptyMap(), NOWHERE).stability)
     }
 
     @Test

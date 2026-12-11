@@ -48,8 +48,8 @@ internal object RvConfigData {
     val lanRule = RvSkipped("!pname(helper) && mac(00:11:22:33:44:55) -> block", LAN, 3, listOf(RvSkipReason.ProcessName, RvSkipReason.MacAddress))
 
     /** The overview with the entry's Linux-only settings skipped. */
-    val overview = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, linuxOnly, nowEpochMs = RV_NOW, canInclude = true)
+    val overview = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, linuxOnly, nowEpochMs = RV_NOW, canInclude = true, unapplied = 3, partlyApplied = 1)
 
     /** The same overview with the negative rule in `rules/lan.dae` skipped too. */
-    val skippedInclude = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, linuxOnly + lanRule, nowEpochMs = RV_NOW)
+    val skippedInclude = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, linuxOnly + lanRule, nowEpochMs = RV_NOW, unapplied = 3, partlyApplied = 1)
 }

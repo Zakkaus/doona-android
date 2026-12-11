@@ -57,8 +57,8 @@ internal class HonkProfile(
 
 /**
  * The part of 活動 one catalog, usage read or clock step decides: the mode, the main node, the lists and the cards,
- * whether every node failed its test ([allFailed]), whether a subscription exists and whether the group the main node
- * comes from has nowhere to send ([stranded]). [mapped] requires a profile.
+ * whether every node failed its test ([allFailed]), whether a subscription exists, whether the group the main node
+ * comes from has nowhere to send ([stranded]) and the [wayOut] through the main node. [mapped] requires a profile.
  */
 internal class ActivityCatalog(
     val mode: RvRouteMode?,
@@ -71,6 +71,7 @@ internal class ActivityCatalog(
     val hasSubscriptions: Boolean,
     val mapped: Boolean,
     val stranded: Boolean = false,
+    val wayOut: WayOut? = null,
 )
 
 /**
@@ -119,9 +120,10 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
         groupKind = { id -> groups[id]?.policy?.kind?.let(::rvGroupKind) },
     )
     val probe = mainLeaf?.history?.lastOrNull()
+    val shown = mainLeaf?.takeIf { mode != null && mode != RvRouteMode.Direct }
     return ActivityCatalog(
         mode = mode,
-        node = mainLeaf?.takeIf { mode != null && mode != RvRouteMode.Direct }?.let { RvMainNode(it.id, it.name, probe, failed = it.history.isNotEmpty() && probe == null) },
+        node = shown?.let { RvMainNode(it.id, it.name, probe, failed = it.history.isNotEmpty() && probe == null) },
         nodes = profileNodes.nodes,
         subscriptions = profile?.providers.orEmpty().mapNotNull { if (it.kind == ProviderKind.Subscription) rvSubscription(it) else null },
         rules = profile?.let { data.rules?.let { rules -> ruleRows(it, rules) } },
@@ -131,8 +133,12 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
         hasSubscriptions = profile?.let { p -> p.providers.any { it.kind == ProviderKind.Subscription } || profileNodes.nodes.isNotEmpty() } ?: true,
         mapped = profile != null,
         stranded = mainStranded(mode, pin, main, groups),
+        // Asked of the group where one chose the node, as a group may add its exit node after it.
+        wayOut = shown?.let { WayOut(if (pin?.kind == "node") null else (pin?.let { p -> groups[p.id] }?.takeIf { g -> g.tcpLeaf() != null } ?: main)?.id, it.id) },
     )
 }
+
+private fun Group.tcpLeaf(): String? = runtime.selection.tcp?.resolvedLeafNodeId
 
 internal inline fun outboundLeaf(pin: HonkModeTarget?, group: (String) -> Group?, fallback: () -> Group?): String? {
     if (pin?.kind == "node") return pin.id
@@ -170,8 +176,8 @@ internal fun activityTraffic(traffic: RuntimeTraffic?, history: TrafficHistory?)
 
 /**
  * 活動 as the page draws it: [catalog]'s lists under the live [status] and [traffic], with the one notice that applies
- * ([activityNotice], from the engine and the [signals] from outside it), a failed action's [failure] and whether its
- * latency test is [testing].
+ * ([activityNotice], from the engine and the [signals] from outside it), a failed action's [failure], whether its
+ * latency test is [testing], and the public address honk [answered], while it is this connection's and way out's.
  */
 internal fun activityModel(
     catalog: ActivityCatalog,
@@ -183,8 +189,10 @@ internal fun activityModel(
     signals: ActivitySignals = ActivitySignals(),
     readError: ErrorCode? = null,
     testing: Boolean = false,
+    answered: ExitAnswer? = null,
 ): RvActivityUi {
     val loading = !ready || !catalog.mapped
+    val query = (status as? Status.Running)?.let { running -> catalog.wayOut?.let { ExitQuery(running.sinceEpochMs, it) } }
     val state = RvActivityState(
         status = status,
         mode = catalog.mode,
@@ -195,6 +203,7 @@ internal fun activityModel(
         downHistory = traffic.downHistory,
         upHistory = traffic.upHistory,
         testing = testing,
+        exit = answered?.takeIf { it.query == query }?.exit,
     )
     return RvActivityUi(
         state = state,
@@ -207,6 +216,7 @@ internal fun activityModel(
         readError = readError,
         loading = loading && readError == null,
         hasSubscriptions = catalog.hasSubscriptions,
+        exitQuery = query,
     )
 }
 

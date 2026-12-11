@@ -14,7 +14,8 @@ import dev.doona.android.feature.model.RvSubscription
  * What 活動's header, hero and traffic tiles read: the connection [status], the routing [mode] (null while honk publishes
  * none), the [node] that carries the traffic no rule picks (null in Direct, with no mode, or while nothing resolves), and the second's rates with the last minute's
  * samples, whether 活動's latency test is [testing], and whether the group that node comes from has nowhere to send
- * ([stranded]: it chose a group with no node, or has none), which the node's row warns of. Only the rates and the
+ * ([stranded]: it chose a group with no node, or has none), which the node's row warns of, and the public address that
+ * node's traffic leaves by ([exit], null until honk has answered). Only the rates and the
  * samples change on a second's tick ([steady] drops them).
  */
 @Immutable
@@ -28,6 +29,7 @@ internal data class RvActivityState(
     val upHistory: List<Float> = emptyList(),
     val testing: Boolean = false,
     val stranded: Boolean = false,
+    val exit: RvExit? = null,
 ) {
     /** This state without what a second's tick changes: the rates and the minute's samples. */
     fun steady(): RvActivityState = copy(downRate = null, upRate = null, downHistory = emptyList(), upHistory = emptyList())
@@ -38,6 +40,19 @@ internal data class RvActivityState(
 /** The node the main group's TCP selection ends on, as 活動 shows it: its name and its last test. */
 @Immutable
 internal data class RvMainNode(val id: String, val name: String, val latencyMs: Int?, val failed: Boolean)
+
+/** The public [address] traffic leaves by, as honk saw it at [atEpochMs]. No data class: its text must reach no log or report. */
+@Immutable
+internal class RvExit(val address: String, val atEpochMs: Long)
+
+/** The way out 活動 shows: [nodeId], which group [groupId] chose; no group where 全域 is pinned to the node itself. */
+internal data class WayOut(val groupId: String?, val nodeId: String)
+
+/** The [way] out of the connection that began at [sinceEpochMs], which honk is asked the public address of once. */
+internal data class ExitQuery(val sinceEpochMs: Long, val way: WayOut)
+
+/** honk's answer to [query]. */
+internal class ExitAnswer(val query: ExitQuery, val exit: RvExit)
 
 /** The engine mode the mode action's menu switches to for [this]. */
 internal fun RvRouteMode.engineMode(): Mode = when (this) {
@@ -127,8 +142,8 @@ internal enum class RvActivityAttempt { SwitchMode, TestLatency }
 
 /**
  * Everything 活動 shows: the header's [state], the lists its cards read ([nodes], [subscriptions], [rules] by bytes),
- * the [cards]' own values, the one [notice] that heads the cards, a failed action's [failure], and whether the page
- * still waits for its data ([loading]).
+ * the [cards]' own values, the one [notice] that heads the cards, a failed action's [failure], whether the page
+ * still waits for its data ([loading]), and what to ask honk the public address of ([exitQuery], null while not connected).
  */
 @Immutable
 internal data class RvActivityUi(
@@ -142,4 +157,5 @@ internal data class RvActivityUi(
     val loading: Boolean,
     val hasSubscriptions: Boolean,
     val readError: ErrorCode? = null,
+    val exitQuery: ExitQuery? = null,
 )

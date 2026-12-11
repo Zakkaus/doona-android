@@ -78,8 +78,8 @@ internal class NativeProbes(private val api: NativeApi) {
     }
 
     /**
-     * The public addresses node [nodeId]'s traffic leaves by, over both families (`POST /x-honk/exit-ip`): honk asks a fixed
-     * Cloudflare server through the node, for 8 seconds at most, and changes no health or selection.
+     * The public address node [nodeId]'s traffic leaves by, over IPv4 or else IPv6 (`POST /x-honk/exit-ip`): honk asks a
+     * fixed Cloudflare server through the node, for 8 seconds at most, and changes no health or selection.
      */
     fun nodeExitIp(nodeId: String): HonkExitIp = exitIp {
         put("type", "node")
@@ -95,7 +95,7 @@ internal class NativeProbes(private val api: NativeApi) {
     private fun exitIp(target: JsonObjectBuilder.() -> Unit): HonkExitIp {
         val body = buildJsonObject {
             putJsonObject("target", target)
-            put("ip_version", "both")
+            put("ip_version", "auto")
         }.toString()
         return api.read("POST", "/api/v1/x-honk/exit-ip", HonkExitIp.serializer(), body)
     }

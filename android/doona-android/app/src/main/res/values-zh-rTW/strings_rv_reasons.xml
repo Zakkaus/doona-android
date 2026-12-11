@@ -6,6 +6,7 @@
     <string name="rv_reason_not_found">這個項目已不存在。</string>
     <string name="rv_reason_unsupported">honk 不支援這項操作。</string>
     <string name="rv_reason_duplicate_provider_name">已有同名訂閱，請使用其他名稱。</string>
+    <string name="rv_reason_file_exists">已有同名的檔案。</string>
     <string name="rv_reason_request_too_large">請求內容太大。</string>
     <string name="rv_add_conflict">無法新增訂閱。請確認名稱未被使用後重試。</string>
     <string name="rv_delete_unknown">honk 無法確認訂閱是否已刪除。</string>

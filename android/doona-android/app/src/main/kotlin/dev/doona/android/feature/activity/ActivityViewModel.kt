@@ -28,6 +28,7 @@ import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeProbes
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.NativeRuntime
+import dev.doona.android.honk.epochMs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -88,6 +90,7 @@ class ActivityViewModel internal constructor(
     private val running = MutableStateFlow(emptySet<RvActivityAttempt>())
     private val profile = MutableStateFlow<Result<HonkProfile>?>(null)
     private val native = MutableStateFlow<HonkRuntimeMode?>(null)
+    private val exit = MutableStateFlow<ExitAnswer?>(null)
     private var reading: Job? = null
 
     /** Each profile with its nodes, mapped once per read, not on each outbound read. */
@@ -151,8 +154,8 @@ class ActivityViewModel internal constructor(
 
     internal val status = engine.status
     internal val ui: StateFlow<RvActivityUi> =
-        combine(lists, traffic, flags) { (lists, error), (status, traffic), flags ->
-            activityModel(lists, status, traffic, flags.crash, flags.ready, flags.failure, flags.signals, error, flags.testing)
+        combine(lists, traffic, flags, exit) { (lists, error), (status, traffic), flags, exit ->
+            activityModel(lists, status, traffic, flags.crash, flags.ready, flags.failure, flags.signals, error, flags.testing, exit)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial(crashOffered.value))
 
     init {
@@ -175,6 +178,21 @@ class ActivityViewModel internal constructor(
             val result = withContext(io) { runCatching { readHonkProfile(catalog, routing) } }
             if (result.isSuccess || profile.value?.isSuccess != true) profile.value = result
         }
+    }
+
+    /**
+     * Asks honk for the public address of each way out 活動 shows while connected, once and not again until the way out or
+     * the connection changes. The page runs this while it is on screen: the query goes through the node, for up to 8
+     * seconds, and honk takes 30 a minute. A failed one leaves 「—」, and is asked again when the page is next shown.
+     */
+    internal suspend fun watchExit() = ui.map { it.exitQuery }.distinctUntilChanged().collectLatest { query ->
+        if (query == null || query == exit.value?.query) return@collectLatest
+        withContext(io) { runCatching { exitOf(query.way) }.getOrNull() }?.let { exit.value = ExitAnswer(query, it) }
+    }
+
+    private fun exitOf(way: WayOut): RvExit? {
+        val answer = way.groupId?.let(probes::groupExitIp) ?: probes.nodeExitIp(way.nodeId)
+        return (answer.ipv4?.ip ?: answer.ipv6?.ip)?.let { RvExit(it, epochMs(answer.observedAt)) }
     }
 
     private suspend fun readMode() {

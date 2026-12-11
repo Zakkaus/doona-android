@@ -2,7 +2,12 @@ package dev.doona.android.feature.model
 
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.designsystem.rv.rvShownName
+import dev.doona.android.feature.nodes.ui.rvComparable
+import dev.doona.android.feature.nodes.ui.rvShownOrder
+import dev.doona.android.honk.ProbeStability
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The lists' orders over the names as the rows draw them, and over the nodes of no subscription (組態內). */
@@ -19,6 +24,27 @@ class RvNodeOrderShownTest {
     fun byNameSortsTheShownNameWithItsEmojiLeftOut() {
         val nodes = listOf(node("hk2", "HK 02", 30), node("hk1", "🇭🇰 HK 01", 40), node("ae", "🇦🇪 UAE 01", 10), node("au", "🇦🇺 Australia 01", 20))
         assertEquals(listOf("au", "hk1", "hk2", "ae"), rvSectionOrder(nodes, RvNodeSort.Name, title).map { it.id })
+    }
+
+    /** 穩定 ranks by the share of honk's rounds that answered, then by their jitter; a node honk has no round of comes after. */
+    @Test
+    fun byStabilityRanksHonksAnsweredShareThenItsJitter() {
+        fun steady(id: String, attempts: Int, successes: Int, jitter: Double?) = node(id, id, 30).copy(stability = ProbeStability(attempts, successes, jitter))
+        val unknown = node("unknown", "unknown", 5)
+        val down = node("down", "down", null).copy(stability = ProbeStability(10, 10, 0.0))
+        val nodes = listOf(unknown, down, steady("8of10", 10, 8, 0.5), steady("wide", 10, 10, 12.0), steady("single", 4, 4, null), steady("even", 4, 4, 2.0))
+        assertEquals(listOf("even", "wide", "single", "8of10", "unknown", "down"), rvSectionOrder(nodes, RvNodeSort.Stability, title).map { it.id })
+        assertEquals(listOf("even", "wide", "single", "8of10"), nodes.steadiest(8).map { it.id })
+        assertTrue(rvComparable(nodes, null))
+    }
+
+    /** With no stability from honk and one test a node, 穩定 stays off as before. */
+    @Test
+    fun withoutHonksStabilityThereIsNothingToCompare() {
+        val nodes = listOf(node("a", "A 01", 30), node("b", "B 01", 20))
+        assertFalse(rvComparable(nodes, null))
+        assertEquals(RvNodeSort.Latency, rvShownOrder(RvNodeSort.Stability, rvComparable(nodes, null)))
+        assertFalse(rvComparable(nodes.map { it.copy(stability = ProbeStability(1, 1, null)) }, null))
     }
 
     @Test

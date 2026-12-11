@@ -1,7 +1,9 @@
 package dev.doona.android.feature.activity
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -14,6 +16,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.rememberRvFormat
@@ -83,6 +90,26 @@ class ActivityPageTest {
         on("GET", "/api/v1/operations/op-01HZX4K8W9", 200, HonkFixtures.body("operations/probe-complete"))
     }
 
+    /** The outbound card's 出口 IP is asked for only while the page is on screen; until honk has answered it is 「—」. */
+    @Test
+    fun thePublicAddressIsAskedForOnlyOnScreen() {
+        val honk = ActivityHonkFixtures.sample()
+        val model = model(rvSampleEngine(), honk)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.CREATED }
+        }
+        fun asks() = honk.calls.count { it.path == ActivityHonkFixtures.EXIT_IP_PATH }
+        compose.rvContent(dark = false) {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes()) }
+        }
+        compose.waitForIdle()
+        assertEquals(0, asks())
+        compose.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+        compose.waitForIdle()
+        assertEquals(1, asks())
+        compose.onNodeWithText("203.0.113.7", useUnmergedTree = true).assertExists()
+    }
+
     private fun show(engine: FakeEngine) {
         val model = model(engine)
         compose.rvContent(dark = false) { ActivityPage(model, crash = null, onConnect = { connects++ }, routes = activityTestRoutes(opened)) }
@@ -105,8 +132,8 @@ class ActivityPageTest {
     @Test
     fun eachTrafficTileOpensTheTrafficPageOnItsDirection() {
         show(rvSampleEngine())
-        compose.onNodeWithText(rvText(R.string.ui_download)).performClick()
-        compose.onNodeWithText(rvText(R.string.ui_upload)).performClick()
+        compose.onNodeWithText(rvText(R.string.ui_download)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText(rvText(R.string.ui_upload)).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("traffic", "traffic:up"), opened)
     }
 

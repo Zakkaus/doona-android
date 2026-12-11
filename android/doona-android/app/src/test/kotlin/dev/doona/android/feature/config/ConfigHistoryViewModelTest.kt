@@ -135,6 +135,7 @@ class ConfigHistoryViewModelTest {
         assertTrue(state.canCreate)
         assertEquals(RvSampleConfig.appliedTimes.first(), state.appliedAtEpochMs)
         assertEquals(emptyList<RvSkipped>(), state.skipped)
+        assertEquals("honk's counts are of settings, not of the skipped list", 2 to 1, state.unapplied to state.partlyApplied)
     }
 
     @Test
@@ -262,11 +263,18 @@ class ConfigHistoryViewModelTest {
         vm.createFile("other/new.dae")
         advanceUntilIdle()
         assertEquals(before + 3, honk.calls.count { it.method == "POST" })
+        assertEquals(ErrorCode.FileExists, vm.writeFailure.value)
+        // So does honk that adds no include line.
+        honk.on("GET", "/api/v1/capabilities", 200, dev.doona.android.honk.HonkFixtures.body("capabilities/db-store"))
+        vm.createFile("other/new.dae")
+        advanceUntilIdle()
+        assertEquals(ErrorCode.FileExists, vm.writeFailure.value)
+        honk.on("GET", "/api/v1/capabilities", 200, capabilities)
         // The file written without the entry's line is not written again, and its include is asked for.
         honk.on("POST", "/api/v1/config/sources", 503, """{"error":{"code":"temporarily_unavailable","message":"m","details":{"stage":"partial_replace","written":true,"committed":false}},"request_id":"r1"}""")
         vm.createFile("other/new.dae")
         advanceUntilIdle()
-        assertEquals(before + 4, honk.calls.count { it.method == "POST" })
+        assertEquals(before + 5, honk.calls.count { it.method == "POST" })
         assertEquals("other/new.dae", vm.notIncluded.value)
         assertNull(vm.writeFailure.value)
     }

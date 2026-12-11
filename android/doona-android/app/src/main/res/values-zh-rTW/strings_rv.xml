@@ -42,6 +42,7 @@
     <string name="rv_fastest_nodes">最快節點</string>
     <string name="rv_mode_rule">規則</string>
     <string name="rv_main_node">主節點</string>
+    <string name="rv_exit_ip">出口 IP</string>
     <string name="rv_main_node_hint">點選節點可設為主節點</string>
     <string name="rv_main_node_none">沒有主策略群組，無法設定主節點</string>
     <string name="rv_main_node_hint_some">點選可設為主節點，淡色節點不在主策略群組</string>

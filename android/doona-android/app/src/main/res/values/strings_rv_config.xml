@@ -21,7 +21,8 @@
     <string name="rv_config_dns_queries">DNS request rules</string>
     <string name="rv_config_dns_answers">DNS response rules</string>
     <string name="rv_config_compat">Compatibility</string>
-    <string name="rv_config_constrained">Partly applied</string>
+    <string name="rv_config_unapplied">Settings not applied</string>
+    <string name="rv_config_constrained">Settings partly applied</string>
     <plurals name="rv_config_items">
         <item quantity="one">honk reported %1$d skipped item</item>
         <item quantity="other">honk reported %1$d skipped items</item>
@@ -31,8 +32,8 @@
         <item quantity="other">%1$d skipped</item>
     </plurals>
     <plurals name="rv_config_see_all_items">
-        <item quantity="one">View %1$d item reported by honk</item>
-        <item quantity="other">View %1$d items reported by honk</item>
+        <item quantity="one">View %1$d skipped item</item>
+        <item quantity="other">View %1$d skipped items</item>
     </plurals>
     <string name="rv_config_reason_dns_condition">Unsupported DNS condition</string>
     <string name="rv_config_reason_invalid_dns_rule">Invalid DNS rule</string>

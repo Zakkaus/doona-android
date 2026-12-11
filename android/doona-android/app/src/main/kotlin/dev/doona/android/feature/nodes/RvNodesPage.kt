@@ -81,6 +81,7 @@ import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvNodeDisc
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeChips
 import dev.doona.android.feature.nodes.ui.rvNodeCurrentState
 import dev.doona.android.feature.nodes.ui.rvNodeLine
@@ -130,8 +131,7 @@ internal fun RvNodesPage(
     val shown = remember(state, picked) { state.scoped(picked) }
     // 隱藏測試失敗 takes nodes out of the rows only: the map and its counts keep every node of the subscription.
     val listed = remember(shown, hideFailed) { shown.withoutFailed(hideFailed) }
-    // honk-gap:node-history
-    val comparable = listed.nodes.count { it.answered >= 2 } >= 2
+    val comparable = rvComparable(listed.nodes, null)
     val showSteadiest = comparable && steadiest
     val order = rvShownOrder(chosenOrder, comparable)
     val titles = rememberRvNodeTitles()

@@ -29,6 +29,7 @@ One concept, one word per locale. "Web key" is the doona web locale key that set
 | Return (data) | return | 回傳 | 返回 | config.validateNoMain |
 | Save | Save | 儲存 | 保存 | - |
 | Disconnect (state and action) | Disconnect | 中斷連線 (never 斷線) | 断开连接 | event.disconnected |
+| Public address traffic leaves by | Exit IP | 出口 IP | 出口 IP | - |
 | Outbound mode | Outbound mode | 出站模式 | 出站模式 | act.mode |
 | Outbound mode, quick-action label (only on the Activity round action, where the full wording shrinks the row) | Mode | 出站模式 | 出站模式 | - |
 | Test latency, quick-action label (only on the Activity round action, for the same reason) | Latency | 測試延遲 | 测试延迟 | - |

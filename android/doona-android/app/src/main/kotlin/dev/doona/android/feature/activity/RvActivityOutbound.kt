@@ -27,6 +27,7 @@ import dev.doona.android.designsystem.rv.RvValueFade
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvShownName
+import dev.doona.android.feature.config.rvConfigWhen
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
@@ -34,10 +35,10 @@ import dev.doona.android.feature.nodes.ui.RvNodeDisc
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
 
 /**
- * The outbound card (item 24), in the 最快節點 card's rows, four at most: the mode, then in
- * 規則 the main node and the two rule groups the rules sent the most traffic to since the configuration was applied (a
- * line under them says so), and 查看全部 for the rest; in 全域 the one node; in 直連 a line that no node is in use. With no
- * [mode] (honk publishes none) the rows are 規則's, the mode and the node 「—」.
+ * The outbound card (item 24), in the 最快節點 card's rows, five at most: the mode, then in
+ * 規則 the main node, the public address its traffic leaves by and the two rule groups the rules sent the most traffic to since the configuration was applied (a
+ * line under them says so), and 查看全部 for the rest; in 全域 the one node and its address; in 直連 a line that no node is in use. With no
+ * [mode] (honk publishes none) the rows are 規則's, the mode, the node and the address 「—」.
  */
 @Composable
 internal fun OutboundCard(state: RvActivityState, mode: RvRouteMode?, routes: RvActivityRoutes, nodes: List<RvNode>, rules: List<RvActivityRule>?, cards: RvActivityCards) {
@@ -48,13 +49,14 @@ internal fun OutboundCard(state: RvActivityState, mode: RvRouteMode?, routes: Rv
         // What a mode adds under its row comes and goes as rows do when the mode changes: 直連's line, the node, 規則's rules.
         val parts = when (mode) {
             RvRouteMode.Direct -> listOf(OutboundPart.DirectNote)
-            RvRouteMode.Global -> listOf(OutboundPart.Node)
-            else -> listOf(OutboundPart.Node, OutboundPart.Rules)
+            RvRouteMode.Global -> listOf(OutboundPart.Node, OutboundPart.Exit)
+            else -> listOf(OutboundPart.Node, OutboundPart.Exit, OutboundPart.Rules)
         }
         RvItems(parts, { it }) { part ->
             when (part) {
                 OutboundPart.DirectNote -> RvCardNote(stringResource(R.string.rv_direct_note), Modifier.padding(bottom = RvSpace.rowPadding))
                 OutboundPart.Node -> NodeRow(state.node, state.stranded, mode, nodes, routes)
+                OutboundPart.Exit -> ExitRow(state.exit, cards.nowEpochMs)
                 OutboundPart.Rules -> Column { Rules(rules, cards, routes) }
             }
         }
@@ -62,7 +64,7 @@ internal fun OutboundCard(state: RvActivityState, mode: RvRouteMode?, routes: Rv
 }
 
 /** The outbound card's parts under the mode's row. */
-private enum class OutboundPart { DirectNote, Node, Rules }
+private enum class OutboundPart { DirectNote, Node, Exit, Rules }
 
 /**
  * The node in use, 全域's node or 規則's main node; a node switch cross-fades the row to the new flag and name. Keyed by
@@ -89,6 +91,16 @@ private fun NodeRow(shown: RvMainNode?, stranded: Boolean, mode: RvRouteMode?, n
         ) { RvLatencyChange(node?.latencyMs?.takeUnless { node.failed }, listed?.changeMs?.takeUnless { node.failed }, node?.failed == true) }
     }
 }
+
+/** The public address the node's traffic leaves by, and when honk saw it; 「—」 until honk has answered. */
+@Composable
+private fun ExitRow(exit: RvExit?, nowEpochMs: Long) = RvRow(
+    { RvIconDisc(R.drawable.rv_sym_vpn_lock) },
+    stringResource(R.string.rv_exit_ip),
+    exit?.address ?: RV_NO_VALUE,
+    subtitleKeepWords = false,
+    trailing = exit?.let { { RvEndValue(rvConfigWhen(it.atEpochMs, nowEpochMs)) } },
+)
 
 /** 規則's rule groups, the line on what their bytes cover, and 查看全部. */
 @Composable

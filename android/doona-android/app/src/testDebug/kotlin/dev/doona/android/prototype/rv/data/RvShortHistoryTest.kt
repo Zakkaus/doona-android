@@ -23,7 +23,7 @@ class RvShortHistoryTest {
         assertFalse("no probe is not a timeout", none.timedOut)
         assertTrue(none.withTest(null).timedOut)
         assertFalse(none.withTest(null).untested().timedOut)
-        assertEquals("steadiest() must not lead with a node nobody has probed", Double.MAX_VALUE, none.jitterMs, 0.0)
+        assertFalse("steadiest() must not list a node nobody has probed", none.comparable)
     }
 
     @Test
@@ -35,7 +35,7 @@ class RvShortHistoryTest {
         assertNull(one.spreadMs)
         assertEquals(1, one.answered)
         assertFalse(one.timedOut)
-        assertEquals("one test cannot show a node is steady", Double.MAX_VALUE, one.jitterMs, 0.0)
+        assertFalse("one test cannot show a node is steady", one.comparable)
     }
 
     @Test

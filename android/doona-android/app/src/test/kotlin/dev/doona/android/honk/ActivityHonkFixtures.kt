@@ -16,9 +16,17 @@ import kotlinx.serialization.json.jsonObject
 internal object ActivityHonkFixtures {
     const val HERO_HISTORY_PATH = "/api/v1/runtime/traffic/history?window_seconds=60&max_points=60"
     const val PROBES_PATH = "/api/v1/probes"
+    const val EXIT_IP_PATH = "/api/v1/x-honk/exit-ip"
     const val USAGE_PATH = "/api/v1/x-honk/runtime/usage?granularity=hour"
 
+    /** honk's answer on the public address: [ipv4], else [ipv6], seen at the sample day's 10:20. */
+    fun exitIp(ipv4: String? = "203.0.113.7", ipv6: String? = null): String {
+        fun row(ip: String?) = if (ip == null) """{"ip":null,"resolved_node_id":null,"error":"dial_failed","socket_error":null}""" else """{"ip":"$ip","resolved_node_id":null,"error":null,"socket_error":null}"""
+        return """{"observed_at":"2026-11-22T10:20:00Z","ipv4":${row(ipv4)},"ipv6":${if (ipv4 == null) row(ipv6) else null}}"""
+    }
+
     fun sample(long: Boolean = false): FakeHonk = HonkFixtures.rvSample(long).apply {
+        on("POST", EXIT_IP_PATH, OK, exitIp())
         on("GET", HonkExamples.RUNTIME_PATH, OK, HonkExamples.fixture("runtime/runtime-sample.json"))
         on("GET", HERO_HISTORY_PATH, OK, HonkExamples.fixture("runtime/traffic-history-minute-sample.json"))
         on("GET", HonkExamples.OUTBOUNDS_PATH, OK, HonkExamples.fixture("runtime/outbounds-sample.json"))
@@ -35,6 +43,7 @@ internal object ActivityHonkFixtures {
         on("GET", "/api/v1/nodes", OK, HonkFixtures.body("nodes/rv-sample"))
         on("GET", "/api/v1/providers", OK, HonkFixtures.body("providers/rv-sample"))
         on("GET", "/api/v1/rules", OK, HonkFixtures.body("rules/rv-sample"))
+        on("POST", EXIT_IP_PATH, OK, exitIp())
         on("GET", HonkExamples.RUNTIME_PATH, OK, HonkExamples.fixture("runtime/runtime-sample.json"))
         on("GET", HERO_HISTORY_PATH, OK, HonkExamples.fixture("runtime/traffic-history-minute-sample.json"))
         on("GET", HonkExamples.OUTBOUNDS_PATH, OK, HonkExamples.fixture("runtime/outbounds-sample.json"))

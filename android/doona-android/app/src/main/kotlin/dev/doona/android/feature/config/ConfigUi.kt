@@ -60,6 +60,8 @@ internal data class RvConfigState(
     val nowEpochMs: Long,
     val canCreate: Boolean = false,
     val canInclude: Boolean = false,
+    val unapplied: Int? = null,
+    val partlyApplied: Int? = null,
 ) {
     /** How many of [skipped] lie in [path]. */
     fun skippedIn(path: String): Int = skipped.count { it.source == path }

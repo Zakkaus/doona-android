@@ -6,6 +6,7 @@
     <string name="rv_reason_not_found">It no longer exists.</string>
     <string name="rv_reason_unsupported">honk does not support this action.</string>
     <string name="rv_reason_duplicate_provider_name">A subscription already uses this name. Choose another name.</string>
+    <string name="rv_reason_file_exists">A file with this name already exists.</string>
     <string name="rv_reason_request_too_large">The request is too large.</string>
     <string name="rv_add_conflict">Could not add the subscription. Check that the name is available and try again.</string>
     <string name="rv_delete_unknown">honk could not confirm whether the subscription was deleted.</string>

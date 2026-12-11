@@ -61,7 +61,7 @@ import org.robolectric.annotation.GraphicsMode
  * - a: 新增訂閱's form spacing. The segmented control, clipboard row, field and preview card stand [RvSpace.fieldGap] and
  *   [RvSpace.cardGap] apart; chain rows are 節點's row (latency on the title and subtitle lines, no info mark).
  * - b: a, the error as a banner under the switch (in sight with the title, with 重試), and the four preview rows, which
- *   only show 「—」 (honk-gap:node-link-preview), moved to the sheet's end and shown only once something is pasted.
+ *   only show 「—」, moved to the sheet's end and shown only once something is pasted.
  * - c: b, a one-line explanation, and the clipboard row as a paste mark inside the field's end.
  *
  * Round 2, for several links, one a line (「如果多個節點多行怎麼辦　C 版的按鈕很奇怪，不知道是不是位置問題」, 2026-12-07);
@@ -161,7 +161,7 @@ class RvAddNodeSampleShotTest {
             RvCard(Modifier.padding(bottom = RvSpace.cardGap)) { RvRow({ RvIconDisc(R.drawable.rv_sym_content_paste) }, paste, null, onClick = {}) }
         }
         Field(variant, state, message.takeIf { variant == Variant.A })
-        // honk-gap:node-link-preview: a keeps the card under the field; the others show it at the end once a link is in.
+        // a keeps the card under the field; the others show it at the end once a link is in.
         if (variant == Variant.A) Preview(Modifier.padding(top = RvSpace.cardGap))
         if (pasted) Groups()
         if (variant != Variant.A && pasted) Preview(Modifier.padding(top = RvSpace.cardGap))

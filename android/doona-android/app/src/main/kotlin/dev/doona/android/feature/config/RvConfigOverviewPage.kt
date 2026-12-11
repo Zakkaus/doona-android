@@ -49,7 +49,7 @@ import java.time.ZoneId
  * 設定檔, under 策略 and linked from 設定, in node detail's grammar:
  * the large title; 檔案, the applied revision and when, then the entry and each include as a plain navigation row naming
  * the file that includes it, its lines and what was skipped in it; 內容, the summary's counts, ending in 檢視生效設定 (the running
- * projection); 相容性, the skipped and partly applied records with the way into their list; 更多, import and 範本.
+ * projection); 相容性, the settings not or partly applied, with the way into the skipped list; 更多, import and 範本.
  * With [edit] each include ends with the remove control (the entry keeps its place empty: it cannot go) and 新增檔案
  * ends the files' card; a removal is a draft, shown as its change before it applies. [addFile] is the new file's sheet while it is open;
  * a [banner] (a removal the phone could not stage) heads the sections.
@@ -238,14 +238,16 @@ private fun ContentsCard(summary: RvConfigSummary, onEffective: () -> Unit) {
     }
 }
 
-/** The support report's counts, skipped and applied in part, as 生效設定 counts rules; then the skipped list. */
+/**
+ * How many of the files' settings honk ignores and applies in part; then the skipped list, which has the DNS rules, nodes
+ * and the like that honk left out, so it is named apart and counted on its own.
+ */
 @Composable
 private fun CompatCard(state: RvConfigState, onSkipped: () -> Unit) {
     val skipped = state.skipped.size
     RvCard {
-        // honk-gap:config-compat
-        RvStatRow(stringResource(R.string.rv_rules_skipped), RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_config_constrained), RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_config_unapplied), state.unapplied?.toString() ?: RV_NO_VALUE)
+        RvStatRow(stringResource(R.string.rv_config_constrained), state.partlyApplied?.toString() ?: RV_NO_VALUE)
         if (skipped > 0) RvSeeAll(pluralStringResource(R.plurals.rv_config_see_all_items, skipped, skipped), onClick = onSkipped)
     }
 }

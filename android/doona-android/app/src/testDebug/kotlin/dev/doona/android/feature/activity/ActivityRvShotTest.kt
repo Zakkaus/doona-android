@@ -118,6 +118,18 @@ class ActivityRvShotTest {
     /** honk publishes no mode: 「—」 for the mode and the main node, the page laid out as in 規則 (w-mode). */
     @Test fun noModeLight() = shot("activity-no-mode", honk = { on("GET", HonkFixtures.MODE_PATH, 503, HonkExamples.UNAVAILABLE) })
 
+    /** Connected, and honk could not tell the public address: 「—」 for it. */
+    @Test fun noExitLight() = shot("activity-no-exit", honk = { on("POST", ActivityHonkFixtures.EXIT_IP_PATH, 503, HonkExamples.UNAVAILABLE) })
+
+    /** A node with only IPv6: its longer address. */
+    @Test fun exitIpv6Light() = shot("activity-exit-ipv6", honk = { exitIpv6() })
+
+    @Test
+    @Config(qualifiers = FULL_PAGE_IPV6)
+    fun exitIpv6Fs200() = shot("activity-exit-ipv6", fontScale = RV_FS200, whole = true, honk = { exitIpv6() })
+
+    private fun FakeHonk.exitIpv6() = on("POST", ActivityHonkFixtures.EXIT_IP_PATH, 200, ActivityHonkFixtures.exitIp(ipv4 = null, ipv6 = "2001:db8:85a3:1b2c:8d3e:4f5a:6b7c:8d9e"))
+
     /** Before the engine is ready the page waits under its skeleton, disconnected as `proto-rv-activity-loading-*` is. */
     @Test fun loadingLight() = shot("activity-loading") { loading() }
 
@@ -273,11 +285,14 @@ class ActivityRvShotTest {
         const val PERCENT = 100
 
         /** Screens as tall as the whole 活動 page, as the prototype's `activity-full` captures use. */
-        const val FULL_PAGE = "+h2048dp"
-        const val FULL_PAGE_FS200 = "+h3118dp"
+        const val FULL_PAGE = "+h2106dp"
+        const val FULL_PAGE_FS200 = "+h3155dp"
+
+        /** [FULL_PAGE_FS200] with the longest address, whose end goes under it. */
+        const val FULL_PAGE_IPV6 = "+h3276dp"
 
         /** [RV_EN] as tall as the English page, whose longer words wrap to more lines than the Chinese ones. */
-        const val FULL_PAGE_EN = "en-w412dp-h2191dp-notnight-xhdpi"
+        const val FULL_PAGE_EN = "en-w412dp-h2253dp-notnight-xhdpi"
         val SHOTS: String = System.getProperty("doona.shots") ?: "src/test/screenshots"
     }
 }
