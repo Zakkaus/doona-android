@@ -102,6 +102,9 @@ internal class RvReorderState(
     private var shiftTo = FloatArray(0)
     private var shiftJobs = arrayOfNulls<Job>(0)
 
+    /** A long list's window, which knows the heights of the rows not composed; null for one that composes all. */
+    var window: RvRowWindow? = null
+
     /** The scrolling container's viewport, for the edges that scroll. */
     internal var viewport: LayoutCoordinates? = null
 
@@ -144,6 +147,7 @@ internal class RvReorderState(
      * its own ([RvItems]) measure alike.
      */
     private fun measure() {
+        window?.let { return it.measure(count, tops, heights) }
         val at = places[from]?.takeIf { it.isAttached } ?: return
         for (i in 0 until count) places[i]?.takeIf { it.isAttached }?.let { tops[i] = at.localPositionOf(it, Offset.Zero).y }
     }
@@ -239,11 +243,15 @@ internal class RvReorderState(
         from = NONE
         to = NONE
         RvFrames.end(GESTURE)
-        if (moved != target) onMove(moved, target)
+        if (moved == target) return
+        window?.moved(moved, target)
+        onMove(moved, target)
     }
 
     /** Where the held row's centre is now decides its slot: past a neighbour's midpoint it takes that neighbour's place. */
     private fun retarget() {
+        // Rows come into a long list's window, and are measured, as the page scrolls under the row.
+        if (window != null) measure()
         val centre = tops[from] + heights[from] / 2f + travel + (scroll.value - scroll0)
         var at = from
         while (at + 1 < count && centre > middle(at + 1)) at++

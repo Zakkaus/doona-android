@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvReorderState
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvRowRemove
+import dev.doona.android.designsystem.rv.RvRowWindow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSkeletonCard
@@ -53,9 +55,11 @@ import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.rememberRvReorderState
+import dev.doona.android.designsystem.rv.rememberRvRowWindow
 import dev.doona.android.designsystem.rv.rvReorder
 import dev.doona.android.designsystem.rv.rvReorderViewport
 import dev.doona.android.designsystem.rv.rvRowPress
+import dev.doona.android.designsystem.rv.rvRowsTop
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
 import dev.doona.android.feature.model.RvPolicyRule
 import dev.doona.android.feature.model.RvRuleState
@@ -221,8 +225,10 @@ private fun RulesCard(rules: List<RvPolicyRule>, routes: RvRulesRoutes, removabl
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
     // Rules have no identity of their own (two can read the same, and a row's place moves), so a rule added or removed swaps
     // the rows as a block; a rule changed in place, or its bytes, draws in place.
-    RvCard {
-        RvFadeThrough(rules, "rules", alignment = Alignment.TopCenter, keyOf = { it.size }) { shown -> RuleRows(shown, routes, removable, drags) { deleting = it } }
+    val window = rememberRvRowWindow()
+    SideEffect { drags?.window = window }
+    RvCard(Modifier.rvRowsTop(window)) {
+        RvFadeThrough(rules, "rules", alignment = Alignment.TopCenter, keyOf = { it.size }) { shown -> RuleRows(shown, routes, removable, drags, window) { deleting = it } }
     }
     val target = deleting?.let(rules::getOrNull)
     RvConfirmSheet(
@@ -242,20 +248,18 @@ private fun RulesCard(rules: List<RvPolicyRule>, routes: RvRulesRoutes, removabl
 
 /** [RulesCard]'s rows, in order; [onDelete] asks for the rule at that index. */
 @Composable
-private fun RuleRows(rules: List<RvPolicyRule>, routes: RvRulesRoutes, removable: Boolean, drags: RvReorderState?, onDelete: (Int) -> Unit) {
-    Column {
-        rules.forEachIndexed { i, rule ->
-            val last = i == rules.lastIndex
-            val remove = if (removable) RvRowRemove(if (last) null else ({ onDelete(i) })) else null
-            val open = routes.open(i)
-            when {
-                drags != null -> RvRuleRow(rule, if (last) Modifier else Modifier.rvReorder(drags, i), remove = remove)
+private fun RuleRows(rules: List<RvPolicyRule>, routes: RvRulesRoutes, removable: Boolean, drags: RvReorderState?, window: RvRowWindow?, onDelete: (Int) -> Unit) {
+    RvItems(rules.withIndex().toList(), { it.index }, reorder = drags, window = window) { (i, rule) ->
+        val last = i == rules.lastIndex
+        val remove = if (removable) RvRowRemove(if (last) null else ({ onDelete(i) })) else null
+        val open = routes.open(i)
+        when {
+            drags != null -> RvRuleRow(rule, if (last) Modifier else Modifier.rvReorder(drags, i), remove = remove)
 
-                last -> RvRuleRow(rule, if (open == null) Modifier else Modifier.rvRowPress(Role.Button, open), remove = remove)
+            last -> RvRuleRow(rule, if (open == null) Modifier else Modifier.rvRowPress(Role.Button, open), remove = remove)
 
-                else -> {
-                    RvLongPressMenu(ruleMenu(rule, open, { routes.toggle(i) }, { onDelete(i) }), open) { RvRuleRow(rule, it, remove = remove) }
-                }
+            else -> {
+                RvLongPressMenu(ruleMenu(rule, open, { routes.toggle(i) }, { onDelete(i) }), open) { RvRuleRow(rule, it, remove = remove) }
             }
         }
     }

@@ -131,16 +131,18 @@ internal fun RvScrollPage(
     val clear = remember(room) { RvClearOfFoot(barBottom.toFloat(), room::clearFoot) }
     val inner = LocalBringIntoViewSpec.current
     val settle = rememberRvTitleSettle(scroll, barBottom)
+    val viewport = rememberRvViewport(scroll)
     Box(modifier.fillMaxSize().onGloballyPositioned { room.place(it.positionInRoot().y, it.size.height) }) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
             // With a bottom action the page scrolls only above it (LAYOUT-RULES A1); the page's colour and glass still fill the window.
             val cut = if (acted) Modifier.fadeIntoPage(Rv.colors.page, room::shown) else Modifier
-            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).bottomRoom(room::reserve).then(cut).verticalScroll(scroll, flingBehavior = settle)) {
+            Column(viewport.modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).bottomRoom(room::reserve).then(cut).verticalScroll(scroll, flingBehavior = settle)) {
                 // The content's own scrolling (a row of chips) brings into view as ever.
                 CompositionLocalProvider(
                     LocalRvContentFloor provides floor.takeIf { acted },
                     LocalRvClearPart provides room::clearPart,
                     LocalRvFieldRoom provides room,
+                    LocalRvViewport provides viewport,
                     LocalBringIntoViewSpec provides inner,
                 ) {
                     content(Modifier.onGloballyPositioned { titleBottom = it.boundsInWindow().bottom.roundToInt() }.then(settle.title).underBar({ titleBottom }, barBottom, collapse))

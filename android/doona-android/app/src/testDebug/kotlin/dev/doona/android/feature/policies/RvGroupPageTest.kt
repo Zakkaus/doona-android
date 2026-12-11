@@ -62,6 +62,8 @@ class RvGroupPageTest {
         assertEquals("its 訂閱 row and the chip", 2, shown(sample.subscriptions[MERIDIAN].name))
     }
 
+    // A window tall enough for both sections: a long list composes only the rows near it.
+    @Config(qualifiers = "zh-rTW-w412dp-h3000dp-notnight-xhdpi")
     @Test
     fun `with more than two subscriptions only the sections holding a chosen node start open`() {
         val sample = RvGroupFullSample.five

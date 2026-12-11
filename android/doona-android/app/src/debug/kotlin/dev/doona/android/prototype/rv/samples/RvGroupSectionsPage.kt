@@ -26,7 +26,6 @@ import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.ui.RvNodeSection
-import dev.doona.android.feature.nodes.ui.RvRowsComposed
 import dev.doona.android.feature.nodes.ui.matches
 import dev.doona.android.feature.policies.RV_SECTIONS_OPEN_UP_TO
 import dev.doona.android.prototype.rv.data.RvData
@@ -56,8 +55,8 @@ internal fun RvGroupSectionsPage(group: RvPolicyGroup, subscriptions: List<RvSub
         subscriptions.forEach { sub ->
             val members = group.byLatency.filter { it.subscription == sub.name }
             RvNodeSection(
-                sub, members, matching, labels, chosen, searching = typed.isNotBlank(), onPick = { chosen = it }, onDetail = {},
-                rows = RvRowsComposed(0) { Int.MAX_VALUE }, nowEpochMs = RvData.nowEpochMs, modifier = Modifier, initiallyOpen = open || sub.name == holder,
+                sub, members, matching, chosen, searching = typed.isNotBlank(), onPick = { chosen = it }, onDetail = {},
+                before = 0, nowEpochMs = RvData.nowEpochMs, modifier = Modifier, initiallyOpen = open || sub.name == holder,
             )
         }
         if (matching.isEmpty()) {

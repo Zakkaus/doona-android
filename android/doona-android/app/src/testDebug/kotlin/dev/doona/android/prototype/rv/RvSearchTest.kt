@@ -79,16 +79,16 @@ class RvSearchTest {
     }
 
     @Test
-    fun theFirstFrameComposesAWindowOfRowsAndTheRestFollow() {
+    fun theFirstFrameComposesAWindowOfRowsAndTheNextOnesFollow() {
         app()
         compose.onNodeWithText(rvText(R.string.rv_search_nodes)).performClick()
         // The frame that first composes the page.
         var first = 0
         repeat(FIRST_FRAMES) { if (first == 0) compose.mainClock.advanceTimeByFrame().also { first = rows() } }
         assertTrue("a window's worth at first, not all ${RvData.nodes.size} ($first)", first in 1 until RvData.nodes.size / 2)
-        // A row a frame: every 訂閱 and node row after the window's.
+        // A row a frame: the 訂閱 and node rows as far as a window past the first.
         compose.mainClock.advanceTimeBy(FRAME_MS * (RvData.subscriptions.size + RvData.nodes.size))
-        assertEquals("the rest come in over the next frames", RvData.nodes.size, rows())
+        assertTrue("the next window's come in over the next frames (${rows()})", rows() in first + 1 until RvData.nodes.size)
     }
 
     /**

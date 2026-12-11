@@ -417,7 +417,10 @@ class RvPullTest {
         compose.onAllNodesWithTag(RV_PICKER).assertCountIs(0, "composed while the finger pulls, the picker is hidden")
         activity().performTouchInput { up() }
         compose.mainClock.advanceTimeByFrame()
-        assertEquals("the reveal's first frame has every row", RvData.nodes.size, rows())
+        val ahead = rows()
+        assertTrue("the reveal's first frame has a window of rows ($ahead)", ahead >= WINDOW_ROWS)
+        compose.mainClock.advanceTimeBy(RvMotion.REVEAL_MS / 2L)
+        assertTrue("and composes no more", rows() <= ahead)
     }
 
     @Test
@@ -560,6 +563,9 @@ class RvPullTest {
 
         /** A finger held at the end of a pull long enough for the picker's rows to come in, a row a frame. */
         const val HOLD_MS = 1_500L
+
+        /** The rows a 915 dp window shows under the title. */
+        const val WINDOW_ROWS = 8
         const val FLICK_STEPS = 4
 
         /** 64 dp in 40 ms (1600 dp/s: projected well past the threshold) and 20 dp in 16 ms (inside the dead zone). */

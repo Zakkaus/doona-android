@@ -26,6 +26,7 @@ import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
+import dev.doona.android.prototype.rv.rvScrollBy
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +163,8 @@ class AppRvGroupShotTest {
         val node = members("Streaming").last().jsonObject.text("name")
         compose.rvContent(dark = false, fontScale = RV_FS200) { Page({ honk }) }
         assertEquals(0, shown(text(R.string.rv_failed_switch_node)))
+        // A long list composes only the rows near the window.
+        repeat(SCROLLS) { if (compose.onAllNodes(hasText(node)).fetchSemanticsNodes().isEmpty()) compose.rvScrollBy(SCROLL_DP) }
         // The row's own click: a tap at its centre can land under the floating 測試群組.
         compose.onAllNodes(hasText(node))[0].performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -332,6 +335,8 @@ class AppRvGroupShotTest {
         const val SAMPLE_NOW = 1_795_343_040_000L
         const val STREAMING = "g-Streaming"
         const val SCORE = "g-Hong Kong"
+        const val SCROLLS = 30
+        const val SCROLL_DP = 400f
         val SCORE_STATES = listOf("evaluated", "evaluated", "pending", "unevaluated", "excluded", "evaluated")
         const val ERROR = """{"error":{"code":"conflict","message":"The request conflicts with the current state."},"request_id":"request-1"}"""
 

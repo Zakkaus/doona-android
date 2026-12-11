@@ -71,9 +71,9 @@ class RvSearchKeyboardShotTest {
 
     @Test fun nodesFs200() = shot("nodes-search-ime", fontScale = RV_FS200) { Search() }
 
-    @Test fun nodesEndLight() = shot("nodes-search-ime-end", dark = false, end = true) { Search() }
+    @Test fun nodesEndLight() = shot("nodes-search-ime-end", dark = false, end = true, cursor = true) { Search() }
 
-    @Test fun nodesEndDark() = shot("nodes-search-ime-end", dark = true, end = true) { Search() }
+    @Test fun nodesEndDark() = shot("nodes-search-ime-end", dark = true, end = true, cursor = true) { Search() }
 
     @Test fun pullDownEndLight() = shot("node-picker-ime-end", dark = false, end = true) { PullDown() }
 
@@ -95,7 +95,7 @@ class RvSearchKeyboardShotTest {
 
     @Test fun perAppEndDark() = shot("perapp-search-ime-end", dark = true, end = true) { PerApp() }
 
-    private fun shot(name: String, dark: Boolean = false, fontScale: Float = 1f, end: Boolean = false, content: @Composable () -> Unit) {
+    private fun shot(name: String, dark: Boolean = false, fontScale: Float = 1f, end: Boolean = false, cursor: Boolean = !end, content: @Composable () -> Unit) {
         rvAnimatorScale(0f)
         compose.rvShot(
             name,
@@ -104,9 +104,8 @@ class RvSearchKeyboardShotTest {
                 // The field takes the cursor (the search page and 連線 do it by themselves), then the keyboard rises.
                 onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.RequestFocus)
                 showKeyboard(requireNotNull(host), KEYBOARD)
-                if (end) {
-                    rvScrollBy(TO_THE_END)
-                } else {
+                if (end) rvScrollBy(TO_THE_END)
+                if (cursor) {
                     // The cursor blinks: taking the focus again, as a second tap on the field does, shows it at any time.
                     runOnUiThread { requireNotNull(focus).clearFocus() }
                     onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.RequestFocus)

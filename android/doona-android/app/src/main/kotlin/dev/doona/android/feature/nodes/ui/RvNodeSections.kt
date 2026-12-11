@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
@@ -30,6 +31,7 @@ import dev.doona.android.designsystem.rv.RvEndMark
 import dev.doona.android.designsystem.rv.RvFold
 import dev.doona.android.designsystem.rv.RvFoldRow
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLatencyChange
 import dev.doona.android.designsystem.rv.RvMenuAnchor
 import dev.doona.android.designsystem.rv.RvMotion
@@ -42,12 +44,16 @@ import dev.doona.android.designsystem.rv.RvSkeletonRow
 import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.rememberRvFormat
-import dev.doona.android.designsystem.rv.rvMoves
+import dev.doona.android.designsystem.rv.rememberRvRowWindow
+import dev.doona.android.designsystem.rv.rvDue
+import dev.doona.android.designsystem.rv.rvRowsTop
 import dev.doona.android.designsystem.rv.rvSharedFlag
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
 import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvNode
+import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvSubscription
+import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.nodes.RvScoreMarks
 import dev.doona.android.feature.subscriptions.RvDeleteSubscriptionSheet
 import kotlinx.coroutines.flow.first
@@ -58,19 +64,19 @@ import kotlinx.coroutines.flow.first
  * its nodes the same way: the group starts open unless [initiallyOpen] is false. A page that marks its rows its own way
  * (a name's emoji drawn as our icons, the network a node is chosen on) draws them with [row] in place of [RvNodePickRow].
  * A null [sub] is the section of the nodes of no subscription, 組態內, headed by [RvInlineFold]. Besides [currentId], the
- * nodes in [alsoCurrent] are checked too (the main group's UDP node while its networks are apart).
+ * nodes in [alsoCurrent] are checked too (the main group's UDP node while its networks are apart). [before] rows stand
+ * over the group on its page: one that starts below the window comes in after those above it, one a frame.
  */
 @Composable
 internal fun RvNodeSection(
     sub: RvSubscription?,
     members: List<RvNode>,
     matching: Set<String>,
-    labels: Map<String, String>,
     currentId: String,
     searching: Boolean,
     onPick: (String) -> Unit,
     onDetail: (String) -> Unit,
-    rows: RvRowsComposed,
+    before: Int,
     nowEpochMs: Long,
     modifier: Modifier,
     initiallyOpen: Boolean = true,
@@ -78,18 +84,15 @@ internal fun RvNodeSection(
     alsoCurrent: Set<String> = emptySet(),
     score: RvScoreMarks? = null,
 ) {
-    // Read here, so that as more rows are composed this group composes again, not the picker.
-    val limit = rows.composed() - rows.first
-    if (limit <= 0) return
+    // The group's head row stands over its nodes.
+    val window = rememberRvRowWindow(before + 1)
+    if (!rvDue(window)) return
     val motion = Rv.motion
     var open by rememberSaveable(sub?.id ?: RV_INLINE) { mutableStateOf(initiallyOpen) }
     val size = motion.tween<IntSize>(RvMotion.MOVE_MS)
-    // A new test or order moves the rows that stay to their new places; a fold above a row moves it smoothly already.
-    val ids = members.map { it.id }
-    val before = remember { arrayOf(ids) }
-    val reordered = ids.filter { it in before[0] } != before[0].filter { it in ids }
-    before[0] = ids
-    RvFold(members.any { it.id in matching }, modifier) {
+    val ids = remember(members) { members.mapTo(HashSet<Any>()) { it.id } }
+    val listed = members.withIndex().filter { it.value.id in matching }
+    RvFold(listed.isNotEmpty(), modifier.rvRowsTop(window)) {
         Column(Modifier.padding(horizontal = RvSpace.gutter)) {
             RvCard {
                 if (sub != null) {
@@ -98,18 +101,11 @@ internal fun RvNodeSection(
                     RvInlineFold(members.size, open || searching, enabled = !searching) { open = !open }
                 }
                 AnimatedVisibility(open || searching, enter = expandVertically(size), exit = shrinkVertically(size)) {
-                    Column {
-                        members.forEachIndexed { order, node ->
-                            // The group's 訂閱 row is its first row.
-                            if (1 + order >= limit) return@forEachIndexed
-                            key(node.id) {
-                                RvFold(node.id in matching, Modifier.rvMoves(reordered)) {
-                                    val label = labels.getValue(node.id)
-                                    val current = node.id == currentId || node.id in alsoCurrent
-                                    if (row != null) row(node, label, current, order) else RvNodePickRow(node, label, current, order, onPick, onDetail, lead = score?.mark(node.id), mainForBoth = current && alsoCurrent.all { it == node.id })
-                                }
-                            }
-                        }
+                    RvItems(listed, { it.value.id }, window = window, folds = ids) { (order, node) ->
+                        // From the node itself: one leaving may no longer be a member.
+                        val label = stringResource(node.place.label)
+                        val current = node.id == currentId || node.id in alsoCurrent
+                        if (row != null) row(node, label, current, order) else RvNodePickRow(node, label, current, order, onPick, onDetail, lead = score?.mark(node.id), mainForBoth = current && alsoCurrent.all { it == node.id })
                     }
                 }
             }
@@ -235,5 +231,15 @@ internal fun RvNodeTrailing(node: RvNode, order: Int, onDetail: (String) -> Unit
 internal fun RvNode.matches(query: String, label: String): Boolean =
     query.isEmpty() || listOf(name, short, protocol, label).any { it.contains(query, ignoreCase = true) }
 
-/** The picker's rows a group starts at ([first], its 訂閱 row) and how many of them are [composed] so far. */
-internal class RvRowsComposed(val first: Int, val composed: () -> Int)
+/** Each of [nodes]' place in the screen's language, by id. */
+@Composable
+internal fun rememberRvPlaceLabels(nodes: List<RvNode>): Map<String, String> {
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+    return remember(nodes, resources, configuration) { nodes.associate { it.id to resources.getString(it.place.label) } }
+}
+
+/** [source]'s nodes of [nodes] (a subscription's, or 組態內's) in [order], kept while they stay: a search does not sort them again. */
+@Composable
+internal fun rememberRvSectionNodes(nodes: List<RvNode>, source: String, order: RvNodeSort, titles: (RvNode) -> String): List<RvNode> =
+    remember(nodes, source, order, titles) { rvSectionOrder(nodes.filter { it.subscriptionId == source }, order, titles) }

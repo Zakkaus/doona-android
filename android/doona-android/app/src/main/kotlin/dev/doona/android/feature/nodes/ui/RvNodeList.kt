@@ -1,6 +1,7 @@
 package dev.doona.android.feature.nodes.ui
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,9 +37,11 @@ import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSearchPill
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.rememberRvRowWindow
 import dev.doona.android.designsystem.rv.rvLatencyWaiting
 import dev.doona.android.designsystem.rv.rvRaisedReach
 import dev.doona.android.designsystem.rv.rvRowSelect
+import dev.doona.android.designsystem.rv.rvRowsTop
 import dev.doona.android.designsystem.rv.rvSharedSearch
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeGroup
@@ -117,13 +120,16 @@ private fun GroupCard(group: RvNodeGroup, current: Set<String>, sort: RvNodeSort
     var all by rememberSaveable(group.key) { mutableStateOf(false) }
     val shown = if (all) group.nodes else group.nodes.take(ROWS) + group.nodes.drop(ROWS).filter { it.id in current }
     val count = group.nodes.size
+    val window = rememberRvRowWindow(whole = !all)
     RvCard {
         when (group) {
             is RvNodeGroup.Subscription -> RvSubscriptionRow(group.subscription, nowEpochMs)
             is RvNodeGroup.Inline -> RvInlineRow(count)
             is RvNodeGroup.Place -> PlaceRow(group.place, count)
         }
-        RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> RvNodeRow(node, node.id in current, sort, score?.mark(node.id), order, onDetail, onPick) }
+        Box(Modifier.rvRowsTop(window)) {
+            RvItems(shown.withIndex().toList(), { it.value.id }, window = window) { (order, node) -> RvNodeRow(node, node.id in current, sort, score?.mark(node.id), order, onDetail, onPick) }
+        }
         RvSeeAll(pluralStringResource(R.plurals.rv_nodes_see_all, count, count), shown = shown.size < count) { all = true }
     }
 }

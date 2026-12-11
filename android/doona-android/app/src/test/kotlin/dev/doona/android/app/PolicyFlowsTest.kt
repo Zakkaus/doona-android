@@ -107,6 +107,8 @@ class PolicyFlowsTest {
     }
 
     @Test
+    // A window tall enough for the row: a long list composes only the rows near it.
+    @Config(qualifiers = "w412dp-h3000dp")
     fun `a tapped node is chosen in its group`() {
         val honk = honk.apply { on("PUT", SELECTION, 200, HonkFixtures.SELECTED) }
         show(FakeEngine(), ActivityKey, PoliciesKey, GroupKey("g-Auto"))

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +46,7 @@ import androidx.tracing.trace
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.LocalRvShown
+import dev.doona.android.designsystem.rv.LocalRvViewport
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvBackDisc
 import dev.doona.android.designsystem.rv.RvBannerSlot
@@ -64,7 +66,9 @@ import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.RvViewport
 import dev.doona.android.designsystem.rv.rememberRvGlass
+import dev.doona.android.designsystem.rv.rememberRvViewport
 import dev.doona.android.designsystem.rv.rvGlassSource
 import dev.doona.android.designsystem.rv.rvPageArrived
 import dev.doona.android.designsystem.rv.rvShade
@@ -74,15 +78,15 @@ import dev.doona.android.feature.model.RV_INLINE
 import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvSubscription
-import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvNodeSection
 import dev.doona.android.feature.nodes.ui.RvNodeSectionSkeleton
-import dev.doona.android.feature.nodes.ui.RvRowsComposed
 import dev.doona.android.feature.nodes.ui.inPicked
 import dev.doona.android.feature.nodes.ui.matches
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rememberRvPlaceLabels
+import dev.doona.android.feature.nodes.ui.rememberRvSectionNodes
 import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeChips
 import dev.doona.android.feature.nodes.ui.rvPicked
@@ -157,7 +161,7 @@ internal fun RvNodePicker(
     var chosenOrder by rememberRvNodeSort()
     val order = rvShownOrder(chosenOrder, rvComparable(nodes, picked))
     var hideFailed by rememberRvHideFailed()
-    val labels = nodes.associate { it.id to stringResource(it.place.label) }
+    val labels = rememberRvPlaceLabels(nodes)
     val titles = rememberRvNodeTitles()
     val scoped = nodes.filter { inPicked(it, picked) }
     val found = scoped.filter { it.matches(query.trim(), labels.getValue(it.id)) }.mapTo(mutableSetOf()) { it.id }
@@ -169,12 +173,12 @@ internal fun RvNodePicker(
     // out folds away, as one no search matches does.
     val given = nodes.mapTo(HashSet()) { it.subscriptionId }
     val sections: List<RvSubscription?> = subscriptions.filter { it.id in given } + if (RV_INLINE in given) listOf(null) else emptyList()
-    val composed = rememberRowsComposed(sections.size + nodes.size)
     val empty = !loading && nodes.isEmpty()
-    RvLongPressTiming {
+    val viewport = rememberRvViewport(scroll)
+    Surroundings(viewport) {
         Box(Modifier.fillMaxSize().testTag(RV_PICKER)) {
             // A pull down at the top, which closes the picker, moves the list under the bar with the finger.
-            Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll).graphicsLayer { translationY = stretch() }) {
+            Column(viewport.modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll).graphicsLayer { translationY = stretch() }) {
                 Column {
                     val (subChip, orderChip) = rvNodeChips(subscriptions, nodes, picked, order, { chosen = it }, { chosenOrder = it })
                     // With no node the chips have nothing to pick or order; the empty state takes the list's place. Before the
@@ -189,14 +193,15 @@ internal fun RvNodePicker(
                     RvSkeletonFade(loading, { Column { RvNodeSectionSkeleton() } }, Modifier.rvYields(empty)) {
                         Column(Modifier.fillMaxWidth()) {
                             Column { ListStart(empty, apply, onApply, noMatch = query.isNotBlank() && matching.isEmpty(), groupsCard) }
-                            var first = 0
+                            var before = 0
                             sections.forEach { sub ->
-                                val members = rvSectionOrder(nodes.filter { it.subscriptionId == (sub?.id ?: RV_INLINE) }, order, titles)
                                 // Keyed by section, so each keeps its open state while the 訂閱 chip changes which are listed.
-                                key(sub?.id ?: RV_INLINE) {
-                                    RvNodeSection(sub, members, matching, labels, currentId, searching = query.isNotBlank(), pick, onDetail, RvRowsComposed(first, composed), nowEpochMs, Modifier, alsoCurrent = alsoCurrent, score = score)
+                                val source = sub?.id ?: RV_INLINE
+                                key(source) {
+                                    val members = rememberRvSectionNodes(nodes, source, order, titles)
+                                    RvNodeSection(sub, members, matching, currentId, searching = query.isNotBlank(), pick, onDetail, before, nowEpochMs, Modifier, alsoCurrent = alsoCurrent, score = score)
+                                    if (members.any { it.id in matching }) before += 1 + members.size
                                 }
-                                if (members.any { it.id in matching }) first += 1 + members.size
                             }
                             HiddenAtEnd(hidden.size) { hideFailed = false }
                         }
@@ -217,6 +222,10 @@ internal fun RvNodePicker(
         }
     }
 }
+
+/** The picker's long presses and the scroll its sections' rows are composed by. */
+@Composable
+private fun Surroundings(viewport: RvViewport, content: @Composable () -> Unit) = CompositionLocalProvider(LocalRvViewport provides viewport) { RvLongPressTiming(content) }
 
 /** The search page (G7): the keyboard comes up on [focus] once the page has arrived, and the list's end follows it as it rises. */
 @Composable
@@ -276,7 +285,7 @@ private fun ListStart(
 }
 
 /**
- * How many of the picker's [total] rows (訂閱 rows and node rows, in order) are composed: shown, at first those that
+ * How many of a page's [total] rows, in order, are composed: shown, at first those that
  * fill the window, then [ROWS_PER_FRAME] more each frame until all are; composed ahead and hidden ([LocalRvShown]), from
  * none, a row a frame, filling the window at once if it is shown before they are in. On the phone, composing all 50 rows
  * in the page's first frame took 52 ms of the UI thread in the profile build (23 ms to compose, 10 to measure, 7 to

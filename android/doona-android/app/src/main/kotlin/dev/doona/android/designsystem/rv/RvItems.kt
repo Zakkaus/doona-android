@@ -12,24 +12,31 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -48,6 +55,11 @@ import kotlin.math.roundToInt
  * Rows the user drags into a new order ([reorder], each row's content taking [rvReorder]) take that order in the frame
  * the dragged row lands, as [RvReorderState] needs, and do not move again: the drag has shown the move. The held row's
  * box draws over the others.
+ *
+ * A list that can be long is given its [window], and composes only the rows near what shows; a row coming or going
+ * where it is not seen takes or gives up its room with the others, in [RvMotion.ITEM_MS]. With [folds], the keys of
+ * every row a search leaves or shows, rows come and go as [RvFold]s, all at once in [RvMotion.MOVE_MS], and one that
+ * was not among them, or no longer is, comes or goes with no motion.
  */
 @Composable
 internal fun <T> RvItems(
@@ -56,35 +68,55 @@ internal fun <T> RvItems(
     gap: Dp = RvSpace.none,
     empty: (@Composable () -> Unit)? = null,
     reorder: RvReorderState? = null,
+    window: RvRowWindow? = null,
+    folds: Set<Any>? = null,
     content: @Composable (T) -> Unit,
 ) {
+    require(window == null || gap == RvSpace.none) { "a long list's rows have no gap" }
     val motion = Rv.motion
-    val list = remember { RvItemList(items, key, empty != null) }
+    val list = remember { RvItemList(items, key, empty != null, folds) }
+    val windowed = remember(window) { window?.let { RvWindowedRows(it, list) } }
+    if (windowed != null) {
+        remember(items, windowed) { items.map(key).also(windowed.window::holds) }
+        LaunchedEffect(windowed) { windowed.fill() }
+        list.wave?.let { wave ->
+            LaunchedEffect(wave) {
+                wave.animateTo(1f, motion.tween(if (folds != null) RvMotion.MOVE_MS else RvMotion.ITEM_MS))
+                list.land()
+            }
+        }
+    }
     // Rows come and go after the frame that saw the change, never while composing; a row's own data is the latest.
-    LaunchedEffect(items, empty != null) { list.see(items, key, empty != null) }
+    LaunchedEffect(items, empty != null, folds) { list.see(items, key, empty != null, windowed, folds) }
     val latest = items.associateBy(key)
     val keys = if (reorder == null) emptyList() else items.map(key)
+    val places = keys.withIndex().associate { it.value to it.index }
     val rows = if (reorder == null) list.rows else list.rows.inOrderOf(keys)
     val reordered = list.reordered && reorder == null
+    if (reordered) {
+        LaunchedEffect(list.changes) {
+            delay(RvMotion.MOVE_MS.toLong())
+            list.settled()
+        }
+    }
     Layout(
         content = {
-            rows.forEach { row ->
+            rows.forEachIndexed { i, row ->
+                val lifted = reorder != null && reorder.moving(places[row.key] ?: -1)
+                if (windowed != null && !windowed.composes(i, row, lifted)) return@forEachIndexed
                 key(row.key) {
-                    LaunchedEffect(row, row.shown) {
-                        val target = if (row.shown) 1f else 0f
-                        val delay = row.order.coerceAtMost(RvMotion.STAGGER_ROWS) * RvMotion.STAGGER_MS
-                        val fade = launch {
-                            val spec = if (row.shown) motion.tween<Float>(RvMotion.FADE_MS, RvMotion.Standard, delay + RvMotion.ITEM_OUT_MS) else motion.tween(RvMotion.ITEM_OUT_MS, RvMotion.Accelerate)
-                            row.alpha.animateTo(target, spec)
+                    if (windowed != null) {
+                        DisposableEffect(row) {
+                            row.composed = true
+                            onDispose { row.hide() }
                         }
-                        // Standard, not Emphasized: an arriving row grows evenly enough to be seen sliding in once its words show.
-                        val spec = if (row.shown) motion.tween<Float>(RvMotion.ITEM_MS, RvMotion.Standard, delay) else motion.tween(RvMotion.ITEM_MS, RvMotion.Accelerate)
-                        row.progress.animateTo(target, spec)
-                        fade.join()
+                    }
+                    LaunchedEffect(row, row.shown) {
+                        row.play(motion, folds != null)
                         if (!row.shown) list.drop(row)
                     }
-                    val lifted = reorder != null && reorder.moving(keys.indexOf(row.key))
-                    Box(Modifier.zIndex(if (lifted) LIFTED_Z else 0f).rvMoves(reordered).rvReveal({ row.progress.value }, { row.alpha.value }).rvNoTouch(!row.shown)) {
+                    val seen = if (windowed == null) Modifier else Modifier.layoutId(row).onFocusChanged { row.focused = it.hasFocus }
+                    Box(seen.zIndex(if (lifted) LIFTED_Z else 0f).rvMoves(reordered).rvReveal({ list.share(row) }, { list.alpha(row) }).rvNoTouch(!row.shown)) {
                         if (row.key === RvItemList.EMPTY) {
                             empty?.invoke()
                         } else {
@@ -96,7 +128,13 @@ internal fun <T> RvItems(
             }
         },
     ) { measurables, constraints ->
-        rvStack(measurables, constraints, gap.roundToPx()) { rows.getOrNull(it)?.progress?.value ?: 1f }
+        if (window != null) {
+            // Read for its coming alone: it moves rows that are not composed, and [rows] can stay as it is.
+            list.wave
+            rvWindowedStack(measurables, constraints, rows, window, list::share)
+        } else {
+            rvStack(measurables, constraints, gap.roundToPx()) { rows.getOrNull(it)?.progress?.value ?: 1f }
+        }
     }
 }
 
@@ -182,14 +220,62 @@ private fun Modifier.rvReveal(progress: () -> Float, alpha: () -> Float): Modifi
  * A row [RvItems] shows: [item] under [key], [shown] while it is in the list, [order] among the rows that arrived with it,
  * how far its height is shown ([progress]) and how opaque its content is ([alpha]).
  */
-private class RvItemRow(val key: Any, var item: Any?, shown: Boolean, val order: Int, at: Float) {
+@Stable
+internal class RvItemRow(val key: Any, var item: Any?, shown: Boolean, val order: Int, private var at: Float) {
     var shown by mutableStateOf(shown)
-    val progress: Animatable<Float, AnimationVector1D> = Animatable(at)
-    val alpha: Animatable<Float, AnimationVector1D> = Animatable(at)
+    val progress: Animatable<Float, AnimationVector1D> by lazy(LazyThreadSafetyMode.NONE) { Animatable(at) }
+    val alpha: Animatable<Float, AnimationVector1D> by lazy(LazyThreadSafetyMode.NONE) { Animatable(at) }
+
+    /** In a long list: the row holds the focus. */
+    var focused by mutableStateOf(false)
+
+    /** In a long list: the row is composed, or let in to be. */
+    var composed = false
+
+    /** In a long list: its height has been measured since it was composed. */
+    var measured = false
+
+    /** In a long list: it comes or goes where it is not seen, with the list's [RvItemList.wave]. */
+    var unseen = false
+        set(value) {
+            field = value
+            if (value) at = 1f
+        }
+
+    val leavesUnseen: Boolean get() = unseen && !shown
+
+    fun hide() {
+        composed = false
+        measured = false
+    }
+
+    /** Grows in or shrinks out, or with [folds] folds as [RvFold] does. */
+    suspend fun play(motion: RvMotionScale, folds: Boolean) = coroutineScope {
+        val target = if (shown) 1f else 0f
+        if (progress.value == target && alpha.value == target) return@coroutineScope
+        val delay = order.coerceAtMost(RvMotion.STAGGER_ROWS) * RvMotion.STAGGER_MS
+        val fade = launch {
+            val spec = when {
+                folds -> motion.tween<Float>(RvMotion.MOVE_MS)
+                shown -> motion.tween(RvMotion.FADE_MS, RvMotion.Standard, delay + RvMotion.ITEM_OUT_MS)
+                else -> motion.tween(RvMotion.ITEM_OUT_MS, RvMotion.Accelerate)
+            }
+            alpha.animateTo(target, spec)
+        }
+        // Standard, not Emphasized: an arriving row grows evenly enough to be seen sliding in once its words show.
+        val spec = when {
+            folds -> motion.tween<Float>(RvMotion.MOVE_MS)
+            shown -> motion.tween(RvMotion.ITEM_MS, RvMotion.Standard, delay)
+            else -> motion.tween(RvMotion.ITEM_MS, RvMotion.Accelerate)
+        }
+        progress.animateTo(target, spec)
+        fade.join()
+    }
 }
 
 /** The rows [RvItems] shows for the last list it saw: those in it, in its order, and those leaving, where they stood. */
-private class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean) {
+@Stable
+internal class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean, private var folds: Set<Any>?) {
     private var seen: List<T> = items
     private var seenEmpty = empty
 
@@ -200,8 +286,39 @@ private class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean) {
     var reordered by mutableStateOf(false)
         private set
 
-    fun see(items: List<T>, key: (T) -> Any, empty: Boolean) {
+    /** The rows that stayed are in their new places: what moves them from now on is not the list's order. */
+    fun settled() {
+        reordered = false
+    }
+
+    /** Counts the changes seen: a row that leaves in its place leaves [rows] as they are. */
+    var changes by mutableIntStateOf(0)
+        private set
+
+    /** How far the rows coming and going unseen in the last change have come, 0 to 1; null once they have. */
+    var wave by mutableStateOf<Animatable<Float, AnimationVector1D>?>(null)
+        private set
+
+    /** How much of [row]'s height shows. */
+    fun share(row: RvItemRow): Float = wave?.value?.takeIf { row.unseen }?.let { if (row.shown) it else 1f - it } ?: row.progress.value
+
+    /** How opaque [row] is. */
+    fun alpha(row: RvItemRow): Float = wave?.value?.takeIf { row.unseen } ?: row.alpha.value
+
+    /** The rows that were coming and going unseen are in their places, or gone. */
+    fun land() {
+        if (wave == null) return
+        wave = null
+        rows = rows.filterNot { it.leavesUnseen }
+        rows.forEach { it.unseen = false }
+        changes++
+    }
+
+    fun see(items: List<T>, key: (T) -> Any, empty: Boolean, window: RvWindowedRows?, folds: Set<Any>?) {
+        val folded = this.folds
+        this.folds = folds
         if (items == seen && empty == seenEmpty) return
+        land()
         seen = items
         seenEmpty = empty
         val keys = keys(items, key, empty)
@@ -210,21 +327,33 @@ private class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean) {
         val byKey = before.associateBy { it.key }
         reordered = keys.filter { it in byKey } != before.filter { it.key in now && it.shown }.map { it.key }
         var arriving = 0
-        val result = keys.mapIndexedTo(mutableListOf()) { i, k ->
-            val item = items.getOrNull(i)
-            byKey[k]?.also {
-                it.item = item
-                it.shown = true
-            } ?: RvItemRow(k, item, true, arriving++, 0f)
-        }
-        before.forEachIndexed { i, row ->
-            if (row.key !in now) {
+        // Each row that leaves stands under the row that stays it stood under, the first of them under none.
+        val leaving = HashMap<Any?, MutableList<RvItemRow>>()
+        var above: Any? = null
+        before.forEach { row ->
+            if (row.key in now) {
+                above = row.key
+            } else if (folds == null || row.key in folds) {
                 row.shown = false
-                val after = before.getOrNull(i - 1)?.key
-                result.add(if (after == null) 0 else result.indexOfFirst { it.key == after } + 1, row)
+                leaving.getOrPut(above) { mutableListOf() } += row
             }
         }
+        val result = leaving[null].orEmpty().toMutableList()
+        keys.forEachIndexed { i, k ->
+            val item = items.getOrNull(i)
+            result += byKey[k]?.also {
+                it.item = item
+                it.shown = true
+            } ?: RvItemRow(k, item, true, arriving++, if (folded != null && k !in folded) 1f else 0f)
+            result += leaving[k].orEmpty()
+        }
+        if (window != null) {
+            val near = window.near(result)
+            result.forEachIndexed { i, row -> row.unseen = if (row.shown) row.key !in byKey && i !in near else !row.composed }
+            if (result.any { it.unseen }) wave = Animatable(0f)
+        }
         rows = result
+        changes++
     }
 
     /** Takes [row] out once it has gone, unless it came back meanwhile. */

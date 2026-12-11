@@ -60,6 +60,8 @@ class PolicyHapticTest {
     /** honk's calls, on a clock the test runs: a write waits for honk's operation on it. */
     private val io = UnconfinedTestDispatcher()
 
+    // A window tall enough for the group's last member: a long list composes only the rows near it.
+    @Config(qualifiers = "zh-rTW-w412dp-h3000dp-notnight-xhdpi")
     @Test
     fun aPickConfirmsOnceHonkSwitchedAndARefusedOneRejects() {
         val honk = HonkFixtures.rvSample().apply { on("PUT", "/api/v1/groups/$STREAMING/selection", 200, HonkFixtures.SELECTED) }

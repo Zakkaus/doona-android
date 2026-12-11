@@ -65,16 +65,16 @@ import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.model.text
-import dev.doona.android.feature.nodes.rememberRowsComposed
 import dev.doona.android.feature.nodes.rememberRvNodeSort
 import dev.doona.android.feature.nodes.ui.RvApplyCard
 import dev.doona.android.feature.nodes.ui.RvApplyTo
 import dev.doona.android.feature.nodes.ui.RvEmptyGroupsRow
 import dev.doona.android.feature.nodes.ui.RvNodePickRow
 import dev.doona.android.feature.nodes.ui.RvNodeSection
-import dev.doona.android.feature.nodes.ui.RvRowsComposed
 import dev.doona.android.feature.nodes.ui.matches
 import dev.doona.android.feature.nodes.ui.rememberRvNodeTitles
+import dev.doona.android.feature.nodes.ui.rememberRvPlaceLabels
+import dev.doona.android.feature.nodes.ui.rememberRvSectionNodes
 import dev.doona.android.feature.nodes.ui.rvComparable
 import dev.doona.android.feature.nodes.ui.rvNodeChips
 import dev.doona.android.feature.nodes.ui.rvNodeLine
@@ -272,7 +272,7 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
     val group = content.group
     val choice = content.choice
     val titles = rememberRvNodeTitles()
-    val labels = group.members.associate { it.id to stringResource(it.place.label) }
+    val labels = rememberRvPlaceLabels(group.members)
     val scoped = group.members.filter { pick == null || it.subscriptionId == pick }
     val matching = scoped.filter { it.matches(typed.trim(), labels.getValue(it.id)) }.mapTo(mutableSetOf()) { it.id }
     val holders = listOfNotNull(content.tcpLeaf?.subscriptionId, content.udpLeaf?.subscriptionId)
@@ -280,22 +280,19 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
     // Score chooses the nodes, so a tap on one opens its detail rather than choose it.
     val pickNode = if (content.score) actions.detail else actions.tap
     val subs = content.subscriptions.associateBy { it.id }
-    // The rows that fill the window in the page's first frame, the rest one a frame after, as the node picker's.
-    val composed = rememberRowsComposed(sources.size + group.members.size)
-    var first = 0
+    var before = 0
     sources.forEach { source ->
-        val members = rvSectionOrder(group.members.filter { it.subscriptionId == source }, sorted, titles)
         key(source, pick.takeIf { it == source }) {
+            val members = rememberRvSectionNodes(group.members, source, sorted, titles)
             RvNodeSection(
                 subs[source],
                 members,
                 matching,
-                labels,
                 choice.tcpId,
                 searching = typed.isNotBlank(),
                 onPick = pickNode ?: actions.detail,
                 onDetail = actions.detail,
-                rows = RvRowsComposed(first, composed),
+                before = before,
                 nowEpochMs = content.nowEpochMs,
                 modifier = Modifier,
                 initiallyOpen = open || pick == source || source in holders,
@@ -303,8 +300,8 @@ private fun GroupNodes(content: RvGroupContent, actions: RvGroupActions, sources
                     SectionRow(node, label, order, choice, memberLead(content, node.id), pickNode, actions.detail)
                 },
             )
+            if (members.any { it.id in matching }) before += 1 + members.size
         }
-        if (members.any { it.id in matching }) first += 1 + members.size
     }
     // The card comes and goes with its last row; a new test or order moves the rows, a search folds the rows it leaves out.
     val builtins = scoped.filter { it.subscriptionId == null && it.id in matching }
