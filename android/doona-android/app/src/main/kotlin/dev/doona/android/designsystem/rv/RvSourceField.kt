@@ -385,8 +385,8 @@ private fun rememberSourceText(value: TextFieldValue): SourceText {
 
 private const val LINE_END = '\u2060'
 
-/** How many values handed to the caller [SourceText] waits on for their echo: a caller that drops values does not grow it. */
-private const val SENT_MAX = 32
+/** How many values handed to the caller a field waits on for their echo: a caller that drops values does not grow it. */
+internal const val SENT_MAX = 32
 
 /** A revealed line stands this fraction of the window down the page: a third. */
 private const val REVEAL_THIRD = 3f

@@ -124,13 +124,12 @@ internal class SubAddViewModel(
     }
 
     /**
-     * The fields as typed; the link is trimmed, as a pasted link often ends in a space or a newline. A new name leaves
-     * behind the import refused for the old one, and its error with it.
+     * The fields as typed. A new name leaves behind the import refused for the old one, and its error with it.
      */
     fun edit(state: RvAddState) = local.update {
         val renamed = state.name != it.name && (rvAddPhase(it.own, imports.state.value, lanAsking = false) as? RvAddPhase.Failed)?.nameTaken == true
         it.copy(
-            link = state.link.trim(),
+            link = state.link,
             name = state.name,
             userAgent = state.userAgent,
             interval = state.interval,

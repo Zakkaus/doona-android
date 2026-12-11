@@ -298,7 +298,7 @@ private fun ValueField(form: RvRuleForm, problem: String?) {
         value = draft.value,
         onValueChange = {
             typed = true
-            onChange(draft.copy(value = it.trim()))
+            onChange(draft.copy(value = it))
         },
         label = null,
         name = stringResource(
@@ -312,7 +312,10 @@ private fun ValueField(form: RvRuleForm, problem: String?) {
         supporting = if (problem == null) draft.covers(form) else null,
         error = problem?.takeIf { typed },
         // A domain or keyword types on the URL keyboard; an address range (IPv6 among them) needs letters, `:` and `/`.
-        input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = if (draft.kind == RvMatchKind.Cidr) KeyboardType.Ascii else KeyboardType.Uri)),
+        input = RvFieldInputOptions(
+            keyboard = KeyboardOptions(keyboardType = if (draft.kind == RvMatchKind.Cidr) KeyboardType.Ascii else KeyboardType.Uri),
+            accept = { it.trim() },
+        ),
     )
 }
 

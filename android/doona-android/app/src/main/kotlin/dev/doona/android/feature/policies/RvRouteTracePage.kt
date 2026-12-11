@@ -110,9 +110,9 @@ internal fun RvRouteTracePage(
                 RvTextField(value = query.host, onValueChange = { onQuery(query.copy(host = it)) }, label = stringResource(R.string.rv_trace_host))
                 RvTextField(
                     value = query.port,
-                    onValueChange = { onQuery(query.copy(port = it.filter(Char::isDigit))) },
+                    onValueChange = { onQuery(query.copy(port = it)) },
                     label = stringResource(R.string.rv_nodes_port),
-                    input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = KeyboardType.Number)),
+                    input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = KeyboardType.Number), accept = { it.filter(Char::isDigit) }),
                 )
                 RvSegmented(RvTraceProto.entries.map { stringResource(it.label) }, query.proto.ordinal, { onQuery(query.copy(proto = RvTraceProto.entries[it])) })
             }

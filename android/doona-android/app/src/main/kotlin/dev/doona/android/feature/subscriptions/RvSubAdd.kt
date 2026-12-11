@@ -262,7 +262,7 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
         Column(verticalArrangement = Arrangement.spacedBy(RvSpace.formGap)) {
             RvTextField(
                 value = state.link,
-                onValueChange = { onChange(state.copy(link = it.trim())) },
+                onValueChange = { onChange(state.copy(link = it)) },
                 label = stringResource(R.string.rv_add_link),
                 placeholder = RV_LINK_PLACEHOLDER,
                 // An empty field is not yet wrong; anything else 新增 would refuse says why.
@@ -271,6 +271,8 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
                     enabled = editable,
                     keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     sensitive = true,
+                    // A pasted link often ends in a space or a newline.
+                    accept = { it.trim() },
                 ),
             )
             RvTextField(

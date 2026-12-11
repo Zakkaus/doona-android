@@ -57,6 +57,7 @@ internal fun RvFieldStack(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RvSpace.fieldGap), content = content)
 }
 
+/** [accept] gives what the field takes of a text typed or pasted into it; null takes all of it. */
 @Immutable
 internal data class RvFieldInputOptions(
     val enabled: Boolean = true,
@@ -64,6 +65,7 @@ internal data class RvFieldInputOptions(
     val onAction: KeyboardActionHandler? = null,
     val lines: Int = 1,
     val sensitive: Boolean = false,
+    val accept: ((String) -> String)? = null,
 )
 
 private val DefaultFieldInputOptions = RvFieldInputOptions()
@@ -106,7 +108,7 @@ internal fun RvTextField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val ring = if (focused && enabled) colors.positive else null
-    val text = rememberRvFieldText(value, onValueChange)
+    val text = rememberRvFieldText(value, onValueChange, input.accept)
     val inView = rememberRvFieldInView(focused)
     val empty = text.state.text.isEmpty()
     RvFieldBlock(heading) { block ->
@@ -231,16 +233,43 @@ internal fun rememberRvScripted(): OutputTransformation {
 
 /**
  * The [state] of a field whose text its caller owns as a string, as the value-based field had it: an edit reaches the
- * caller as it is made ([input]), and the field shows the caller's text again whenever the two differ after a
- * composition (a reset, or an edit the caller trimmed, filtered or refused), its selection kept where it still fits.
+ * caller as it is made ([input]), and a text the caller sets (a reset, a pasted link) goes into the
+ * field, its selection kept where it still fits. The caller's text can come back late, so one the field handed it and
+ * it has not echoed yet ([sent]) is an echo, as in [RvSourceField].
  */
 @Stable
-internal class RvFieldText(initial: String, onChange: (String) -> Unit) {
+internal class RvFieldText(initial: String, accept: ((String) -> String)?, onChange: (String) -> Unit) {
+    /** The caller's text as the field last saw it. */
+    private var caller = initial
+
+    /** The texts handed to the caller that it has not echoed yet, oldest first. */
+    private val sent = ArrayDeque<String>()
+
     // The cursor starts before the text, where the value-based field put it, not after it, which scrolls a long line to its end.
     val state = TextFieldState(initial, TextRange.Zero)
-    val input = InputTransformation { if (!originalText.contentEquals(asCharSequence())) onChange(toString()) }
+    val input = InputTransformation {
+        val typed = toString()
+        val text = accept?.invoke(typed) ?: typed
+        if (originalText.contentEquals(text)) {
+            if (text != typed) revertAllChanges()
+            return@InputTransformation
+        }
+        if (text != typed) replace(0, length, text)
+        if (sent.size == SENT_MAX) sent.removeFirst()
+        sent.addLast(text)
+        onChange(text)
+    }
 
+    /** The caller's [value] after a composition: one it set goes into the field. */
     fun follow(value: String) {
+        if (value == caller) return
+        caller = value
+        val echo = sent.indexOf(value)
+        if (echo >= 0) {
+            repeat(echo + 1) { sent.removeFirst() }
+            return
+        }
+        sent.clear()
         if (state.text.contentEquals(value)) return
         state.edit {
             val kept = selection
@@ -250,12 +279,12 @@ internal class RvFieldText(initial: String, onChange: (String) -> Unit) {
     }
 }
 
-/** [RvFieldText] for [value]: read here, an edit recomposes the caller, so one the caller did not take is undone. */
+/** [RvFieldText] for [value], which it follows after each composition. */
 @Composable
-internal fun rememberRvFieldText(value: String, onValueChange: (String) -> Unit): RvFieldText {
+internal fun rememberRvFieldText(value: String, onValueChange: (String) -> Unit, accept: ((String) -> String)? = null): RvFieldText {
     val change by rememberUpdatedState(onValueChange)
-    val field = remember { RvFieldText(value) { change(it) } }
-    if (!field.state.text.contentEquals(value)) SideEffect { field.follow(value) }
+    val field = remember { RvFieldText(value, accept) { change(it) } }
+    SideEffect { field.follow(value) }
     return field
 }
 
