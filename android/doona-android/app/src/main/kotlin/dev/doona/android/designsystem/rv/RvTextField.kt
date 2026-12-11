@@ -44,8 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.AndroidClipboard
 import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -186,16 +186,17 @@ private fun Modifier.fieldSemantics(label: String?, name: String?, error: String
 /** Marks selections from a credential-bearing field before Android can show a clipboard preview. */
 @Composable
 internal fun RvSensitiveClipboard(sensitive: Boolean = true, content: @Composable () -> Unit) {
-    if (!sensitive) {
+    // Compose's fields take no other kind: they read the clipboard manager off it for the selection's menu.
+    val clipboard = LocalClipboard.current as? AndroidClipboard
+    if (!sensitive || clipboard == null) {
         content()
         return
     }
-    val clipboard = LocalClipboard.current
     val guarded = remember(clipboard) { SensitiveClipboard(clipboard) }
     CompositionLocalProvider(LocalClipboard provides guarded, content = content)
 }
 
-private class SensitiveClipboard(private val clipboard: Clipboard) : Clipboard by clipboard {
+private class SensitiveClipboard(private val clipboard: AndroidClipboard) : AndroidClipboard by clipboard {
     @SuppressLint("InlinedApi") // Before Android 13 the extra is ignored.
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {
         clipEntry?.clipData?.description?.let { description ->
