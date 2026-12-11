@@ -11,6 +11,17 @@ use tracing_subscriber::{Layer, layer, prelude::*};
 
 static GEO_FAILED: AtomicBool = AtomicBool::new(false);
 
+/// The `reason` of each honk warning that leaves a rule without its Geo data.
+const FAILURES: [&str; 7] = [
+    "asset_missing",
+    "read_failed",
+    "invalid_geosite",
+    "invalid_geoip",
+    "invalid_entry",
+    "empty_geosite",
+    "empty_geoip",
+];
+
 struct GeoFailures;
 
 impl<S: Subscriber> Layer<S> for GeoFailures {
@@ -21,15 +32,11 @@ impl<S: Subscriber> Layer<S> for GeoFailures {
         }
         // The pinned routers report failed expansions and asset I/O via tracing, not Result.
         event.record(&mut |field: &Field, value: &dyn Debug| {
-            if field.name() == "message" {
-                let message = format!("{value:?}");
-                if message.contains("code expanded to zero ")
-                    || message.starts_with("failed to parse retained ")
-                    || message.starts_with("failed to read ")
-                    || message.starts_with("required geo asset not found")
-                {
-                    GEO_FAILED.store(true, Ordering::Relaxed);
-                }
+            // A string field reaches this closure through Debug, so with its quotes.
+            if field.name() == "reason"
+                && FAILURES.contains(&format!("{value:?}").trim_matches('"'))
+            {
+                GEO_FAILED.store(true, Ordering::Relaxed);
             }
         });
     }
