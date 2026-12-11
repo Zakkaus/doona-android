@@ -1,12 +1,15 @@
 package dev.doona.android.app
 
 import android.Manifest
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.engine.Status
+import dev.doona.android.vpn.launchIntent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -34,7 +37,7 @@ class AppRestartTest {
 
     @Test
     fun `a restart while connected opens the connect entry, which connects again`() {
-        val intent = checkNotNull(restartIntent(app, connected = true))
+        val intent = restartIntent(app, connected = true)
         assertEquals(MainActivity.connectIntent(app).component, intent.component)
         assertEquals(MainActivity.ACTION_CONNECT, intent.action)
         assertTrue(intent.flags and RESTART_TASK == RESTART_TASK)
@@ -46,7 +49,7 @@ class AppRestartTest {
 
     @Test
     fun `a restart while disconnected opens the launcher activity and leaves the VPN off`() {
-        val intent = checkNotNull(restartIntent(app, connected = false))
+        val intent = restartIntent(app, connected = false)
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertNotEquals(MainActivity.ACTION_CONNECT, intent.action)
         assertTrue(intent.flags and RESTART_TASK == RESTART_TASK)
@@ -54,6 +57,19 @@ class AppRestartTest {
         ActivityScenario.launch<MainActivity>(intent).use {
             assertEquals(Status.Stopped, app.container.engine.status.value)
         }
+    }
+
+    @Test
+    fun `the launch intent names the app's own launcher activity and asks no package manager, which may rank another launcher first`() {
+        val context = object : ContextWrapper(app) {
+            override fun getPackageManager(): PackageManager = throw AssertionError("the launcher activity is not looked up")
+        }
+
+        val intent = launchIntent(context)
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals(Intent.ACTION_MAIN, intent.action)
+        assertTrue(Intent.CATEGORY_LAUNCHER in intent.categories)
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     }
 
     private companion object {

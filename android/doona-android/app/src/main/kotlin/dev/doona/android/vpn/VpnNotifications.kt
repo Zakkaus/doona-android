@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Process
 import dev.doona.android.R
 import dev.doona.android.app.DoonaApplication
+import dev.doona.android.app.MainActivity
 import dev.doona.android.data.settings.DropNoticeSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.designsystem.rv.RvFormat
@@ -49,9 +50,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** doona's launcher activity; the app lane owns its class. */
+/** Opens doona's own launcher activity: a build with a second launcher (the design sample) must not answer for the app. */
 internal fun launchIntent(context: Context): Intent =
-    checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
+    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /** 活動's mode and main node, read from honk on [DoonaApplication.io]; null when honk cannot be read. */
 internal suspend fun DoonaApplication.mainOutbound(): MainOutbound? = withContext(io) {

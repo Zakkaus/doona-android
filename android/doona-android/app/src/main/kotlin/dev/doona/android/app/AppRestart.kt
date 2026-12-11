@@ -3,6 +3,7 @@ package dev.doona.android.app
 import android.content.Context
 import android.content.Intent
 import dev.doona.android.vpn.active
+import dev.doona.android.vpn.launchIntent
 
 /**
  * 實驗室's 重開 App: starts the app again as a new task and ends this process, so the core starts again and reads what
@@ -12,17 +13,13 @@ import dev.doona.android.vpn.active
  */
 internal fun restartApp(context: Context) {
     val connected = (context.applicationContext as DoonaApplication).container.engine.status.value.active
-    val intent = restartIntent(context, connected) ?: return
+    val intent = restartIntent(context, connected)
     context.startActivity(intent)
     Runtime.getRuntime().exit(0)
 }
 
 /** What [restartApp] starts: the connect entry when the tunnel was up or coming up, else the launcher activity. */
-internal fun restartIntent(context: Context, connected: Boolean): Intent? {
-    val intent = if (connected) {
-        MainActivity.connectIntent(context)
-    } else {
-        context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-    }
+internal fun restartIntent(context: Context, connected: Boolean): Intent {
+    val intent = if (connected) MainActivity.connectIntent(context) else launchIntent(context)
     return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 }
