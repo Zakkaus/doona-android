@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -55,6 +56,10 @@ class GroupViewModelTest {
         val calls = mutableListOf<String>()
         var status: Int? = null
         var failNodes = false
+
+        /** How often an accepted probe is still to say it runs; [probed] are the bodies' targets and members. */
+        var probing = 0
+        val probed = mutableListOf<String>()
         var onNodes: (() -> Unit)? = null
 
         override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
@@ -72,7 +77,7 @@ class GroupViewModelTest {
             "/api/v1/nodes" -> if (failNodes) NativeResponse(500, ERROR) else ok(NODE_LIST).also { onNodes?.invoke() }
             "/api/v1/providers" -> ok(PROVIDERS)
             "/api/v1/groups/$id" -> groups[id]?.let { ok(json(it)) } ?: NativeResponse(404, MISSING)
-            "/api/v1/operations/op-1" -> ok("""{"operation_id":"op-1","kind":"probe","status":"succeeded","result":{"results":[]},"error":null}""")
+            "/api/v1/operations/op-1" -> ok("""{"operation_id":"op-1","kind":"probe","status":"${if (probing-- > 0) "running" else "succeeded"}","result":{"results":[]},"error":null}""")
             else -> NativeResponse(404, MISSING)
         }
 
@@ -91,7 +96,10 @@ class GroupViewModelTest {
 
         private fun probe(path: String, body: String?): NativeResponse {
             if (path != "/api/v1/probes") return NativeResponse(404, MISSING)
-            val target = Json.parseToJsonElement(body!!).jsonObject.getValue("target").jsonObject.getValue("group_id").jsonPrimitive.content
+            val sent = Json.parseToJsonElement(body!!).jsonObject
+            val to = sent.getValue("target").jsonObject
+            probed += "${JsonObject(to - "type")} ${sent["members"]}"
+            val target = (to["group_id"] ?: to.getValue("node_id")).jsonPrimitive.content
             return change("test $target") {}.let { if (it.status == 200) NativeResponse(202, ACCEPTED) else it }
         }
 
@@ -287,6 +295,32 @@ class GroupViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.uiState.value.testing)
         assertEquals(listOf("test $SELECTOR"), honk.calls)
+    }
+
+    @Test
+    fun `a node tapped during a test is chosen at once, and a second 測試 does nothing`() = runTest {
+        val honk = Honk().apply { probing = 3 }
+        val vm = collected(honk)
+        vm.onTest()
+        vm.onTest()
+        vm.onTap("n2")
+        assertEquals(listOf("test $SELECTOR", "select $SELECTOR n2 both"), honk.calls)
+        assertEquals("n2", vm.uiState.value.group?.selectedId)
+        assertTrue(vm.uiState.value.testing)
+
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.testing)
+        assertEquals("one test", 1, honk.calls.count { it.startsWith("test") })
+    }
+
+    @Test
+    fun `testing probes the group's own nodes and the node each member group goes through`() = runTest {
+        val sub = Honk.G("g-sub", "Sub", "selector", NODES, "n2", "n2", false)
+        val deep = Honk.G("g-deep", "Deep", "selector", listOf("g-sub2"), "g-sub2", "g-sub2", false)
+        val sub2 = Honk.G("g-sub2", "Sub2", "selector", listOf("n3"), "n3", "n3", false)
+        val honk = Honk(groups = listOf(Honk.G(SELECTOR, "Streaming", "selector", listOf("n1", "g-sub", "g-deep"), "n1", "n1", false), sub, deep, sub2))
+        collected(honk).onTest()
+        assertEquals(listOf("""{"group_id":"$SELECTOR"} ["n1"]""", """{"group_id":"g-sub"} ["n2"]""", """{"node_id":"n3"} null"""), honk.probed.sorted())
     }
 
     @Test

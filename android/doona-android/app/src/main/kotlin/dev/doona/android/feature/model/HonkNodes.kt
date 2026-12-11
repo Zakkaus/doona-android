@@ -18,8 +18,8 @@ import kotlin.math.roundToInt
  * the average of its last ten that the same observation gives (owner, q-latency-trend 2026-11-26); none before ten, and
  * none for [tested], which carries no average. [providers] names the subscription
  * by id; a node added by its link ([isInline]) is 組態內. A page that has just tested the node passes that test's result as
- * [tested], which stands for the last probe. [inGroups], by node, stands in for a stability the node
- * has none of.
+ * [tested], which stands for the last probe. [inGroups], by node, stands in for a stability of fewer
+ * rounds.
  */
 internal fun rvNode(node: Node, providers: Map<String, Provider>, places: NodePlaces, tested: HealthObservation? = null, inGroups: Map<String, ProbeStability> = emptyMap()): RvNode {
     val placed = places.of(node.name)
@@ -49,7 +49,7 @@ internal fun rvNode(node: Node, providers: Map<String, Provider>, places: NodePl
         shareable = node.providerId != null && node.hops == null,
         trendMs = trend,
         hops = node.hops,
-        stability = node.stability ?: inGroups[node.id],
+        stability = listOfNotNull(node.stability, inGroups[node.id]).maxByOrNull { it.attempts },
     )
 }
 

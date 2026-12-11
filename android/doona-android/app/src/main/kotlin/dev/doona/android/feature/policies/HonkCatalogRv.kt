@@ -8,9 +8,11 @@ import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.honk.ColdSamples
 import dev.doona.android.honk.Group
+import dev.doona.android.honk.HealthState
 import dev.doona.android.honk.MemberKind
 import dev.doona.android.honk.PolicyKind
 import dev.doona.android.honk.Transport
+import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.timed
 import kotlin.math.roundToInt
 
@@ -63,13 +65,14 @@ private fun rvMemberState(state: String): RvMemberState? = when (state) {
 /**
  * The latency of this group's cold end-to-end health observation over TCP of the node its TCP selection ends on
  * ([timed]), the measure a node's row shows; null without one, as a node's own probe or another network's says nothing
- * of this group's path. The last test doona ran of this group ([ColdSamples.group]) comes first: honk's rows do not
- * keep it.
+ * of this group's path. The last test doona ran of that node, for this group or not ([ColdSamples]), comes first:
+ * honk's rows do not keep it.
  */
 internal fun Group.tcpLatencyMs(): Int? {
     val leaf = leafNodeId() ?: return null
-    val tested = ColdSamples.group(id, leaf)
-    return (tested ?: runtime.health.firstNotNullOfOrNull { seen -> seen.latencyMs?.takeIf { seen.transport == Transport.Tcp && seen.leafNodeId == leaf && timed(seen.measurement, seen.warmth) } })?.roundToInt()
+    val tested = listOfNotNull(ColdSamples.group(id, leaf), ColdSamples.node(leaf)).maxByOrNull { epochMs(it.observedAt) }
+    if (tested != null) return tested.latencyMs?.takeIf { tested.state == HealthState.Healthy }?.roundToInt()
+    return runtime.health.firstNotNullOfOrNull { seen -> seen.latencyMs?.takeIf { seen.transport == Transport.Tcp && seen.leafNodeId == leaf && timed(seen.measurement, seen.warmth) } }?.roundToInt()
 }
 
 /** The node this group's TCP selection ends on, through any nested groups, as honk resolves it; null before it chose one. */

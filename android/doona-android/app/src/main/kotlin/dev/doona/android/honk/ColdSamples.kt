@@ -25,8 +25,8 @@ internal object ColdSamples {
     /** The last cold result of node [id]. */
     fun node(id: String): HealthObservation? = nodes[id]
 
-    /** The last cold latency of [leafId] for group [groupId]; null for a timeout or no test. */
-    fun group(groupId: String, leafId: String): Double? = groups[groupId to leafId]?.takeIf { it.state == HealthState.Healthy }?.latencyMs
+    /** The last cold result of [leafId] for group [groupId]. */
+    fun group(groupId: String, leafId: String): HealthObservation? = groups[groupId to leafId]
 
     /** Forgets every result, for tests that share this process. */
     fun clear() {

@@ -169,6 +169,7 @@ internal class PoliciesViewModel(
      * allowed ([retested]).
      */
     fun testAll() {
+        if (PolicyAction.TestAll in running.value) return
         val groups = read.value?.policies?.groups ?: return
         perform(PolicyAction.TestAll) {
             val probes = NativeProbes(api)

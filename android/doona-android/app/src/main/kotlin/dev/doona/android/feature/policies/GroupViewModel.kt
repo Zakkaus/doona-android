@@ -27,9 +27,11 @@ import dev.doona.android.honk.MemberKind
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeProbes
+import dev.doona.android.honk.Node
 import dev.doona.android.honk.PolicyKind
 import dev.doona.android.honk.SelectionNetwork
 import dev.doona.android.honk.memberStability
+import dev.doona.android.honk.nodeIds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -151,23 +153,28 @@ internal class GroupViewModel(
     fun onApply(to: RvApplyTo) = local.update { it.copy(apply = to) }
 
     /**
-     * Probes the nodes of this group and of its member groups; the page shows the test running until honk has recorded the results. Nodes Android's
-     * local network refusal failed are tested again once access is allowed ([retested]).
+     * Probes the nodes of this group and, of each member group, the one it goes through now; the page shows the test
+     * running until honk has recorded the results, and other changes do not wait for it. Nodes Android's local network
+     * refusal failed are tested again once access is allowed ([retested]).
      */
     fun onTest() {
-        val groups = read.value?.groups?.values ?: return
+        val shown = read.value ?: return
+        if (testing.value) return
         testing.value = true
-        perform(GroupAction.Test) {
-            try {
-                val probed = localNetwork.retested(withContext(io) { probes.groups(groups) }, catalog, probes, io)
+        viewModelScope.launch {
+            val test = attempt {
+                val results = withContext(io) { probes.groups(shown.groups.values, shown.leaves) { if (it.id == groupId) it.nodeIds() else it.nodeIds().filter { id -> id == it.leafNodeId() } } }
+                localNetwork.retested(results, catalog, probes, io)
+            }
+            perform(GroupAction.Test, again = ::onTest) {
+                testing.value = false
+                val probed = test.getOrThrow()
                 tested = probed.results.byNode()
                 if (probed.refused) {
                     // The results still show, under the refusal's banner.
                     load()
                     throw EngineException(ErrorCode.LocalNetwork)
                 }
-            } finally {
-                testing.value = false
             }
         }
     }
@@ -178,12 +185,12 @@ internal class GroupViewModel(
     }
 
     /** Runs a change after those before it, then shows its failure or reads again if it did not already read back. */
-    private fun perform(action: GroupAction, choice: RvApplyChoice? = null, call: suspend () -> Unit) {
+    private fun perform(action: GroupAction, choice: RvApplyChoice? = null, again: (() -> Unit)? = null, call: suspend () -> Unit) {
         if (choice != null) local.update { it.copy(pending = choice) }
         viewModelScope.launch {
             changes.withLock {
                 val error = attempt { call() }.exceptionOrNull()
-                retry = error?.let { { perform(action, choice, call) } }
+                retry = error?.let { again ?: { perform(action, choice, again, call) } }
                 failure.value = error?.let { GroupFailure(action, it.errorCode()) }
                 if (error == null && action != GroupAction.Apart) load()
                 if (choice != null) local.update { if (it.pending === choice) it.copy(pending = null) else it }
@@ -212,6 +219,7 @@ internal class GroupViewModel(
         val groups = (group.members.filter { it.kind == MemberKind.Group }.mapNotNull { groupOrNull(it.id) } + group).associateBy { it.id }
         val nodes = nodeList.await()
         val providers = providerList.await()
+        val leaves = groups.values.mapNotNullTo(HashSet()) { it.leafNodeId() }
         val byProvider = providers.associateBy { it.id }
         val inGroups = groups.values.memberStability()
         val mapped = rvPolicyGroup(group, groups, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id], inGroups) })
@@ -221,6 +229,7 @@ internal class GroupViewModel(
         Read(
             source = group,
             groups = groups,
+            leaves = nodes.filter { it.id in leaves },
             group = mapped,
             subscriptions = providers.filter { it.id in held }.map { rvSubscription(it) },
             tcpId = mapped.selectedId,
@@ -253,12 +262,14 @@ internal class GroupViewModel(
     private data class Local(val apart: Boolean, val apply: RvApplyTo, val pending: RvApplyChoice? = null)
 
     /**
-     * One read: [source] is honk's group, null when honk has no such group, and [groups] it and its member groups by id.
+     * One read: [source] is honk's group, null when honk has no such group, and [groups] it and its member groups by id,
+     * [leaves] the nodes those go through now.
      * [tcpId] and [udpId] name the member each network uses, a node or a group.
      */
     private data class Read(
         val source: Group?,
         val groups: Map<String, Group>,
+        val leaves: List<Node>,
         val group: RvPolicyGroup?,
         val subscriptions: List<RvSubscription>,
         val tcpId: String,
@@ -267,7 +278,7 @@ internal class GroupViewModel(
         val nowEpochMs: Long,
     ) {
         companion object {
-            val None = Read(null, emptyMap(), null, emptyList(), "", "", isScore = false, nowEpochMs = 0L)
+            val None = Read(null, emptyMap(), emptyList(), null, emptyList(), "", "", isScore = false, nowEpochMs = 0L)
         }
     }
 

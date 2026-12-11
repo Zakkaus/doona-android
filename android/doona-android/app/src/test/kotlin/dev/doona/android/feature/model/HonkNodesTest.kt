@@ -87,6 +87,14 @@ class HonkNodesTest {
     }
 
     @Test
+    fun aNodeIsAsSteadyAsTheMoreRoundsSay() {
+        val own = node("inline", """{"transport":"tcp","state":"healthy","latency_ms":20,"observed_at":"2026-11-22T06:00:00Z","error":null,"stability":{"attempts":3,"successes":3,"jitter_ms":1}}""")
+        fun shown(inGroup: Int) = rvNode(own, emptyMap(), NOWHERE, inGroups = mapOf(own.id to ProbeStability(inGroup, 1, 2.0))).stability?.attempts
+
+        assertEquals(10 to 3, shown(10) to shown(1))
+    }
+
+    @Test
     fun theTrendIsTheLatencyLessTheAverageOfTen() {
         val faster = rvNode(probed("healthy", 45.0, 51.4), emptyMap(), NOWHERE)
         val young = rvNode(probed("healthy", 45.0, null), emptyMap(), NOWHERE)

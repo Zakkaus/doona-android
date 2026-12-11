@@ -13,27 +13,29 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
+internal fun Group.nodeIds(): List<String> = members.filter { it.kind == MemberKind.Node }.map { it.id }
+
 /** honk's probes through its native API. Blocking: run on `Dispatchers.IO`. */
 internal class NativeProbes(private val api: NativeApi) {
     /**
      * Tests the nodes of each of [groups], then each user node of [nodes] in none of them on its own, by HTTP over TCP,
      * from cold, and waits until every admitted probe ends. Groups with one check URL measure a node alike, so one of
      * them tests it for all. A member group is not tested: its own nodes are, when it is one of [groups]. Targets go four
-     * at a time (honk runs at most four probe jobs). A target or a list that fails does not stop the others, but a busy
+     * at a time (honk runs at most four probe jobs). [ids] are the nodes a group tests. A target or a list that fails does not stop the others, but a busy
      * honk stops everything after its batch, or after the list it refused; the first failure is thrown at the end.
      * Returns every result.
      */
-    suspend fun groups(groups: Collection<Group>, nodes: List<Node> = emptyList()): List<ProbeResultItem> {
+    suspend fun groups(groups: Collection<Group>, nodes: List<Node> = emptyList(), ids: (Group) -> List<String> = { it.nodeIds() }): List<ProbeResultItem> {
         val results = mutableListOf<ProbeResultItem>()
         val keep = { items: List<ProbeResultItem> -> synchronized(results) { results += items } }
         val groupTests = groups.groupBy { it.config?.checkUrl }.values.flatMap { alike ->
             val taken = mutableSetOf<String>()
-            alike.sortedByDescending { it.nodeIds().size }.mapNotNull { group ->
-                val ids = group.nodeIds().filter(taken::add)
-                if (ids.isEmpty()) null else suspend { probeGroup(group, ids, alike, keep) }
+            alike.sortedByDescending { ids(it).size }.mapNotNull { group ->
+                val tested = ids(group).filter(taken::add)
+                if (tested.isEmpty()) null else suspend { probeGroup(group, tested, alike, keep) }
             }
         }
-        val grouped = groups.flatMapTo(mutableSetOf()) { it.nodeIds() }
+        val grouped = groups.flatMapTo(mutableSetOf(), ids)
         val single = nodes.filter { it.providerId != null && it.id !in grouped }.distinctBy { it.id }
         val nodeTests = single.map { target -> suspend { attempt { keep(node(target.id)) } } }
         var failure: EngineException? = null
@@ -47,36 +49,50 @@ internal class NativeProbes(private val api: NativeApi) {
         return results
     }
 
-    /**
-     * Probes nodes [ids] of [group], a list at a time, for every group of [alike]; returns the first failure, or a
-     * refusal at once when honk is busy. A list whose slow nodes used up its time leaves others unmeasured: those go
-     * again in lists honk starts whole.
-     */
-    private suspend fun probeGroup(group: Group, ids: List<String>, alike: List<Group>, keep: (List<ProbeResultItem>) -> Unit): EngineException? {
+    /** Probes nodes [ids] of [group], a list at a time, for every group of [alike]; returns the first failure, or a refusal at once when honk is busy. */
+    private suspend fun probeGroup(group: Group, ids: List<String>, alike: List<Group>, keep: (List<ProbeResultItem>) -> Unit): EngineException? =
+        eachList(ids.chunked(MAX_MEMBERS)) { list ->
+            val failed = probeList(group, list, alike, keep)
+            if (failed == null || failed.code in UNSPLIT || list.size == 1) return@eachList failed
+            eachList(list.chunked(if (list.size <= TESTED_ALONE) 1 else (list.size + 1) / 2)) { probeList(group, it, alike, keep) }
+        }
+
+    private suspend fun eachList(lists: List<List<String>>, test: suspend (List<String>) -> EngineException?): EngineException? {
         var failed: EngineException? = null
-        val lists = ArrayDeque(ids.chunked(MAX_MEMBERS))
-        while (lists.isNotEmpty()) {
-            val members = lists.removeFirst()
-            val error = attempt {
-                val probed = probe(body(group.id, members))
-                val items = if (members.size > STARTED_AT_ONCE) probed else probed.unanswered()
-                val unmeasured = items.groupBy { it.memberId }.filterValues { rows -> rows.all { it.state == HealthState.Unknown } && rows.any { it.error == DEADLINE } }.keys
-                val measured = items.filter { it.memberId !in unmeasured }
-                alike.forEach { ColdSamples.recordGroup(it.id, measured) }
-                ColdSamples.recordNodes(measured)
-                keep(measured)
-                lists += unmeasured.chunked(STARTED_AT_ONCE)
-            }
+        for (list in lists) {
+            val error = test(list)
             if (error?.code == ErrorCode.Busy) return error
             failed = failed ?: error
         }
         return failed
     }
 
-    private fun Group.nodeIds() = members.filter { it.kind == MemberKind.Node }.map { it.id }
+    /**
+     * Probes nodes [ids] of [group] as one list. A list whose slow nodes used up its time leaves others unmeasured: those
+     * go again, [TRIES] times in all, and one still unmeasured then is a node that did not answer.
+     */
+    private suspend fun probeList(group: Group, ids: List<String>, alike: List<Group>, keep: (List<ProbeResultItem>) -> Unit): EngineException? = attempt {
+        var members = ids
+        for (left in TRIES - 1 downTo 0) {
+            val items = probe(body(group.id, members)).unanswered(if (left > 0) AT_ONCE else Int.MAX_VALUE)
+            val unmeasured = items.groupBy { it.memberId }.filterValues { rows -> rows.all { it.state == HealthState.Unknown } && rows.any { it.error == DEADLINE } }.keys
+            val measured = items.filter { it.memberId !in unmeasured }
+            alike.forEach { ColdSamples.recordGroup(it.id, measured) }
+            ColdSamples.recordNodes(measured)
+            keep(measured)
+            members = unmeasured.toList()
+            if (members.isEmpty()) break
+        }
+    }
 
-    /** These results of a probe that started every check at once: one that ran out of time is a node that did not answer. */
-    private fun List<ProbeResultItem>.unanswered() = map { if (it.error == DEADLINE) it.copy(state = HealthState.Unavailable) else it }
+    /**
+     * These results with the first [running] checks that ran out of time as nodes that did not answer: honk starts a
+     * list's checks in the order of its rows, so the later ones never ran.
+     */
+    private fun List<ProbeResultItem>.unanswered(running: Int): List<ProbeResultItem> {
+        var late = 0
+        return map { if (it.error == DEADLINE && late++ < running) it.copy(state = HealthState.Unavailable) else it }
+    }
 
     private suspend fun attempt(call: suspend () -> Unit): EngineException? = try {
         call()
@@ -97,7 +113,7 @@ internal class NativeProbes(private val api: NativeApi) {
             put("ip_version", "any")
             put("warmth", "cold")
         }.toString()
-        return probe(body).unanswered().also(ColdSamples::recordNodes)
+        return probe(body).unanswered(AT_ONCE).also(ColdSamples::recordNodes)
     }
 
     /**
@@ -123,11 +139,11 @@ internal class NativeProbes(private val api: NativeApi) {
         return api.read("POST", "/api/v1/x-honk/exit-ip", HonkExitIp.serializer(), body)
     }
 
-    /** Runs one probe; while honk has no room for it (429, thirty a minute), waits as long as honk says. */
+    /** Runs one probe; while honk has no room for it (429, thirty a minute), waits as long as honk says, 5 seconds at least: a refused request counts too. */
     private suspend fun probe(body: String): List<ProbeResultItem> {
         var response = api.call("POST", PROBES, body)
         while (response.status == 429) {
-            delay(response.retryAfterSeconds.coerceAtLeast(1) * 1_000L)
+            delay(response.retryAfterSeconds.coerceAtLeast(5) * 1_000L)
             response = api.call("POST", PROBES, body)
         }
         val accepted = nativeJson.decodeFromString(OperationAccepted.serializer(), response.expectOk("POST", PROBES))
@@ -161,8 +177,16 @@ internal class NativeProbes(private val api: NativeApi) {
         /** honk's limit on one list. */
         const val MAX_MEMBERS = 64
 
-        /** The nodes whose IPv4 and IPv6 checks honk runs together, ten at a time. */
-        const val STARTED_AT_ONCE = 5
+        /** The checks honk runs together. */
+        const val AT_ONCE = 10
+
+        const val TRIES = 3
+
+        /** The largest list that, when it fails, goes again one node at a time rather than in halves. */
+        const val TESTED_ALONE = 10
+
+        /** The failures of a list that smaller lists would not avoid. */
+        val UNSPLIT = setOf(ErrorCode.Busy, ErrorCode.ProbeIncomplete)
 
         /** honk's error for a check its job's 30 seconds ended, or never reached. */
         const val DEADLINE = "deadline"

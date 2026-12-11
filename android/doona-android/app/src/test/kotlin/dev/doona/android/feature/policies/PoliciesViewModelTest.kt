@@ -270,11 +270,13 @@ class PoliciesViewModelTest {
         advanceUntilIdle()
 
         vm.testAll()
+        vm.testAll()
         vm.updateSubscriptions()
         assertEquals(setOf(PolicyAction.TestAll, PolicyAction.Update), vm.uiState.value.running)
 
         advanceUntilIdle()
         assertEquals(emptySet<PolicyAction>(), vm.uiState.value.running)
+        assertEquals("the second tap tests nothing", 1, writes().count { it == "POST /api/v1/probes" })
     }
 
     @Test
