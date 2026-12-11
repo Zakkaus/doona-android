@@ -42,8 +42,7 @@ internal fun ActivitySkeleton(mode: RvRouteMode?, node: String) {
         RvSkeletonRow(0, chevron = true, title = stringResource(R.string.act_mode), subtitleText = modeText(mode))
         val role = stringResource(if (mode == RvRouteMode.Rule || mode == null) R.string.rv_main_node else R.string.nav_nodes)
         RvSkeletonRow(1, end = RvSkeletonEnd.Latency, title = node, subtitleText = role, titleKeepWords = false)
-        RvSkeletonRow(2, title = stringResource(R.string.rv_exit_ip), subtitleText = RV_NO_VALUE)
-        repeat(RULE_ROWS) { RvSkeletonRow(it + 3, end = RvSkeletonEnd.Value) }
+        repeat(RULE_ROWS) { RvSkeletonRow(it + 2, end = RvSkeletonEnd.Value) }
         RulesScope()
         RvSkeletonSeeAll()
     }

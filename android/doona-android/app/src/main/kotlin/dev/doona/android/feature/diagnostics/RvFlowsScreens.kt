@@ -26,6 +26,7 @@ import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvEndSub
 import dev.doona.android.designsystem.rv.RvEndValue
+import dev.doona.android.designsystem.rv.RvEndValues
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFlag
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -122,7 +123,7 @@ private fun FlowLine(flow: RvFlow, onClick: () -> Unit) {
         titleOverflow = TextOverflow.MiddleEllipsis,
         subtitleKeepWords = false,
     ) {
-        Column(horizontalAlignment = Alignment.End) {
+        RvEndValues {
             RvEndValue(stringResource(flow.state.label), flow.state.trouble)
             RvEndSub(clock)
         }

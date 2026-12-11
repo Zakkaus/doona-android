@@ -26,7 +26,7 @@
         <item quantity="other">檢視全部 %1$d 條</item>
     </plurals>
     <plurals name="rv_policy_domains">
-        <item quantity="other">%1$s 等 %2$d 個網域</item>
+        <item quantity="other">%1$s 等 %2$d\u00A0個網域</item>
     </plurals>
     <string name="rv_policy_kind_domain">網域</string>
     <string name="rv_policy_lan">區域網路</string>

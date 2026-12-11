@@ -41,6 +41,7 @@ import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvEndSub
 import dev.doona.android.designsystem.rv.RvEndValue
+import dev.doona.android.designsystem.rv.RvEndValues
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -338,7 +339,7 @@ internal fun RvConnectionRow(connection: RvConnection, nowEpochMs: Long, onClick
         titleOverflow = TextOverflow.MiddleEllipsis,
         subtitleKeepWords = false,
     ) {
-        Column(horizontalAlignment = Alignment.End) {
+        RvEndValues {
             // The bytes cross-fade as the figure shown changes, as 活動's day usage does; the age only counts.
             RvValueFade(bytes, Alignment.TopEnd) { RvEndValue(it) }
             RvEndSub(age)

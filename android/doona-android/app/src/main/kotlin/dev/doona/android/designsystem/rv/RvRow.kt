@@ -1,6 +1,5 @@
 package dev.doona.android.designsystem.rv
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,39 +13,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -95,6 +87,10 @@ import kotlin.math.roundToInt
  * highlighted as all honk text is ([RvCodeText]) in the code view's own line boxes. A subtitle that says an action
  * failed is [subtitleError]. A row that cannot be used now is not [enabled] ([rvDisabled]): faded, no press, and read
  * disabled; its caller drops the chevron when nothing opens.
+ *
+ * From font scale [RV_OWN_LINE_SCALE] up every row with a [leading] visual, settings rows aside, stands alike: its
+ * values ([titleEnd], [subtitleEnd], a [trailing] value: [rvEndText]) take a line of their own under the text, from
+ * the text's start ([RvEndLine]), whether or not they would fit beside it; a chevron or a control stays at the end.
  */
 @Composable
 internal fun RvRow(
@@ -130,6 +126,8 @@ internal fun RvRow(
     val lineWise = titleEnd != null || subtitleEnd != null
     val end = trailing ?: action
     val beside = end != null && !lineWise
+    val ownLine = leading != null && !settings && LocalDensity.current.fontScale >= RV_OWN_LINE_SCALE
+    val side = remember(ownLine) { RvEndSide(ownLine) }
     // A settings row is the two-line height with or without a subtitle, so a card's rows stand even (owner, 2026-12-01).
     val minHeight = if (subtitle == null && !settings) RvSize.rowOneLine else RvSize.rowTwoLine
     val card = rvCardRow(minHeight == RvSize.rowTwoLine)
@@ -138,7 +136,7 @@ internal fun RvRow(
     val hue = if (subtitleError) Rv.colors.error else Rv.colors.textSecondary
     val subtitleText = subtitle?.let { rememberRowText(it, Rv.type.rowSub, subtitleLines, subtitleKeepWords, subtitleWhole, hue) }
     // LAYOUT-RULES.md R9: with a subtitle the disc's top is the title's top, so the text publishes where its title starts.
-    val top = subtitle != null
+    val top = subtitle != null || (ownLine && lineWise)
     val firstLine = if (settings || (endFirstLine && top)) maxOf(RvSize.rowOneLine - RvSpace.rowTextInset * 2, rvOneLine(title, Rv.type.rowTitle, lineBox = !titleCode)) else null
     // A settings row's text publishes its title's top with or without a subtitle: its disc and end stand on its first line.
     val anchored = top || settings
@@ -164,19 +162,22 @@ internal fun RvRow(
 
                 top -> Box(Modifier.alignBy { 0 }) { it() }
 
+                // A value that may go under the title: the disc's top is then the title's, as with a subtitle; else it is centred.
+                ownLine && beside -> Box(Modifier.alignBy { part -> if (side.wentUnder) 0 else part.measuredHeight / 2 }) { it() }
+
                 else -> it()
             }
             Spacer(Modifier.width(RvSpace.rowGap))
         }
         val text = when {
             settings && leading != null -> Modifier.weight(1f).alignBy(RvFirstLineMiddle)
-            top -> Modifier.weight(1f).alignBy(RvTitleTop)
+            top || (ownLine && beside) -> Modifier.weight(1f).alignBy(RvTitleTop)
             else -> Modifier.weight(1f)
         }.then(if (settings) Modifier.testTag(RvRowPart.SETTINGS_ROW) else Modifier)
         if (beside) {
-            TextBesideEnd(titleText, subtitleText, titleOverflow, EndAt(firstLine, tall = action != null, settings = settings), end, anchored, text, minHeight)
+            TextBesideEnd(titleText, subtitleText, titleOverflow, EndAt(firstLine, tall = action != null, settings = settings, side), end, anchored, text, minHeight)
         } else {
-            RowTextBlock(titleText, subtitleText, titleOverflow, LineEnds(titleEnd, subtitleEnd, endBusy), minHeight, anchored, text, firstLine.takeIf { settings })
+            RowTextBlock(titleText, subtitleText, titleOverflow, LineEnds(titleEnd, subtitleEnd, endBusy, side), minHeight, anchored, text, firstLine.takeIf { settings })
         }
         if (!beside) end?.let { Row(Modifier.rvGapBefore(), verticalAlignment = Alignment.CenterVertically) { it() } }
     }
@@ -233,12 +234,12 @@ private fun Modifier.rvGapBefore(): Modifier = layout { measurable, constraints 
  * Where a row's end beside its text stands: centred on the row, or, with a [line] (the title's first line: [RvRow]'s
  * endFirstLine with a subtitle, or a [settings] row's), centred on that line; a [tall] end (an in-card button, [RvRow]'s
  * action) at least as tall as that line, in a row with a subtitle, has its top on the title's top instead (Table 0). A
- * [settings] row's end stands in a room as tall as its line and never goes under its text.
+ * [settings] row's end stands in a room as tall as its line and never goes under its text. [side] is where the row's end goes.
  */
-private class EndAt(val line: Dp?, val tall: Boolean, val settings: Boolean)
+private class EndAt(val line: Dp?, val tall: Boolean, val settings: Boolean, val side: RvEndSide)
 
-/** A line-wise row's ends ([RvRow]'s titleEnd and subtitleEnd), and whether a busy bar stands in for them. */
-private class LineEnds(val title: (@Composable () -> Unit)?, val subtitle: (@Composable () -> Unit)?, val busy: Boolean)
+/** A line-wise row's ends ([RvRow]'s titleEnd and subtitleEnd), and whether a busy bar stands in for them, on their [side]. */
+private class LineEnds(val title: (@Composable () -> Unit)?, val subtitle: (@Composable () -> Unit)?, val busy: Boolean, val side: RvEndSide)
 
 /**
  * [RvRow]'s text where no end stands beside it in a trailing column: line-wise with its [ends] ([LineWiseText]), the
@@ -273,36 +274,47 @@ private fun LineWiseEnds(titleText: RowText, subtitleText: RowText?, titleOverfl
     val barShown by remember { derivedStateOf { bar.value > 0f } }
     if (ends.busy || barShown) {
         val shown: (@Composable () -> Unit) -> @Composable () -> Unit = if (ends.busy) ::hidden else { end -> { Box(Modifier.graphicsLayer { alpha = 1f - bar.value }) { end() } } } // literal: the ends show what the bar has left
-        BusyAtEnd(modifier, { bar.value }) {
-            LineWiseText(titleText, subtitleText, titleOverflow, ends.title?.let(shown), ends.subtitle?.let(shown), minHeight, top, Modifier)
+        BusyAtEnd(modifier, ends.side.ownLine, { bar.value }) {
+            LineWiseText(titleText, subtitleText, titleOverflow, LineEnds(ends.title?.let(shown), ends.subtitle?.let(shown), ends.busy, ends.side), minHeight, top, Modifier)
         }
     } else {
-        LineWiseText(titleText, subtitleText, titleOverflow, ends.title, ends.subtitle, minHeight, top, modifier)
+        LineWiseText(titleText, subtitleText, titleOverflow, ends, minHeight, top, modifier)
     }
 }
 
 /**
  * A line-wise row's title and subtitle, each with its end ([RowLine]). An end's text stands on its text's line, so it
  * takes its role's Latin line box too ([LocalRvRowLine]): a line's height then depends on no script, nor on whether its
- * end shows (節點's change, mixed, beside a subtitle held to the Latin box).
+ * end shows (節點's change, mixed, beside a subtitle held to the Latin box). Ends on a line of their own ([RvEndSide])
+ * share it, under both.
  */
 @Composable
 private fun LineWiseText(
     title: RowText,
     subtitle: RowText?,
     titleOverflow: TextOverflow,
-    titleEnd: (@Composable () -> Unit)?,
-    subtitleEnd: (@Composable () -> Unit)?,
+    ends: LineEnds,
     minHeight: Dp,
     top: Boolean,
     modifier: Modifier,
 ) {
+    val own = ends.side.ownLine
     val lines: @Composable () -> Unit = {
-        RowLine(titleEnd?.let(::onLine), title.takeIf { titleOverflow == TextOverflow.Ellipsis }, figure = true) {
+        RowLine(ends.title?.takeUnless { own }?.let(::onLine), title.takeIf { titleOverflow == TextOverflow.Ellipsis }, figure = true) {
             title.Shown(overflow = titleOverflow)
         }
         subtitle?.let {
-            UnderTitle { RowLine(subtitleEnd?.let(::onLine), it) { it.Shown() } }
+            UnderTitle { RowLine(ends.subtitle?.takeUnless { own }?.let(::onLine), it) { it.Shown() } }
+        }
+        if (own) {
+            UnderTitle {
+                CompositionLocalProvider(LocalRvEndSide provides ends.side) {
+                    RvEndLine {
+                        ends.title?.let { onLine(it)() }
+                        ends.subtitle?.let { onLine(it)() }
+                    }
+                }
+            }
         }
     }
     if (top) RowTextColumn(minHeight, modifier, content = lines) else Column(modifier.padding(vertical = RvSpace.rowTextInset)) { lines() }
@@ -340,36 +352,16 @@ private fun UnderTitle(line: @Composable () -> Unit) {
 /** [end] on a row's line: its text in its role's Latin line box ([LocalRvRowLine]). */
 private fun onLine(end: @Composable () -> Unit): @Composable () -> Unit = { CompositionLocalProvider(LocalRvRowLine provides true) { Box(Modifier.testTag(RvRowPart.LINE_END)) { end() } } }
 
-/**
- * A name a user gave (a group's, a node's) as the end of a row's title line ([RvRow]'s `titleEnd`), in the row's value
- * type at the line's end. It takes as many lines as a title ([RV_ROW_TITLE_LINES]) with the platform's breaks, as a name
- * keeps them, so a name too long to stand beside its title wraps where it goes under the title rather than being cut.
- */
-@Composable
-internal fun RvRowEndName(name: String) = RvText(name, Rv.type.rowValue, align = TextAlign.End, maxLines = RV_ROW_TITLE_LINES, keepWords = false)
-
-/** A row's value on its title's line, in the row's value type; [trouble] in the error hue. */
-@Composable
-internal fun RvEndValue(text: String, trouble: Boolean = false) {
-    RvText(text, Rv.type.rowValue, color = if (trouble) Rv.colors.error else Rv.colors.text, align = TextAlign.End)
-}
-
-/** A row's second value on its subtitle's line, in secondary text. */
-@Composable
-internal fun RvEndSub(text: String) {
-    RvText(text, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)
-}
-
 /** [end] keeping its room, neither drawn nor read out. */
 private fun hidden(end: @Composable () -> Unit): @Composable () -> Unit = { Box(Modifier.alpha(0f).clearAndSetSemantics {}) { end() } }
 
 /**
  * A line-wise row's [text] with a busy bar at its end, in place of its hidden ends: on the line of the title's end
- * where that end went under the title ([RvEndUnder]), where its figure stands at rest; else centred on the text. The
- * bar is drawn at [alpha], so it can fade out as the ends fade in.
+ * where that end went under the title ([RvEndUnder]), where its figure stands at rest, at that
+ * line's start where the ends have a line of their own ([ownLine]); else centred on the text. The bar is drawn at [alpha], so it can fade out as the ends fade in.
  */
 @Composable
-private fun BusyAtEnd(modifier: Modifier, alpha: () -> Float, text: @Composable () -> Unit) {
+private fun BusyAtEnd(modifier: Modifier, ownLine: Boolean, alpha: () -> Float, text: @Composable () -> Unit) {
     Layout({
         text()
         RvBusy(Modifier.width(RvSize.busy).testTag(RvPart.BUSY).graphicsLayer { this.alpha = alpha() })
@@ -384,7 +376,7 @@ private fun BusyAtEnd(modifier: Modifier, alpha: () -> Float, text: @Composable 
             shown.place(at)
             val line = shown[RvEndUnder]
             val barAt = Alignment.CenterEnd.align(IntSize(bar.width, bar.height), size, layoutDirection)
-            bar.place(barAt.x, if (line == AlignmentLine.Unspecified) barAt.y else at.y + line - bar.height / 2)
+            bar.place(if (ownLine) at.x else barAt.x, if (line == AlignmentLine.Unspecified) barAt.y else at.y + line - bar.height / 2)
         }
     }
 }
@@ -396,12 +388,13 @@ private fun BusyAtEnd(modifier: Modifier, alpha: () -> Float, text: @Composable 
  * its latency at a large font size, `Trojan /` over `香港`), both take the whole line and the end goes under them, on the
  * line's end, its top where the text's last line ends ([LocalRvEndSide] tells its parts, which then share its first
  * line). The end is centred on the whole text, so a line that wraps well beside it may (the picker's `Hong Kong 02` over
- * `IPLC`), unless only part of the end shows ([besideShown]).
+ * `IPLC`), unless only part of the end shows ([besideShown]). On a row whose values have a line of their own
+ * ([RvEndSide.ownLine]) an end that is one ([RvEndText]) goes under the text whatever fits, from the text's start.
  */
 @Composable
 private fun TextBesideEnd(titleText: RowText, subtitleText: RowText?, titleOverflow: TextOverflow, endAt: EndAt, trailing: @Composable () -> Unit, top: Boolean, modifier: Modifier, minHeight: Dp) {
     val measurer = rememberTextMeasurer()
-    val side = remember { RvEndSide() }
+    val side = endAt.side
     Layout(
         {
             titleText.Shown(overflow = titleOverflow)
@@ -426,17 +419,13 @@ private fun TextBesideEnd(titleText: RowText, subtitleText: RowText?, titleOverf
         val gap = RvSpace.trailingGap.roundToPx()
         val least = minHeight.roundToPx()
         val under = if (subtitleText != null) RvSpace.titleToSubtitle.roundToPx() else 0
-        val end = parts.last().measure(Constraints(maxWidth = max(0, width - gap)))
+        val end = parts.last().measure(Constraints(maxWidth = if (side.ownLine) width else max(0, width - gap)))
+        val own = side.ownLine && end[RvEndText] != AlignmentLine.Unspecified
         val beside = max(0, width - gap - end.width)
-        // Honk code wraps where it must and is read as code, not prose: beside its end it always reads (a skipped declaration).
-        val titleFits = when {
-            titleText.code -> true
-            titleOverflow == TextOverflow.MiddleEllipsis -> keepsHostEnds(titleText, beside)
-            else -> rvReadsWell(measurer.layout(titleText, beside))
-        }
-        val fits = endAt.settings || (titleFits && (subtitleText == null || rvReadsWell(measurer.layout(subtitleText, beside))))
+        val fits = !own && (endAt.settings || textFits(measurer, titleText, subtitleText, titleOverflow, beside))
         // Told before the end places its parts; read unobserved, so this layout does not run again for its own write.
         if (Snapshot.withoutReadObservation { side.under } == fits) side.under = !fits
+        side.wentUnder = own
         val textWidth = if (fits) measurer.besideShown(titleText, subtitleText, beside, width - gap - end.shownWidth()) else width
         val titleLine = parts[0].measure(Constraints(maxWidth = textWidth))
         val subtitleLine = if (subtitleText != null) parts[1].measure(Constraints(maxWidth = textWidth)) else null
@@ -446,7 +435,7 @@ private fun TextBesideEnd(titleText: RowText, subtitleText: RowText?, titleOverf
             val first = Alignment.CenterVertically.align(text, height) + inset
             val box = endAt.line?.roundToPx()
             val middle = firstLineMiddle(box, first, text - inset * 2)
-            layout(width, height, (if (top) mapOf(RvTitleTop to first) else emptyMap()) + middle.takeIf { endAt.settings }.orEmpty()) {
+            layout(width, height, discLine(top, side, first, height) + middle.takeIf { endAt.settings }.orEmpty()) {
                 titleLine.place(0, first)
                 subtitleLine?.place(0, first + titleLine.height + under)
                 // R11: a control stands on the title's first line, as Revolut's switch rows do; a value or chevron is centred.
@@ -455,14 +444,52 @@ private fun TextBesideEnd(titleText: RowText, subtitleText: RowText?, titleOverf
                 end.place(width - end.width, at)
             }
         } else {
-            val text = titleLine.height + under + (subtitleLine?.height ?: 0)
-            layout(width, max(least, inset * 2 + text + end.height), if (top) mapOf(RvTitleTop to inset) else emptyMap()) {
-                titleLine.place(0, inset)
-                subtitleLine?.place(0, inset + titleLine.height + under)
-                end.place(width - end.width, inset + text)
-            }
+            endUnderText(width, least, listOfNotNull(titleLine, subtitleLine), end, own) { height -> discLine(top || own, side, inset, height) }
         }
     }
+}
+
+/**
+ * The line a row's disc stands on ([RvTitleTop]): the title's [top], at [first], or the middle of a one-line row [height]
+ * px tall that a value may go under ([RvEndSide.ownLine]). None in any other one-line row, which centres its disc.
+ */
+private fun discLine(top: Boolean, side: RvEndSide, first: Int, height: Int): Map<AlignmentLine, Int> = when {
+    top -> mapOf(RvTitleTop to first)
+
+    // Rounded up, as a centred disc is.
+    side.ownLine -> mapOf(RvTitleTop to (height + 1) / 2)
+
+    else -> emptyMap()
+}
+
+/**
+ * A row [width] px wide whose [end] goes under its text's [lines], on the row's end, its top where the last line ends; or,
+ * [own], [RvSpace.titleToSubtitle] under it from the text's start. [lineOf] is the line its disc stands on.
+ */
+private fun MeasureScope.endUnderText(width: Int, least: Int, lines: List<Placeable>, end: Placeable, own: Boolean, lineOf: (height: Int) -> Map<AlignmentLine, Int>): MeasureResult {
+    val inset = RvSpace.rowTextInset.roundToPx()
+    val between = RvSpace.titleToSubtitle.roundToPx()
+    val text = lines.sumOf { it.height } + between * (lines.size - if (own) 0 else 1)
+    val height = max(least, inset * 2 + text + end.height)
+    return layout(width, height, lineOf(height)) {
+        var y = inset
+        lines.forEach {
+            it.place(0, y)
+            y += it.height + between
+        }
+        end.place(if (own) 0 else width - end.width, inset + text)
+    }
+}
+
+/** Whether a row's title and subtitle both read well [beside] px wide, next to the row's end. */
+private fun Density.textFits(measurer: TextMeasurer, title: RowText, subtitle: RowText?, overflow: TextOverflow, beside: Int): Boolean {
+    // Honk code wraps where it must and is read as code, not prose: beside its end it always reads (a skipped declaration).
+    val titleFits = when {
+        title.code -> true
+        overflow == TextOverflow.MiddleEllipsis -> keepsHostEnds(title, beside)
+        else -> rvReadsWell(measurer.layout(title, beside))
+    }
+    return titleFits && (subtitle == null || rvReadsWell(measurer.layout(subtitle, beside)))
 }
 
 /**
@@ -504,89 +531,6 @@ private fun TextMeasurer.besideShown(title: RowText, subtitle: RowText?, beside:
     if (shown <= beside || layout(title, beside).lineCount == 1) return beside
     val whole = layout(title, shown).lineCount == 1 && (subtitle == null || rvReadsWell(layout(subtitle, shown)))
     return if (whole) shown else beside
-}
-
-/**
- * Where a row's end went (set by [TextBesideEnd] as it lays the row out, read by the end's parts as they place
- * themselves): [under] its text, or beside it.
- */
-internal class RvEndSide {
-    var under by mutableStateOf(false)
-}
-
-/** The side of the row's end its parts are in ([RvRowEnd], a latency's busy bar); none outside a row: beside. */
-internal val LocalRvEndSide = staticCompositionLocalOf<RvEndSide?> { null }
-
-/**
- * Where an end's first line ends, from its top (a latency's figure over its change): an end under its text puts its
- * busy bar and its glyph ([RvRowEnd]) on that line.
- */
-internal val RvEndFirstLine = HorizontalAlignmentLine(::min)
-
-/** Where what an end shows starts, from its start: a busy bar at the end of its latency's room. */
-internal val RvEndInk = VerticalAlignmentLine(::max)
-
-/** The middle of the line of a line-wise title's end that went under it ([RowLine]): the busy bar's line ([BusyAtEnd]). */
-internal val RvEndUnder = HorizontalAlignmentLine(::min)
-
-/** This part's height as its end's first line ([RvEndFirstLine]): a latency's figure. */
-internal fun Modifier.rvEndFirstLine(): Modifier = layout { measurable, constraints ->
-    val part = measurable.measure(constraints)
-    layout(part.width, part.height, mapOf(RvEndFirstLine to part.height)) { part.place(0, 0) }
-}
-
-/**
- * A row's end: its [value] and, after it, the [glyph] that belongs to it (節點's info mark). Beside the row's text the two
- * are centred on each other; where the end went under the text ([LocalRvEndSide]) the glyph sits on the value's first
- * line ([RvEndFirstLine]: a latency's figure, or the busy bar standing in for it), so it moves with the end, on its line.
- */
-@Composable
-internal fun RvRowEnd(value: @Composable () -> Unit, glyph: @Composable () -> Unit) {
-    val side = LocalRvEndSide.current
-    Layout({
-        value()
-        glyph()
-    }) { (valuePart, glyphPart), constraints ->
-        val shown = valuePart.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val mark = glyphPart.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = max(0, constraints.maxWidth - shown.width)))
-        val height = max(constraints.minHeight, max(shown.height, mark.height))
-        layout(max(constraints.minWidth, shown.width + mark.width), height) {
-            val line = shown[RvEndFirstLine]
-            if (side?.under == true && line != AlignmentLine.Unspecified) {
-                shown.place(0, 0)
-                // Centred on the line even where its touch target is taller than the line and reaches above the end.
-                mark.place(shown.width, line / 2 - mark.height / 2)
-            } else {
-                shown.place(0, Alignment.CenterVertically.align(shown.height, height))
-                mark.place(shown.width, Alignment.CenterVertically.align(mark.height, height))
-            }
-        }
-    }
-}
-
-/**
- * A row end's glyph button ([RvRowEnd]'s glyph: 節點's info mark), [RvSpace.trailingGap] after the value it follows: laid
- * out at its ink, the 22 dp glyph, so it takes from the row's text only what it draws (it took a 48 dp box, 26 dp more:
- * `Hong Kong 02 IPLC` wrapped beside it, s1125c). Its 48 dp target ([RvRowPart.TARGET]) is placed round the glyph past
- * that layout, so it reaches into the row's padding and over the gap; the glyph ends where every trailing ink ends.
- */
-@Composable
-internal fun RvEndMark(@DrawableRes glyph: Int, description: String, onClick: () -> Unit) {
-    Layout({
-        Box(
-            Modifier
-                .size(RvSize.touch)
-                .testTag(RvRowPart.TARGET)
-                .rvPress(CircleShape, Role.Button, onClick)
-                .semantics { contentDescription = description },
-            contentAlignment = Alignment.Center,
-        ) { RvGlyph(glyph, RvSize.rowGlyph, Rv.colors.control) }
-    }) { (target), _ ->
-        val box = target.measure(Constraints())
-        val gap = RvSpace.trailingGap.roundToPx()
-        val ink = RvSize.rowGlyph.roundToPx()
-        layout(gap + ink, ink) { box.place(gap - (box.width - ink) / 2, -(box.height - ink) / 2) }
-    }
 }
 
 /** How many ems of its font size a host:port cut in the middle keeps beside the row's end (about 16 characters) before the end goes under it. */

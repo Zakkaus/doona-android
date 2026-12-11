@@ -333,10 +333,10 @@ class AppRvTemplateShotTest {
         const val WHOLE_TEMPLATE = "+h1235dp"
         const val WHOLE_TEMPLATE_FS200 = "+h1920dp"
         const val WHOLE_TEMPLATE_EN = "en-w412dp-h1353dp-notnight-xhdpi"
-        const val WHOLE_IMPACT_FS200 = "+h2564dp"
+        const val WHOLE_IMPACT_FS200 = "+h2604dp"
         const val WHOLE_IMPACT_CREATE = "+h2200dp"
         const val WHOLE_IMPACT_EN = "en-w412dp-h1912dp-notnight-xhdpi"
-        const val WHOLE_EFFECTIVE_FS200 = "+h3754dp"
+        const val WHOLE_EFFECTIVE_FS200 = "+h3915dp"
         const val WHOLE_EFFECTIVE_EN = "en-w412dp-h2600dp-notnight-xhdpi"
         const val PERCENT = 100
     }

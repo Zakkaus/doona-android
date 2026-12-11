@@ -3,7 +3,6 @@ package dev.doona.android.prototype.rv.connections
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
@@ -21,18 +20,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NAV_CONNECTIONS
-import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAppDisc
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvEmptyCaption
+import dev.doona.android.designsystem.rv.RvEndSub
+import dev.doona.android.designsystem.rv.RvEndValue
+import dev.doona.android.designsystem.rv.RvEndValues
 import dev.doona.android.designsystem.rv.RvFilterChipRow
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvGlass
@@ -45,7 +45,6 @@ import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSearchPill
 import dev.doona.android.designsystem.rv.RvTabHeader
-import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
@@ -184,9 +183,9 @@ internal fun RvConnectionRow(connection: RvConnection, nowEpochMs: Long, onClick
         titleOverflow = TextOverflow.MiddleEllipsis,
         subtitleKeepWords = false,
     ) {
-        Column(horizontalAlignment = Alignment.End) {
-            RvText(bytes, Rv.type.rowValue, align = TextAlign.End)
-            RvText(age, Rv.type.rowSub, color = Rv.colors.textSecondary, align = TextAlign.End)
+        RvEndValues {
+            RvEndValue(bytes)
+            RvEndSub(age)
         }
     }
 }

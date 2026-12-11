@@ -284,15 +284,16 @@ class RvSkeletonBoundsTest {
         val content = compose.texts(window).filter { text -> chrome.none { abs(it.top - text.top) <= TOLERANCE && abs(it.left - text.left) <= TOLERANCE } }
         val loaded = compose.parts(window, LOADED_TAGS) + (TEXT to content)
         val rows = skeleton.rows().zip(loaded.rows())
-        val wraps = rows.indices.filter { abs(rows[it].first.height - rows[it].second.height) > TOLERANCE }.toSet()
+        val kept = KEPT[page] ?: Int.MAX_VALUE
+        val wraps = rows.indices.filter { it < kept && abs(rows[it].first.height - rows[it].second.height) > TOLERANCE }.toSet()
         assertEquals("$page at $fontScale: the rows whose data, not there yet, wraps past their skeleton", WRAPS[page to fontScale].orEmpty(), wraps)
         // Under the first such row the content stands lower than its skeleton: there only the rows' heights are compared.
-        val cut = min(wraps.minOrNull()?.let { rows[it].second.top } ?: Float.MAX_VALUE, STACKS[page to fontScale]?.let { loaded.of(RvPart.CARD)[it].top } ?: Float.MAX_VALUE)
+        val cut = min(listOfNotNull(wraps.minOrNull(), kept.takeIf { it < rows.size }).minOrNull()?.let { rows[it].second.top } ?: Float.MAX_VALUE, STACKS[page to fontScale]?.let { loaded.of(RvPart.CARD)[it].top } ?: Float.MAX_VALUE)
         val drift = mutableListOf<String>()
         if (page == RvSkeletonPages.GROUP) {
             assertTrue("a cold group draws no speculative cards or nodes", skeleton.of(RvPart.CARD).isEmpty() && skeleton.rows().isEmpty())
             assertTrue("the caption reserves its line", skeleton.of(RvPart.SKELETON_LINE).isNotEmpty())
-        } else if (wraps.isEmpty()) {
+        } else if (wraps.isEmpty() && kept > rows.size) {
             same(drift, "cards in the window", skeleton.of(RvPart.CARD).size.toFloat(), loaded.of(RvPart.CARD).size.toFloat())
             same(drift, "rows in the window", skeleton.rows().size.toFloat(), loaded.rows().size.toFloat())
         }
@@ -302,7 +303,7 @@ class RvSkeletonBoundsTest {
         }
         rows.forEachIndexed { i, (row, real) ->
             if (row.top <= cut) same(drift, "row $i's top", row.top, real.top)
-            if (i !in wraps) same(drift, "row $i's height", row.height, real.height)
+            if (i !in wraps && i < kept) same(drift, "row $i's height", row.height, real.height)
         }
         skeleton.of(RvPart.SKELETON_LINE).filter { it.bottom <= cut }.forEach { line(drift, it, loaded.of(TEXT)) }
         skeleton.of(RvPart.SKELETON_BLOCK).filter { it.bottom <= cut }.forEach { block(drift, it, loaded.of(RvPart.FRAME) + loaded.of(RvPart.SEGMENTED)) }
@@ -394,20 +395,28 @@ class RvSkeletonBoundsTest {
         /**
          * The rows whose words are data the page has not yet, and wrap at a large font size, by page and font size; none
          * elsewhere. Where the page knows a row's words (a node's, a group's, a subscription's name), its skeleton takes
-         * their lines and none of these is theirs. At 2.0 全域's subscription over its quota and two of
-         * its nodes, which their latency orders; at 2.0 訂閱's subscriptions over their nodes and last update, and 依 App's
+         * their lines and none of these is theirs. At 2.0 全域's subscription over its quota; at 2.0 訂閱's subscriptions over their nodes and last update, and 依 App's
          * apps over their packages, which the phone's list gives. 檢視變更's rows (6 stats, 4 groups, then the rules): at
          * 2.0 範本's source → template, and the first group's line.
-         * A node's 詳細資料 at 2.0: its server, set under its label ([STACKS]).
+         * A node's 詳細資料 at 2.0: its server, set under its label ([STACKS]). 活動's and 策略's rows at 2.0: their values
+         * stand on a line of their own ([dev.doona.android.designsystem.rv.RV_OWN_LINE_SCALE]), their skeletons' do not.
          */
         val WRAPS = mapOf(
-            (RvSkeletonPages.POLICY_GLOBAL to RV_FS200) to setOf(0, 3, 4),
+            (RvSkeletonPages.ACTIVITY to RV_FS200) to setOf(1),
+            (RvSkeletonPages.POLICY to RV_FS200) to setOf(0, 1, 2),
+            (RvSkeletonPages.POLICY_GLOBAL to RV_FS200) to setOf(0, 1, 2, 3),
             (RvSkeletonPages.SUBS to RV_FS200) to setOf(0, 1),
             (RvSkeletonPages.PER_APP to RV_FS200) to setOf(3, 4, 5),
             (RvSkeletonPages.PER_APP_V1 to RV_FS200) to setOf(3, 4, 5),
             (RvSkeletonPages.TEMPLATE_IMPACT to RV_FS200) to setOf(0, 6),
             (RvSkeletonPages.NODE to RV_FS200) to setOf(2),
         )
+
+        /**
+         * The rows from which a page's skeleton is not its content's: 活動's has no row for the exit address (owner,
+         * 2026-12-11, on the skeleton as it was before that row: "don't change this").
+         */
+        val KEPT = mapOf(RvSkeletonPages.ACTIVITY to 2)
 
         /**
          * The cards whose [dev.doona.android.designsystem.rv.RvStatRow]s set a value under its label where the two do not

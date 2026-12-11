@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,7 +94,7 @@ internal val LocalRvTestingNodes = compositionLocalOf { emptySet<String>() }
 @Composable
 internal fun RvLatencyChange(latencyMs: Int?, changeMs: Int?, timedOut: Boolean = false, order: Int = 0, node: String? = null) {
     val waiting = rvLatencyWaiting(order, node)
-    Crossfade(if (waiting) null else Triple(latencyMs, changeMs, timedOut), animationSpec = Rv.motion.tween(RvMotion.FADE_MS), label = "latency") { shown ->
+    Crossfade(if (waiting) null else Triple(latencyMs, changeMs, timedOut), modifier = Modifier.rvEndText(), animationSpec = Rv.motion.tween(RvMotion.FADE_MS), label = "latency") { shown ->
         if (shown == null) {
             InRoomOf({ LatencyOverChange(latencyMs, changeMs, timedOut) }) { RvBusy(Modifier.width(RvSize.busy).testTag(RvPart.BUSY)) }
         } else {
@@ -127,7 +126,7 @@ internal fun rvLatencyWaiting(order: Int, node: String?): Boolean {
 /**
  * [busy] at the end of the room [room] would take, [room] itself neither drawn nor read out: a row's text keeps its
  * width and its lines while the bar stands in. The bar is centred in the room; where the row's end went under its text
- * ([LocalRvEndSide]) it is centred on the room's first line ([RvEndFirstLine]), where the figure stands at rest. The room
+ * ([LocalRvEndSide]) it is centred on the room's first line ([RvEndFirstLine]), where the figure stands at rest, and it starts that line where the end has one of its own. The room
  * is an even number of pixels tall, so the bar centred in it lands on the pixel row it held when it was centred on the
  * row alone (both halves round alike). Where the bar starts is [RvEndInk].
  */
@@ -145,15 +144,15 @@ private fun InRoomOf(room: @Composable () -> Unit, busy: @Composable () -> Unit)
         val line = held[RvEndFirstLine].takeUnless { it == AlignmentLine.Unspecified } ?: height
         layout(width, height, mapOf(RvEndFirstLine to line, RvEndInk to width - bar.width)) {
             val middle = if (side?.under == true) line else height
-            bar.place(width - bar.width, (middle - bar.height) / 2)
+            bar.place(if (side?.ownLine == true) 0 else width - bar.width, (middle - bar.height) / 2)
         }
     }
 }
 
-/** [RvLatencyText] over the change ([RvDelta]) when there is one, both at the end; the figure is the first line. */
+/** [RvLatencyText] and the change ([RvDelta]) when there is one ([RvEndValues]); the figure is the first line. */
 @Composable
 private fun LatencyOverChange(latencyMs: Int?, changeMs: Int?, timedOut: Boolean) {
-    Column(horizontalAlignment = Alignment.End) {
+    RvEndValues {
         Box(Modifier.rvEndFirstLine()) { RvLatencyText(latencyMs, timedOut) }
         RvDelta(changeMs)
     }

@@ -22,6 +22,9 @@ internal object RvSpace {
     val rowGap = 16.dp
     val trailingGap = 12.dp
 
+    /** Between a row's two values on a line of their own (RvEndLine). */
+    val valueGap = 8.dp
+
     /**
      * From a row's title to its subtitle, in every row with one (LAYOUT-RULES.md R12; owner, q-s1125c-titlegap,
      * 2026-11-25 18:55: was 0, the line boxes touching).

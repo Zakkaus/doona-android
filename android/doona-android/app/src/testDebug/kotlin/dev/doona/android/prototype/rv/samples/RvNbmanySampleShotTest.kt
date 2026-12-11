@@ -70,7 +70,7 @@ class RvNbmanySampleShotTest {
     fun fiveApprovedDark() = compose.rvShot("samples-nbmany-five-approved", dark = true, before = { assertWhole() }) { RvGroupSamplePage(RvGroupSectionsSample.five.group, null, null, rows = ROWS) }
 
     @Test
-    @Config(qualifiers = "zh-rTW-w412dp-h1776dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rTW-w412dp-h1800dp-notnight-xhdpi")
     fun fiveApprovedFs200() = compose.rvShot("samples-nbmany-five-approved", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { RvGroupSamplePage(RvGroupSectionsSample.five.group, null, null, rows = ROWS) }
 
     @Test

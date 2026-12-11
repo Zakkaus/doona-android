@@ -26,7 +26,7 @@
         <item quantity="other">查看全部 %1$d 条</item>
     </plurals>
     <plurals name="rv_policy_domains">
-        <item quantity="other">%1$s 等 %2$d 个域名</item>
+        <item quantity="other">%1$s 等 %2$d\u00A0个域名</item>
     </plurals>
     <string name="rv_policy_kind_domain">域名</string>
     <string name="rv_policy_lan">局域网</string>

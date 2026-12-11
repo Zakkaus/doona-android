@@ -102,7 +102,7 @@ class RvDiagSampleShotTest {
     fun flowsMapEn() = compose.rvShot("diag-flows-map", dark = false, english = true, before = { assertWhole() }) { RvFlowMapSample() }
 
     @Test
-    @Config(qualifiers = "+h2583dp")
+    @Config(qualifiers = "+h2997dp")
     fun flowsMapFs200() = compose.rvShot("diag-flows-map", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvFlowMapSample() }
 
     @Test

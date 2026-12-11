@@ -29,11 +29,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvTesting
+import dev.doona.android.designsystem.rv.RV_OWN_LINE_SCALE
 import dev.doona.android.designsystem.rv.RvChartSize
 import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.designsystem.rv.RvPart
+import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
+import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvReadsWell
 import dev.doona.android.engine.Mode
@@ -217,6 +220,8 @@ class RvLargeTextTest {
             // Unclipped: the page scrolls, and the scroll's viewport clips boundsInRoot to the window.
             val all = texts(row).map { Rect(it.positionInRoot, it.size.toSize()) }
             val start = all.minOfOrNull { it.left } ?: return@forEach
+            // Values on a line of their own from the text's start are read by the rows' gate (R11v).
+            if (ownLine(row) != null) return@forEach
             val (text, ends) = all.partition { it.left - start < 1f }
             for (end in ends) {
                 for (beside in text.filter { it.top < end.bottom && end.top < it.bottom }) {
@@ -229,7 +234,7 @@ class RvLargeTextTest {
 
     /**
      * In every row of those pages whose end goes under its text (item 9), the end starts where the text's last line ends
-     * (no gap between their line boxes, as between title and subtitle), and the info mark of the pull-down picker's rows
+     * (no gap between their line boxes; a value on its own line as far under as a subtitle under its title), and the info mark of the pull-down picker's rows
      * sits centred on the end's first line, its figure.
      */
     @Test
@@ -237,7 +242,8 @@ class RvLargeTextTest {
         rows().forEach { row ->
             val figure = underFigure(row) ?: return@forEach
             val (text, _) = rowTexts(row)
-            val above = text.filter { it.bottom <= figure.top + 1f }.maxOf { it.bottom }
+            val gap = if (ownLine(row) != null) RvSpace.titleToSubtitle.value * row.layoutInfo.density.density else 0f
+            val above = text.filter { it.bottom <= figure.top + 1f }.maxOf { it.bottom } + gap
             assertEquals("page $page: the end at $figure under a line ending at $above", above, figure.top, 1f)
             marks(row).forEach { assertEquals("page $page: the info mark's middle on the figure at $figure", figure.center.y, it.center.y, 1f) }
         }
@@ -303,11 +309,19 @@ class RvLargeTextTest {
 
     /** The row's first end text (its figure: a latency) where it went under the row's text: beside none of its lines, the text's last line above it. */
     private fun underFigure(row: SemanticsNode): Rect? {
+        ownLine(row)?.let { return it }
         val (text, ends) = rowTexts(row)
         val end = ends.minByOrNull { it.top } ?: return null
         if (text.any { it.top < end.bottom - 1f && end.top < it.bottom - 1f }) return null
         val above = text.filter { it.bottom <= end.top + 1f }
         return end.takeIf { above.isNotEmpty() }
+    }
+
+    /** The first value of a row whose values have a line of their own, from its text's start ([RV_OWN_LINE_SCALE]). */
+    private fun ownLine(row: SemanticsNode): Rect? {
+        val start = texts(row).minOfOrNull { it.positionInRoot.x } ?: return null
+        val end = descendants(row).firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == RvRowPart.END && it.positionInRoot.x - start < 1f } ?: return null
+        return texts(end).firstOrNull()?.let { Rect(it.positionInRoot, it.size.toSize()) }
     }
 
     /** The row's info marks (the pull-down picker's), unclipped. */

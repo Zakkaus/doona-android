@@ -4,17 +4,15 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 
 /**
  * The header row of a section that folds: a disc with [icon], the section's [title] over its [subtitle], what is left
@@ -60,12 +58,12 @@ internal fun RvFoldRow(
         onLongClick = onLongClick,
         titleKeepWords = false,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Crossfade(busy, animationSpec = Rv.motion.tween(RvMotion.FADE_MS), label = "update") { updating ->
-                if (updating) RvBusy(Modifier.width(RvSize.busy)) else RvText(value, Rv.type.rowValue, align = TextAlign.End)
+        RvRowEnd({
+            Crossfade(busy, modifier = if (value.isEmpty()) Modifier else Modifier.rvEndText(), animationSpec = Rv.motion.tween(RvMotion.FADE_MS), label = "update") { updating ->
+                if (updating) RvBusy(Modifier.width(RvSize.busy)) else RvEndValue(value)
             }
-            Spacer(Modifier.width(RvSpace.trailingGap))
-            RvChevron(Modifier.rotate(turn))
+        }) {
+            Row(Modifier.padding(start = RvSpace.trailingGap)) { RvChevron(Modifier.rotate(turn)) }
         }
     }
 }

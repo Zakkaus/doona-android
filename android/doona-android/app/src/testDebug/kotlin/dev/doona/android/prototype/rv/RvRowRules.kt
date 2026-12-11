@@ -72,6 +72,14 @@ internal class RvRowRead(
 
     /** The trailing part went under the text (a large font: the text keeps the width; R11u). */
     val under get() = shape.let { it != null && it.top >= title.box.bottom - UNDER }
+
+    /** The trailing part is a value on a line of its own under the text, from the text's start (R11v). */
+    val ownLine get() = room.let { it != null && startsUnderText(it) }
+
+    /** A value stands under the text, from its start: the trailing part, or an end of the title's or the subtitle's line. */
+    val valueUnder get() = ownLine || endLines.any { startsUnderText(it) }
+
+    fun startsUnderText(box: Rect) = box.top >= textBottom - UNDER && abs(box.left - textLeft) <= TOLERANCE
 }
 
 /** A rule a row breaks: the rule's id (LAYOUT-RULES.md), the row's title and what was measured. */
@@ -168,7 +176,9 @@ private fun List<RvNode>.readRow(i: Int, kind: RvRowKind): RvRowRead? {
     val from = lead?.let { this[it].box.right - HALF } ?: this[i].box.left
     // A line's end that went under its text, as wide as the line, starts at the column's x: it is the line's end, not a subtitle.
     val ofLines = inRow.filter { this[it].tag == RvRowPart.LINE_END }.flatMap { subtree(it) }.toSet()
-    val after = texts.filter { this[it].box.left >= from && it !in ofLines }.map { this[it] }
+    // Nor is a value on a line of its own under the text (R11v), which starts at the column's x too.
+    val ofEnd = inRow.filter { this[it].tag == RvRowPart.END }.flatMap { subtree(it) }.toSet()
+    val after = texts.filter { this[it].box.left >= from && it !in ofLines && it !in ofEnd }.map { this[it] }
     if (after.isEmpty()) return null
     val left = after.minOf { it.box.left }
     val column = after.filter { abs(it.box.left - left) <= TOLERANCE }.sortedBy { it.box.top }
@@ -275,7 +285,7 @@ private fun RvRowRead.textX(): RvRowBreak? =
 private fun RvRowRead.leadY(): RvRowBreak? {
     val lead = lead ?: return null
     return when {
-        subtitles.isNotEmpty() -> off("R9", lead.box.top - title.box.top)
+        subtitles.isNotEmpty() || valueUnder -> off("R9", lead.box.top - title.box.top)
         oneLine -> if (cut) null else off("R8", lead.box.center.y - row.center.y)
         else -> null
     }
@@ -291,6 +301,9 @@ private fun RvRowRead.endY(): RvRowBreak? {
     val end = shape ?: ink
     val control = endTags.any { it in CONTROLS }
     return when {
+        // A value on its own line stands as far under the text as a subtitle under its title.
+        ownLine -> off("R11v", end.top - textBottom - TITLE_TO_SUBTITLE)
+
         // A one-line title whose end went under it (a large font: the title keeps the line) stands as any end under the text.
         oneLine -> if (cut) {
             null
@@ -327,8 +340,8 @@ private fun RvRowRead.endY(): RvRowBreak? {
     }
 }
 
-/** R16: the trailing part ends at the end of the row's content, 16 dp inside the card. */
-private fun RvRowRead.endX(): RvRowBreak? = (room ?: end)?.let { off("R16", it.right - (row.right - INSET)) }
+/** R16: the trailing part ends at the end of the row's content, 16 dp inside the card; a value on its own line (R11v) starts at the text's start. */
+private fun RvRowRead.endX(): RvRowBreak? = (room ?: end)?.takeUnless { ownLine || startsUnderText(it) }?.let { off("R16", it.right - (row.right - INSET)) }
 
 /** R17: the trailing part keeps 12 dp from the text it follows. */
 private fun RvRowRead.textToEnd(): RvRowBreak? {

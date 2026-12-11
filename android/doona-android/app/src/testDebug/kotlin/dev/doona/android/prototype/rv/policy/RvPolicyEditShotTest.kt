@@ -138,6 +138,6 @@ class RvPolicyEditShotTest {
         const val WHOLE_NATIVE = "+h1846dp"
         const val WHOLE_REFUSED = "+h2020dp"
         const val WHOLE_EMPTY = "+h1334dp"
-        const val WHOLE_NATIVE_FS200 = "+h2645dp"
+        const val WHOLE_NATIVE_FS200 = "+h2921dp"
     }
 }

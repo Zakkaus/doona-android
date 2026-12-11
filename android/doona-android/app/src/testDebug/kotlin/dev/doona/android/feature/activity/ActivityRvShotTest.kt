@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RV_OWN_LINE_SCALE
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
@@ -95,6 +96,11 @@ class ActivityRvShotTest {
     @Test
     @Config(qualifiers = FULL_PAGE_FS200)
     fun activityFullFs200() = shot("activity-full", fontScale = RV_FS200, whole = true)
+
+    /** The smallest font scale whose rows set their values on a line of their own. */
+    @Test
+    @Config(qualifiers = FULL_PAGE_FS150)
+    fun activityFullFs150() = shot("activity-full", fontScale = RV_OWN_LINE_SCALE, whole = true)
 
     @Test
     @Config(qualifiers = FULL_PAGE_EN)
@@ -286,10 +292,11 @@ class ActivityRvShotTest {
 
         /** Screens as tall as the whole 活動 page, as the prototype's `activity-full` captures use. */
         const val FULL_PAGE = "+h2106dp"
-        const val FULL_PAGE_FS200 = "+h3155dp"
+        const val FULL_PAGE_FS150 = "+h2649dp"
+        const val FULL_PAGE_FS200 = "+h3091dp"
 
         /** [FULL_PAGE_FS200] with the longest address, whose end goes under it. */
-        const val FULL_PAGE_IPV6 = "+h3276dp"
+        const val FULL_PAGE_IPV6 = "+h3173dp"
 
         /** [RV_EN] as tall as the English page, whose longer words wrap to more lines than the Chinese ones. */
         const val FULL_PAGE_EN = "en-w412dp-h2253dp-notnight-xhdpi"
