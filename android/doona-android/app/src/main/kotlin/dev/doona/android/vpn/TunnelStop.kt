@@ -1,5 +1,6 @@
 package dev.doona.android.vpn
 
+import android.system.OsConstants
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.report.TUNNEL_EXIT
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +40,12 @@ internal suspend inline fun HonkCore.stopTunnelWithWatchdog(
 
 /** Says in the report why the capture just stopped had failed; `running` when honk's side of it had not. */
 internal fun HonkCore.logTunnelExit() = try {
-    VpnLog.warn("$TUNNEL_EXIT${tunnelExit() ?: "running"}")
+    VpnLog.warn("$TUNNEL_EXIT${tunnelExit()?.let(::errnoNamed) ?: "running"}")
 } catch (_: LinkageError) {
     // The core is unusable, which the session's failure says.
 }
+
+private val ERRNO = Regex("(?<=os=)\\d{1,4}$")
+
+/** [exit] with its error as Android names it: `os=ENOBUFS` for `os=105`. */
+private fun errnoNamed(exit: String): String = ERRNO.replace(exit) { OsConstants.errnoName(it.value.toInt()) ?: it.value }

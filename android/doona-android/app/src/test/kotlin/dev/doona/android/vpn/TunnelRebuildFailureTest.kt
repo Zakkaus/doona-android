@@ -407,7 +407,7 @@ class TunnelRebuildFailureTest {
         assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
         assertEquals(listOf(0), host.tuns.map { it.closeCount })
         val told = AppEvents.snapshot().last { it.text.startsWith(TUNNEL_EXIT) }
-        assertEquals("tunnel: ended at=other os=105", safeAppEventText(told.text))
+        assertEquals("tunnel: ended at=other os=ENOBUFS", safeAppEventText(told.text))
 
         core.startError = """{"kind":"tunnel_io"}"""
         controller.coreStopped(again)
