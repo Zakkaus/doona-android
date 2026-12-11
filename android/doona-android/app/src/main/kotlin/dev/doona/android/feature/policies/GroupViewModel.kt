@@ -29,6 +29,7 @@ import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeProbes
 import dev.doona.android.honk.PolicyKind
 import dev.doona.android.honk.SelectionNetwork
+import dev.doona.android.honk.memberStability
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -150,15 +151,15 @@ internal class GroupViewModel(
     fun onApply(to: RvApplyTo) = local.update { it.copy(apply = to) }
 
     /**
-     * Probes this group's members; the page shows the test running until honk has recorded the results. Nodes Android's
+     * Probes the nodes of this group and of its member groups; the page shows the test running until honk has recorded the results. Nodes Android's
      * local network refusal failed are tested again once access is allowed ([retested]).
      */
     fun onTest() {
-        val group = read.value?.source ?: return
+        val groups = read.value?.groups?.values ?: return
         testing.value = true
         perform(GroupAction.Test) {
             try {
-                val probed = localNetwork.retested(withContext(io) { probes.groups(listOf(group)) }, catalog, probes, io)
+                val probed = localNetwork.retested(withContext(io) { probes.groups(groups) }, catalog, probes, io)
                 tested = probed.results.byNode()
                 if (probed.refused) {
                     // The results still show, under the refusal's banner.
@@ -212,7 +213,8 @@ internal class GroupViewModel(
         val nodes = nodeList.await()
         val providers = providerList.await()
         val byProvider = providers.associateBy { it.id }
-        val mapped = rvPolicyGroup(group, groups, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id]) })
+        val inGroups = groups.values.memberStability()
+        val mapped = rvPolicyGroup(group, groups, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id], inGroups) })
         val members = mapped.members.map { it.id } + mapped.groups.map { it.id }
         val own = group.members.filter { it.kind == MemberKind.Node }.mapTo(HashSet()) { it.id }
         val held = nodes.filter { it.id in own }.mapNotNullTo(HashSet()) { it.providerId }

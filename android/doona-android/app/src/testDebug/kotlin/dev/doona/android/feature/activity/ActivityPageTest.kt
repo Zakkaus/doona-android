@@ -169,8 +169,8 @@ class ActivityPageTest {
         compose.waitForIdle()
         compose.onNodeWithText(rvText(R.string.rv_failed_test_latency)).assertExists()
         compose.onNodeWithText(rvText(R.string.rv_retry)).performClick()
-        // A refused batch ends the test: four groups go out together, so each attempt sends four.
-        assertEquals(8, honk.probes())
+        // One group holds every node, and a refused list ends the test: each attempt sends one.
+        assertEquals(2, honk.probes())
     }
 
     @Test

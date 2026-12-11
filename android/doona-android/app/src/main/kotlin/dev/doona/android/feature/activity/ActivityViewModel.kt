@@ -192,15 +192,15 @@ class ActivityViewModel internal constructor(
     }
 
     /**
-     * Reads the profile again when the tunnel gets to Running and every [PROFILE_MS], as honk's selections, and so the node
+     * Reads the profile again at once, when the tunnel gets to Running and every [PROFILE_MS], as honk's selections, and so the node
      * and its exit, move without the page. Local calls only; the page runs this while it is on screen.
      */
     internal suspend fun watchProfile() = coroutineScope {
         launch {
             while (true) {
-                delay(PROFILE_MS)
                 // A failure keeps its page, which has its own retry, instead of blinking to the skeleton.
                 if (profile.value?.isSuccess == true) load()
+                delay(PROFILE_MS)
             }
         }
         engine.status.map { it is Status.Running }.distinctUntilChanged().drop(1).filter { it }.collect { load() }
@@ -243,7 +243,7 @@ class ActivityViewModel internal constructor(
         }
     }.onFailure { readMode() }
 
-    /** Probes every group's direct members and every node, then reads the profile again for their results. With no network ([reachable]), fails at once: probes would record every node as failed. */
+    /** Probes every group's nodes and every node in no group, then reads the profile again for their results. With no network ([reachable]), fails at once: probes would record every node as failed. */
     private suspend fun testAll(): Result<Unit> = withContext(io) {
         if (!reachable()) return@withContext Result.failure(EngineException(ErrorCode.Offline))
         val snapshot = profile.value?.getOrNull()

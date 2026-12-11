@@ -141,9 +141,11 @@ class ActivityViewModelTest {
         val honk = ActivityHonkFixtures.sample()
         val engine = FakeEngine(status = Status.Stopped)
         val vm = shown(honk, engine)
+        val unseen = honk.reads("/api/v1/groups/g-Proxy")
         val page = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.watchProfile() }
         val watch = watching(vm)
         val reads = honk.reads("/api/v1/groups/g-Proxy")
+        assertEquals("the page came on screen", unseen + 1, reads)
         engine.status.value = Status.Running(sinceEpochMs = 1)
         assertEquals(reads + 1, honk.reads("/api/v1/groups/g-Proxy"))
         assertEquals(1, honk.exitAsks().size)
@@ -385,7 +387,7 @@ class ActivityViewModelTest {
     }
 
     @Test
-    fun `a latency test probes every group and every node and reads the profile again, and a refused one shows its banner until the next succeeds`() = runTest {
+    fun `a latency test probes every node once and reads the profile again, and a refused one shows its banner until the next succeeds`() = runTest {
         val honk = ActivityHonkFixtures.sample().refusingProbes()
         val vm = shown(honk)
         vm.onAction(ActivityAction.TestLatency)
@@ -394,12 +396,12 @@ class ActivityViewModelTest {
         honk.on("GET", "/api/v1/operations/op-01HZX4K8W9", 200, HonkFixtures.body("operations/probe-complete"))
         val probes = honk.calls.count { it.method == "POST" }
         vm.onAction(ActivityAction.Retry)
-        // honk's operations are polled a second apart, four probes at a time: the 8 groups, then the 48 nodes on their own.
-        advanceTimeBy((8 / 4 + 48 / 4) * 1_000L + 1)
+        // The main group holds all 48 nodes of the 8 groups.
+        advanceTimeBy(2_001)
         assertNull(vm.ui.value.failure)
         val targets = honk.calls.filter { it.method == "POST" }.drop(probes).map { it.body.orEmpty() }
-        assertEquals(8, targets.count { "\"type\":\"group\"" in it })
-        assertEquals(48, targets.count { "\"type\":\"node\"" in it })
+        assertEquals(1, targets.size)
+        assertTrue("\"group_id\":\"g-Proxy\"" in targets.single())
         assertEquals(3, honk.reads("/api/v1/nodes"))
     }
 

@@ -1,6 +1,7 @@
 package dev.doona.android.feature.model
 
 import dev.doona.android.designsystem.rv.RvPlace
+import dev.doona.android.honk.Group
 import dev.doona.android.honk.HealthObservation
 import dev.doona.android.honk.HealthState
 import dev.doona.android.honk.HonkFixtures
@@ -10,6 +11,7 @@ import dev.doona.android.honk.ProbeResultItem
 import dev.doona.android.honk.ProbeStability
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.Transport
+import dev.doona.android.honk.memberStability
 import dev.doona.android.honk.nativeJson
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -68,6 +70,20 @@ class HonkNodesTest {
         assertEquals(ProbeStability(10, 9, 4.5), rvNode(node("inline", "$udp,$v4,$v6"), emptyMap(), NOWHERE).stability)
         assertEquals(ProbeStability(10, 10, 1.0), rvNode(node("inline", udp), emptyMap(), NOWHERE).stability)
         assertEquals(null, rvNode(node("inline", sample("tcp", null)), emptyMap(), NOWHERE).stability)
+    }
+
+    /** honk keeps the rounds of a group's test on its member. */
+    @Test
+    fun aNodeWithNoRoundsOfItsOwnIsAsSteadyAsItsGroupsMember() {
+        fun sample(attempts: Int) = """{"member_id":"n-1","resolved_leaf_node_id":"n-1","transport":"tcp","state":"healthy","latency_ms":20,"stability":{"attempts":$attempts,"successes":${attempts - 1},"jitter_ms":2}}"""
+        fun group(attempts: Int) = nativeJson.decodeFromString(
+            Group.serializer(),
+            """{"id":"g$attempts","name":"g","icon":null,"policy":{"kind":"selector","native":"select"},"members":[],"runtime":{"selection":{"tcp":null,"udp":null},"health":[${sample(attempts)}]},"capabilities":{"can_select":true,"can_override":true}}""",
+        )
+        val inGroups = listOf(group(2), group(5)).memberStability()
+
+        assertEquals(mapOf("n-1" to ProbeStability(5, 4, 2.0)), inGroups)
+        assertEquals(5, rvNode(node("inline"), emptyMap(), NOWHERE, inGroups = mapOf(node("inline").id to inGroups.getValue("n-1"))).stability?.attempts)
     }
 
     @Test

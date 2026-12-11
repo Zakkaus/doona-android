@@ -233,13 +233,13 @@ class PoliciesViewModelTest {
     }
 
     @Test
-    fun `testing probes every group and reads again`() = runTest {
+    fun `testing probes the group that holds every node and reads again`() = runTest {
         val vm = collected()
 
         vm.testAll()
         advanceUntilIdle()
 
-        assertEquals(8, writes().count { it == "POST /api/v1/probes" })
+        assertEquals(1, writes().count { it == "POST /api/v1/probes" })
         val first = Json.parseToJsonElement(honk.calls.first { it.method == "POST" }.body!!).jsonObject
         assertEquals("g-Proxy", first.getValue("target").jsonObject.getValue("group_id").jsonPrimitive.content)
         assertNull(vm.uiState.value.failure)

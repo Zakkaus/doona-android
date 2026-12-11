@@ -6,8 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
  * The latest cold end-to-end result of doona's own tests, kept in this process. A page that tests shows the results it
  * was handed; every other page reads honk's health rows, which are not a record of what doona tested. These results
  * stand for a node ([node]) and for a node in a group ([group]) on every page, until a newer cold result replaces
- * them; a node or group never tested has none. A node's result is its own probe's, a group's the one its own probe
- * measured through that group.
+ * them; a node or group never tested has none. A group's result is of a probe that asked its check URL.
  */
 internal object ColdSamples {
     private val nodes = ConcurrentHashMap<String, HealthObservation>()
@@ -18,15 +17,15 @@ internal object ColdSamples {
         for ((id, seen) in best(results.filter { it.memberId == it.leafNodeId })) keep(nodes, id, seen)
     }
 
-    /** Keeps [results] of a probe of group [groupId], by the node each ended on. */
+    /** Keeps [results] of a probe of group [groupId], or of one with its check URL, by the node each ended on. */
     fun recordGroup(groupId: String, results: List<ProbeResultItem>) {
         for ((leaf, seen) in best(results)) keep(groups, groupId to leaf, seen)
     }
 
-    /** The last cold result of testing node [id] on its own. */
+    /** The last cold result of node [id]. */
     fun node(id: String): HealthObservation? = nodes[id]
 
-    /** The last cold latency of [leafId] measured through group [groupId]; null for a timeout or no test. */
+    /** The last cold latency of [leafId] for group [groupId]; null for a timeout or no test. */
     fun group(groupId: String, leafId: String): Double? = groups[groupId to leafId]?.takeIf { it.state == HealthState.Healthy }?.latencyMs
 
     /** Forgets every result, for tests that share this process. */

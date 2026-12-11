@@ -211,9 +211,9 @@ internal class Group(
     val config: GroupExit? = null,
 )
 
-/** The part of a group's `config` the app reads: [exit] is the name of its configured exit node. */
+/** The part of a group's `config` the app reads: the name of its [exit] node, and the [checkUrl] its tests ask, null for the global one. */
 @Serializable
-internal class GroupExit(val exit: String? = null)
+internal class GroupExit(val exit: String? = null, @SerialName("check_url") val checkUrl: String? = null)
 
 /** [native] is the policy as the configuration writes it, such as `min_moving_avg`. */
 @Serializable
@@ -307,7 +307,18 @@ internal class GroupHealthObservation(
     val measurement: String = "unknown",
     /** As [HealthObservation.warmth]. */
     val warmth: String = "unknown",
+    /** As [HealthObservation.stability], of the node the member resolved to. */
+    val stability: ProbeStability? = null,
 )
+
+/**
+ * How steady the node members of these groups are, by node: honk keeps a group test's rounds on the member, not on the
+ * node. Of several groups, the one with the most rounds; then as [Node.stability].
+ */
+internal fun Collection<Group>.memberStability(): Map<String, ProbeStability> =
+    flatMap { it.runtime.health }.filter { it.stability != null && it.memberId == it.leafNodeId }.groupBy { it.memberId }.mapValues { (_, seen) ->
+        seen.maxWith(compareBy({ it.transport == Transport.Tcp }, { it.stability?.attempts }, { it.stability?.share })).stability!!
+    }
 
 /** [mutableConfig] names the fields `PATCH /groups/{id}/config` can write, such as `name`, `member_ids` and `exit`. */
 @Serializable
@@ -359,7 +370,7 @@ internal class ProbeResult(val results: List<ProbeResultItem>)
 
 /** One measurement of a probe, by the member probed, the node it ended on and its [kind] (`http`, `tcp_connect`, `dns`). */
 @Serializable
-internal class ProbeResultItem(
+internal data class ProbeResultItem(
     @SerialName("member_id") val memberId: String,
     @SerialName("resolved_leaf_node_id") val leafNodeId: String?,
     val kind: String,

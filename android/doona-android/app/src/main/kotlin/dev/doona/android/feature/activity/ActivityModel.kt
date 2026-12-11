@@ -25,6 +25,7 @@ import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
 import dev.doona.android.honk.RuntimeTraffic
 import dev.doona.android.honk.TrafficHistory
+import dev.doona.android.honk.memberStability
 
 /**
  * What 活動's lists are mapped from, read far less often than the second's traffic: honk's [profile] (null until read),
@@ -92,7 +93,8 @@ internal fun honkActivityNodes(profile: HonkProfile?, places: NodePlaces): Activ
     val leaves = profile?.nodes.orEmpty()
     val providers = profile?.providers.orEmpty().associateBy { it.id }
     val allFailed = leaves.any { it.providerId != null } && leaves.all { it.providerId == null || it.unavailable() }
-    return ActivityNodes(leaves.map { rvNode(it, providers, places) }, allFailed)
+    val inGroups = profile?.groups.orEmpty().memberStability()
+    return ActivityNodes(leaves.map { rvNode(it, providers, places, inGroups = inGroups) }, allFailed)
 }
 
 /**

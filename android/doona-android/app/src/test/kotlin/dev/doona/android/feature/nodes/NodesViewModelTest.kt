@@ -230,7 +230,7 @@ class NodesViewModelTest {
     }
 
     @Test
-    fun aTestProbesEveryGroupThenEveryNodeAndShowsAsRunningUntilHonkHasTheResults() = runTest {
+    fun aTestProbesTheGroupThatHoldsEveryNodeAndShowsAsRunningUntilHonkHasTheResults() = runTest {
         val api = probing(HonkFixtures.rvSample())
         val vm = collected(api, io = StandardTestDispatcher(testScheduler))
         advanceUntilIdle()
@@ -239,21 +239,19 @@ class NodesViewModelTest {
         advanceUntilIdle()
         assertNull(vm.ui.value.testing)
         val targets = api.calls.filter { it.path == "/api/v1/probes" }.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("target").jsonObject }
-        val types = targets.map { it.getValue("type").jsonPrimitive.content }
-        assertEquals("the 8 groups first, then each of the 48 nodes on its own", List(8) { "group" } + List(48) { "node" }, types)
-        assertEquals(48, targets.filter { it.getValue("type").jsonPrimitive.content == "node" }.map { it.getValue("node_id") }.toSet().size)
+        assertEquals("g-Proxy holds all 48 nodes of the 8 groups", listOf("g-Proxy"), targets.map { it.getValue("group_id").jsonPrimitive.content })
         assertEquals("the results are read again", 2, api.calls.count { it.path == "/api/v1/nodes" })
     }
 
     @Test
-    fun aTestProbesEachNodeOnItsOwnAfterTheGroupsInAGroupOrNot() = runTest {
+    fun aTestProbesANodeInNoGroupOnItsOwnAfterTheGroups() = runTest {
         val grouped = node("n-1", "Tokyo 01").replace("\"group_ids\":[]", "\"group_ids\":[\"g-Proxy\"]")
         val api = probing(honk(nodes = listOf(grouped, node("n-home", "Home", provider = "inline")), groups = listOf(group("g-Proxy", "Proxy", members = listOf("n-1" to "node")))))
         val vm = collected(api)
         vm.test()
         advanceUntilIdle()
         val targets = api.calls.filter { it.path == "/api/v1/probes" }.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("target").toString() }
-        assertEquals(listOf("""{"type":"group","group_id":"g-Proxy"}""", """{"type":"node","node_id":"n-1"}""", """{"type":"node","node_id":"n-home"}"""), targets)
+        assertEquals(listOf("""{"type":"group","group_id":"g-Proxy"}""", """{"type":"node","node_id":"n-home"}"""), targets)
     }
 
     @Test

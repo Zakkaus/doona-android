@@ -204,7 +204,7 @@ class NodesViewModel internal constructor(
     }
 
     /**
-     * Probes every group's members, then every node on its own; the rows show the test running until honk has recorded
+     * Probes every group's nodes, then every node in no group on its own; the rows show the test running until honk has recorded
      * the results. The read after it shows each node's own result ([byNode]). Nodes Android's local network refusal
      * failed are tested again once access is allowed ([retested]); refused, the test fails with [ErrorCode.LocalNetwork]
      * and its results still show.

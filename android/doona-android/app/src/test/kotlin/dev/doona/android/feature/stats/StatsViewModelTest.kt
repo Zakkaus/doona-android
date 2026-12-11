@@ -66,7 +66,7 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `a refused test shows until the test next succeeds, which probes every group and every node and reads the profile again`() = runTest {
+    fun `a refused test shows until the test next succeeds, which probes every node once and reads the profile again`() = runTest {
         val honk = ActivityHonkFixtures.sample().refusingProbes()
         val vm = shown(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
         testScheduler.runCurrent()
@@ -80,7 +80,7 @@ class StatsViewModelTest {
         vm.testAll()
         testScheduler.runCurrent()
         assertNull(vm.failure.value)
-        assertEquals(8 + 48, honk.posts(ActivityHonkFixtures.PROBES_PATH) - probes)
+        assertEquals(1, honk.posts(ActivityHonkFixtures.PROBES_PATH) - probes)
         assertEquals(3, honk.reads("/api/v1/providers"))
     }
 

@@ -16,6 +16,7 @@ import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
+import dev.doona.android.honk.memberStability
 
 /**
  * honk's groups (in configuration order), nodes, providers and running rules, as 策略, 全部規則 and 生效設定 draw them.
@@ -33,7 +34,8 @@ internal class HonkPolicyRead(
     /** Every node honk holds, by id, with its provider's name. */
     fun nodes(places: NodePlaces): Map<String, RvNode> {
         val byId = providers.associateBy { it.id }
-        return nodes.associate { it.id to rvNode(it, byId, places) }
+        val inGroups = groups.memberStability()
+        return nodes.associate { it.id to rvNode(it, byId, places, inGroups = inGroups) }
     }
 
     /** Every group as the pages draw it, by id, in configuration order. */

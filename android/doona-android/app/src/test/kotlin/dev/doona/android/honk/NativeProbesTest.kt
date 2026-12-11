@@ -3,6 +3,10 @@ package dev.doona.android.honk
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.policies.tcpLatencyMs
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -17,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NativeProbesTest {
     private val api = HonkFixtures.rvSample().apply {
         on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued"))
@@ -26,30 +31,30 @@ class NativeProbesTest {
     @After
     fun forgetColdResults() = ColdSamples.clear()
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
     fun largeGroupBatchesFinishInOrderBeforeTheUngroupedNode() = runTest {
         val source = nativeJson.decodeFromString(Group.serializer(), HonkFixtures.body("groups/group-proxy"))
-        val members = (1..65).map { GroupMember("m$it", "member $it", if (it == 65) MemberKind.Group else MemberKind.Node) }
+        val members = (1..66).map { GroupMember("m$it", "member $it", if (it == 66) MemberKind.Group else MemberKind.Node) }
         val group = Group(source.id, source.name, source.icon, source.policy, members, source.runtime, source.capabilities)
         fun node(id: String, provider: String?) = Node(id, id, null, subscriptionTag = null, providerId = provider, groupIds = emptyList(), health = emptyList())
-        val targets = members.map { it.id }.chunked(64) + listOf(listOf("unlisted"))
+        val lists = members.dropLast(1).map { it.id }.chunked(64)
+        val targets = lists + listOf(listOf("unlisted"))
         val api = SettingsHonk()
         for ((i, ids) in targets.withIndex()) {
             val href = "/api/v1/operations/op-$i"
             api.on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued").replace("op-01HZX4K8W9", "op-$i"))
             val target = if (i < 2) """{"type":"group","group_id":"${group.id}"}""" else """{"type":"node","node_id":"unlisted"}"""
             val results = ids.flatMap { id -> listOf("ipv4", "ipv6").map { id to it } }.joinToString { (id, family) ->
-                """{"member_id":"$id","resolved_leaf_node_id":"${if (id == "m65") "nested-leaf" else id}","kind":"http","purpose":"data","transport":"tcp","ip_version":"$family","warmth":"cold","state":"healthy","latency_ms":45,"health_updated":true,"error":null,"observed_at":"2026-08-15T10:00:00Z"}"""
+                """{"member_id":"$id","resolved_leaf_node_id":"$id","kind":"http","purpose":"data","transport":"tcp","ip_version":"$family","warmth":"cold","state":"healthy","latency_ms":45,"health_updated":true,"error":null,"observed_at":"2026-08-15T10:00:00Z"}"""
             }
             val selections = """{"tcp":null,"udp":null}"""
             val result = """{"target":$target,"selection_changed":{"tcp":false,"udp":false},"selection_before":$selections,"selection_after":$selections,"results":[$results]}"""
             api.on("GET", href, 200, """{"operation_id":"op-$i","kind":"probe","status":"succeeded","created_at":"2026-08-15T09:59:59Z","started_at":"2026-08-15T10:00:00Z","finished_at":"2026-08-15T10:00:01Z","result":$result,"error":null}""")
         }
-        NativeProbes(api).groups(listOf(group), listOf(node("unlisted", "inline"), node("builtin", null)))
+        NativeProbes(api).groups(listOf(group), listOf(node("m1", "inline"), node("unlisted", "inline"), node("builtin", null)))
         assertEquals(targets.indices.flatMap { listOf("/api/v1/probes", "/api/v1/operations/op-$it") }, api.calls.map { it.path })
         val bodies = api.calls.filter { it.method == "POST" }.map { Json.parseToJsonElement(it.body!!).jsonObject }
-        assertEquals(members.map { it.id }.chunked(64), bodies.take(2).map { it.getValue("members").jsonArray.map { id -> id.jsonPrimitive.content } })
+        assertEquals(lists, bodies.take(2).map { it.getValue("members").jsonArray.map { id -> id.jsonPrimitive.content } })
         assertEquals("unlisted", bodies.last().getValue("target").jsonObject.getValue("node_id").jsonPrimitive.content)
     }
 
@@ -119,7 +124,7 @@ class NativeProbesTest {
                     api.call(method, path, body, headers)
                 }
         }
-        val error = runCatching { NativeProbes(limited).groups(groups("g1", "g2")) }.exceptionOrNull()
+        val error = runCatching { NativeProbes(limited).groups(listOf(group("g1", listOf("n1")), group("g2", listOf("n2")))) }.exceptionOrNull()
         assertEquals(ErrorCode.Busy, (error as? EngineException)?.code)
         assertEquals(1, api.calls.count { it.path == "/api/v1/operations/op-01HZX4K8W9" })
     }
@@ -138,7 +143,7 @@ class NativeProbesTest {
                 return NativeResponse(202, HonkFixtures.body("probes/queued").replace("op-01HZX4K8W9", id))
             }
         }
-        val error = runCatching { NativeProbes(routed).groups(groups(*ids.toTypedArray())) }.exceptionOrNull()
+        val error = runCatching { NativeProbes(routed).groups(ids.map { group(it, listOf("node-$it")) }) }.exceptionOrNull()
         assertEquals(ErrorCode.ProbeIncomplete, (error as? EngineException)?.code)
         assertEquals(ids, posted)
         assertEquals(5, api.calls.count { it.method == "GET" })
@@ -156,7 +161,6 @@ class NativeProbesTest {
         assertEquals(ErrorCode.NotFound, (runCatching { NativeProbes(first).groups(listOf(group)) }.exceptionOrNull() as? EngineException)?.code)
         assertEquals(2, posts)
 
-        // Grouped nodes are probed as nodes too: honk keeps a group probe's results for the group, not as the node's health.
         val nodes = listOf("a", "b", "c", "d", "e").map { Node(it, it, "trojan", subscriptionTag = null, providerId = "inline", groupIds = if (it < "c") listOf("g1") else emptyList(), health = emptyList()) }
         api.on("POST", "/api/v1/probes", 503, HonkFixtures.body("errors/temporarily-unavailable"))
         api.calls.clear()
@@ -167,13 +171,82 @@ class NativeProbesTest {
     }
 
     @Test
-    fun anAlreadyAdmittedTargetIsBusy() = runTest {
-        api.on("POST", "/api/v1/probes", 429, """{"error":{"code":"rate_limited","message":"A probe for this target is already admitted."},"request_id":"r1"}""")
-        val error = runCatching { NativeProbes(api).groups(groups("g1")) }.exceptionOrNull()
-        assertEquals(ErrorCode.Busy, (error as? EngineException)?.code)
+    fun fiveHundredNodesInFourteenGroupsAreEachTestedOncePerCheckUrl() = runTest {
+        val ids = (1..500).map { "n$it" }
+        val honk = Honk(busyOnce = true)
+        val alike = (1..6).map { group("all$it", ids, "m-group") } + (1..7).map { group("some$it", ids.drop(it * 60).take(60)) }
+        val apart = group("own", ids.take(70), checkUrl = "https://check.example")
+
+        val results = NativeProbes(honk).groups(alike + apart, ids.map(::node))
+
+        // 500 in lists of 64, the group with its own URL in two, and the one refused for a while.
+        assertEquals(8 + 2 + 1, honk.posts)
+        assertEquals(570, results.size)
+        assertEquals("waited as long as honk said", 41_000L, testScheduler.currentTime)
+        assertTrue(ids.all { ColdSamples.node(it) != null })
+        for (group in alike) assertEquals(45.0, ColdSamples.group(group.id, "n500"))
+        assertNull("another URL's result", ColdSamples.group("own", "n500"))
+        assertEquals(45.0, ColdSamples.group("own", "n70"))
+    }
+
+    @Test
+    fun aListThatRanOutOfTimeLeavesNoNodeWithoutAResult() = runTest {
+        val ids = (1..64).map { "n$it" }
+        val honk = Honk(silent = setOf("n1", "n2"), reachedInTime = 40)
+
+        NativeProbes(honk).groups(listOf(group("g", ids)))
+
+        assertEquals("the list, then its 26 unmeasured nodes five at a time", 1 + 6, honk.posts)
+        assertEquals(ids.associateWith { if (it in honk.silent) HealthState.Unavailable else HealthState.Healthy }, ids.associateWith { ColdSamples.node(it)?.state })
+    }
+
+    @Test
+    fun cancellingEndsATestThatWaitsForHonk() = runTest {
+        var posts = 0
+        val limited = object : NativeApi by api {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) = NativeResponse(429, "{}", retryAfterSeconds = 40).also { posts++ }
+        }
+        val test = launch { NativeProbes(limited).groups(listOf(group("g1", listOf("a")), group("g2", listOf("b")))) }
+        advanceTimeBy(45_000)
+        assertEquals(4, posts)
+        test.cancel()
+        advanceUntilIdle()
+        assertEquals(4, posts)
+    }
+
+    /**
+     * honk's probes: [posts] counts them. It refuses a member group and more than 64 ids, the third probe for 41 s when
+     * [busyOnce]; a [silent] node takes a probe's whole time, as do the nodes of a long list past [reachedInTime].
+     */
+    private class Honk(val busyOnce: Boolean = false, val silent: Set<String> = emptySet(), val reachedInTime: Int = 64) : NativeApi {
+        var posts = 0
+            private set
+        private val operations = mutableMapOf<String, String>()
+
+        override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+            if (method == "GET") return NativeResponse(200, operations.getValue(path))
+            posts++
+            if (busyOnce && posts == 3) return NativeResponse(429, """{"error":{"code":"rate_limited","message":"Request rate limit reached"}}""", retryAfterSeconds = 41)
+            val ids = Json.parseToJsonElement(body!!).jsonObject.getValue("members").jsonArray.map { it.jsonPrimitive.content }
+            if (ids.size > 64 || "m-group" in ids) return NativeResponse(413, HonkFixtures.body("errors/request-too-large"))
+            val rows = ids.mapIndexed { at, id ->
+                val late = id in silent || at >= reachedInTime
+                """{"member_id":"$id","resolved_leaf_node_id":"$id","kind":"http","transport":"tcp","state":"${if (late) "unknown" else "healthy"}","latency_ms":${if (late) null else 45},"error":${if (late) "\"deadline\"" else null},"observed_at":"2026-08-15T10:00:00Z"}"""
+            }
+            operations["/api/v1/operations/op-$posts"] = """{"operation_id":"op-$posts","kind":"probe","status":"succeeded","result":{"results":$rows},"error":null}"""
+            return NativeResponse(202, HonkFixtures.body("probes/queued").replace("op-01HZX4K8W9", "op-$posts"))
+        }
     }
 
     private companion object {
+        fun node(id: String) = Node(id, id, "trojan", subscriptionTag = null, providerId = "inline", groupIds = emptyList(), health = emptyList())
+
+        fun group(id: String, nodes: List<String>, inner: String? = null, checkUrl: String? = null): Group {
+            val source = groups(id).single()
+            val members = nodes.map { GroupMember(it, it, MemberKind.Node) } + listOfNotNull(inner).map { GroupMember(it, it, MemberKind.Group) }
+            return Group(id, id, null, source.policy, members, source.runtime, source.capabilities, config = GroupExit(checkUrl = checkUrl))
+        }
+
         fun groups(vararg ids: String): List<Group> {
             val source = nativeJson.decodeFromString(Group.serializer(), HonkFixtures.body("groups/group-proxy"))
             return ids.map { Group(it, source.name, source.icon, source.policy, source.members, source.runtime, source.capabilities) }

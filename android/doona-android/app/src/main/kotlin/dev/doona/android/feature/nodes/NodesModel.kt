@@ -17,6 +17,7 @@ import dev.doona.android.honk.Node
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
 import dev.doona.android.honk.epochMs
+import dev.doona.android.honk.memberStability
 
 /**
  * What the D30 picker, 節點, a node's page and search show, mapped once per catalog revision: every node once in the
@@ -97,7 +98,8 @@ internal fun nodesState(
     val udp = main?.runtime?.selection?.udp
     val tcpId = tcp?.leaf().orEmpty()
     val udpId = udp?.leaf().orEmpty()
-    val rows = nodes.map { rvNode(it, byId, places, tested[it.id]) }
+    val inGroups = groups.values.memberStability()
+    val rows = nodes.map { rvNode(it, byId, places, tested[it.id], inGroups) }
     return NodesState(
         nodes = rows,
         // honk always lists its inline provider; its nodes are 組態內, not a subscription.
