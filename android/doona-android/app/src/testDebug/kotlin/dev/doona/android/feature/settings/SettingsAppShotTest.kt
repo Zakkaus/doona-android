@@ -43,6 +43,7 @@ import dev.doona.android.honk.SettingsHonk
 import dev.doona.android.prototype.rv.RV_EN
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
+import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.rvAnimatorScale
@@ -78,6 +79,9 @@ private val SHOTS = System.getProperty("doona.shots") ?: "src/test/screenshots"
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "zh-rTW-w412dp-h915dp-notnight-xhdpi")
 class SettingsAppShotTest {
+    @get:Rule
+    val utc = Utc()
+
     @get:Rule
     val compose = createComposeRule()
 
