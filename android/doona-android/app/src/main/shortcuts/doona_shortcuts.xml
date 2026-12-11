@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The launcher icon's long-press shortcuts: 連線, 中斷連線 and 節點. 連線 and 中斷連線 start the non-exported ConnectEntry
+  (a launcher starts a static shortcut as its publisher, so no other app can send these two); 節點 asks for the page the
+  Quick Settings tile's long press opens. A template: each variant writes xml/doona_shortcuts from it with its own
+  application id as targetPackage (LauncherShortcuts in build.gradle.kts).
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/rv_shortcut_power"
+        android:shortcutId="connect"
+        android:shortcutShortLabel="@string/rv_connect">
+        <intent
+            android:action="dev.doona.android.action.CONNECT"
+            android:targetClass="dev.doona.android.app.ConnectEntry"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/rv_shortcut_power"
+        android:shortcutId="disconnect"
+        android:shortcutShortLabel="@string/rv_disconnect">
+        <intent
+            android:action="dev.doona.android.action.DISCONNECT"
+            android:targetClass="dev.doona.android.app.ConnectEntry"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/rv_shortcut_nodes"
+        android:shortcutId="nodes"
+        android:shortcutShortLabel="@string/rv_nodes_title">
+        <intent
+            android:action="android.service.quicksettings.action.QS_TILE_PREFERENCES"
+            android:targetClass="dev.doona.android.app.MainActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+</shortcuts>

@@ -58,6 +58,8 @@
     <string name="rv_config_stale_reason">This draft is based on revision %1$s; revision %2$s is now applied.</string>
     <string name="rv_config_reload">Reload</string>
     <string name="rv_config_revision">Revision %1$d</string>
+    <string name="rv_config_revision_name_invalid">Up to 128 characters on one line</string>
+    <string name="rv_config_search_none">No matching text found</string>
     <string name="rv_config_origin_import">Imported</string>
     <string name="rv_config_origin_restore">Restored from revision %1$s</string>
     <string name="rv_config_unnamed">Unnamed</string>

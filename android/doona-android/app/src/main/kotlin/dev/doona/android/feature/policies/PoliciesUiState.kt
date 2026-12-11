@@ -16,7 +16,11 @@ internal enum class PolicyAction { Read, Mode, Ads, Quic, MainNode, TestAll, Upd
  * the app refused before honk saw it says why in [reason] instead (a group's lines it cannot rewrite alone).
  */
 @Immutable
-internal data class PolicyFailure(val action: PolicyAction, val code: ErrorCode, @StringRes val reason: Int? = null)
+internal data class PolicyFailure(val action: PolicyAction, val code: ErrorCode, @StringRes val reason: Int? = null, val refused: RulesRefuse? = null)
+
+/** The group [name] a delete would leave [rules] rules sending traffic to. */
+@Immutable
+internal data class RulesRefuse(val name: String, val rules: Int)
 
 /**
  * What 策略 shows. [loading] holds the skeleton until the engine is ready and the first profile is read, or that read

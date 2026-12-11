@@ -311,7 +311,7 @@ internal class PerAppViewModelTest : PerAppViewModelFixtures() {
         val vm = collected(RebuildFails(reason = FailureReason.StartFailed, code = ErrorCode.NoNodes))
         vm.onAction(PerAppAction.SetPolicy(RvAppPolicy.Except))
         vm.onAction(PerAppAction.Save)
-        assertEquals("活動's 沒有節點", R.string.first_no_nodes, vm.state.rebuildReason)
+        assertEquals("活動's 無可用節點", R.string.first_no_nodes, vm.state.rebuildReason)
         assertEquals(FailureFix.AddSubscription, vm.state.rebuildFix)
         vm.onAction(PerAppAction.AddSubscription)
         assertFalse(vm.state.rebuildFailed)

@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dev.doona.android.feature.model.NodeListChoice
 import dev.doona.android.feature.model.NodeListSettings
+import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.honk.SavedMode
 import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.CoroutineScope
@@ -124,6 +125,12 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         store.edit { if (wallMs == null) it.remove(DEBUG_UNTIL) else it[DEBUG_UNTIL] = wallMs }
     }
 
+    override suspend fun level(): RvLogLevel? = store.data.first()[LOG_LEVEL]?.let { name -> RvLogLevel.entries.firstOrNull { it.name == name } }
+
+    override suspend fun setLevel(level: RvLogLevel?) {
+        store.edit { if (level == null) it.remove(LOG_LEVEL) else it[LOG_LEVEL] = level.name }
+    }
+
     companion object {
         /** honk's own refresh interval for a subscription that sets none, in seconds. */
         private const val DEFAULT_SUBSCRIPTION_INTERVAL = 86_400
@@ -137,6 +144,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val BACKGROUND_PROMPT_DISMISSED = booleanPreferencesKey("background_prompt_dismissed")
         private val NOTIFY_ASKED = booleanPreferencesKey("notify_asked")
         private val DEBUG_UNTIL = longPreferencesKey("debug_log_until")
+        private val LOG_LEVEL = stringPreferencesKey("log_level")
         private val SUBSCRIPTION_REMINDERS = booleanPreferencesKey("subscription_reminders")
         private val REMINDED = stringSetPreferencesKey("subscription_reminded")
         private val NODE_SORT = stringPreferencesKey("node_sort")

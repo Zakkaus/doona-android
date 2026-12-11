@@ -92,6 +92,24 @@ class LogLevelControllerTest {
     }
 
     @Test
+    fun `a new process sets the Error, Warn or Info chosen, and Debug is not kept as one`() = runTest {
+        val store = AppSettings(MemoryPreferences())
+        for (chosen in listOf(RvLogLevel.Error, RvLogLevel.Warn, RvLogLevel.Info)) {
+            val killed = CoroutineScope(StandardTestDispatcher(testScheduler))
+            LogLevelController(Honk(), killed, store) { testScheduler.currentTime }.set(chosen).getOrThrow()
+            killed.cancel()
+
+            val engine = Honk()
+            val levels = LogLevelController(engine, backgroundScope, store) { testScheduler.currentTime }
+            levels.restore().join()
+            assertEquals(chosen, engine.level)
+            assertEquals(chosen, levels.level.value)
+        }
+        LogLevelController(Honk(), backgroundScope, store) { testScheduler.currentTime }.set(RvLogLevel.Debug).getOrThrow()
+        assertNull(store.level())
+    }
+
+    @Test
     fun `Debug's end leaves a level set after it and shows that level`() = runTest {
         val path = "/api/v1/runtime/settings"
         val engine = FakeHonk()

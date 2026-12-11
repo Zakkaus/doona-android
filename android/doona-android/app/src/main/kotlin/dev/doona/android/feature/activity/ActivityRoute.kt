@@ -3,7 +3,9 @@ package dev.doona.android.feature.activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -61,6 +63,7 @@ internal class ActivityRoutes(
     val report: () -> Unit,
     val addSubscription: () -> Unit,
     val pasteLinks: () -> Unit,
+    val addNode: () -> Unit,
     val perApp: () -> Unit,
     val checkUpdate: () -> Unit,
     val exportReport: (onReportHasOffer: () -> Unit) -> Unit,
@@ -126,7 +129,12 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         }
     }
     val onAction = viewModel::onAction
-    val page = remember(routes, viewModel, writable) { pageRoutes(routes, writable) { viewModel.onAction(ActivityAction.TestLatency) } }
+    var hint by remember { mutableStateOf<Int?>(null) }
+    val untestable = latencyHint(ui.state)
+    LaunchedEffect(untestable) { hint = null }
+    val page = remember(routes, viewModel, writable, untestable) {
+        pageRoutes(routes, writable) { untestable?.let { hint = it } ?: viewModel.onAction(ActivityAction.TestLatency) }
+    }
     if (ui.failure == null && ui.notice == RvActivityNotice.Crash && crash != null) {
         // The offer reached the screen: it is not made again for this crash, even if the user leaves without exporting.
         // A failed action's banner takes the notice's place, so the offer is not shown while one stands.
@@ -135,7 +143,10 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
     RvRejectHaptic(ui.failure?.takeIf { it.attempt == RvActivityAttempt.SwitchMode })
     val readError = ui.readError
     val failure = ui.failure
+    val untested = hint
     val banner = when {
+        untested != null -> rvLatencyHintBanner(untested) { hint = null }
+
         // The separate capture banner owns Retry; ignore stale tunnel notices that could offer Connect.
         failure != null -> rvActivityFailureBanner(failure) { onAction(ActivityAction.Retry) }
 
@@ -186,6 +197,7 @@ private fun pageRoutes(routes: ActivityRoutes, modeWritable: Boolean, test: () -
     report = routes.report,
     addSubscription = routes.addSubscription,
     pasteLinks = routes.pasteLinks,
+    addNode = routes.addNode,
 )
 
 /** What a notice's action does by its [remedy]; 匯出報告 opens the report first and takes the offer down once the report holds it. */

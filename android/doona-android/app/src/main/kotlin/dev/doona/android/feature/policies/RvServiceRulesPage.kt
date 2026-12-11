@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCheckRow
 import dev.doona.android.designsystem.rv.RvGutter
@@ -138,7 +139,12 @@ internal fun RvServiceRulesPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = onApply?.let { apply -> { RvPrimaryButton(stringResource(R.string.rv_service_apply), apply, enabled = ticked && main != null, busy = busy) } },
+        bottomAction = onApply?.let { apply ->
+            {
+                RvActionHint(if (ticked) null else stringResource(R.string.rv_service_needs))
+                RvPrimaryButton(stringResource(R.string.rv_service_apply), apply, enabled = ticked && main != null, busy = busy)
+            }
+        },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvGutter(banner = banner) { OutboundCard(main) }

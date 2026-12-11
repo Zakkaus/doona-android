@@ -175,6 +175,41 @@ class DnsRuleEditViewModelTest {
         assertEquals(DnsRuleEditUiState(upstreams = vm.uiState.value.upstreams, readFailure = dev.doona.android.engine.ErrorCode.NotFound), vm.uiState.value)
     }
 
+    /** honk's ids belong to one reading of its config: after 上移 the page is on the rule at its new place, not on a stale id. */
+    @Test
+    fun `上移 leaves the page on the moved rule when honk names the statements anew`() = runTest {
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, "dns_request:1", io)
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("\"dns_request:", "\"i:43:dns_request:"))
+        vm.move(1)
+        advanceUntilIdle()
+        val ui = vm.uiState.value
+        assertEquals(null, ui.readFailure)
+        assertEquals(1, checkNotNull(ui.at).index)
+    }
+
+    /** 啟用 off and 套用: the rule is written as a paused comment; honk's next read lists it again, and it can be turned on. */
+    @Test
+    fun `套用 with 啟用 off pauses the rule, and a paused rule opens off and turns on again`() = runTest {
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, "dns_request:1", io)
+        val draft = checkNotNull(vm.uiState.value.draft)
+        vm.change(draft.copy(match = draft.match.copy(enabled = false)))
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(before.toMutableList().also { it[79] = "            # doona:paused qname(geosite:cn) -> alidns" }, written())
+
+        honk.calls.clear()
+        // The starting templates keep a paused rule as `# paused r-...:`.
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("fallback: cloudflare\\n", "# paused r-5fbbaffc75615770:             qname(suffix: x.example) -> reject\\n            fallback: cloudflare\\n"))
+        val paused = DnsRuleEditViewModel(honk, RvDnsList.Query, "paused:source-main:81", io)
+        val open = checkNotNull(paused.uiState.value.draft)
+        assertEquals(false, open.match.enabled)
+        assertEquals(RvDnsAction.Reject, open.action)
+        paused.change(open.copy(match = open.match.copy(enabled = true)))
+        paused.apply()
+        advanceUntilIdle()
+        assertEquals(before.toMutableList().also { it.add(80, "            qname(suffix: x.example) -> reject") }, written())
+    }
+
     @Test
     fun implicitDefaultCanBeSelectedWithoutDeclaringAnUpstream() = runTest {
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/editable"))

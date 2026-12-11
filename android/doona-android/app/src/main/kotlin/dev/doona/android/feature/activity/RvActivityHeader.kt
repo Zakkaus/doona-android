@@ -41,6 +41,7 @@ import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAction
 import dev.doona.android.designsystem.rv.RvChrome
+import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvDelta
 import dev.doona.android.designsystem.rv.RvDotMotion
 import dev.doona.android.designsystem.rv.RvDots
@@ -166,7 +167,8 @@ private fun HeroLines(ticking: State<RvActivityState>, mode: RvRouteMode?) {
     val state = ticking.value
     // As wide as the page, so a rate line's centred place in it changes with the line's width and the line glides there.
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        RvFadeThrough(stringResource(state.status.label) + SEPARATOR + modeText(mode), "caption", alignment = Alignment.TopCenter) { RvText(it, Rv.type.caption) }
+        val line = if (state.connectedBare) stringResource(R.string.rv_connected_no_nodes) else stringResource(state.status.label) + SEPARATOR + modeText(mode)
+        RvFadeThrough(line, "caption", alignment = Alignment.TopCenter) { RvText(it, Rv.type.caption) }
         Spacer(Modifier.height(RvSpace.tight))
         val down = rvGlidingRate(state.liveRate(state.downRate), state.status)
         val spoken = stringResource(R.string.rv_a11y_download, down.toString())
@@ -212,6 +214,7 @@ private fun MainNodeFigure(state: RvActivityState, mode: RvRouteMode?, nodes: Li
  */
 @Composable
 internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> Unit, onConnect: () -> Unit, routes: RvActivityRoutes, pickMode: ((Mode) -> Unit)?) {
+    var asking by remember { mutableStateOf(false) }
     val on = state.status is Status.Running || state.status.busy || state.status.trafficHeld
     val labels = listOf(
         stringResource(if (on) R.string.rv_disconnect else R.string.rv_connect),
@@ -226,7 +229,13 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
         val stacked = rvActionsStack(words, maxWidth / labels.size)
         val style = rvActionRowFit(labels, maxWidth / if (stacked) 2 else labels.size)
         val first: @Composable RowScope.() -> Unit = {
-            val toggle = if (on) ({ onAction(ActivityAction.Disconnect) }) else onConnect
+            val toggle = if (on) {
+                ({ onAction(ActivityAction.Disconnect) })
+            } else if (state.bare) {
+                ({ asking = true })
+            } else {
+                onConnect
+            }
             // A disconnect under way takes no second one: the tap would only start it again.
             RvAction(R.drawable.rv_sym_power, labels[0], toggle, Modifier.weight(1f), busy = state.status.busy, labelStyle = style, enabled = state.status != Status.Stopping)
             ModeAction(state.mode, pickMode, labels[1], style, Modifier.weight(1f))
@@ -248,6 +257,28 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
         }
     }
     ConnectionTicks(state.status)
+    ConnectBareSheet(asking, { asking = false }, routes.addNode, onConnect)
+}
+
+/** Asked before connecting with no node under 規則 or 全域: [addNode] leads to 新增節點, [connect] goes on without one; a tap outside, a drag or Back only closes. */
+@Composable
+private fun ConnectBareSheet(visible: Boolean, close: () -> Unit, addNode: () -> Unit, connect: () -> Unit) {
+    RvConfirmSheet(
+        visible = visible,
+        title = stringResource(R.string.rv_connect_bare_title),
+        body = stringResource(R.string.rv_connect_bare_body),
+        confirm = stringResource(R.string.rv_addnode),
+        dismiss = stringResource(R.string.rv_connect_anyway),
+        onConfirm = {
+            close()
+            addNode()
+        },
+        onDismiss = {
+            close()
+            connect()
+        },
+        onDismissRequest = close,
+    )
 }
 
 /**

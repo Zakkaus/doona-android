@@ -19,7 +19,7 @@
     <string name="rv_diag_route_rule">路由規則</string>
     <string name="rv_diag_elapsed">耗時</string>
     <string name="rv_diag_answers">回答記錄</string>
-    <string name="rv_diag_no_answers">沒有回答記錄</string>
+    <string name="rv_diag_no_answers">無回答記錄</string>
     <string name="rv_diag_dns_cache">DNS 快取</string>
     <string name="rv_diag_all_types">全部類型</string>
     <string name="rv_diag_without_expired">不含已到期</string>
@@ -111,8 +111,8 @@
     <string name="rv_diag_logs">日誌</string>
     <string name="rv_diag_streaming">串流中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
-    <string name="rv_diag_no_new_records">目前沒有新記錄</string>
-    <string name="rv_diag_no_new_records_caption">honk 在本頁開啟後才開始記錄日誌，目前還沒有%s及以上的記錄。</string>
+    <string name="rv_diag_no_new_records">目前無新記錄</string>
+    <string name="rv_diag_no_new_records_caption">honk 在本頁開啟後才開始記錄日誌，目前尚無%s及以上的記錄。</string>
     <string name="rv_diag_all_targets">全部模組</string>
     <string name="rv_diag_log_activity">日誌時間分布</string>
     <string name="rv_diag_busiest">記錄最多的時段</string>
@@ -133,7 +133,7 @@
     <string name="rv_diag_dns_log_caption">已保留 %1$d 筆記錄 / 已載入 %2$d 筆</string>
     <string name="rv_diag_stats_since_note">自 %1$s 起統計</string>
     <string name="rv_diag_stats_samples_note">延遲與排行：%1$d / %2$d 筆記錄</string>
-    <string name="rv_diag_stats_no_latency">DNS 日誌沒有上游查詢的延遲資料。</string>
+    <string name="rv_diag_stats_no_latency">DNS 日誌未包含上游查詢的延遲資料。</string>
     <string name="rv_diag_events_caption">最近 %1$d 筆，新事件在前 / %2$s / 可從上次位置續傳</string>
     <string name="rv_diag_event_stream_ready">串流就緒</string>
     <string name="rv_diag_event_engine_connected">已連上引擎事件</string>

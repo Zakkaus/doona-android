@@ -178,7 +178,7 @@
     <string name="rv_policy_failed_update">無法更新訂閱</string>
     <string name="rv_policy_failed_ads">無法變更「封鎖廣告」</string>
     <string name="rv_group_no_match">找不到符合的節點</string>
-    <string name="rv_group_empty">這個群組沒有節點</string>
+    <string name="rv_group_empty">此群組尚無節點</string>
     <string name="rv_group_empty_line">訂閱和分享連結中的節點會顯示在這裡。</string>
     <string name="rv_group_apart">分開選擇 TCP/UDP</string>
     <string name="rv_policy_reject">拒絕</string>
@@ -205,6 +205,9 @@
     <string name="rv_trace_title">追蹤模擬</string>
     <string name="rv_trace_target">目的地</string>
     <string name="rv_trace_host">網域或 IP</string>
+    <string name="rv_trace_port_bad">請輸入 1 至 65535 的連接埠</string>
+    <string name="rv_service_needs">請先選擇至少一項服務</string>
+    <string name="rv_template_needs">請先選擇範本</string>
     <string name="rv_trace_run">測試</string>
     <string name="rv_trace_matched">命中規則</string>
     <string name="rv_trace_indeterminate">無法判定符合的規則</string>
@@ -217,6 +220,6 @@
     <string name="rv_trace_skipped_reason">缺少判定 %1$s 第 %2$d 行所需的輸入。</string>
     <string name="rv_trace_failed">無法執行追蹤模擬</string>
     <plurals name="rv_groups_empty">
-        <item quantity="other">%1$d 個群組沒有節點</item>
+        <item quantity="other">%1$d 個群組尚無節點</item>
     </plurals>
 </resources>

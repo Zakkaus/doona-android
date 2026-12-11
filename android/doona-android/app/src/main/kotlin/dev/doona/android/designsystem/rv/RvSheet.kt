@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -45,8 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -57,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -113,7 +118,8 @@ internal object RvSheetSize {
  * What a sheet pins above its body: its [title] (held whole unless it names something: [keepWords] as [RvText]'s) and
  * the [control] that belongs to the head, such as a segmented switch between the sheet's forms; [words] the switch
  * changes stand over it, as a body's words do under a title. [actionFirst] when the body's first row has a text action
- * ([RvSheetSize.actionRoom]). Every sheet has one.
+ * ([RvSheetSize.actionRoom]). [foot] is pinned under the scrolling body, over the card's bottom edge and the keyboard.
+ * Every sheet has one.
  */
 internal class RvSheetHead(
     val title: String,
@@ -121,6 +127,7 @@ internal class RvSheetHead(
     val control: (@Composable () -> Unit)? = null,
     val words: String? = null,
     val actionFirst: Boolean = false,
+    val foot: (@Composable ColumnScope.() -> Unit)? = null,
 )
 
 /**
@@ -321,7 +328,9 @@ internal fun rvSheetReturn(drag: Float, velocity: Float): Float = if (drag > 0f)
  * The sheet's card: the card's fill, its rim in dark ([RvColors.cardRim] in 純黑), the handle and [head], which never scroll, and [content] on the
  * page's edge line under them. Content taller than the window scrolls under the head and is clipped
  * [RvSheetSize.titleToBody] under it, so nothing it brings into view (a field with an error) sits in the card's round
- * top corner; content that fits does not scroll, so a drag on it moves the sheet.
+ * top corner; content that fits does not scroll, so a drag on it moves the sheet. A
+ * [RvSheetHead.foot] stays under the scrolling content, which gives way to it: while more of the list is
+ * below, it runs on under the foot's top edge and blurs and fades into the card there, as under a page's action.
  */
 @Composable
 internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -343,16 +352,44 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
         // sheet that fits no way to be dragged down. The gap under the head sits outside the scroll, so its clip runs
         // there; the last gap sits inside, whose clip would otherwise cut the shadow the last button casts into it.
         val scroll = rememberScrollState()
+        val glass = rememberRvGlass()
+        val tint = remember(colors.card) { RvGlassTint(colors.card.copy(alpha = RvAlpha.BAR_GLASS), colors.card.copy(alpha = RvAlpha.GLASS_SOLID)) }
+        // The list runs under the foot as far as the foot's own gap and fades there. The glass lets a little through, so
+        // the fade ends in the card's own colour, over the line the list is clipped at.
+        val fade = RvSheetSize.bodyToActions
+        val ends = listOf(colors.card.copy(alpha = 0f), colors.card) // literal: the gradient's transparent end
+        val overlap = if (head.foot == null) RvSpace.none else fade
         Column(
             Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .padding(top = RvSheetSize.titleToBody)
+                .underNext(overlap)
+                .then(if (head.foot != null && scroll.maxValue > 0) Modifier.rvGlassSource(glass) else Modifier)
                 .verticalScroll(scroll, enabled = scroll.maxValue > 0)
-                .padding(top = if (head.actionFirst) RvSheetSize.actionRoom else RvSpace.none, bottom = last),
+                .padding(top = if (head.actionFirst) RvSheetSize.actionRoom else RvSpace.none, bottom = if (head.foot == null) last else overlap),
             content = content,
         )
+        head.foot?.let {
+            val after = with(density) { RvChrome.shadeAfter.toPx() }
+            val below = { ((scroll.maxValue - scroll.value) / after).coerceIn(0f, 1f) }
+            val more by remember { derivedStateOf { scroll.value < scroll.maxValue } }
+            Box(Modifier.fillMaxWidth()) {
+                if (more) Box(Modifier.matchParentSize().fadeInTop(fade, below).rvGlass(glass, RectangleShape, tint).background(Brush.verticalGradient(ends, endY = with(density) { fade.toPx() })))
+                Column(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(RvSheetSize.bodyToActions))
+                    Column(Modifier.fillMaxWidth().padding(bottom = last), content = it)
+                }
+            }
+        }
     }
+}
+
+/** This element, [by] shorter than it measures: what follows it in a column stands over its last [by]. */
+private fun Modifier.underNext(by: Dp): Modifier = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + extra else constraints.maxHeight))
+    layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
 
 /**
@@ -364,7 +401,8 @@ internal fun RvSheetPanel(head: RvSheetHead, modifier: Modifier = Modifier, cont
  * [onDismissRequest], by default [onDismiss]; a question whose secondary pill means no, while closing it means not yet,
  * passes its own. While it closes it keeps the words it last showed open: what it asked about may already be gone (a
  * deleted subscription). [onGone] as [RvSheet]'s. [pinBody] holds [body] in the head over [control], for a sheet whose
- * switch changes those words. [actionFirst] as [RvSheetHead]'s.
+ * switch changes those words. [actionFirst] as [RvSheetHead]'s. [pinActions] pins the two buttons at the sheet's foot
+ * under [hint], why [confirm] is off ([RvActionHint]), while [extra] scrolls above them.
  */
 @Composable
 internal fun RvConfirmSheet(
@@ -383,6 +421,8 @@ internal fun RvConfirmSheet(
     control: (@Composable () -> Unit)? = null,
     pinBody: Boolean = false,
     actionFirst: Boolean = false,
+    pinActions: Boolean = false,
+    hint: String? = null,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val words = remember { ShownWords(title, body) }
@@ -390,8 +430,20 @@ internal fun RvConfirmSheet(
         words.title = title
         words.body = body
     }
-    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst), onGone) {
-        RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra = extra)
+    val foot: (@Composable ColumnScope.() -> Unit)? = if (pinActions) {
+        {
+            RvActionHint(hint)
+            RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled)
+        }
+    } else {
+        null
+    }
+    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst, foot), onGone) {
+        if (pinActions) {
+            RvSheetBody(words.body.takeIf { !pinBody }, bodyKeepWords, extra)
+        } else {
+            RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra = extra)
+        }
     }
 }
 
@@ -434,18 +486,29 @@ internal fun ColumnScope.RvConfirmContent(
     confirmBusy: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
+    RvSheetBody(body, bodyKeepWords, extra) { RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled, confirmBusy) }
+}
+
+/** [confirm] as the primary button and [dismiss] under it. */
+@Composable
+private fun ColumnScope.RvConfirmButtons(
+    confirm: String,
+    dismiss: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    confirmEnabled: Boolean,
+    confirmBusy: Boolean = false,
+) {
     // The yes to what cannot be taken back (a delete, a removal) is felt as well as seen.
     val haptic = LocalHapticFeedback.current
     val yes: () -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         onConfirm()
     }
-    RvSheetBody(body, bodyKeepWords, extra) {
-        RvPrimaryButton(confirm, yes, enabled = confirmEnabled, busy = confirmBusy)
-        Spacer(Modifier.height(RvSheetSize.actionGap))
-        // As tall as the primary over it, as [RvButtonPair] sets the two.
-        RvSecondaryButton(dismiss, onDismiss, height = RvControlSize.primary, labelStyle = Rv.type.button)
-    }
+    RvPrimaryButton(confirm, yes, enabled = confirmEnabled, busy = confirmBusy)
+    Spacer(Modifier.height(RvSheetSize.actionGap))
+    // As tall as the primary over it, as [RvButtonPair] sets the two.
+    RvSecondaryButton(dismiss, onDismiss, height = RvControlSize.primary, labelStyle = Rv.type.button)
 }
 
 /**

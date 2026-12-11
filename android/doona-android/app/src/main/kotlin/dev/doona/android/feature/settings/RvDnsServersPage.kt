@@ -32,7 +32,9 @@ import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.rememberRvLast
+import dev.doona.android.designsystem.rv.rvDoneInput
 import dev.doona.android.feature.model.RvDnsServer
+import dev.doona.android.feature.policies.upstreamNameValid
 
 /**
  * DNS 伺服器 (config plan row 17; owner 2026-11-26 13:53, q-dns-servers: its own page from 設定 › DNS): the servers dns.dae declares in `dns.upstream`, in file
@@ -122,39 +124,47 @@ private fun AddServerSheet(servers: List<RvDnsServer>, adding: RvDnsServer?, onA
     val name = form?.name?.trim().orEmpty()
     val address = form?.address?.trim().orEmpty()
     val taken = servers.any { it.name == name }
+    val badName = name.isNotEmpty() && !upstreamNameValid(name)
     val honkAddress = DnsViewModel.honkAddress(address)
     val badAddress = address.isNotEmpty() && honkAddress == null
+    val canCreate = name.isNotEmpty() && !taken && !badName && honkAddress != null
+    // From the open form only: the one kept for the fall never acts.
+    val create: () -> Unit = {
+        adding?.let { draft -> DnsViewModel.honkAddress(draft.address.trim())?.let { onCreate(RvDnsServer(draft.name.trim(), it)) } }
+        onAdding(null)
+    }
     RvConfirmSheet(
         visible = adding != null,
         title = stringResource(R.string.rv_dns_server_new),
         body = null,
-        confirm = stringResource(R.string.rv_list_create),
+        confirm = stringResource(R.string.rv_list_add),
         dismiss = stringResource(R.string.rv_cancel),
-        // From the open form only: the one kept for the fall never acts.
-        onConfirm = {
-            adding?.let { draft -> DnsViewModel.honkAddress(draft.address.trim())?.let { onCreate(RvDnsServer(draft.name.trim(), it)) } }
-            onAdding(null)
-        },
+        onConfirm = create,
         onDismiss = { onAdding(null) },
-        confirmEnabled = name.isNotEmpty() && !taken && honkAddress != null,
+        confirmEnabled = canCreate,
     ) {
-        form?.let { draft -> RvFieldStack { AddServerFields(draft, taken, badAddress, onAdding) } }
+        form?.let { draft -> RvFieldStack { AddServerFields(draft, taken, badName, badAddress, create.takeIf { canCreate }, onAdding) } }
     }
 }
 
 @Composable
-private fun AddServerFields(draft: RvDnsServer, taken: Boolean, badAddress: Boolean, onAdding: (RvDnsServer?) -> Unit) {
+private fun AddServerFields(draft: RvDnsServer, taken: Boolean, badName: Boolean, badAddress: Boolean, onDone: (() -> Unit)?, onAdding: (RvDnsServer?) -> Unit) {
     RvTextField(
         value = draft.name,
         onValueChange = { onAdding(draft.copy(name = it)) },
         label = stringResource(R.string.rv_group_edit_name),
-        error = if (taken) stringResource(R.string.rv_dns_server_name_taken) else null,
+        error = when {
+            taken -> stringResource(R.string.rv_dns_server_name_taken)
+            badName -> stringResource(R.string.rv_dns_server_name_bad)
+            else -> null
+        },
     )
     RvTextField(
         value = draft.address,
         onValueChange = { onAdding(draft.copy(address = it)) },
         label = stringResource(R.string.rv_dns_server_address),
         error = if (badAddress) stringResource(R.string.rv_dns_server_address_bad) else null,
+        input = rvDoneInput(onDone),
     )
 }
 

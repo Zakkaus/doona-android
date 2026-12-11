@@ -182,23 +182,25 @@ private val KEEPS_NODES = setOf(ErrorCode.PublicationRejected, ErrorCode.FetchFa
 
 /**
  * The banner of a subscription whose last update failed, an error: why ([code]), that it keeps its last nodes when the
- * failure shows honk did not change them, and 重試 updates it again. New nodes honk published while it runs degraded
+ * failure shows honk did not change them (none to keep, for one that never delivered a node), and 重試 updates it again. New nodes honk published while it runs degraded
  * are a warning that says so; an update honk did not confirm says only that. Neither claims a node count: the page's
  * own count is read again.
  */
 @Composable
 internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, fetch: SubscriptionFetchDetails? = null, onRetry: () -> Unit): RvNotice {
     val fetchFailure = rvAddFailure(code, fetch)
+    // A subscription that never delivered a node has none to keep.
+    val kept = if (sub.nodes == 0 && sub.updatedAtEpochMs == null) stringResource(R.string.rv_sub_no_nodes_yet) else pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes)
     val specific = code in KEEPS_NODES && fetchFailure !is RvAddFailure.NotSaved && fetchFailure != RvAddFailure.Unreachable
     val reason = when {
         code == ErrorCode.PublicationDegraded -> stringResource(code.reasonRes())
 
-        specific -> stringResource(R.string.rv_sentences, subscriptionFailureReason(fetchFailure), pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes))
+        specific -> stringResource(R.string.rv_sentences, subscriptionFailureReason(fetchFailure), kept)
 
         code == ErrorCode.FetchFailed && sub.lastFetchError != null ->
-            stringResource(R.string.rv_sentences, stringResource(R.string.rv_recent_fetch_error, stringResource(sub.lastFetchError.reasonRes())), pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes))
+            stringResource(R.string.rv_sentences, stringResource(R.string.rv_recent_fetch_error, stringResource(sub.lastFetchError.reasonRes())), kept)
 
-        code in KEEPS_NODES -> rvReasonLine(code, pluralStringResource(R.plurals.rv_sub_kept_nodes, sub.nodes, sub.nodes))
+        code in KEEPS_NODES -> rvReasonLine(code, kept)
 
         else -> stringResource(code.reasonRes())
     }

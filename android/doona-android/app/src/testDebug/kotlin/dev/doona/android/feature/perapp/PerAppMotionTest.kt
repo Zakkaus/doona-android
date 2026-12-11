@@ -113,7 +113,7 @@ class PerAppMotionTest {
     private companion object {
         const val APP = "Browser"
         const val OTHER = "Calendar"
-        const val NEEDS_APP = "請至少勾選一個 App"
+        const val NEEDS_APP = "請先選擇至少一個 App"
         const val NO_MATCH = "找不到符合的 App"
     }
 }

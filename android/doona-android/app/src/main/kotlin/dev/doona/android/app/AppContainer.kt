@@ -23,6 +23,7 @@ import dev.doona.android.feature.connections.CloseSwitched
 import dev.doona.android.feature.diagnostics.DiagStreams
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.model.NodeListSettings
+import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.NativeApi
@@ -145,6 +146,10 @@ class AppContainer(
         override suspend fun debugUntil() = AppSettings.get(application).debugUntil()
 
         override suspend fun setDebugUntil(wallMs: Long?) = AppSettings.get(application).setDebugUntil(wallMs)
+
+        override suspend fun level() = AppSettings.get(application).level()
+
+        override suspend fun setLevel(level: RvLogLevel?) = AppSettings.get(application).setLevel(level)
     }
 
     /** 日誌檢視's and 事件's streams: leaving the page keeps what it read; 事件 reads on while the tunnel runs, 日誌檢視 when back within honk's minute. */

@@ -159,7 +159,7 @@ class RvGroupPageTest {
         compose.onNode(hasText("快"), useUnmergedTree = true).performClick()
         assertEquals(listOf("g-快"), taps)
         // Groups with no node fold into one row, which cannot be chosen.
-        assertEquals(1, shown("1 個群組沒有節點"))
+        assertEquals(1, shown("1 個群組尚無節點"))
         compose.onNode(hasText("hk"), useUnmergedTree = true).performClick()
         assertEquals(listOf("g-快"), taps)
     }

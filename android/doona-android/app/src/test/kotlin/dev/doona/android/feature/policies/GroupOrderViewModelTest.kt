@@ -74,6 +74,18 @@ class GroupOrderViewModelTest {
     }
 
     @Test
+    fun `a group that rules still send to is refused with their number, and nothing is written`() = runTest {
+        val vm = loaded()
+        vm.removeGroup("g-JP")
+        advanceUntilIdle()
+        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, null, RulesRefuse("JP", 1)), vm.uiState.value.failure)
+        assertNull("nothing was written", replaced())
+        vm.removeGroup("g-HK")
+        advanceUntilIdle()
+        assertNull("the next change clears it", vm.uiState.value.failure)
+    }
+
+    @Test
     fun `a group closing on the line another opens is neither removed nor moved, nor moved past`() = runTest {
         serve(PolicyHonkFixtures.namedGroups({ it.replace("        policy: score\n    }\n    TW {", "        policy: score\n    } TW {") }))
         val vm = loaded()
@@ -91,6 +103,7 @@ class GroupOrderViewModelTest {
 
     @Test
     fun `a group preceded by another on the same line is not removed`() = runTest {
+        sendRulesToProxy()
         val oneLine = Regex("""    HK \{.*?\n    }\n    TW \{.*?\n    }""", RegexOption.DOT_MATCHES_ALL)
         serve(PolicyHonkFixtures.namedGroups({ oneLine.replace(it, "    HK { policy: score } TW { policy: score }") }))
         val vm = loaded()
@@ -136,6 +149,7 @@ class GroupOrderViewModelTest {
 
     @Test
     fun `a group removes its own comment lines, and a blank line ends them`() = runTest {
+        sendRulesToProxy()
         serve(PolicyHonkFixtures.namedGroups({ it.replace("    # AI services.\n", "    # AI services.\n\n") }))
         val vm = loaded()
         vm.removeGroup("g-Streaming")
@@ -169,6 +183,9 @@ class GroupOrderViewModelTest {
         advanceUntilIdle()
         assertNull("the first read", vm.uiState.value.failure)
     }
+
+    /** Every rule goes to Proxy, so no group is held by one. */
+    private fun sendRulesToProxy() = honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample").replace(Regex("""("outbound"\s*:\s*)"(Streaming|AI|TW|JP)"""), "$1\"Proxy"))
 
     private fun serve(config: String) = honk.serveGroupConfig(config)
 

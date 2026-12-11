@@ -102,7 +102,11 @@ internal fun NodeRoute(viewModel: NodesViewModel, nodeId: String, onBack: () -> 
             banner = failure?.let { nodesBanner(it, viewModel) { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } },
             score = ui.score,
             canUse = nodeId in ui.state.carried,
-            reason = if (ui.state.main == null) stringResource(R.string.rv_main_node_none) else null,
+            reason = when {
+                ui.state.main == null -> stringResource(R.string.rv_main_node_none)
+                nodeId !in ui.state.carried -> stringResource(R.string.rv_main_node_outside)
+                else -> null
+            },
         )
     }
 }

@@ -15,7 +15,7 @@
     <string name="rv_stat_peak">最近 %1$s峰值</string>
     <string name="rv_stat_average">平均</string>
     <string name="rv_now">现在</string>
-    <string name="rv_no_traffic">当前没有流量</string>
+    <string name="rv_no_traffic">当前无流量</string>
     <string name="rv_traffic_title">流量</string>
     <string name="rv_chart_summary">起始值 %1$s，最低值 %2$s，峰值 %3$s</string>
     <string name="rv_chart_previous">上一个样本</string>
@@ -44,9 +44,10 @@
     <string name="rv_main_node">主节点</string>
     <string name="rv_exit_ip">出口 IP</string>
     <string name="rv_main_node_hint">点按节点可设为主节点</string>
-    <string name="rv_main_node_none">没有主策略组，无法设置主节点</string>
+    <string name="rv_main_node_none">尚无主策略组，无法设置主节点</string>
+    <string name="rv_main_node_outside">此节点不在主策略组内</string>
     <string name="rv_main_node_hint_some">点按可设为主节点，灰色节点不在主策略组</string>
-    <string name="rv_main_node_no_node">所选策略组没有节点</string>
+    <string name="rv_main_node_no_node">所选策略组尚无节点</string>
     <string name="rv_hero_all_traffic">全部流量</string>
     <string name="rv_hero_show">显示 %1$s</string>
     <string name="rv_direct_note">所有流量直接连接，不经代理</string>

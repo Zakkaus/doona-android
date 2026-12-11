@@ -46,7 +46,7 @@ import kotlin.concurrent.thread
  * or under a banner), `subs` (訂閱), or settings on its own; `--es route` is the same), `--es rv.route policy,rules`
  * (that stack of pages), `--ez rv.pending true` (全部規則 holds two quick rules), `--ez rv.first true` (the first run:
  * 連線 explains the VPN, the first connection the notification, before each is asked) and `--ez test true` (a latency
- * test a second after launch). The launcher icon's shortcuts (xml/rv_shortcuts) open it with an action, [RvLaunch]:
+ * test a second after launch). An action, [RvLaunch], from adb opens it so:
  * `-a dev.doona.android.prototype.rv.CONNECT` starts disconnected and connects on screen, `.DISCONNECT` starts connected
  * and disconnects, `.NODES` starts with the node picker open. A recreated activity does not run its action again.
  * A route whose index or id names nothing opens 活動 instead.

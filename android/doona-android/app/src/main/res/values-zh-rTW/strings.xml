@@ -21,7 +21,7 @@
     <string name="policy_kind_score">綜合評分</string>
     <string name="policy_kind_loadbalance">負載平衡</string>
     <string name="group_policy_score_hint">依節點的可靠度與近期連線品質自動選擇</string>
-    <string name="first_no_nodes">沒有可用的節點。</string>
+    <string name="first_no_nodes">無可用節點。</string>
     <string name="ui_dismiss">關閉</string>
     <string name="ui_clear">清除</string>
     <string name="ui_on">開啟</string>
@@ -35,7 +35,7 @@
     <string name="error_fetch_failed">無法下載訂閱</string>
     <string name="error_too_large">訂閱內容太大</string>
     <string name="error_parse_failed">無法解析訂閱</string>
-    <string name="error_no_nodes">訂閱中沒有節點</string>
+    <string name="error_no_nodes">訂閱未包含節點</string>
     <string name="error_busy">另一項變更正在套用。</string>
     <string name="error_read_busy">honk 暫時無法回應。</string>
     <string name="error_internal">發生內部錯誤</string>

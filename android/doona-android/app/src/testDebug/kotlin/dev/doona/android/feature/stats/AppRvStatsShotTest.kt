@@ -77,7 +77,7 @@ class AppRvStatsShotTest {
         compose.rvContent(dark = false) { RvQuotaCard(listOf(sub), RvData.nowEpochMs) }
         compose.onNode(hasText("—/100 B", substring = true)).assertExists()
         compose.onNode(hasText("剩餘 —")).assertExists()
-        compose.onNode(hasText("沒有訂閱回報額度")).assertDoesNotExist()
+        compose.onNode(hasText("訂閱均未回報額度")).assertDoesNotExist()
     }
 
     /** With no quota reported, the card's line wraps beside the ring at 200 %, never cut. */

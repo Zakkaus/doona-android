@@ -34,11 +34,14 @@ import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.feature.policies.builtInUpstream
 import dev.doona.android.feature.policies.formMatch
 import dev.doona.android.feature.policies.insertStatements
+import dev.doona.android.feature.policies.isPaused
 import dev.doona.android.feature.policies.matchText
+import dev.doona.android.feature.policies.paused
 import dev.doona.android.feature.policies.place
 import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.ruleCondition
 import dev.doona.android.feature.policies.statementAt
+import dev.doona.android.feature.policies.withPaused
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
@@ -83,6 +86,7 @@ internal class DnsRuleEditViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(DnsRuleEditUiState())
     private var read: HonkDnsRules? = null
+    private var movedTo: Int? = null
 
     val uiState: StateFlow<DnsRuleEditUiState> = state.asStateFlow()
 
@@ -103,11 +107,11 @@ internal class DnsRuleEditViewModel(
             if (rule == null) {
                 val anchor = if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor
                 val fallback = statements(dns).lastOrNull { it.isFallback }?.source ?: anchor?.place
-                insertStatements(config, fallback, listOf(dnsRuleText(draft, null)), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
+                insertStatements(config, fallback, listOf(paused(draft.match, dnsRuleText(draft, null))), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
             } else {
                 val line = statementAt(config, rule.source)
-                val condition = state.value.at?.statement?.let { ruleCondition(line.code) }
-                line.replaced(dnsRuleText(draft, condition))
+                val condition = state.value.at?.statement?.let { ruleCondition(if (rule.isPaused) rule.expression else line.code) }
+                line.replaced(paused(draft.match, dnsRuleText(draft, condition)))
             }
         }
     }
@@ -123,13 +127,13 @@ internal class DnsRuleEditViewModel(
     /** 上移 or 下移: the statement to 1-based place [index] in its list, the page then on it there. */
     fun move(index: Int) {
         val other = read?.let(::statements)?.filterNot { it.isFallback }?.getOrNull(index - 1) ?: return
-        write({ move(index) }, landed = { ruleId = other.id }) { config, dns ->
+        write({ move(index) }, moveTo = index) { config, dns ->
             val rule = rule(dns) ?: throw EngineException(ErrorCode.NotFound)
             statementAt(config, rule.source).swapped(statementAt(config, other.source))
         }
     }
 
-    private fun write(retry: () -> Unit, landed: (() -> Unit)? = null, edit: (HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>) {
+    private fun write(retry: () -> Unit, moveTo: Int? = null, edit: (HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>) {
         val dns = read ?: return
         state.update { it.copy(writeFailure = null) }
         viewModelScope.launch {
@@ -145,10 +149,10 @@ internal class DnsRuleEditViewModel(
                     state.update { it.copy(writeFailure = ErrorCode.Busy to this@DnsRuleEditViewModel::retry) }
                     return@launch
                 }
-                if (landed == null) {
+                if (moveTo == null) {
                     state.update { it.copy(done = true) }
                 } else {
-                    landed()
+                    movedTo = moveTo
                     load()
                 }
             } catch (cancelled: CancellationException) {
@@ -162,14 +166,17 @@ internal class DnsRuleEditViewModel(
     private suspend fun load() {
         try {
             val (dns, upstreams) = withContext(io) {
-                val dns = NativeRouting(api).dnsRules()
+                val honk = NativeRouting(api).dnsRules()
                 val config = NativeConfig(api).config()
-                if (config.generationId != dns.generationId) throw EngineException(ErrorCode.Busy)
+                if (config.generationId != honk.generationId) throw EngineException(ErrorCode.Busy)
                 val declared = readUpstreams(api, config).map { RvDnsServer(it.name, it.address) }
-                dns to declared.ifEmpty { listOfNotNull(builtInUpstream(config)?.let { RvDnsServer(it.first, it.second) }) }
+                honk.withPaused(config) to declared.ifEmpty { listOfNotNull(builtInUpstream(config)?.let { RvDnsServer(it.first, it.second) }) }
             }
-            val rule = ruleId?.let { rule(dns) ?: throw EngineException(ErrorCode.NotFound) }
             val rules = statements(dns).filterNot { it.isFallback }
+            // honk's ids belong to one reading of its config, so a rule moved is found again by its place.
+            val rule = ruleId?.let { (movedTo?.let { rules.getOrNull(it - 1) } ?: rule(dns)) ?: throw EngineException(ErrorCode.NotFound) }
+            ruleId = rule?.id
+            movedTo = null
             read = dns
             state.update {
                 it.copy(
@@ -200,7 +207,7 @@ internal class DnsRuleEditViewModel(
         val condition = ruleCondition(rule.expression)
         val (kind, value) = formMatch(condition, DOMAIN, ADDRESS) ?: (RvMatchKind.Suffix to condition)
         val row = rvDnsRow(rule, list)
-        return RvDnsRuleDraft(list, RvRuleDraft(kind, value, ""), row.action, row.upstream)
+        return RvDnsRuleDraft(list, RvRuleDraft(kind, value, "", enabled = row.enabled), row.action, row.upstream)
     }
 
     private fun statement(rule: HonkDnsRule): RvDiffFile? = rule.source?.takeIf { formMatch(ruleCondition(rule.expression), DOMAIN, ADDRESS) == null }?.let {

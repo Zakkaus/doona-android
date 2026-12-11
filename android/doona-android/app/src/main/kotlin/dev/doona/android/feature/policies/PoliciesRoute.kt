@@ -28,6 +28,7 @@ import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRvNodeSort
 import dev.doona.android.feature.nodes.ui.RvApplyTo
+import dev.doona.android.feature.settings.rvDeleteRefusedBanner
 import kotlinx.coroutines.delay
 
 /**
@@ -94,7 +95,7 @@ internal fun PoliciesRoute(
             noSubscription = onAddSubscription.takeIf { ui.empty },
             loading = ui.loading,
             skeletonHeld = held,
-            banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes.config) },
+            banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes.config, routes.rules) },
             changing = PolicyAction.Mode in ui.running || PolicyAction.MainNode in ui.running,
             profile = ui.profile,
             configRev = ui.configRev,
@@ -130,7 +131,7 @@ internal fun RvPolicyProfile.groupContent(id: String): RvGroupContent? {
  * says why, and opens the configuration ([onConfig]), where the file can be changed by hand.
  */
 @Composable
-private fun policyBanner(failure: PolicyFailure, onRetry: () -> Unit, onConfig: () -> Unit) = RvNotice(
+private fun policyBanner(failure: PolicyFailure, onRetry: () -> Unit, onConfig: () -> Unit, onRules: () -> Unit): RvNotice = failure.refused?.let { rvDeleteRefusedBanner(it.name, it.rules, onRules) } ?: RvNotice(
     RvNoticeKind.Error,
     stringResource(failure.action.title),
     stringResource(failure.reason ?: failure.code.messageRes()),

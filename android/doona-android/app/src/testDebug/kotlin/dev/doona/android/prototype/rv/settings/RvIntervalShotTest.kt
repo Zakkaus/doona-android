@@ -1,12 +1,15 @@
 package dev.doona.android.prototype.rv.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.settings.RvIntervalScreen
@@ -64,6 +67,22 @@ class RvIntervalShotTest {
         assertEquals(listOf(null, null, 1, 168, null), listOf("0", "169", " 1 ", "168", "1.5").map(::customHours))
         val units = listOf(21600, 1800, 90).map(::intervalAmount)
         assertEquals(listOf(R.plurals.rv_interval_hours to 6, R.plurals.rv_interval_minutes to 30, R.plurals.rv_interval_seconds to 90), units)
+    }
+
+    @Test
+    fun customSaveIsOffWhileTheRangeErrorShows() {
+        val picked = mutableListOf<Int>()
+        compose.setContent {
+            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvIntervalScreen(RvData.UPDATE_HOURS, RvData.UPDATE_INTERVALS, { picked += it }, onBack = {}) }
+        }
+        compose.onNodeWithText(rvText(R.string.rv_settings_dns_custom)).performClick()
+        for (typed in listOf("0", "169", "abc")) {
+            compose.onNode(hasSetTextAction()).performTextReplacement(typed)
+            compose.onNodeWithText(rvText(R.string.rv_save)).assertIsNotEnabled()
+        }
+        compose.onNode(hasSetTextAction()).performTextReplacement("24")
+        compose.onNodeWithText(rvText(R.string.rv_save)).assertIsEnabled()
+        assertEquals(emptyList<Int>(), picked)
     }
 
     private fun hours(n: Int) = RuntimeEnvironment.getApplication().resources.getQuantityString(R.plurals.rv_interval_hours, n, n)

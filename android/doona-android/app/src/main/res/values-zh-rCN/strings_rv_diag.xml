@@ -19,7 +19,7 @@
     <string name="rv_diag_route_rule">路由规则</string>
     <string name="rv_diag_elapsed">耗时</string>
     <string name="rv_diag_answers">应答记录</string>
-    <string name="rv_diag_no_answers">没有应答记录</string>
+    <string name="rv_diag_no_answers">无应答记录</string>
     <string name="rv_diag_dns_cache">DNS 缓存</string>
     <string name="rv_diag_all_types">全部类型</string>
     <string name="rv_diag_without_expired">不含已到期</string>
@@ -111,8 +111,8 @@
     <string name="rv_diag_logs">日志</string>
     <string name="rv_diag_streaming">实时传输中</string>
     <string name="rv_diag_level_and_above">%s及以上</string>
-    <string name="rv_diag_no_new_records">目前没有新记录</string>
-    <string name="rv_diag_no_new_records_caption">honk 在本页打开后才开始记录日志，目前还没有%s及以上的记录。</string>
+    <string name="rv_diag_no_new_records">目前无新记录</string>
+    <string name="rv_diag_no_new_records_caption">honk 在本页打开后才开始记录日志，目前尚无%s及以上的记录。</string>
     <string name="rv_diag_all_targets">全部模块</string>
     <string name="rv_diag_log_activity">日志时间分布</string>
     <string name="rv_diag_busiest">记录最多的时段</string>
@@ -133,7 +133,7 @@
     <string name="rv_diag_dns_log_caption">已保留 %1$d 条记录 / 已加载 %2$d 条</string>
     <string name="rv_diag_stats_since_note">自 %1$s 起统计</string>
     <string name="rv_diag_stats_samples_note">延迟与排行：%1$d / %2$d 条记录</string>
-    <string name="rv_diag_stats_no_latency">DNS 日志没有上游查询的延迟数据。</string>
+    <string name="rv_diag_stats_no_latency">DNS 日志未包含上游查询的延迟数据。</string>
     <string name="rv_diag_events_caption">最近 %1$d 条，新事件在前 / %2$s / 可从上次位置续传</string>
     <string name="rv_diag_event_stream_ready">实时传输就绪</string>
     <string name="rv_diag_event_engine_connected">已连接引擎事件</string>
@@ -199,7 +199,7 @@
     <string name="rv_diag_ms">%s 毫秒</string>
     <string name="rv_diag_microseconds">%s 微秒</string>
     <string name="rv_diag_with_expired">包含已过期</string>
-    <string name="rv_diag_no_matches">没有匹配的记录</string>
+    <string name="rv_diag_no_matches">未找到匹配的记录</string>
     <string name="rv_diag_no_matches_caption">请调整筛选条件。</string>
     <string name="rv_diag_empty">尚无记录</string>
     <string name="rv_diag_empty_caption">新记录会显示在此处。</string>

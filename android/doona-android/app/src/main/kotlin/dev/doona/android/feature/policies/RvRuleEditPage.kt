@@ -116,7 +116,7 @@ internal fun RvRuleEditPage(
 ) {
     val title = stringResource(if (adding) R.string.rv_policy_new_rule else R.string.rv_rule_edit_title)
     val must = adding || native != null
-    val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply) }
+    val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply, deletable = !adding) }
     RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy) { toggles ->
         RvSectionTitle(stringResource(R.string.rv_policy_send_to), Modifier.padding(horizontal = RvSpace.gutter))
         RvGutter {
@@ -128,7 +128,8 @@ internal fun RvRuleEditPage(
 
 /**
  * What a rule's page shows around its action: the [title], the [draft]'s match, and with [must] the 所有模式都生效 row
- * under 啟用; [privateLine] says what a private range covers in this list; [apply] names the bottom button.
+ * under 啟用; [privateLine] says what a private range covers in this list; [apply] names the bottom button; a rule not
+ * saved yet is not [deletable].
  */
 @Immutable
 internal class RvRuleForm(
@@ -140,6 +141,7 @@ internal class RvRuleForm(
     @param:StringRes val privateLine: Int = R.string.rv_rule_edit_private_line,
     @param:StringRes val suffixLine: Int = R.string.rv_rule_raw_suffix_line,
     @param:StringRes val apply: Int = R.string.rv_policy_apply,
+    val deletable: Boolean = true,
 )
 
 /**
@@ -226,7 +228,7 @@ private fun Toggles(form: RvRuleForm, onDelete: () -> Unit) {
         if (form.must) {
             RvSwitchRow(R.drawable.rv_sym_vpn_lock, stringResource(R.string.rv_rule_edit_must), draft.must) { form.onChange(draft.copy(must = it)) }
         }
-        RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_rule_edit_delete), null, onClick = onDelete)
+        if (form.deletable) RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_rule_edit_delete), null, onClick = onDelete)
     }
 }
 

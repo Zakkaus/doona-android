@@ -34,7 +34,7 @@ class ErrorTextTest {
             ErrorCode.TooLarge to Triple(R.string.rv_reason_too_large, "訂閱內容太大。", "订阅内容太大。"),
             ErrorCode.RequestTooLarge to Triple(R.string.rv_reason_request_too_large, "請求內容太大。", "请求内容太大。"),
             ErrorCode.ParseFailed to Triple(R.string.rv_reason_parse_failed, "無法解析訂閱內容。", "无法解析订阅内容。"),
-            ErrorCode.NoNodes to Triple(R.string.rv_reason_no_nodes, "訂閱中沒有節點。", "订阅中没有节点。"),
+            ErrorCode.NoNodes to Triple(R.string.rv_reason_no_nodes, "訂閱未包含節點。", "订阅未包含节点。"),
             ErrorCode.Busy to Triple(R.string.rv_reason_busy, "另一項變更正在進行。", "另一项更改正在进行。"),
             ErrorCode.Internal to Triple(R.string.rv_reason_internal, "doona 發生內部錯誤。", "doona 发生内部错误。"),
             ErrorCode.ProbeIncomplete to Triple(R.string.rv_reason_probe_incomplete, "honk 未能完成這次延遲測試。", "honk 未能完成这次延迟测试。"),
@@ -54,7 +54,7 @@ class ErrorTextTest {
             ErrorCode.SecretInContent to Triple(R.string.rv_reason_secret_in_content, "內容含有 honk 的 API 金鑰，honk 不會儲存。", "内容含有 honk 的 API 密钥，honk 不会保存。"),
             ErrorCode.ListTooLarge to Triple(R.string.rv_reason_list_too_large, "清單太大，honk 無法傳送。", "列表太大，honk 无法发送。"),
             ErrorCode.ReadFailed to Triple(R.string.rv_reason_read_failed, "honk 暫時無法讀取。", "honk 暂时无法读取。"),
-            ErrorCode.Offline to Triple(R.string.rv_reason_offline, "裝置沒有網路連線。", "设备没有网络连接。"),
+            ErrorCode.Offline to Triple(R.string.rv_reason_offline, "裝置無網路連線。", "设备无网络连接。"),
             ErrorCode.TunSetting to Triple(R.string.rv_reason_tun_setting, "設定檔含有手機版不支援的 TUN 選項。", "配置文件含有手机版不支持的 TUN 选项。"),
         )
         val english = mapOf(

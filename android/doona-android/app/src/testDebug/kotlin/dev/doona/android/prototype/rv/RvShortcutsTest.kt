@@ -1,6 +1,5 @@
 package dev.doona.android.prototype.rv
 
-import android.content.res.XmlResourceParser
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -23,8 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The launcher shortcuts: every entry of xml/rv_shortcuts opens [RvPreviewActivity] with an action it handles, and the
- * sample runs that action on screen (連線 through 連線中, with its one tick) or opens on it (節點, the picker).
+ * The sample's launch actions, which adb sends: it runs 連線 on screen (through 連線中, with its one tick) or opens on 節點, the picker.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -37,19 +35,6 @@ class RvShortcutsTest {
     val utc = Utc()
 
     private val taps = RvTaps()
-
-    @Test
-    fun everyShortcutOpensTheSampleWithAnActionItHandles() {
-        val intents = shortcutIntents()
-        assertEquals("one shortcut per launch action", RvLaunch.entries.mapNotNull { it.action }.sorted(), intents.map { it.action }.sorted())
-        intents.forEach { assertEquals("${it.action} opens the sample", RvPreviewActivity::class.java.name, it.target) }
-    }
-
-    @Test
-    fun everyShortcutTargetsThisBuildsPackage() {
-        val app = RuntimeEnvironment.getApplication().packageName
-        shortcutIntents().forEach { assertEquals("${it.action}'s package", app, it.pkg) }
-    }
 
     @Test
     fun theConnectShortcutConnectsOnScreen() {
@@ -88,28 +73,10 @@ class RvShortcutsTest {
         compose.mainClock.autoAdvance = false
     }
 
-    private data class ShortcutIntent(val action: String, val pkg: String, val target: String)
-
-    /** Each shortcut's intent: its action and the package and activity it targets. */
-    private fun shortcutIntents(): List<ShortcutIntent> {
-        val parser = RuntimeEnvironment.getApplication().resources.getXml(R.xml.rv_shortcuts)
-        val found = mutableListOf<ShortcutIntent>()
-        while (parser.next() != XmlResourceParser.END_DOCUMENT) {
-            if (parser.eventType != XmlResourceParser.START_TAG || parser.name != "intent") continue
-            found += ShortcutIntent(
-                parser.getAttributeValue(ANDROID, "action"),
-                parser.getAttributeValue(ANDROID, "targetPackage"),
-                parser.getAttributeValue(ANDROID, "targetClass"),
-            )
-        }
-        return found
-    }
-
     /** 活動's caption in a state: the state, then the mode (規則). */
     private fun caption(@StringRes state: Int) = rvText(state) + SEPARATOR + rvText(R.string.rv_mode_rule)
 
     private companion object {
-        const val ANDROID = "http://schemas.android.com/apk/res/android"
         const val FRAMES_MS = 50L
         const val EDGE = 0.5f
     }

@@ -10,6 +10,14 @@ import dev.doona.android.engine.Status
 import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.feature.messageRes
 
+/** What the 延遲 tile says when it cannot test: no node to test, else no connection to test through; null where it can. */
+@StringRes
+internal fun latencyHint(state: RvActivityState): Int? = when {
+    state.noNodes -> R.string.rv_test_add_node_first
+    state.status !is Status.Running -> R.string.rv_test_connect_first
+    else -> null
+}
+
 /**
  * The notice's banner, with one action ([onAction]): 重新測試, 重新連線, 網路設定 or 匯出報告; none with no subscription,
  * where 活動 shows the empty state instead. A failed start is titled 連線失敗, the reason the notification's
@@ -62,3 +70,8 @@ internal fun rvActivityFailureBanner(failure: RvActivityFailure, onRetry: () -> 
     }
     return RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(failure.code.messageRes()), stringResource(R.string.rv_retry), onRetry)
 }
+
+/** What the 延遲 tile says in [hint]'s place: one line, and 完成 puts it away. */
+@Composable
+internal fun rvLatencyHintBanner(@StringRes hint: Int, onDone: () -> Unit) =
+    RvNotice(RvNoticeKind.Info, stringResource(hint), null, stringResource(R.string.rv_done), onDone)

@@ -70,9 +70,9 @@ internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boo
 )
 
 /**
- * 新增訂閱's state holder (plan §2.2). The import is [imports]', which outlives the page: a page opened while one runs
- * follows it and shows what it fetches; one that failed is not followed, so a page opened afresh is empty. The
- * clipboard's content is read only when the user taps its row ([paste]); [refreshClipboard] reads only whether it may hold a link. [protocols]
+ * 新增訂閱's state holder (plan §2.2). The import is [imports]', which outlives the page: a page opened while one runs,
+ * or after one failed while the page was away, follows it and shows what it fetches. The clipboard's content is read
+ * only when the user taps its row ([paste]); [refreshClipboard] reads only whether it may hold a link. [protocols]
  * counts what the page's import brought in, by protocol, once it is done: honk's nodes of the new provider, read on
  * [io]. [lanAsking] is whether the local network prompt is up, which an import of a link on the local network waits on.
  */
@@ -94,7 +94,11 @@ internal class SubAddViewModel(
 
     init {
         refreshClipboard()
-        viewModelScope.launch { imports.forgetFetched() }
+        val shown = local.value
+        // A failed import whose subscription has fetched since leaves an empty form, unless the user typed meanwhile.
+        viewModelScope.launch {
+            if (imports.forgetFetched()) local.compareAndSet(shown, SubAddLocal(clipboardHasLink = shown.clipboardHasLink))
+        }
         viewModelScope.launch {
             val chosen = imports.defaultInterval()
             // A failed read offers no choice; the import still sends 設定's interval where honk takes one.
@@ -214,11 +218,16 @@ internal class SubAddViewModel(
         local.update { it.copy(own = id) }
     }
 
-    /** A running import is this page's to follow, with what it was asked to fetch; one that failed is left behind. */
+    /** An import that failed here was seen: the next page starts empty, and the subscription it left stays in the list. */
+    override fun onCleared() {
+        local.value.own?.let(imports::leave)
+    }
+
+    /** A running import, or one that failed while no page showed it, is this page's to follow, with what it was asked to fetch. */
     private fun followed(): SubAddLocal {
         val import = imports.state.value
         val request = import.request
-        if (request == null || !import.busy) return SubAddLocal()
+        if (request == null || !(import.busy || import.error != null)) return SubAddLocal()
         return SubAddLocal(request.url, request.name.orEmpty(), request.userAgent.orEmpty(), request.interval, own = import.lastId)
     }
 }

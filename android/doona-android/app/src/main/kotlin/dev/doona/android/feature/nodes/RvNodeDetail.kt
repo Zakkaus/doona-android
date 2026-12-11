@@ -25,11 +25,11 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvFigureText
 import dev.doona.android.designsystem.rv.RvFlag
-import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvNotice
@@ -69,8 +69,7 @@ import dev.doona.android.feature.nodes.ui.rvNodeLine
  * the bar beside the back disc on scroll, and the status chips that apply under it; 延遲紀錄 as the EPS dot chart of its last tests, the picked one's figure over
  * it; its share link's details, protocol and region first, as a Key stats card; and 設為目前節點 floating at the bottom as 'Get started', with a
  * round 測試延遲 beside it. A [banner] (a test that failed) sits over 延遲紀錄 in [RvGutter]'s slot. Without [canUse] (a
- * profile with no main group, or a node no member of it carries) the main action is disabled; [reason], the pickers'
- * caption for a profile with no main group, says why under the last card (x-fix).
+ * profile with no main group, or a node no member of it carries) the main action is disabled; [reason] says why over it.
  *
  * Before the catalog is read ([node] null, as after process death: the page knows only the node's id) the same page
  * holds its skeleton under the bar and back disc, or a failed read's [banner] under 詳細資料; the header, cards and
@@ -102,14 +101,14 @@ internal fun RvNodeDetail(
         // The page's bottom action, as every page's (LAYOUT-RULES A1): the cards scroll above it, never under it.
         bottomAction = {
             RvSkeletonFade(waiting, {}) {
-                if (node != null) Actions(current, canUse, onUse, onTest)
+                if (node != null) Actions(current, canUse, reason, onUse, onTest)
             }
         },
     ) { titleBlock ->
         RvSkeletonFade(waiting, { DetailSkeleton(insets) }) {
             Column(Modifier.fillMaxWidth()) {
                 if (node != null) {
-                    Detail(node, current, testedAtEpochMs, titleBlock, insets, banner, score, reason)
+                    Detail(node, current, testedAtEpochMs, titleBlock, insets, banner, score)
                 } else {
                     RvPageHeader(title, titleBlock, insets)
                     RvGutter(banner = banner) {}
@@ -121,7 +120,7 @@ internal fun RvNodeDetail(
 
 /** A read node's header and cards; the floating actions are the page's. */
 @Composable
-private fun Detail(node: RvNode, current: Boolean, testedAtEpochMs: List<Long>, titleBlock: Modifier, insets: WindowInsets, banner: RvNotice?, score: RvScoreMarks?, reason: String?) {
+private fun Detail(node: RvNode, current: Boolean, testedAtEpochMs: List<Long>, titleBlock: Modifier, insets: WindowInsets, banner: RvNotice?, score: RvScoreMarks?) {
     val format = rememberRvFormat()
     // One time per test, the latest time the latest test's: a node probed fewer rounds than the list holds (one probe
     // after an import) reads its own time, and a test the list has no time for reads as a dash.
@@ -136,7 +135,6 @@ private fun Detail(node: RvNode, current: Boolean, testedAtEpochMs: List<Long>, 
     }
     RvSectionTitle(stringResource(R.string.rv_nodes_details), Modifier.padding(horizontal = RvSpace.gutter))
     RvGutter { StatsCard(node, times.lastOrNull() ?: RV_NO_VALUE) }
-    reason?.let { RvFootnote(it) }
 }
 
 /**
@@ -272,15 +270,18 @@ private fun StatsCard(node: RvNode, lastTest: String) {
 
 /** The floating actions: the page's scroll ends above them, so no card stands under them. */
 @Composable
-private fun Actions(current: Boolean, canUse: Boolean, onUse: () -> Unit, onTest: () -> Unit) {
-    RvFloatingActions(
-        stringResource(if (current) R.string.rv_nodes_in_use else R.string.rv_nodes_use),
-        onUse,
-        R.drawable.rv_sym_speed,
-        stringResource(R.string.rv_test_latency),
-        onTest,
-        enabled = canUse,
-    )
+private fun Actions(current: Boolean, canUse: Boolean, reason: String?, onUse: () -> Unit, onTest: () -> Unit) {
+    Column {
+        RvActionHint(reason)
+        RvFloatingActions(
+            stringResource(if (current) R.string.rv_nodes_in_use else R.string.rv_nodes_use),
+            onUse,
+            R.drawable.rv_sym_speed,
+            stringResource(R.string.rv_test_latency),
+            onTest,
+            enabled = canUse,
+        )
+    }
 }
 
 private const val TLS = "TLS"

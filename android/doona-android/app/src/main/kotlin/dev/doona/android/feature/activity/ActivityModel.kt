@@ -201,6 +201,7 @@ internal fun activityModel(
         mode = catalog.mode,
         node = catalog.node,
         stranded = catalog.stranded,
+        noNodes = catalog.mapped && readError == null && catalog.nodes.isEmpty(),
         downRate = traffic.downRate,
         upRate = traffic.upRate,
         downHistory = traffic.downHistory,

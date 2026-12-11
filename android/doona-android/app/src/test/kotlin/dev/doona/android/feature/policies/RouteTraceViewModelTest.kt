@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -28,6 +29,7 @@ class RouteTraceViewModelTest {
     private fun honk() = HonkFixtures.running().apply {
         on("GET", "/api/v1/config", 200, HonkFixtures.body("config/editable"))
         on("POST", "/api/v1/routing/trace", 200, HonkFixtures.body("routing-trace/indeterminate"))
+        on("POST", "/api/v1/dns/query?detail=full", 200, """{"results":[]}""")
     }
 
     @Test
@@ -40,6 +42,28 @@ class RouteTraceViewModelTest {
         assertEquals(expected, vm.uiState.value.result)
         val sent = honk.calls.single { it.path == "/api/v1/routing/trace" }.body
         assertEquals("""{"input":{"network":"tcp","dst_port":443,"dst_ip":"198.51.100.20"}}""", sent)
+    }
+
+    @Test
+    fun `a rule on domains does not match an address typed alone`() {
+        val honk = honk().apply { on("POST", "/api/v1/routing/trace", 200, HonkFixtures.body("routing-trace/indeterminate").replace("\"pname\"", "\"domain\"")) }
+        val vm = RouteTraceViewModel(honk, ::tunCarries, Dispatchers.Unconfined)
+        vm.query(RvTraceQuery("198.51.100.20", "443"))
+        vm.trace()
+        val result = checkNotNull(vm.uiState.value.result)
+        assertEquals(null, result.skipped)
+        assertTrue(result.text.isNotEmpty())
+        assertEquals("proxy", result.target)
+    }
+
+    @Test
+    fun `a domain goes with the address DNS gives it`() {
+        val honk = honk().apply { on("POST", "/api/v1/dns/query?detail=full", 200, DNS_ANSWER) }
+        val vm = RouteTraceViewModel(honk, ::tunCarries, Dispatchers.Unconfined)
+        vm.query(RvTraceQuery("example.org", "443"))
+        vm.trace()
+        val sent = honk.calls.single { it.path == "/api/v1/routing/trace" }.body
+        assertEquals("""{"input":{"network":"tcp","dst_port":443,"domain":"example.org","dst_ip":"198.51.100.20"}}""", sent)
     }
 
     @Test
@@ -113,3 +137,5 @@ class RouteTraceViewModelTest {
         assertEquals(Triple(Transport.Udp, 53, "1.1.1.1"), Triple(udp.network, udp.dstPort, udp.dstIp))
     }
 }
+
+private const val DNS_ANSWER = """{"results":[{"type":"A","cached":false,"route":{"source":"fallback"},"status":"NOERROR","elapsed_ms":3,"question":{"name":"example.org","type":"A"},"answers":[{"name":"example.org","type":"CNAME","ttl":60,"data":"a.example.org"},{"name":"a.example.org","type":"A","ttl":60,"data":"198.51.100.20"}]}]}"""

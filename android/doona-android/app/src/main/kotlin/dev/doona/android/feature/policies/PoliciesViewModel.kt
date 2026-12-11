@@ -196,7 +196,7 @@ internal class PoliciesViewModel(
             try {
                 val error = attempt { withContext(io) { call() } }.exceptionOrNull()
                 retry = error?.let { { perform(action, reread, call) } }
-                failure.value = error?.let { PolicyFailure(action, it.errorCode(), (it as? GroupRefused)?.reason) }
+                failure.value = error?.let { PolicyFailure(action, it.errorCode(), (it as? GroupRefused)?.reason, (it as? RulesRefused)?.refuse) }
                 if (reread) {
                     load()
                     reading?.join()
@@ -214,6 +214,10 @@ internal class PoliciesViewModel(
     fun removeGroup(id: String) {
         perform(PolicyAction.RemoveGroup) {
             val native = NativeConfig(api)
+            val policies = read.value?.policies
+            val name = policies?.groups?.firstOrNull { it.id == id }?.name
+            val rules = policies?.rules?.rules?.count { it.outbound == name } ?: 0
+            if (name != null && rules > 0) throw RulesRefused(RulesRefuse(name, rules))
             val (source, lines, blocks) = groupLines(native.config(), id)
             val block = blocks.single()
             native.replace(source, lines.filterIndexed { i, _ -> i !in block }.joinToString("\n"))
@@ -283,6 +287,9 @@ internal class PoliciesViewModel(
 
 /** A group change the app refuses before honk sees it; the banner says [reason]. */
 private class GroupRefused(@StringRes val reason: Int) : Exception()
+
+/** A group delete the app refuses because rules still send traffic to the group. */
+private class RulesRefused(val refuse: RulesRefuse) : Exception()
 
 /** One read of honk for 策略: what the profile was drawn from, kept for the changes made on it. */
 private class PolicyRead(

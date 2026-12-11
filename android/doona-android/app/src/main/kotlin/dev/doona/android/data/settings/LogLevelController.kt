@@ -20,11 +20,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Where 除錯's end outlives the process: a wall-clock time in milliseconds, null when no capture runs. */
+/** Where the level outlives the process: 除錯's end, a wall-clock time in milliseconds (null when no capture runs), and the other levels' choice. */
 interface DebugCaptureStore {
     suspend fun debugUntil(): Long?
 
     suspend fun setDebugUntil(wallMs: Long?)
+
+    /** The Error, Warn or Info the person chose, which honk's override does not keep; null after a Debug capture or with no choice. */
+    suspend fun level(): RvLogLevel?
+
+    suspend fun setLevel(level: RvLogLevel?)
 }
 
 /** honk's log level, whose override has a version. */
@@ -59,8 +64,8 @@ internal class NativeLogLevel(private val settings: NativeSettings, private val 
 }
 
 /**
- * The level honk logs at. A fresh honk starts at Info; Debug's end is kept in [saved], so a new process puts an unexpired
- * Debug back ([restore]) and still ends it on time, on the [wall] clock since [clock] may restart. Debug's end resets only
+ * The level honk logs at. A fresh honk starts at Info; the choice of Error, Warn or Info is kept in [saved], and Debug's end,
+ * so a new process sets that level again ([restore]) or puts an unexpired Debug back and still ends it on time, on the [wall] clock since [clock] may restart. Debug's end resets only
  * its own override: a level set elsewhere, or by a configuration activation, stays and is shown instead.
  */
 class LogLevelController(
@@ -91,15 +96,22 @@ class LogLevelController(
         }
     }.await()
 
-    /** Puts back the Debug an earlier process left with time to run, until the end it saved. */
+    /** Puts back the Debug an earlier process left with time to run, until the end it saved, else the level chosen last. */
     fun restore(): Job = scope.launch {
-        val until = saved?.let { store -> stored { store.debugUntil() } } ?: return@launch
+        val store = saved ?: return@launch
+        val until = stored { store.debugUntil() }
+        val chosen = stored { store.level() }
         edits.withLock {
-            val left = until - wall()
+            val left = until?.let { it - wall() }
             when {
                 current.value == RvLogLevel.Debug -> Unit
-                left in 1..DEBUG_CAPTURE_MS -> honk.set(RvLogLevel.Debug, null).onSuccess { started(RvLogLevel.Debug, left, it) }
-                else -> save(null)
+
+                left != null && left in 1..DEBUG_CAPTURE_MS -> honk.set(RvLogLevel.Debug, null).onSuccess { started(RvLogLevel.Debug, left, it) }
+
+                else -> {
+                    if (until != null) save(null)
+                    chosen?.let { level -> honk.set(level, null).onSuccess { started(level, 0, it) } }
+                }
             }
         }
     }
@@ -124,6 +136,7 @@ class LogLevelController(
             null
         }
         save(if (debug) wall() + forMs else null)
+        saved?.let { store -> stored { store.setLevel(level.takeUnless { debug }) } }
     }
 
     /** A write that fails leaves the old end: a new process then restores Debug at most until it. */

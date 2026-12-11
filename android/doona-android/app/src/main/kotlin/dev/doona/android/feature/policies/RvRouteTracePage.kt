@@ -95,12 +95,11 @@ internal fun RvRouteTracePage(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_trace_title)
-    val port = query.port.toIntOrNull()
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_trace_run), onTrace, enabled = query.host.isNotBlank() && port != null && port in PORTS, busy = busy) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_trace_run), onTrace, enabled = query.host.isNotBlank() && portValid(query.port), busy = busy) },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner, RvSpace.none)
@@ -112,6 +111,7 @@ internal fun RvRouteTracePage(
                     value = query.port,
                     onValueChange = { onQuery(query.copy(port = it)) },
                     label = stringResource(R.string.rv_nodes_port),
+                    error = if (query.port.isNotEmpty() && !portValid(query.port)) stringResource(R.string.rv_trace_port_bad) else null,
                     input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = KeyboardType.Number), accept = { it.filter(Char::isDigit) }),
                 )
                 RvSegmented(RvTraceProto.entries.map { stringResource(it.label) }, query.proto.ordinal, { onQuery(query.copy(proto = RvTraceProto.entries[it])) })
@@ -173,6 +173,9 @@ private fun sendTo(result: RvTraceResult): String = when (result.target) {
 }
 
 private val PORTS = 1..65_535
+
+/** Whether [port], the digits typed, is a port number. */
+internal fun portValid(port: String): Boolean = port.toIntOrNull()?.let { it in PORTS } == true
 
 /** The key of the answer as one block. */
 private const val ANSWER = "answer"

@@ -278,7 +278,7 @@ class RvDiagSampleShotTest {
         compose.onNode(hasText("快取命中率") and hasText("62%")).assertExists()
         compose.onNode(hasText("中位數") and hasText("—")).assertExists()
         compose.onNode(hasText("P95") and hasText("—")).assertExists()
-        compose.onNodeWithText("DNS 日誌沒有上游查詢的延遲資料。", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("DNS 日誌未包含上游查詢的延遲資料。", useUnmergedTree = true).assertExists()
     }
 
     @Test

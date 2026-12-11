@@ -199,6 +199,7 @@ internal class RvActivityRoutes(
     val report: () -> Unit,
     val addSubscription: () -> Unit,
     val pasteLinks: () -> Unit,
+    val addNode: () -> Unit = {},
 )
 
 /** Whether the hero [swipe]s to the main node, one of [nodes] (H1), and whether it waits for its figures ([loading]). */

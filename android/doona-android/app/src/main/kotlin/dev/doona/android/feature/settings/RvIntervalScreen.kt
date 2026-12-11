@@ -70,8 +70,8 @@ internal fun RvIntervalScreen(
 }
 
 /**
- * The interval choices as one card of radio rows: each preset of [choices] in hours, 0 as 關閉, then 自訂, which gives
- * [onCustom] what its field starts with ([selected] when no preset names it). With [onSelect] null the rows are drawn
+ * The interval choices as one card of radio rows: each preset of [choices] in hours, 0 as 關閉, then 自訂, which is selected
+ * and shows its hours when [selected] is no preset, and gives [onCustom] what its field starts with ([selected] then). With [onSelect] null the rows are drawn
  * disabled.
  */
 @Composable
@@ -80,13 +80,15 @@ internal fun RvIntervalChoices(selected: Int?, choices: List<Int>, onSelect: ((I
         choices.forEach { hours ->
             RvRadioRow(null, rvIntervalLabel(hours * SECONDS_PER_HOUR), hours == selected, enabled = onSelect != null) { onSelect?.invoke(hours) }
         }
-        // As DNS's 自訂: no radio, a chevron, since it opens a field rather than choosing.
-        val custom = if (onSelect == null) {
-            Modifier
+        val custom = selected?.takeIf { it !in choices }
+        if (custom != null) {
+            // A saved custom value is this row, selected, with its hours; a tap opens its sheet at that value.
+            RvRadioRow(null, stringResource(R.string.rv_settings_dns_custom), true, rvIntervalLabel(custom * SECONDS_PER_HOUR), enabled = onSelect != null) { onCustom(custom.toString()) }
         } else {
-            Modifier.rvRowPress(Role.Button, onClick = { onCustom(selected?.takeIf { it !in choices }?.toString().orEmpty()) })
+            // As DNS's 自訂: no radio, a chevron, since it opens a field rather than choosing.
+            val press = if (onSelect == null) Modifier else Modifier.rvRowPress(Role.Button, onClick = { onCustom("") })
+            RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), press, enabled = onSelect != null) { RvChevron() }
         }
-        RvSettingsRow(stringResource(R.string.rv_settings_dns_custom), custom, enabled = onSelect != null) { RvChevron() }
     }
 }
 
@@ -105,6 +107,7 @@ internal fun RvIntervalCustomSheet(visible: Boolean, typed: String, onTyped: (St
         hint = stringResource(R.string.rv_settings_interval_custom_hint, 1, MAX_CUSTOM_HOURS),
         error = if (typed.isNotBlank() && hours == null) stringResource(R.string.rv_settings_interval_custom_invalid, 1, MAX_CUSTOM_HOURS) else null,
         keyboardType = KeyboardType.Number,
+        saveEnabled = hours != null,
     )
 }
 

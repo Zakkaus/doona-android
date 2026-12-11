@@ -122,4 +122,13 @@ class GroupEditViewModelTest {
         advanceUntilIdle()
         assertEquals(GroupEditUiState(readFailure = ErrorCode.NotFound), vm.uiState.value)
     }
+
+    @Test
+    fun `members to add are the other groups except those that would make a loop`() = runTest {
+        val groups = PolicyHonkFixtures.honkGroups()
+        fun available(id: String) = GroupEditViewModel(groups, id, io = io).uiState.value.available.filter { it.group }.map { it.id }.toSet()
+        assertEquals("出口 holds 香港 and 日本, so neither takes it", setOf("g-日本", "g-空"), available("g-香港"))
+        assertEquals(setOf("g-香港", "g-日本", "g-空"), available("g-出口"))
+        assertEquals(setOf("g-出口", "g-香港", "g-日本"), available("g-空"))
+    }
 }

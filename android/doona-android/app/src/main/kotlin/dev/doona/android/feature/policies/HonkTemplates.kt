@@ -92,8 +92,8 @@ internal fun withoutBlockQuic(config: HonkConfig, rules: HonkRules): Pair<HonkSo
 internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expression == ADS }
 
 /**
- * The file and new text for 封鎖廣告: on puts the rule first in the running DNS requests, or in the main file when
- * the request fallback is implicit and no request rules are written. Off removes the rule from its source file.
+ * The file and new text for 封鎖廣告: on takes up the paused rule, or puts one first in the running DNS requests, or in
+ * the main file when the request fallback is implicit and no request rules are written. Off removes the rule from its source file.
  * Null when there is nothing to change.
  */
 internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<HonkSource, String>? {
@@ -105,6 +105,7 @@ internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<H
         return source to lines.filterIndexed { index, _ -> index != at.line - 1 }.joinToString("\n")
     }
     if (blocksAds(dns)) return null
+    pausedDnsRules(config, "request").firstOrNull { it.expression == ADS }?.let { return statementAt(config, it.source).replaced(ADS) }
     val at = dns.request.lastOrNull { it.source != null }?.source
     if (at == null) {
         val main = config.main

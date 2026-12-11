@@ -35,7 +35,7 @@
     <string name="rv_config_reason_invalid_entry">无效的条目</string>
     <string name="rv_config_reason_group_filter">无效的策略组筛选</string>
     <string name="rv_config_reason_unknown_statement">无法识别的语句</string>
-    <string name="rv_config_no_revisions">没有可用的版本</string>
+    <string name="rv_config_no_revisions">无可用版本</string>
     <string name="rv_config_no_revisions_line">应用过的配置文件会显示在这里。</string>
     <string name="rv_config_history">版本记录</string>
     <string name="rv_config_import">导入配置文件</string>
@@ -53,6 +53,8 @@
     <string name="rv_config_stale_reason">草稿基于第 %1$s 版，已应用第 %2$s 版。</string>
     <string name="rv_config_reload">重载</string>
     <string name="rv_config_revision">第 %1$d 版</string>
+    <string name="rv_config_revision_name_invalid">最多 128 个字符，只能一行</string>
+    <string name="rv_config_search_none">找不到匹配的内容</string>
     <string name="rv_config_origin_import">导入</string>
     <string name="rv_config_origin_restore">恢复自第 %1$s 版</string>
     <string name="rv_config_unnamed">未命名</string>
@@ -61,7 +63,7 @@
     <string name="rv_config_import_refused">无法导入</string>
     <string name="rv_config_import_done">已导入配置文件</string>
     <string name="rv_config_import_done_reason">所选文件已替换主配置文件，honk 已重载。</string>
-    <string name="rv_config_import_rejected_reason">honk 未接受此文件，没有任何变动。</string>
+    <string name="rv_config_import_rejected_reason">honk 未接受此文件，未作任何变更。</string>
     <string name="rv_config_pick_again">选择其他文件</string>
     <string name="rv_config_edit_source">编辑源码</string>
     <string name="rv_template_by_service_line">Telegram、Apple 和国外媒体各用一个策略组</string>
@@ -75,7 +77,7 @@
     <string name="rv_config_read_failed">无法读取配置文件</string>
     <string name="rv_config_diff_limit_title">改动过多，无法预览</string>
     <string name="rv_config_diff_limit">请返回编辑器，分次应用。</string>
-    <string name="rv_config_no_changes">没有更改</string>
+    <string name="rv_config_no_changes">无更改</string>
     <string name="rv_config_same_as_head">与使用中的版本相同</string>
     <string name="rv_config_restore_failed">无法恢复版本</string>
     <string name="rv_config_restored">已恢复第 %1$d 版</string>

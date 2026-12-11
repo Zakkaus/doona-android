@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvDiffKind
+import dev.doona.android.designsystem.rv.RvFieldMessage
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
@@ -238,7 +239,10 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
             withFrameNanos {}
             focus.requestFocus()
         }
-        RvSheetBody(null, block = { RvSearchField(null, query, { query = it }, focus = focus, hint = search, onSearch = find.takeIf { hit != null }) }) {
+        RvSheetBody(null, block = {
+            RvSearchField(null, query, { query = it }, focus = focus, hint = search, onSearch = find.takeIf { hit != null })
+            if (query.isNotEmpty() && hit == null) RvFieldMessage(stringResource(R.string.rv_config_search_none))
+        }) {
             RvPrimaryButton(search, find, enabled = hit != null)
         }
     }

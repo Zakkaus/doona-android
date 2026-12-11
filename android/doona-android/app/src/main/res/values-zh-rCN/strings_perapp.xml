@@ -5,12 +5,12 @@
     <string name="perapp_checked_apps">已勾选的应用</string>
     <string name="perapp_policy_except">勾选以外的应用</string>
     <string name="perapp_save">保存</string>
-    <string name="perapp_save_failed_reason">设置没有写入，请再试一次。</string>
+    <string name="perapp_save_failed_reason">设置未写入，请再试一次。</string>
     <string name="perapp_read_failed">无法读取应用列表</string>
     <string name="perapp_search">搜索应用</string>
-    <string name="perapp_no_apps">没有可勾选的应用</string>
+    <string name="perapp_no_apps">无可勾选的应用</string>
     <string name="perapp_no_apps_line">此设备上找不到可从主屏幕打开的应用。</string>
-    <string name="perapp_no_match">没有匹配的应用</string>
+    <string name="perapp_no_match">未找到匹配的应用</string>
     <string name="rv_perapp_check_all">全选</string>
     <string name="rv_perapp_invert">反选</string>
     <plurals name="rv_perapp_checked">

@@ -3,8 +3,10 @@ package dev.doona.android.app
 import android.Manifest
 import android.app.Activity
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.XmlResourceParser
 import android.os.Bundle
 import android.os.Looper
 import android.service.quicksettings.TileService
@@ -14,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.doona.android.R
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.data.settings.MemoryPreferences
@@ -168,6 +171,30 @@ class MainActivityTest {
             ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java).setAction(action)).close()
             assertEquals("$action does not disconnect", running, app.container.engine.status.value)
         }
+    }
+
+    @Test
+    fun `the launcher shortcuts connect and disconnect through the non-exported entry and open the nodes page`() {
+        val parser = app.resources.getXml(R.xml.doona_shortcuts)
+        val intents = mutableListOf<Intent>()
+        while (parser.next() != XmlResourceParser.END_DOCUMENT) {
+            if (parser.eventType != XmlResourceParser.START_TAG || parser.name != "intent") continue
+            val target = ComponentName(parser.getAttributeValue(ANDROID, "targetPackage"), parser.getAttributeValue(ANDROID, "targetClass"))
+            intents += Intent(parser.getAttributeValue(ANDROID, "action")).setComponent(target)
+        }
+        val (connectShortcut, disconnectShortcut, nodesShortcut) = intents
+        assertEquals(listOf(MainActivity.ACTION_CONNECT, MainActivity.ACTION_DISCONNECT, TileService.ACTION_QS_TILE_PREFERENCES), intents.map { it.action })
+        for (shortcut in listOf(connectShortcut, disconnectShortcut)) {
+            assertEquals(app.packageName, shortcut.component?.packageName)
+            assertFalse("${shortcut.action} is not for other apps", app.packageManager.getActivityInfo(shortcut.component!!, 0).exported)
+        }
+        ShadowVpnService.setPrepareResult(null)
+        ActivityScenario.launch<MainActivity>(connectShortcut).close()
+        assertEquals(Status.Running(sinceEpochMs = 0), app.container.engine.status.value)
+        ActivityScenario.launch<MainActivity>(disconnectShortcut).close()
+        assertEquals(Status.Stopped, app.container.engine.status.value)
+        assertEquals(MainActivity::class.java.name, app.packageManager.getActivityInfo(nodesShortcut.component!!, 0).name)
+        assertEquals(NodesKey, requestedPage(nodesShortcut))
     }
 
     @Test
@@ -448,6 +475,10 @@ class MainActivityTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(refusals.vpn.value)
         controller.close()
+    }
+
+    private companion object {
+        const val ANDROID = "http://schemas.android.com/apk/res/android"
     }
 
     private fun notificationsEnabled(enabled: Boolean) =

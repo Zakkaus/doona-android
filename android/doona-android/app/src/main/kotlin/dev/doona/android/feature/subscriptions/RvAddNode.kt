@@ -14,8 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -111,6 +116,10 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
     val title = stringResource(R.string.rv_addnode)
     val check = form?.check ?: RvAddNodeCheck.None
     val chain = form?.chain == true
+    // 新增 on a chain with no name asks for it in the name's field, brought back into view.
+    var nameAsked by remember(sheet != null) { mutableStateOf(false) }
+    val nameFocus = remember { FocusRequester() }
+    val unnamed = chain && form.name.isBlank()
     val groupsError = form?.groupsError?.let { code -> RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_group_read_failed), stringResource(code.readMessageRes()), stringResource(R.string.rv_retry), actions.retryGroups) }
     RvConfirmSheet(
         visible = sheet != null,
@@ -118,17 +127,26 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
         body = stringResource(if (chain) R.string.rv_addnode_chain_help else R.string.rv_addnode_help),
         confirm = stringResource(R.string.rv_add_import),
         dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = actions.confirmAdd,
+        onConfirm = {
+            if (unnamed) {
+                nameAsked = true
+                nameFocus.requestFocus()
+            } else {
+                actions.confirmAdd()
+            }
+        },
         onDismiss = actions.close,
-        confirmEnabled = (if (chain) form.chainReady else check.addable) && form?.adding != true,
+        confirmEnabled = (if (chain) unnamed || form.chainReady else check.addable) && form?.adding != true,
         control = { RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) }) },
         pinBody = true,
         actionFirst = !chain,
+        pinActions = chain,
+        hint = if (chain) chainHint(form) else null,
         extra = {
             WatchClipboard(actions.clipboardChanged)
             TopBanner(form, actions)
             if (chain) {
-                ChainHops(form, hopNodes, actions)
+                ChainHops(form, hopNodes, actions, nameAsked, nameFocus)
                 SheetBanner(readFailure)
                 SheetBanner(groupsError)
                 if (form.chainReady && form.groups.isNotEmpty()) GroupPicks(form, actions.pick)
@@ -275,19 +293,29 @@ private fun GroupPicks(sheet: RvAddNodeSheet, pick: (String) -> Unit) {
     }
 }
 
+/** What a named chain still lacks, as 新增's hint: its hops; a missing name is the name field's own placeholder. */
+@Composable
+private fun chainHint(form: RvAddNodeSheet): String? =
+    if (form.name.isNotBlank() && form.hops.size !in CHAIN_HOPS) stringResource(R.string.rv_addnode_chain_help) else null
+
 /**
  * 鏈式節點's form: the chain's name, then [hopNodes] as 節點's rows; a tap makes a node the next hop (its line says which,
  * entry first) or no longer one. Past the last hop honk takes, the other rows take no tap.
  */
 @Composable
-private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: RvInlineActions) {
+private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: RvInlineActions, nameAsked: Boolean, nameFocus: FocusRequester) {
+    val needsName = stringResource(R.string.rv_addnode_chain_needs_name)
+    val missing = nameAsked && sheet.name.isBlank()
     RvTextField(
         value = sheet.name,
         onValueChange = actions.nameChain,
         label = stringResource(R.string.rv_sub_name),
+        modifier = Modifier.focusRequester(nameFocus),
+        placeholder = needsName.takeUnless { missing },
         error = when {
             sheet.nameTaken -> stringResource(R.string.rv_node_name_taken)
             !sheet.nameFits -> stringResource(R.string.rv_sub_name_invalid)
+            missing -> needsName
             else -> error(sheet.check)
         },
         input = RvFieldInputOptions(enabled = !sheet.adding),

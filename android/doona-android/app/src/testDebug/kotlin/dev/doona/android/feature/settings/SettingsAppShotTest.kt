@@ -332,7 +332,7 @@ class SettingsAppShotTest {
             RvSheetLayout({ 1f }, {}, RvSheetHead(title)) {
                 val hint = stringResource(R.string.rv_settings_interval_custom_hint, 1, WEEK_HOURS)
                 val error = if (invalid) stringResource(R.string.rv_settings_interval_custom_invalid, 1, WEEK_HOURS) else null
-                RvInputContent(title, text, {}, {}, {}, "48", hint, error, KeyboardType.Number)
+                RvInputContent(title, text, {}, {}, {}, "48", hint, error, KeyboardType.Number, saveEnabled = !invalid)
             }
         }
     }

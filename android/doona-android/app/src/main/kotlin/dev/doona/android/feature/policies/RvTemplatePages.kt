@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.selected
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvFootnote
@@ -70,6 +71,7 @@ internal fun RvTemplatePage(
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_policy_template)
     RvScrollPage(title, insets, onBack = onBack, bottomAction = {
+        RvActionHint(if (templates != null && options != null && onNext == null) stringResource(R.string.rv_template_needs) else null)
         RvPrimaryButton(stringResource(R.string.rv_template_review), onNext ?: {}, enabled = onNext != null)
     }) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)

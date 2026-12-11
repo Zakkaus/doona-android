@@ -12,7 +12,8 @@ import dev.doona.android.R
 
 /**
  * A sheet that sets one typed value: [title], which also names the field, one field holding [text] with its
- * [placeholder] and the [hint] under it, or the [error] once a save failed, and 儲存 (once something is typed) and 取消.
+ * [placeholder] and the [hint] under it, or the [error] once a save failed, and 儲存 (once something is typed, and while
+ * [saveEnabled]) and 取消.
  * Done on the keyboard saves too; either save is felt as a confirmation. 設定's 自訂 rows (DNS, 更新間隔) open one.
  */
 @Composable
@@ -28,8 +29,9 @@ internal fun RvInputSheet(
     error: String?,
     keyboardType: KeyboardType,
     saving: Boolean = false,
+    saveEnabled: Boolean = true,
 ) {
-    RvSheet(open, onDismiss, RvSheetHead(title)) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType, saving) }
+    RvSheet(open, onDismiss, RvSheetHead(title)) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType, saving, saveEnabled) }
 }
 
 /** What [RvInputSheet] shows under its head; [title] names the field. */
@@ -45,8 +47,9 @@ internal fun ColumnScope.RvInputContent(
     error: String?,
     keyboardType: KeyboardType,
     saving: Boolean = false,
+    saveEnabled: Boolean = true,
 ) {
-    val hasText = text.isNotBlank()
+    val hasText = text.isNotBlank() && saveEnabled
     // Done on the keyboard saves as 儲存 does, felt as its yes is (RvConfirmContent).
     val haptic = LocalHapticFeedback.current
     RvConfirmContent(
@@ -78,4 +81,19 @@ internal fun ColumnScope.RvInputContent(
             ),
         )
     }
+}
+
+/** A field whose Done on the keyboard runs [onDone] while there is one (what its sheet can save), felt as the sheet's confirm is. */
+@Composable
+internal fun rvDoneInput(onDone: (() -> Unit)?): RvFieldInputOptions {
+    val haptic = LocalHapticFeedback.current
+    return RvFieldInputOptions(
+        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+        onAction = {
+            onDone?.let {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                it()
+            }
+        },
+    )
 }

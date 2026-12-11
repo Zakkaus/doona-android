@@ -1,5 +1,6 @@
 package dev.doona.android.feature.activity
 
+import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
@@ -11,6 +12,7 @@ import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.protocolName
 import dev.doona.android.honk.ActivityHonkFixtures
 import dev.doona.android.honk.ActivityHonkFixtures.allUnavailable
+import dev.doona.android.honk.ActivityHonkFixtures.empty
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.GroupMember
@@ -283,6 +285,30 @@ class ActivityModelTest {
         assertTrue(mapped.allFailed)
         assertEquals(RvActivityNotice.NoNode, activityModel(mapped, Status.Stopped, ActivityTraffic(), false, true, null).notice)
         assertFalse(map(data()).allFailed)
+    }
+
+    @Test
+    fun `connected with no node in the catalogue says so in 規則 and 全域, never in 直連, while unread, or when the nodes only fail`() {
+        fun state(profile: HonkProfile?, mode: Mode, status: Status = Status.Running(0), readError: ErrorCode? = null) =
+            activityModel(map(data(profile, mode)), status, ActivityTraffic(), false, ready = true, failure = null, readError = readError).state
+        val bare = profile(ActivityHonkFixtures.sample().empty())
+        assertTrue(state(bare, Mode.Rule).connectedBare)
+        assertTrue(state(bare, Mode.Global).connectedBare)
+        assertFalse(state(bare, Mode.Direct).connectedBare)
+        assertFalse(state(bare, Mode.Rule, Status.Stopped).connectedBare)
+        assertFalse(state(null, Mode.Rule).connectedBare)
+        assertFalse(state(bare, Mode.Rule, readError = ErrorCode.Offline).connectedBare)
+        assertFalse(state(profile(ActivityHonkFixtures.sample().allUnavailable()), Mode.Rule).connectedBare)
+        assertFalse(state(profile, Mode.Rule).connectedBare)
+    }
+
+    @Test
+    fun `the latency tile names what it lacks, the node first`() {
+        val running = RvActivityState(status = Status.Running(0))
+        assertNull(latencyHint(running))
+        assertEquals(R.string.rv_test_connect_first, latencyHint(RvActivityState(status = Status.Stopped)))
+        assertEquals(R.string.rv_test_add_node_first, latencyHint(running.copy(noNodes = true)))
+        assertEquals(R.string.rv_test_add_node_first, latencyHint(RvActivityState(status = Status.Stopped, noNodes = true)))
     }
 
     @Test

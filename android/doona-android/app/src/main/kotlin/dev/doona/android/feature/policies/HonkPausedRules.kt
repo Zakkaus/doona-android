@@ -2,10 +2,13 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.honk.HonkConfig
+import dev.doona.android.honk.HonkDnsRule
+import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.HonkSpan
+import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeCode
 import dev.doona.android.honk.daeDepth
 
@@ -86,3 +89,46 @@ private fun pausedAt(source: HonkSource, number: Int, line: String): HonkSourceA
 }
 
 private val ROUTING_OPEN = Regex("""routing\s*\{""")
+
+private const val PAUSED_DNS_ID = "paused:"
+internal val DNS_ACTIONS = setOf("reject", "accept", "asis")
+private val DNS_LISTS = listOf("request", "response")
+
+/** A comment line of a DNS list that holds a paused rule: [PAUSED]'s, or the starting templates' `# paused r-...:`. */
+private val PAUSED_DNS = Regex("""^#\s*(?:doona:paused|paused\s+r-\w+:)\s+(\S.*)$""")
+
+/** Whether this DNS rule is a [pausedDnsRules] one: a comment in its file, which honk does not run. */
+internal val HonkDnsRule.isPaused: Boolean get() = id.startsWith(PAUSED_DNS_ID)
+
+/**
+ * [this] with the rules paused in [config]'s `dns.routing` lists put back where they are written, as [withPaused] does
+ * for routing rules. A paused rule has the id `paused:<source>:<line>`, [isPaused], and no honk index.
+ */
+internal fun HonkDnsRules.withPaused(config: HonkConfig): HonkDnsRules {
+    val (request, response) = DNS_LISTS.map { list -> pausedDnsRules(config, list) }
+    return HonkDnsRules(generationId, pausedDnsPlaced(this.request, request), pausedDnsPlaced(this.response, response), requestFallbackAnchor, responseFallbackAnchor)
+}
+
+private fun pausedDnsPlaced(rules: List<HonkDnsRule>, paused: List<HonkDnsRule>): List<HonkDnsRule> {
+    val entries = rules.toMutableList()
+    paused.forEach { rule ->
+        val at = checkNotNull(rule.source)
+        val same = entries.indices.filter { !entries[it].isFallback && entries[it].source?.sourceId == at.sourceId }
+        val below = same.firstOrNull { entries[it].source!!.line > at.line }
+        val above = same.lastOrNull { entries[it].source!!.line < at.line }
+        val fallback = entries.indexOfFirst { it.isFallback }.takeIf { it >= 0 } ?: entries.size
+        entries.add(below ?: above?.plus(1) ?: fallback, rule)
+    }
+    return entries
+}
+
+internal fun pausedDnsRules(config: HonkConfig, list: String): List<HonkDnsRule> = config.files.flatMap { source ->
+    val lines = source.content.lines()
+    (daeBlock(source.content, "dns", "routing", list) ?: IntRange.EMPTY).mapNotNull { i ->
+        val raw = lines[i].trim()
+        val expression = PAUSED_DNS.matchEntire(raw)?.groupValues?.get(1)?.let(::daeCode) ?: return@mapNotNull null
+        val target = expression.substringAfterLast("->").trim()
+        val action = target.takeIf { it in DNS_ACTIONS } ?: "upstream"
+        HonkDnsRule("$PAUSED_DNS_ID${source.id}:${i + 1}", -1, expression, action, target.takeIf { action == "upstream" }, pausedAt(source, i + 1, lines[i]), "rule")
+    }
+}

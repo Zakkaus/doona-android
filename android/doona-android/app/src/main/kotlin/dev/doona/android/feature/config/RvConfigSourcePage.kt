@@ -96,7 +96,7 @@ internal fun RvConfigSourcePage(
  * 檢視變更 before 套用: one [RvSourceDiff] card per changed file under the large title, a tap opening the file at that
  * line, the last card closed by the base revision, then the footnote that only new connections follow it. When another apply made a newer head, the draft is stale: a
  * banner says which revisions, offers 重新載入, and 套用 waits; another failed 套用 shows [failure] there. A draft
- * that changes nothing shows 沒有變更 in place of the cards, and 套用 waits.
+ * that changes nothing shows 無變更 in place of the cards, and 套用 waits.
  */
 @Composable
 internal fun RvConfigDiffPage(
@@ -134,7 +134,7 @@ internal fun RvConfigDiffPage(
             diff.files?.forEachIndexed { i, file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }, note = basedOn.takeIf { i == diff.files.lastIndex }) }
             if (diff.files == null) RvEmptyCaption(stringResource(R.string.rv_config_diff_limit_title), stringResource(R.string.rv_config_diff_limit))
         }
-        // With no diff card there is nothing to apply, and no card that names the base revision but 沒有變更's.
+        // With no diff card there is nothing to apply, and no card that names the base revision but 無變更's.
         if (diff.files?.isEmpty() != true) RvFootnote(if (diff.files == null) basedOn else stringResource(R.string.rv_template_new_flows))
     }
 }

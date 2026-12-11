@@ -139,8 +139,9 @@ internal fun RvNavFade(modifier: Modifier = Modifier) {
     Box(modifier.fadeInTop(RvChrome.stripFade).background(Rv.colors.page))
 }
 
-/** Draws this element with its first [fade] fading in from nothing, so what it covers is not cut off at a line. */
-private fun Modifier.fadeInTop(fade: Dp): Modifier = graphicsLayer {
+/** Draws this element at [alpha] with its first [fade] fading in from nothing, so what it covers is not cut off at a line. */
+internal fun Modifier.fadeInTop(fade: Dp, alpha: () -> Float = { 1f }): Modifier = graphicsLayer {
+    this.alpha = alpha()
     compositingStrategy = CompositingStrategy.Offscreen
 }.fadeEdge(fade, atBottom = false)
 

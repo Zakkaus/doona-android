@@ -1,5 +1,6 @@
 package dev.doona.android.feature.subscriptions
 
+import androidx.lifecycle.ViewModelStore
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
@@ -185,9 +186,9 @@ class SubAddViewModelTest {
     }
 
     @Test
-    fun `an import that failed leaves the next page empty, and the failed page keeps its form`() = runTest {
-        honk.on("GET", "/api/v1/providers", 200, """{"providers":[],"next_cursor":null}""")
-        honk.on("POST", "/api/v1/providers", 413, HonkFixtures.body("errors/request-too-large"))
+    fun `an import whose failure was seen leaves the next page empty and its subscription listed`() = runTest {
+        honk.on("GET", "/api/v1/providers/s9", 200, honk.provide().toString())
+        honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
         val imports = imports()
         val failed = page(imports).apply {
             type()
@@ -196,9 +197,14 @@ class SubAddViewModelTest {
         advanceUntilIdle()
         assertTrue(failed.uiState.value.phase is RvAddPhase.Failed)
         assertEquals(LINK, failed.uiState.value.link)
+        ViewModelStore().apply { put("page", failed) }.clear()
 
         val again = page(imports)
         assertEquals(RvAddState(clipboardHasLink = true), again.uiState.value)
+        again.type("https://sub.other.example/sub")
+        again.import()
+        advanceUntilIdle()
+        assertTrue(honk.calls.none { it.method == "DELETE" })
     }
 
     @Test

@@ -5,10 +5,10 @@
     <string name="perapp_checked_apps">已勾選的 App</string>
     <string name="perapp_policy_except">勾選的以外</string>
     <string name="perapp_save">儲存</string>
-    <string name="perapp_save_failed_reason">設定沒有寫入，請再試一次。</string>
+    <string name="perapp_save_failed_reason">設定未寫入，請再試一次。</string>
     <string name="perapp_read_failed">無法讀取 App 清單</string>
     <string name="perapp_search">搜尋 App</string>
-    <string name="perapp_no_apps">沒有可勾選的 App</string>
+    <string name="perapp_no_apps">無可勾選的 App</string>
     <string name="perapp_no_apps_line">裝置上找不到可從主畫面開啟的 App。</string>
     <string name="perapp_no_match">找不到符合的 App</string>
     <string name="rv_perapp_check_all">全選</string>

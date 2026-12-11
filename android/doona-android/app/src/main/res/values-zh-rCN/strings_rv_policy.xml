@@ -177,8 +177,8 @@
     <string name="rv_policy_failed_quic">无法更改“屏蔽 QUIC”</string>
     <string name="rv_policy_failed_update">无法更新订阅</string>
     <string name="rv_policy_failed_ads">无法更改“屏蔽广告”</string>
-    <string name="rv_group_no_match">没有匹配的节点</string>
-    <string name="rv_group_empty">这个策略组没有节点</string>
+    <string name="rv_group_no_match">未找到匹配的节点</string>
+    <string name="rv_group_empty">此策略组尚无节点</string>
     <string name="rv_group_empty_line">订阅和分享链接中的节点会显示在这里。</string>
     <string name="rv_group_apart">分开选择 TCP/UDP</string>
     <string name="rv_policy_reject">拒绝</string>
@@ -205,6 +205,9 @@
     <string name="rv_trace_title">追踪模拟</string>
     <string name="rv_trace_target">目的地</string>
     <string name="rv_trace_host">域名或 IP</string>
+    <string name="rv_trace_port_bad">请输入 1 至 65535 的端口</string>
+    <string name="rv_service_needs">请先选择至少一项服务</string>
+    <string name="rv_template_needs">请先选择模板</string>
     <string name="rv_trace_run">测试</string>
     <string name="rv_trace_matched">命中规则</string>
     <string name="rv_trace_indeterminate">无法判定匹配的规则</string>
@@ -217,6 +220,6 @@
     <string name="rv_trace_skipped_reason">%1$s 第 %2$d 行缺少判断所需的输入。</string>
     <string name="rv_trace_failed">无法执行追踪模拟</string>
     <plurals name="rv_groups_empty">
-        <item quantity="other">%1$d 个策略组没有节点</item>
+        <item quantity="other">%1$d 个策略组尚无节点</item>
     </plurals>
 </resources>

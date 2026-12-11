@@ -19,8 +19,10 @@ import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.policies.RvReadOnReturn
+import dev.doona.android.feature.policies.isPaused
 import dev.doona.android.feature.policies.ruleCondition
 import dev.doona.android.feature.policies.statementAt
+import dev.doona.android.feature.policies.withPaused
 import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.NativeApi
@@ -96,7 +98,12 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
 
     private suspend fun load() {
         try {
-            val dns = withContext(io) { NativeRouting(api).dnsRules() }
+            val dns = withContext(io) {
+                val rules = NativeRouting(api).dnsRules()
+                val config = NativeConfig(api).config()
+                if (config.generationId != rules.generationId) throw EngineException(ErrorCode.Busy)
+                rules.withPaused(config)
+            }
             read = dns
             state.update { it.copy(lists = rvDnsLists(dns), readFailure = null) }
         } catch (cancelled: CancellationException) {
@@ -124,7 +131,7 @@ internal fun rvDnsRow(rule: HonkDnsRule, list: RvDnsList): RvDnsRow {
         list == RvDnsList.Query && rule.action == ASIS -> RvDnsAction.AsIs
         else -> RvDnsAction.Upstream
     }
-    return RvDnsRow(if (rule.isFallback) null else ruleCondition(rule.expression).trim(), action, rule.upstream?.takeIf { action == RvDnsAction.Upstream })
+    return RvDnsRow(if (rule.isFallback) null else ruleCondition(rule.expression).trim(), action, rule.upstream?.takeIf { action == RvDnsAction.Upstream }, !rule.isPaused)
 }
 
 /**

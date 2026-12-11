@@ -31,6 +31,7 @@ import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.rvSampleEngine
 import dev.doona.android.honk.ActivityHonkFixtures
+import dev.doona.android.honk.ActivityHonkFixtures.empty
 import dev.doona.android.honk.ActivityHonkFixtures.refusingProbes
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
@@ -158,6 +159,35 @@ class ActivityPageTest {
         compose.waitForIdle()
         compose.onNodeWithText(rvText(R.string.rv_retry)).performClick()
         assertEquals(1, connects)
+    }
+
+    @Test
+    fun theLatencyTileTapWithoutAConnectionOrANodeSaysWhatIsMissingAndTestsNothing() {
+        val honk = ActivityHonkFixtures.sample()
+        val engine = rvSampleEngine().apply { status.value = Status.Stopped }
+        val model = model(engine, honk)
+        compose.rvContent(dark = false) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes(opened)) }
+        fun tapLatency() = compose.onAllNodes(hasText(rvText(R.string.rv_action_latency)) and hasClickAction()).onFirst().performClick()
+        tapLatency()
+        compose.onNodeWithText(rvText(R.string.rv_test_connect_first)).assertExists()
+        compose.onNodeWithText(rvText(R.string.rv_done)).performClick()
+        compose.onNodeWithText(rvText(R.string.rv_test_connect_first)).assertDoesNotExist()
+        assertEquals(0, honk.probes())
+        engine.status.value = Status.Running(0)
+        compose.waitForIdle()
+        honk.acceptingProbes()
+        tapLatency()
+        compose.onNodeWithText(rvText(R.string.rv_test_connect_first)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theLatencyTileTapWithNoNodeAtAllAsksForANode() {
+        val honk = ActivityHonkFixtures.sample().empty()
+        val model = model(rvSampleEngine(), honk)
+        compose.rvContent(dark = false) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes(opened)) }
+        compose.onAllNodes(hasText(rvText(R.string.rv_action_latency)) and hasClickAction()).onFirst().performClick()
+        compose.onNodeWithText(rvText(R.string.rv_test_add_node_first)).assertExists()
+        assertEquals(0, honk.probes())
     }
 
     @Test
@@ -295,6 +325,7 @@ internal fun activityTestRoutes(
         report = to("report"),
         addSubscription = to("addSubscription"),
         pasteLinks = to("pasteLinks"),
+        addNode = to("addNode"),
         perApp = to("perApp"),
         checkUpdate = to("checkUpdate"),
         exportReport = exportReport,

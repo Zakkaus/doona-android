@@ -12,6 +12,7 @@ import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.rereads
+import dev.doona.android.honk.Group
 import dev.doona.android.honk.HonkGroupConfig
 import dev.doona.android.honk.HonkGroupOptions
 import dev.doona.android.honk.MemberKind
@@ -121,12 +122,14 @@ internal class GroupEditViewModel(
                 val read = HonkPolicyRead.read(api)
                 val group = read.groups.firstOrNull { it.id == groupId } ?: return@withContext GroupEditUiState(done = groupId)
                 val nodes = read.nodes(places)
+                val loops = loopingGroups(read.groups, groupId)
                 val config = NativeGroupConfig(api).read(groupId)
                 val files = NativeConfig(api).config()
                 GroupEditUiState(
                     members = group.members.map { RvGroupMember(it.id, it.name, it.kind == MemberKind.Group, nodes[it.id]?.place?.flag) },
-                    available = nodes.values.map { RvGroupMember(it.id, it.name, false, it.place.flag) } +
-                        read.groups.filter { it.id != groupId }.map { RvGroupMember(it.id, it.name, true) },
+                    // The groups first, as in the new group's form: after hundreds of nodes nobody would find them.
+                    available = read.groups.filter { it.id !in loops }.map { RvGroupMember(it.id, it.name, true) } +
+                        nodes.values.map { RvGroupMember(it.id, it.name, false, it.place.flag) },
                     outbounds = nodes.values.map { it.name } + read.groups.filter { it.id != groupId }.map { it.name },
                     source = (files.sources.firstOrNull { it.id == group.source?.sourceId } ?: files.main).path,
                     read = config,
@@ -148,6 +151,16 @@ internal class GroupEditViewModel(
             initializer { GroupEditViewModel(api, groupId) }
         }
     }
+}
+
+/** The group [id] and every group that holds it as a member, directly or through others: none of them can become its member. */
+private fun loopingGroups(groups: List<Group>, id: String): Set<String> {
+    val found = mutableSetOf(id)
+    do {
+        val holders = groups.filter { it.id !in found && it.members.any { member -> member.kind == MemberKind.Group && member.id in found } }
+        found += holders.map { it.id }
+    } while (holders.isNotEmpty())
+    return found
 }
 
 /** [fresh] with the fields [draft] changed from [before] laid over it. */

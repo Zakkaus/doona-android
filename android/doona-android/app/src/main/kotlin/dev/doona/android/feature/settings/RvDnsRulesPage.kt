@@ -51,10 +51,10 @@ internal enum class RvDnsAction { Reject, AsIs, Accept, Upstream }
 
 /**
  * A statement of a DNS list as the list shows it: its match in honk text ([source], null for the list's fallback, the
- * last row), what it does and the server it names.
+ * last row), what it does, the server it names and whether it runs ([enabled]; a paused one is listed as off).
  */
 @Immutable
-internal data class RvDnsRow(val source: String?, val action: RvDnsAction, val upstream: String? = null)
+internal data class RvDnsRow(val source: String?, val action: RvDnsAction, val upstream: String? = null, val enabled: Boolean = true)
 
 /** The two DNS lists of the config, query and response, each in file order and ending with its fallback. */
 @Immutable
@@ -161,11 +161,12 @@ private fun Statements(list: RvDnsList, rows: List<RvDnsRow>, editing: RvListEdi
     }
 }
 
-/** A row's line: its action and the server it names. */
+/** A row's line: its action, the server it names and, when paused, that it is off. */
 @Composable
 private fun dnsRowLine(list: RvDnsList, row: RvDnsRow): String = listOfNotNull(
     stringResource(rvDnsActionLabel(list, row.action)),
     row.upstream,
+    stringResource(R.string.rv_rules_off).takeUnless { row.enabled },
 ).joinToString(SEPARATOR)
 
 /** An action's glyph: 拒絕's block, a server's DNS mark, 原伺服器's onward arrow, 接受's check. */

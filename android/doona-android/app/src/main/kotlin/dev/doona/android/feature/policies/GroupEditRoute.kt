@@ -24,6 +24,8 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.model.RV_BLOCK
+import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.rereads
 import dev.doona.android.feature.settings.changeBanner
@@ -97,7 +99,12 @@ internal fun GroupEditRoute(
         onPick = onPick,
         banner = ui.writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retryWrite) } ?: ui.readFailure?.let { readBanner(it, viewModel::retry) },
         onName = draft?.let { d -> { it: String -> viewModel.change(d.copy(name = it)) } }?.takeIf { read?.writes("name") == true },
-        nameError = if (read != null && name != read.name && ui.available.any { it.group && it.name == name }) stringResource(R.string.rv_group_name_taken) else null,
+        nameError = when {
+            read == null || name == read.name -> null
+            ui.available.any { it.group && it.name == name } -> stringResource(R.string.rv_group_name_taken)
+            !rvGroupNameValid(name) -> stringResource(R.string.rv_group_name_invalid)
+            else -> null
+        },
         available = ui.available,
         onMembers = draft?.let { d -> { ids: List<String> -> viewModel.change(d.withMembers(ids)) } }?.takeIf { read?.writes("member_ids") == true },
         onAddMember = onAddMember,
@@ -148,7 +155,12 @@ internal fun GroupNewRoute(
         onApply = create,
         onOpenSource = onConfig, onPick = onPick,
         banner = model.failure?.let { changeBanner(stringResource(R.string.rv_group_create_failed), it, retry) },
-        onName = new?.onName, nameError = if (new?.taken == true) stringResource(R.string.rv_group_name_taken) else null,
+        onName = new?.onName,
+        nameError = when {
+            new?.taken == true -> stringResource(R.string.rv_group_name_taken)
+            new?.invalid == true -> stringResource(R.string.rv_group_name_invalid)
+            else -> null
+        },
         available = new?.available.orEmpty(), onMembers = new?.onMembers, onAddMember = onAddMember, creating = true,
         canCreate = model.canCreate, busy = model.creating,
     )
@@ -235,6 +247,12 @@ internal class NewGroupViewModel(saved: SavedStateHandle) : ViewModel() {
         }
     }
 
+    /** Applies [change] to the form; the banner of the group last refused goes with it. */
+    fun edit(change: NewGroupViewModel.() -> Unit) {
+        failure = null
+        change()
+    }
+
     fun reset() {
         sending?.cancel()
         creating = false
@@ -264,10 +282,22 @@ private class RvGroupDraft(
     val name: String = "",
     val onName: ((String) -> Unit)? = null,
     val taken: Boolean = false,
+    val invalid: Boolean = false,
 ) {
     /** 新增群組's draft as the group honk is to create. */
     fun request() = HonkGroupCreate(name.trim(), draft.policy, draft.config.memberIds, draft.config.exit, draft.config.defaultMemberId, draft.config.finalOutbound)
 }
+
+/** The nodes 出口節點 can name: honk takes a proxy node there, not a group or its builtin direct and block. */
+internal fun List<RvGroupMember>.exitNodes() = filterNot { it.group || it.name == RV_DIRECT || it.name == RV_BLOCK }
+
+/** [name] as honk writes a group's name into the configuration: not blank or reserved, and one word without quotes, braces, colons or comments. */
+internal fun rvGroupNameValid(name: String): Boolean {
+    val word = name.trim()
+    return word.isEmpty() || (word !in RESERVED_GROUP_NAMES && word.none { it.isWhitespace() || it.isISOControl() || it in "{}():#'\"" })
+}
+
+private val RESERVED_GROUP_NAMES = setOf("direct", "block", "routing", "must_rules", "control_plane_routing", "asis", "must_direct")
 
 /** [editor]'s draft, or else 新增群組's on [policies]; null until it is read. */
 @Composable
@@ -275,7 +305,7 @@ private fun groupDraft(editor: GroupEditViewModel?, policies: PoliciesViewModel?
     if (editor == null) return newGroup(checkNotNull(policies))
     val ui by editor.uiState.collectAsStateWithLifecycle()
     val draft = ui.draft ?: return null
-    return RvGroupDraft(ui.members(draft), ui.available, draft, editor::change, { editor.change(draft.withMembers(it)) }, ui.outbounds, ui.available.filterNot { it.group })
+    return RvGroupDraft(ui.members(draft), ui.available, draft, editor::change, { editor.change(draft.withMembers(it)) }, ui.outbounds, ui.available.exitNodes())
 }
 
 /** 新增群組's draft on [policies]' profile, which it reads (again, after the process was restored) until it has one. */
@@ -299,20 +329,25 @@ private fun newGroup(policies: PoliciesViewModel): RvGroupDraft? {
         all,
         draft,
         onChange = {
-            new.kind = it.policy.kind
-            new.default = it.config.defaultMemberId
-            new.final = it.config.finalOutbound
-            new.exit = it.config.exit
+            new.edit {
+                kind = it.policy.kind
+                default = it.config.defaultMemberId
+                final = it.config.finalOutbound
+                exit = it.config.exit
+            }
         },
         onMembers = { selected ->
-            new.ids = selected
-            new.default = new.default?.takeIf { it in selected }
+            new.edit {
+                ids = selected
+                default = default?.takeIf { it in selected }
+            }
         },
         outbounds = all.map { it.name },
-        exits = all.filterNot { it.group },
+        exits = all.exitNodes(),
         name = new.name,
-        onName = { new.name = it },
+        onName = { new.edit { name = it } },
         taken = groups.any { it.name.text() == new.name.trim() },
+        invalid = !rvGroupNameValid(new.name),
     )
 }
 

@@ -40,8 +40,17 @@ class HonkTemplatesTest {
     }
 
     @Test
-    fun adsGoFirstIntoTheRequestsHonkRunsAndOutOfTheLineHonkReadThemFrom() {
+    fun adsTakeUpThePausedRuleOfTheTemplates() {
         val text = HonkTemplates.text("cn-direct")
+        val paused = text.lines().indexOfFirst { it.startsWith("# paused r-") }
+        val fallback = text.lines().indexOfFirst { it.trim() == "fallback: cloudflare" } + 1
+        val added = checkNotNull(adsEdit(config(text), dns(rule("fallback: cloudflare", fallback, "fallback")), on = true)).second
+        assertEquals(text.lines().toMutableList().also { it[paused] = "qname(geosite:category-ads-all) -> reject" }, added.lines())
+    }
+
+    @Test
+    fun adsGoFirstIntoTheRequestsHonkRunsAndOutOfTheLineHonkReadThemFrom() {
+        val text = HonkTemplates.text("cn-direct").lines().filterNot { it.startsWith("# paused r-") }.joinToString("\n")
         val lines = text.lines()
         val fallback = lines.indexOfFirst { it.trim() == "fallback: cloudflare" } + 1
         val off = dns(rule("qname(geosite:cn) -> alidns", fallback - 1), rule("fallback: cloudflare", fallback, "fallback"))

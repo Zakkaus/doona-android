@@ -183,7 +183,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         }
 
         /** An address as the user types it: a plain DNS one without its scheme, default port or IPv6's brackets. */
-        private fun typed(address: String): String {
+        internal fun typed(address: String): String {
             if (!address.startsWith("udp://")) return address
             return address.removePrefix("udp://").removeSuffix(":$DNS_PORT").removeSurrounding("[", "]")
         }

@@ -30,6 +30,7 @@ import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.rememberRvLast
+import dev.doona.android.designsystem.rv.rvDoneInput
 import dev.doona.android.honk.revisionNameAccepted
 
 /**
@@ -107,32 +108,39 @@ private fun RevisionBody(revision: RvRevision, files: List<RvDiffFile>?, nowEpoc
 internal fun RvRevisionRenameSheet(rename: RvRevisionRename?, onRename: ((RvRevisionRename?) -> Unit)?, onSaveName: ((Long, String?) -> Unit)?) {
     // The sheet keeps drawing the last name typed while it falls; visible reads [rename] itself.
     val form = rememberRvLast(rename)
+    val typed = form?.name?.trim().orEmpty()
+    val accepted = typed.isEmpty() || revisionNameAccepted(typed)
+    val canSave = onSaveName != null && accepted
+    val save: () -> Unit = {
+        rename?.let { onSaveName?.invoke(it.rev, it.name.trim().ifEmpty { null }) }
+        onRename?.invoke(null)
+    }
     RvConfirmSheet(
         visible = rename != null,
         title = stringResource(R.string.rv_sub_rename),
         body = null,
         confirm = stringResource(R.string.rv_save),
         dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = {
-            rename?.let { onSaveName?.invoke(it.rev, it.name.trim().ifEmpty { null }) }
-            onRename?.invoke(null)
-        },
+        onConfirm = save,
         onDismiss = { onRename?.invoke(null) },
-        confirmEnabled = onSaveName != null && form?.name?.trim()?.let { it.isEmpty() || revisionNameAccepted(it) } == true,
-    ) { form?.let { RvRevisionNameField(it) { name -> onRename?.invoke(it.copy(name = name)) } } }
+        confirmEnabled = canSave,
+    ) { form?.let { RvRevisionNameField(it, accepted, save.takeIf { canSave }) { name -> onRename?.invoke(it.copy(name = name)) } } }
 }
 
 /**
  * The rename sheet's field: the sheet's title names it, so it has no label of its own; empty, it shows the revision's
  * number, which is what the list row says while the revision has no name (the placeholder is that value, not a hint).
+ * A name honk would refuse shows the inline error; Done on the keyboard runs [onDone] while there is one.
  */
 @Composable
-internal fun RvRevisionNameField(rename: RvRevisionRename, onName: (String) -> Unit) {
+internal fun RvRevisionNameField(rename: RvRevisionRename, accepted: Boolean = true, onDone: (() -> Unit)? = null, onName: (String) -> Unit) {
     RvTextField(
         value = rename.name,
         onValueChange = onName,
         label = null,
         name = stringResource(R.string.rv_sub_rename),
         placeholder = stringResource(R.string.rv_config_revision, rename.rev),
+        error = if (accepted) null else stringResource(R.string.rv_config_revision_name_invalid),
+        input = rvDoneInput(onDone),
     )
 }

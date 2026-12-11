@@ -227,6 +227,9 @@
     <string name="rv_trace_title">Trace simulation</string>
     <string name="rv_trace_target">Destination</string>
     <string name="rv_trace_host">Domain or IP</string>
+    <string name="rv_trace_port_bad">Enter a port from 1 to 65535</string>
+    <string name="rv_service_needs">Choose at least one service first</string>
+    <string name="rv_template_needs">Choose a template first</string>
     <string name="rv_trace_run">Test</string>
     <string name="rv_trace_matched">Matched rule</string>
     <string name="rv_trace_indeterminate">Matching rule undetermined</string>

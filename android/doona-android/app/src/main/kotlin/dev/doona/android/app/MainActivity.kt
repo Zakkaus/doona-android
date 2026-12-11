@@ -55,8 +55,8 @@ import java.io.IOException
  * The only activity. It owns the steps that need an activity: the VPN consent before the engine may connect, and the
  * notification permission once it has, each explained first ([PermissionAsks]); and the local network permission's
  * system dialog and the app's settings page, which the screens' engine asks for after a failure (ARCH D26). Every
- * connect request, from the UI or from [connectIntent], goes through [connect]. No other intent connects or
- * disconnects. A link or text another app shares or opens here ([isIncoming]) opens 新增訂閱 or 新增節點 filled with it
+ * connect request, from the UI or from [connectIntent], goes through [connect]. Only the non-exported entry's intents
+ * connect or disconnect. A link or text another app shares or opens here ([isIncoming]) opens 新增訂閱 or 新增節點 filled with it
  * ([incoming]); nothing is added until the user presses the sheet's button. An intent that asks for a page
  * ([requestedPage]) only opens it.
  */
@@ -189,10 +189,15 @@ class MainActivity : ComponentActivity() {
         null
     } ?: ""
 
-    // The activity itself is exported for the launcher, so any app can send it this action; only the non-exported
-    // alias proves the request came from this app.
+    // The activity itself is exported for the launcher, so any app can send it these actions; only the non-exported
+    // alias proves the request came from this app or from a launcher shortcut it published.
     private fun handle(intent: Intent) {
-        if (intent.action == ACTION_CONNECT && intent.component?.className == CONNECT_ENTRY) connect()
+        if (intent.component?.className == CONNECT_ENTRY) {
+            when (intent.action) {
+                ACTION_CONNECT -> connect()
+                ACTION_DISCONNECT -> engine.disconnect()
+            }
+        }
         if (isIncoming(intent)) receive(intent)
         requestedPage(intent)?.let { page.value = it }
     }
@@ -345,6 +350,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_CONNECT = "dev.doona.android.action.CONNECT"
+
+        /** Ends the connection; like [ACTION_CONNECT], only the non-exported entry's intent counts. */
+        const val ACTION_DISCONNECT = "dev.doona.android.action.DISCONNECT"
 
         /** Asks for the 訂閱詳情 of the subscription the intent's identifier names. */
         const val ACTION_OPEN_SUBSCRIPTION = "dev.doona.android.action.OPEN_SUBSCRIPTION"

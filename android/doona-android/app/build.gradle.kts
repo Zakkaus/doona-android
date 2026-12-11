@@ -21,10 +21,10 @@ abstract class CargoNdk : Exec() {
     abstract val outputDir: DirectoryProperty
 }
 
-// The RV sample's launcher shortcuts name the package they open. Shortcut XML takes no manifest placeholder, and a
-// string reference there resolves against the launcher's resources, not the app's; debug and profile differ in package
-// (applicationIdSuffix), so each variant writes xml/rv_shortcuts from one template with its own application id.
-abstract class RvShortcuts : DefaultTask() {
+// The launcher shortcuts name the package they open. Shortcut XML takes no manifest placeholder, and a string reference
+// there resolves against the launcher's resources, not the app's; the variants differ in package (applicationIdSuffix),
+// so each writes xml/doona_shortcuts from one template with its own application id.
+abstract class LauncherShortcuts : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val template: RegularFileProperty
@@ -37,7 +37,7 @@ abstract class RvShortcuts : DefaultTask() {
 
     @TaskAction
     fun write() {
-        val xml = outputDir.get().dir("xml").asFile.resolve("rv_shortcuts.xml")
+        val xml = outputDir.get().dir("xml").asFile.resolve("doona_shortcuts.xml")
         xml.parentFile.mkdirs()
         xml.writeText(template.get().asFile.readText().replace("\${applicationId}", applicationId.get()))
     }
@@ -166,14 +166,13 @@ androidComponents {
         variant.sources.res?.addStaticSourceDirectory("src/debug/res")
         variant.sources.manifests.addStaticManifestFile("src/debug/AndroidManifest.xml")
     }
-    // The debug source set's launcher shortcuts, written for each variant that carries the RV sample (RvShortcuts).
+    // The launcher shortcuts, written for each variant (LauncherShortcuts).
     onVariants { variant ->
-        if (variant.buildType != "debug" && variant.buildType !in profileBuildTypes) return@onVariants
-        val shortcuts = tasks.register<RvShortcuts>("rvShortcuts" + variant.name.replaceFirstChar { it.uppercase() }) {
-            template.set(layout.projectDirectory.file("src/debug/shortcuts/rv_shortcuts.xml"))
+        val shortcuts = tasks.register<LauncherShortcuts>("launcherShortcuts" + variant.name.replaceFirstChar { it.uppercase() }) {
+            template.set(layout.projectDirectory.file("src/main/shortcuts/doona_shortcuts.xml"))
             applicationId.set(variant.applicationId)
         }
-        variant.sources.res?.addGeneratedSourceDirectory(shortcuts, RvShortcuts::outputDir)
+        variant.sources.res?.addGeneratedSourceDirectory(shortcuts, LauncherShortcuts::outputDir)
     }
 }
 

@@ -113,6 +113,9 @@ internal fun upstreamAdded(config: HonkConfig, name: String, address: String): P
     return insertStatements(config, null, listOfNotNull(kept, upstreamLine(name, address, null)), "dns", "upstream")
 }
 
+/** Whether a rule can send to a server of this [name]: honk lower-cases a rule's target, and takes its actions' names for actions. */
+internal fun upstreamNameValid(name: String): Boolean = UPSTREAM_NAME.matches(name) && name !in DNS_ACTIONS
+
 /** honk's built-in server (name, address), which it asks while no file has a `dns.upstream` block, else null. */
 internal fun builtInUpstream(config: HonkConfig): Pair<String, String>? =
     ("default" to "udp://223.5.5.5:53").takeIf { upstreamFiles(config).none { daeBlock(it.content, "dns", "upstream") != null } }
@@ -120,5 +123,7 @@ internal fun builtInUpstream(config: HonkConfig): Pair<String, String>? =
 private fun upstreamFiles(config: HonkConfig) = config.sources.filter { it.kind == "main" || it.kind == "include" }
 
 private fun upstreamLine(name: String, address: String, via: String?) = "$name: '$address'" + (via?.let { " -> $it" } ?: "")
+
+private val UPSTREAM_NAME = Regex("[a-z0-9_-]+")
 
 private val DECLARATION = Regex("""^[^:\s]+\s*:\s*(['"])(.*)\1\s*(?:->\s*(\S+))?$""")

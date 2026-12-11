@@ -13,6 +13,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
+import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.errorCode
@@ -22,6 +23,7 @@ import dev.doona.android.feature.policies.builtInUpstream
 import dev.doona.android.feature.policies.dnsRulesNaming
 import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.upstreamAdded
+import dev.doona.android.feature.policies.upstreamNameValid
 import dev.doona.android.feature.policies.upstreamRemoved
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
@@ -82,6 +84,7 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
     fun adding(draft: RvDnsServer?) = state.update { it.copy(adding = draft) }
 
     fun create(server: RvDnsServer) = change(DnsServersFailure.Create(server, ErrorCode.Internal)) {
+        if (!upstreamNameValid(server.name)) throw EngineException(ErrorCode.InvalidArgument)
         val (source, text) = upstreamAdded(NativeConfig(api).config(), server.name, server.address)
         NativeConfig(api).replace(source, text)
     }

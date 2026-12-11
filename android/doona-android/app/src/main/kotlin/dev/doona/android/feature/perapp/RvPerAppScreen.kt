@@ -13,12 +13,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvAppDisc
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFadeThrough
-import dev.doona.android.designsystem.rv.RvFieldMessage
 import dev.doona.android.designsystem.rv.RvFold
 import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLargeTitle
@@ -64,8 +64,7 @@ internal class RvPerAppActions(
  * radio rows. Under 只有勾選的 and 勾選的以外 a card lists the phone's apps, each its icon, name and package with a switch,
  * and the search field ([RvSearchField], the node picker's, in [RvSearchSlot]) stands over that card, with 全選 and 反選
  * between them ([RvPerAppBulkRow]); a search
- * that matches nothing says so in the library's empty caption. 只有勾選的 with nothing checked says what it needs under the policies, as a field says
- * its error ([RvFieldMessage]), and cannot be saved. 儲存 floats at the foot, enabled only when the edits can be saved, since a save rebuilds
+ * that matches nothing says so in the library's empty caption. 只有勾選的 with nothing checked cannot be saved and says why over 儲存 ([RvActionHint]). 儲存 floats at the foot, enabled only when the edits can be saved, since a save rebuilds
  * the tunnel. A save under way shows in 儲存; a failed one and a tunnel that would not come back after one show at
  * the top, as the library's notice card with 重試. While the apps are read, their card is a skeleton of app rows, and the
  * apps fade in over it in place. Apps the phone would not list leave the search and the list out: the notice says so.
@@ -95,17 +94,15 @@ internal fun RvPerAppScreen(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.perapp_save), actions.save, enabled = state.canSave || saving, busy = saving) },
+        bottomAction = {
+            RvActionHint(if (state.asksForApp) stringResource(R.string.rv_perapp_needs_app) else null)
+            RvPrimaryButton(stringResource(R.string.perapp_save), actions.save, enabled = state.canSave || saving, busy = saving)
+        },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(failure(state, actions))
         Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
-            // The policies and the error under them are one block of the column, as a field and its message are.
-            Column(Modifier.testTag(RvPart.BLOCK)) {
-                policies(state, actions)
-                // It comes and goes as a row does, as a field's message, so the apps' card under it moves instead of jumping.
-                RvItems(listOfNotNull(NEEDS_APP.takeIf { state.asksForApp }), { NEEDS_APP }) { RvFieldMessage(stringResource(R.string.rv_perapp_needs_app)) }
-            }
+            Column(Modifier.testTag(RvPart.BLOCK)) { policies(state, actions) }
             // The search and the apps fold open under a policy that lists them and fold away under 全部, as a node group
             // does; the field keeps its query and focus while the policy changes between the two that list.
             RvFold(listed && !state.unread) {
@@ -200,9 +197,6 @@ private fun Apps(state: RvPerAppState, actions: RvPerAppActions, app: @Composabl
 
 /** What [Apps] shows once read: no app to list, none the search matches, or some. */
 private enum class AppsShown { None, NoMatch, Some }
-
-/** The key of 至少要勾選一個 App. */
-private val NEEDS_APP = Any()
 
 /**
  * One app: its own icon (the fallback glyph when the phone does not have it), its name over its package, and a switch

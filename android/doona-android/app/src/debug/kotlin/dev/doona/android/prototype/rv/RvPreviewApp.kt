@@ -117,7 +117,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * A launcher shortcut the sample was opened by ([action], as in xml/rv_shortcuts): 連線 and 中斷連線 run on screen as
+ * An action the sample was opened by ([action]): 連線 and 中斷連線 run on screen as
  * soon as it shows (in the app, connecting goes through VpnService's consent first), 節點 starts with the picker open.
  */
 internal enum class RvLaunch(val action: String?) {

@@ -68,14 +68,14 @@ internal class NativeCatalog(private val api: NativeApi) {
      * value; only the listed subscriptions tell them apart. Null when [error] is neither.
      */
     private fun duplicateOf(error: EngineException, name: String, url: String): EngineException? {
-        val code = when (error.code) {
-            ErrorCode.Conflict -> ErrorCode.DuplicateProviderName
-            ErrorCode.InvalidArgument -> ErrorCode.DuplicateProviderUrl
+        if (error.code != ErrorCode.Conflict && error.code != ErrorCode.InvalidArgument) return null
+        val listed = runCatching { providers().filter { it.kind == ProviderKind.Subscription } }.getOrDefault(emptyList())
+        val code = when {
+            listed.any { it.urlRedacted == url } -> ErrorCode.DuplicateProviderUrl
+            error.code == ErrorCode.Conflict && listed.any { it.name == name } -> ErrorCode.DuplicateProviderName
             else -> return null
         }
-        val listed = runCatching { providers().filter { it.kind == ProviderKind.Subscription } }.getOrNull() ?: return null
-        val same = if (code == ErrorCode.DuplicateProviderName) listed.any { it.name == name } else listed.any { it.urlRedacted == url }
-        return if (same) EngineException(code, nativeCode = error.nativeCode) else null
+        return EngineException(code, nativeCode = error.nativeCode)
     }
 
     /** Whether honk edits a subscription declared in its main file through [editProvider] (`x-honk.provider_edit`). */

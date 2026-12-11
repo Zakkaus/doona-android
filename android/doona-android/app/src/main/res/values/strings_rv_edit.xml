@@ -36,6 +36,9 @@
     <string name="rv_config_file_new_include_body">It starts empty, and %1$s includes it.</string>
     <string name="rv_config_file_not_included">No file includes %2$s. Add it to the include block in %1$s.</string>
     <string name="rv_config_file_new_placeholder" translatable="false">rules/new.dae</string>
+    <string name="rv_config_file_path_relative">The path must be relative and have no ..</string>
+    <string name="rv_config_file_path_dae">The name must end in .dae</string>
+    <string name="rv_config_file_path_literal">An included path takes no spaces or characters such as * ? #</string>
     <string name="rv_list_add">Add</string>
     <string name="rv_list_create">Create</string>
     <string name="rv_config_file_delete_body">The include is removed from %1$s immediately. The file stays on disk.</string>
@@ -44,10 +47,12 @@
     <string name="rv_config_file_remove_label">Remove the include of %1$s</string>
     <string name="rv_list_create_failed_title">Could not create %1$s</string>
     <string name="rv_group_name_taken">A group already has this name.</string>
+    <string name="rv_group_name_invalid">Use one word without quotes, brackets, colons or #, and not direct, block or routing.</string>
     <string name="rv_group_create_failed">Could not create group</string>
     <string name="rv_dns_server_new">Add server</string>
     <string name="rv_dns_server_address">Address</string>
     <string name="rv_dns_server_delete_body">The server is removed from the configuration.</string>
     <string name="rv_dns_server_name_taken">A server already has this name.</string>
+    <string name="rv_dns_server_name_bad">Use lowercase letters, digits, - and _, and not reject, accept or asis.</string>
     <string name="rv_dns_server_address_bad">Enter an IP address such as 8.8.8.8 or [2606:4700:4700::1111]:53, or a URL that starts with udp://, tcp://, tcp+udp://, tls://, https://, h3:// or quic://.</string>
 </resources>

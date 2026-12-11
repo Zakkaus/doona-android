@@ -57,6 +57,20 @@ class RvSubsBannerOrderTest {
     fun aContentErrorShowsAllOfItsReasonAt200() = assertFullUpdateReason(ErrorCode.ParseFailed, rvText(R.string.rv_add_not_subscription_reason))
 
     @Test
+    fun aSubscriptionThatNeverDeliveredANodeSaysSoInsteadOfKeepingZero() {
+        val sub = RvData.subscriptions.first().copy(nodes = 0, updatedAtEpochMs = null)
+        compose.rvContent(dark = false) { RvSubsPage(rvSubsStateSample(listOf(sub), rvFetchFailedSample(sub.id)), RvSubsActions()) }
+        compose.onNodeWithText(rvText(R.string.rv_sub_no_nodes_yet), substring = true, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aSubscriptionWithNodesFromAnEarlierUpdateKeepsThem() {
+        val sub = RvData.subscriptions.first()
+        compose.rvContent(dark = false) { RvSubsPage(rvSubsStateSample(listOf(sub), rvFetchFailedSample(sub.id)), RvSubsActions()) }
+        compose.onNodeWithText(rvText(R.string.rv_sub_no_nodes_yet), substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun theAddsBannerShowsWhenNothingFailed() {
         compose.rvContent(dark = false) { RvSubsPage(rvSubsStateSample(), RvSubsActions(), banner = notice(RvNoticeKind.Info, ADDED)) }
         compose.onNodeWithText(ADDED).assertIsDisplayed()

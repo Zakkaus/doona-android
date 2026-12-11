@@ -196,6 +196,7 @@ internal fun RvSubDetail(
         },
         onDismiss = close,
         confirmEnabled = state.route != null,
+        pinActions = true,
     ) {
         RvCard {
             // A route naming a group honk does not list is kept, so the sheet still shows it.

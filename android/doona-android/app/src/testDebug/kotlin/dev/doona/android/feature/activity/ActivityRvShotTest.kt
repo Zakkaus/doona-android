@@ -205,6 +205,25 @@ class ActivityRvShotTest {
     private fun emptyActivity(screen: String = "activity-empty", dark: Boolean = false, fontScale: Float = 1f) =
         shot(screen, dark, fontScale, honk = { empty() }) { stop(Status.Stopped) }
 
+    /** Connected with no node in honk's catalogue: the state line says so in place of the mode. */
+    @Test fun connectedNoNodesLight() = shot("activity-connected-no-nodes", honk = { empty() })
+
+    @Test fun connectedNoNodesDark() = shot("activity-connected-no-nodes", dark = true, honk = { empty() })
+
+    @Test
+    @Config(qualifiers = RV_EN)
+    fun connectedNoNodesEn() = shot("activity-connected-no-nodes-en", honk = { empty() })
+
+    /** 延遲 tapped while not connected: the page says to connect first, in the notice's place. */
+    @Test fun latencyConnectFirstLight() = shot("activity-latency-connect-first", before = { tapLatency() }) { stop(Status.Stopped) }
+
+    @Test fun latencyConnectFirstDark() = shot("activity-latency-connect-first", dark = true, before = { tapLatency() }) { stop(Status.Stopped) }
+
+    /** 延遲 tapped with no node at all. */
+    @Test fun latencyAddNodeLight() = shot("activity-latency-add-node", honk = { empty() }, before = { tapLatency() })
+
+    private fun tapLatency() = compose.onAllNodes(hasText(rvText(R.string.rv_action_latency)) and hasClickAction()).onFirst().performClick()
+
     /** 出站模式's menu over the action, 規則 checked. */
     @Test
     fun modeMenuLight() {
@@ -259,6 +278,7 @@ class ActivityRvShotTest {
         failTest: Boolean = false,
         signals: ActivitySignals = ActivitySignals(),
         honk: FakeHonk.() -> Unit = {},
+        before: () -> Unit = {},
         change: FakeEngine.() -> Unit = {},
     ) {
         val engine = rvSampleEngine().apply(change)
@@ -275,6 +295,8 @@ class ActivityRvShotTest {
         model.load()
         if (failTest) model.onAction(ActivityAction.TestLatency)
         compose.rvContent(dark, fontScale) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes()) }
+        compose.drawFully()
+        before()
         compose.drawFully()
         if (whole) compose.assertWhole()
         val variant = when {

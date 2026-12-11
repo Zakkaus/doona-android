@@ -41,6 +41,7 @@ import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rememberRvLast
 import dev.doona.android.designsystem.rv.rvConfigLine
+import dev.doona.android.designsystem.rv.rvDoneInput
 import dev.doona.android.designsystem.rv.rvRowPress
 import java.time.Instant
 import java.time.ZoneId
@@ -189,19 +190,20 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
     val form = rememberRvLast(add)
     val path = form?.path?.trim().orEmpty()
     val entry = state?.takeIf { it.canInclude }?.files?.firstOrNull { it.parent == null }?.path
-    val literal = entry == null || path.none { it.isWhitespace() || it in NOT_LITERAL }
+    val reason = addFileReason(path, entry != null)
     val taken = state?.files.orEmpty().any { it.path == path }
-    val valid = literal && path.endsWith(DAE) && !path.startsWith("/") && ".." !in path.split('/') && !taken
+    val valid = path.isNotEmpty() && reason == null && !taken
+    val save: () -> Unit = {
+        add?.onCreate?.invoke(path)
+        add?.onPath(null)
+    }
     RvConfirmSheet(
         visible = add != null,
         title = stringResource(R.string.rv_config_file_new),
         body = if (entry == null) stringResource(R.string.rv_config_file_new_body) else stringResource(R.string.rv_config_file_new_include_body, entry),
         confirm = stringResource(R.string.rv_list_create),
         dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = {
-            add?.onCreate?.invoke(path)
-            add?.onPath(null)
-        },
+        onConfirm = save,
         onDismiss = { add?.onPath(null) },
         confirmEnabled = valid && form?.onCreate != null,
         bodyKeepWords = false,
@@ -214,13 +216,27 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
                 label = null,
                 name = name,
                 placeholder = stringResource(R.string.rv_config_file_new_placeholder),
-                error = if (add != null && taken) stringResource(R.string.rv_reason_file_exists) else null,
+                error = when {
+                    reason != null -> stringResource(reason)
+                    add != null && taken -> stringResource(R.string.rv_reason_file_exists)
+                    else -> null
+                },
+                input = rvDoneInput(save.takeIf { valid && form.onCreate != null }),
             )
         }
     }
 }
 
 private const val DAE = ".dae"
+
+/** The string that says why a typed [path] is no new file's, null for none typed or one honk takes; an include line ([includes]) takes no [NOT_LITERAL] character. */
+internal fun addFileReason(path: String, includes: Boolean): Int? = when {
+    path.isEmpty() -> null
+    path.startsWith("/") || ".." in path.split('/') -> R.string.rv_config_file_path_relative
+    !path.endsWith(DAE) -> R.string.rv_config_file_path_dae
+    includes && path.any { it.isWhitespace() || it in NOT_LITERAL } -> R.string.rv_config_file_path_literal
+    else -> null
+}
 
 /** What honk refuses in the path of an include line it writes. */
 private const val NOT_LITERAL = "*?[]{}'\"#\\"

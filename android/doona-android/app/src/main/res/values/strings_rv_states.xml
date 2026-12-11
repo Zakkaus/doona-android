@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rv_welcome_title">Welcome to doona</string>
-    <string name="rv_welcome_line">Add a subscription or a node to connect.</string>
+    <string name="rv_welcome_line">Add a subscription or a node to use the proxy.</string>
+    <string name="rv_connect_bare_title">No node added</string>
+    <string name="rv_connect_bare_body">Sites that need the proxy will not open.</string>
+    <string name="rv_connect_anyway">Connect anyway</string>
     <string name="rv_welcome_dismiss">Not now</string>
     <string name="rv_paste_share_links">Paste share links</string>
     <string name="rv_no_nodes_yet">No nodes yet</string>
@@ -29,7 +32,7 @@
     <string name="rv_failed_remove_subscription">Could not delete the subscription</string>
     <string name="rv_nodes_no_match">No matching nodes</string>
     <string name="rv_lan_ask_title">Allow local network access</string>
-    <string name="rv_lan_ask_body">doona needs this permission to reach subscriptions and nodes on your local network.</string>
+    <string name="rv_lan_ask_body">doona needs this permission to reach subscriptions and nodes on your local network. Android calls it Nearby devices.</string>
     <string name="rv_lan_ask_continue">Continue</string>
     <string name="rv_lan_ask_not_now">Not now</string>
     <string name="rv_lan_denied_title">Local network access is off</string>
@@ -38,4 +41,7 @@
     <string name="rv_perm_vpn_body">doona\'s VPN carries apps\' traffic, so the rules can send it to a node or direct.</string>
     <string name="rv_perm_notify_title">Allow notifications</string>
     <string name="rv_perm_notify_body">Shows the connection status, lets you disconnect, and tells you when the connection drops.</string>
+    <string name="rv_connected_no_nodes">Connected, no nodes</string>
+    <string name="rv_test_connect_first">Connect first.</string>
+    <string name="rv_test_add_node_first">Add a node first.</string>
 </resources>

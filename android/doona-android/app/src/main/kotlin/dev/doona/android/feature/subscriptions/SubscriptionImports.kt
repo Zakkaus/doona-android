@@ -124,6 +124,9 @@ internal class SubscriptionImports(
         return fetched && current.compareAndSet(seen, ImportState(lastId = seen.lastId))
     }
 
+    /** Leaves import [id] behind once it has failed: the next one neither retries nor replaces its provider. */
+    fun leave(id: Long) = current.update { if (it.lastId == id && !it.busy && it.error != null) ImportState(lastId = id) else it }
+
     /** The provider [request] added, and whether honk published its nodes while it runs degraded. */
     private suspend fun add(request: ImportRequest, lostCreate: Boolean): Pair<Provider, Boolean> {
         if (onLocalNetwork(request.url) && !localNetwork.allowed()) throw EngineException(ErrorCode.LocalNetwork)

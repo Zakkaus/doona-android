@@ -14,7 +14,7 @@ import dev.doona.android.feature.model.RvScoreWait
 
 /**
  * The node a Score group chose, badged, over [line]. A subgroup or a tag honk cannot tie to one node shows its name
- * only; with no eligible candidate the row says 沒有可用的節點, over [line] only when it has one.
+ * only; with no eligible candidate the row says 無可用節點, over [line] only when it has one.
  */
 @Composable
 internal fun RvScoreChoiceRow(pick: RvScorePick, members: List<RvNode>, line: String?) {

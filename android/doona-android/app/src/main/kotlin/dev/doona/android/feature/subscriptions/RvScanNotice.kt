@@ -16,6 +16,6 @@ internal enum class RvScanProblem { Denied, Camera, NotLink }
 @Composable
 internal fun scanNotice(problem: RvScanProblem, onOpenSettings: () -> Unit, onDismiss: () -> Unit): RvNotice = when (problem) {
     RvScanProblem.Denied -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_denied_title), stringResource(R.string.rv_scan_denied_reason), stringResource(R.string.rv_lan_open_settings), onOpenSettings)
-    RvScanProblem.Camera -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_camera_failed), null, stringResource(R.string.ui_dismiss), onDismiss)
-    RvScanProblem.NotLink -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_not_link), null, stringResource(R.string.ui_dismiss), onDismiss)
+    RvScanProblem.Camera -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_camera_failed), null, stringResource(R.string.rv_done), onDismiss)
+    RvScanProblem.NotLink -> RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_scan_not_link), null, stringResource(R.string.rv_done), onDismiss)
 }

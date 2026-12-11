@@ -35,7 +35,7 @@
     <string name="rv_config_reason_invalid_entry">無效的條目</string>
     <string name="rv_config_reason_group_filter">無效的策略群組篩選</string>
     <string name="rv_config_reason_unknown_statement">無法辨識的陳述式</string>
-    <string name="rv_config_no_revisions">沒有可用的版本</string>
+    <string name="rv_config_no_revisions">無可用版本</string>
     <string name="rv_config_no_revisions_line">套用過的設定檔會顯示在這裡。</string>
     <string name="rv_config_history">版本記錄</string>
     <string name="rv_config_import">匯入設定檔</string>
@@ -53,6 +53,8 @@
     <string name="rv_config_stale_reason">草稿依據第 %1$s 版，已套用第 %2$s 版。</string>
     <string name="rv_config_reload">重載</string>
     <string name="rv_config_revision">第 %1$d 版</string>
+    <string name="rv_config_revision_name_invalid">最多 128 個字元，只能一行</string>
+    <string name="rv_config_search_none">找不到相符的內容</string>
     <string name="rv_config_origin_import">匯入</string>
     <string name="rv_config_origin_restore">復原自第 %1$s 版</string>
     <string name="rv_config_unnamed">未命名</string>
@@ -61,7 +63,7 @@
     <string name="rv_config_import_refused">無法匯入</string>
     <string name="rv_config_import_done">已匯入設定檔</string>
     <string name="rv_config_import_done_reason">選取的檔案已取代主設定檔，honk 已重載。</string>
-    <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，沒有任何變動。</string>
+    <string name="rv_config_import_rejected_reason">honk 未接受這個檔案，未作任何變更。</string>
     <string name="rv_config_pick_again">選擇其他檔案</string>
     <string name="rv_config_edit_source">編輯原始碼</string>
     <string name="rv_template_by_service_line">Telegram、Apple 與國外媒體各用一個策略群組</string>
@@ -75,7 +77,7 @@
     <string name="rv_config_read_failed">無法讀取設定檔</string>
     <string name="rv_config_diff_limit_title">變更太多，無法預覽</string>
     <string name="rv_config_diff_limit">請返回編輯器，分次套用。</string>
-    <string name="rv_config_no_changes">沒有變更</string>
+    <string name="rv_config_no_changes">無變更</string>
     <string name="rv_config_same_as_head">與使用中的版本相同</string>
     <string name="rv_config_restore_failed">無法復原版本</string>
     <string name="rv_config_restored">已復原第 %1$d 版</string>

@@ -8,7 +8,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.diagnostics.dnsQuery
 import dev.doona.android.feature.errorCode
+import dev.doona.android.honk.HonkRuleEvaluation
 import dev.doona.android.honk.HonkTraceInput
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
@@ -36,7 +38,7 @@ internal data class RouteTraceUiState(
 )
 
 /**
- * 路由測試 on honk's native API: 測試 asks `POST /routing/trace` how the running generation routes the destination, then
+ * 路由測試 on honk's native API: 測試 asks `POST /routing/trace` how the running generation routes the destination, a domain with the address honk's DNS gives it, then
  * names the deciding rule by its file and line from `GET /rules` and `GET /config` of that same generation, and the node
  * the target group uses from the catalog. The trace simulates the configured rules: it does not apply honk's live mode.
  * [carries] tells whether the tun carries a host, null when it is no address.
@@ -72,32 +74,26 @@ internal class RouteTraceViewModel(
 
     private fun read(query: RvTraceQuery): RvTraceResult {
         val routing = NativeRouting(api)
-        val input = traceInput(query, carries)
+        val input = located(traceInput(query, carries))
         val trace = routing.trace(input)
         val evaluation = trace.evaluations.first()
-        val uncertain = evaluation.rules.firstOrNull { it.result == INDETERMINATE }
-        val target = evaluation.outbound
-        val catalog = NativeCatalog(api)
-        val group = target?.let { catalog.summaries().firstOrNull { it.name == target } }
-        val selected = group?.let { catalog.group(it.id).runtime.selection }?.let { if (input.network == Transport.Udp) it.udp else it.tcp }
-        val node = selected?.let { pick -> catalog.nodes().firstOrNull { it.id == (pick.resolvedLeafNodeId ?: pick.memberId) }?.name }
-        if (uncertain != null || evaluation.decision == INDETERMINATE) {
-            val at = uncertain?.let { rule ->
-                routing.rules().takeIf { it.generationId == trace.generationId }?.rules?.firstOrNull { it.id == rule.ruleId }?.source
-            }
+        val captured = input.dstIp?.let(carries)
+        val uncertain = evaluation.rules.firstOrNull { it.undecided(input) }
+        val matched = evaluation.rules.firstOrNull { it.result == MATCHED }
+        val rules = routing.rules()
+        if (uncertain != null || matched == null) {
+            val at = rules.takeIf { it.generationId == trace.generationId }?.rules?.firstOrNull { it.id == uncertain?.ruleId }?.source
             return RvTraceResult(
                 "",
                 0,
                 "",
-                target,
-                node,
-                captured = input.dstIp?.let(carries),
+                evaluation.outbound,
+                node(evaluation.outbound, input),
+                captured = captured,
                 skipped = at?.let { it.file to it.line },
                 missingInputs = evaluation.missingInputs,
             )
         }
-        val matched = evaluation.rules.firstOrNull { it.result == MATCHED } ?: throw EngineException(ErrorCode.Internal)
-        val rules = routing.rules()
         if (rules.generationId != trace.generationId) throw EngineException(ErrorCode.Busy)
         val winner = rules.rules.firstOrNull { it.id == matched.ruleId } ?: throw EngineException(ErrorCode.Internal)
         val at = winner.source
@@ -107,15 +103,35 @@ internal class RouteTraceViewModel(
             config.sources.firstOrNull { file -> file.id == it.sourceId }
         }
         val line = at?.line ?: 0
+        val target = evaluation.outbound ?: winner.outbound
         return RvTraceResult(
             source?.path.orEmpty(),
             line,
             source?.content?.lineSequence()?.elementAtOrNull(line - 1)?.trim() ?: winner.expression,
             target,
-            node,
+            node(target, input),
             winner.isFallback,
-            input.dstIp?.let(carries),
+            captured,
         )
+    }
+
+    /** [input] with the address honk's DNS gives its domain, which rules on addresses need; as it is without one. */
+    private fun located(input: HonkTraceInput): HonkTraceInput {
+        val domain = input.domain ?: return input
+        val address = try {
+            api.dnsQuery(domain, bypass = false).flatMap { it.answers }.firstOrNull { it.type in ADDRESSES }?.data
+        } catch (_: EngineException) {
+            null
+        }
+        return HonkTraceInput(input.network, input.dstPort, domain, address)
+    }
+
+    /** The node the group [target] uses for [input], null when it is no group. */
+    private fun node(target: String?, input: HonkTraceInput): String? {
+        val catalog = NativeCatalog(api)
+        val group = target?.let { catalog.summaries().firstOrNull { it.name == target } } ?: return null
+        val pick = catalog.group(group.id).runtime.selection.let { if (input.network == Transport.Udp) it.udp else it.tcp }
+        return pick?.let { catalog.nodes().firstOrNull { node -> node.id == (it.resolvedLeafNodeId ?: it.memberId) }?.name }
     }
 
     companion object {
@@ -133,6 +149,11 @@ internal fun traceInput(query: RvTraceQuery, carries: (String) -> Boolean?): Hon
     return if (carries(host) != null) HonkTraceInput(network, port, dstIp = host) else HonkTraceInput(network, port, domain = host)
 }
 
+/** Whether honk could not tell if the rule matches [input]; a rule on domains does not match an address typed alone. */
+private fun HonkRuleEvaluation.undecided(input: HonkTraceInput): Boolean =
+    result == INDETERMINATE && !(input.domain == null && missingInputs == listOf("domain"))
+
+private val ADDRESSES = setOf("A", "AAAA")
 private const val MATCHED = "matched"
 private const val INDETERMINATE = "indeterminate"
 private const val DEFAULT_PORT = "443"

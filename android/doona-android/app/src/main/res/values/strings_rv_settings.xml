@@ -96,7 +96,7 @@
         <item quantity="one">Proxies all but %1$d app</item>
         <item quantity="other">Proxies all but %1$d apps</item>
     </plurals>
-    <string name="rv_perapp_needs_app">Check at least one app</string>
+    <string name="rv_perapp_needs_app">Choose at least one app first</string>
     <string name="rv_perapp_loading">Loading apps…</string>
     <string name="rv_save_failed">Could not save</string>
     <string name="rv_perapp_rebuild_failed">Saved, but the VPN could not reconnect</string>

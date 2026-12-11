@@ -74,6 +74,18 @@ class DnsServersViewModelTest {
     }
 
     @Test
+    fun `a name honk does not take is refused and nothing is written`() = runTest {
+        val vm = DnsServersViewModel(honk, io)
+        for (name in listOf("a b", "Backup", "reject")) {
+            val server = RvDnsServer(name, "udp://9.9.9.11:53")
+            vm.create(server)
+            advanceUntilIdle()
+            assertEquals(DnsServersFailure.Create(server, ErrorCode.InvalidArgument), vm.uiState.value.failure)
+        }
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
     fun `a change honk refuses says why and keeps the list`() = runTest {
         honk.on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete").replace("\"succeeded\"", "\"failed\""))
         val vm = DnsServersViewModel(honk, io)

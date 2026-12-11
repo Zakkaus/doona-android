@@ -15,7 +15,7 @@
     <string name="rv_reason_fetch_failed">无法下载订阅。</string>
     <string name="rv_reason_too_large">订阅内容太大。</string>
     <string name="rv_reason_parse_failed">无法解析订阅内容。</string>
-    <string name="rv_reason_no_nodes">订阅中没有节点。</string>
+    <string name="rv_reason_no_nodes">订阅未包含节点。</string>
     <string name="rv_reason_busy">另一项更改正在进行。</string>
     <string name="rv_reason_internal">doona 发生内部错误。</string>
     <string name="rv_reason_probe_incomplete">honk 未能完成这次延迟测试。</string>
@@ -36,7 +36,7 @@
     <string name="rv_reason_refused">honk 拒绝这项更改。</string>
     <string name="rv_reason_list_too_large">列表太大，honk 无法发送。</string>
     <string name="rv_reason_read_failed">honk 暂时无法读取。</string>
-    <string name="rv_reason_offline">设备没有网络连接。</string>
+    <string name="rv_reason_offline">设备无网络连接。</string>
     <string name="rv_reason_tun_setting">配置文件含有手机版不支持的 TUN 选项。</string>
     <string name="rv_sentences">%1$s%2$s</string>
     <string name="rv_reason_no_share_link">这个节点的配置无法写成分享链接。</string>

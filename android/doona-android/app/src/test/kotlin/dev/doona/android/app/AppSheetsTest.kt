@@ -31,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /**
  * The permission explanation and the local network prompt from one host: one sheet at a time, the other after it, once
@@ -78,6 +79,14 @@ class AppSheetsTest {
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.rv_perm_vpn_body)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.rv_lan_ask_body)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW")
+    fun theLocalNetworkPromptNamesAndroidsWordForThePermission() {
+        askLocalNetwork()
+        show()
+        compose.onNodeWithText("附近的裝置", substring = true).assertExists()
     }
 
     @Test
