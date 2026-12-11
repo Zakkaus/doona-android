@@ -3,6 +3,7 @@ package dev.doona.android.designsystem.rv
 import android.annotation.SuppressLint
 import android.content.ClipDescription
 import android.os.PersistableBundle
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,11 +32,13 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -285,11 +288,14 @@ internal class RvFieldText(initial: String, accept: ((String) -> String)?, onCha
 }
 
 /** [RvFieldText] for [value], which it follows after each composition. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun rememberRvFieldText(value: String, onValueChange: (String) -> Unit, accept: ((String) -> String)? = null): RvFieldText {
     val change by rememberUpdatedState(onValueChange)
     val field = remember { RvFieldText(value, accept) { change(it) } }
     SideEffect { field.follow(value) }
+    // An undo skips the input transformation, so the caller would not hear of it.
+    LaunchedEffect(field) { snapshotFlow { field.state.text }.collect { field.state.undoState.clearHistory() } }
     return field
 }
 

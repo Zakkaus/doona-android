@@ -1,5 +1,7 @@
 package dev.doona.android.prototype.rv
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,7 +11,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextRange
 import dev.doona.android.designsystem.rv.RvFieldInputOptions
+import dev.doona.android.designsystem.rv.RvFieldText
 import dev.doona.android.designsystem.rv.RvTextField
+import dev.doona.android.designsystem.rv.rememberRvFieldText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +47,20 @@ class RvFieldTextTest {
         field.performTextInput("d")
         value = "ab-c"
         assertEquals("ab-cd", shown())
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    @Test
+    fun undoDoesNotShowATextThePageDoesNotHave() {
+        lateinit var text: RvFieldText
+        compose.rvContent(dark = false) {
+            text = rememberRvFieldText(value, { value = it })
+            BasicTextField(text.state, inputTransformation = text.input)
+        }
+        field.performTextInput("link")
+        assertEquals("link", shown())
+        compose.runOnIdle { text.state.undoState.undo() }
+        assertEquals(value, shown())
     }
 
     @Test
