@@ -42,6 +42,7 @@ internal class ReportScrubber(val options: RedactionOptions) {
 internal fun safeAppEventText(text: String): String = text.takeIf {
     it in APP_MESSAGES ||
         vpnStopCause(it) != null ||
+        TUNNEL_EXIT_EVENT.matches(it) ||
         actionText.matches(it) ||
         subscriptionEventText.matches(it) ||
         READ_EVENT.matches(it) ||

@@ -28,6 +28,9 @@ internal class FakeCore : HonkCore {
 
     @Volatile var openGate: CountDownLatch? = null
 
+    /** What [tunnelExit] answers. */
+    @Volatile var tunnelExit: String? = null
+
     /** What `stopTunnel` answers. */
     @Volatile var stopState = HonkState.STANDBY
 
@@ -92,6 +95,8 @@ internal class FakeCore : HonkCore {
         stopThrows?.let { throw it }
         return stopState
     }
+
+    override fun tunnelExit(): String? = tunnelExit
 
     override fun sampleTraffic(includeUsage: Boolean) {
         samples += includeUsage

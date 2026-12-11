@@ -28,6 +28,9 @@ internal interface HonkCore {
     /** Stops the data path; returns the state after the stop, `standby` when it stopped cleanly. */
     fun stopTunnel(): String
 
+    /** Where and why the capture [stopTunnel] ended had failed, in fixed words; null when it had not. */
+    fun tunnelExit(): String?
+
     fun sampleTraffic(includeUsage: Boolean)
 
     /** The next failed epoch, or an empty string when the capture stopped normally. */

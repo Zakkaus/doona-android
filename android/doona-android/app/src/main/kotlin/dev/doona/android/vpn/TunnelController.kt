@@ -51,7 +51,7 @@ internal class TunnelController(
     private var generation = 0L // Guarded by lock.
     private var request = 0L // Guarded by lock; see Session.request.
     private var host: TunHost? = null // Guarded by lock; set while a session is in progress.
-    private var systemOwned = false // Guarded by lock: only Android starts recover from core death.
+    private var systemOwned = false // Guarded by lock: Android started it, so a start that fails is retried too.
     private var recovery: Job? = null // Guarded by lock; set only while waiting to retry.
     private var recoveryDelayMs = FIRST_RECOVERY_DELAY_MS // Guarded by lock.
     private var runningSinceMs: Long? = null // Guarded by lock; null until the session first reaches Running.
@@ -142,11 +142,10 @@ internal class TunnelController(
         requestStart()
     }
 
-    /** Takes a system start without an app request. Only the system-owned session can recover after core death. */
+    /** Takes a system start without an app request. Only a system-owned session retries a first start that failed. */
     fun startSystem(host: TunHost, foreground: (Long) -> VpnStartBlock? = { null }): Long? = synchronized(lock) {
         val canStart = _status.value.ended && !_session.value.recovering
         val block = foreground(if (canStart) generation + 1 else request)
-        if (!systemOwned && (canStart || _status.value.active)) recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
         systemOwned = systemOwned || canStart || _status.value.active
         if (!canStart) return null
         request = ++generation
@@ -163,6 +162,7 @@ internal class TunnelController(
 
     private fun enqueueStart(g: Long, host: TunHost, startBlock: VpnStartBlock? = null) {
         runningSinceMs = null
+        recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
         this.host = host
         show(g, Status.Starting)
         commands.trySend(Command.Open(g, host, startBlock))
@@ -260,7 +260,7 @@ internal class TunnelController(
                 systemOwned = false
                 recovery?.cancel()
                 recovery = null
-            } else if (systemOwned && runningSinceMs?.let { clock() - it >= STABLE_SESSION_MS } == true) {
+            } else if (runningSinceMs?.let { clock() - it >= STABLE_SESSION_MS } == true) {
                 recoveryDelayMs = FIRST_RECOVERY_DELAY_MS
             }
             if (awaitTakeover == null && cause != null) VpnLog.stop(cause)
@@ -289,13 +289,13 @@ internal class TunnelController(
         val begun = System.nanoTime()
         if (taken != null && isCurrent(command.generation)) VpnLog.stop(if (taken) VpnStopCause.OtherVpn else checkNotNull(command.cause))
         val failure = (command.terminal as? Status.Failed)?.takeIf { it.trafficHeld }
-        if (failure == null) stopCapture() else stopCore()
+        if (failure == null) stopCapture() else stopCore().also { core.logTunnelExit() }
         synchronized(lock) {
             if (command.generation == generation) {
                 if (command.cause != null) VpnLog.action("stop", "complete", "ok", "ok", (System.nanoTime() - begun) / 1_000_000)
                 val terminal = failure?.copy(routesCovered = coversNat64(), captureRequest = request)
                     ?: if (taken == false) Status.Stopped else command.terminal
-                if (failure != null && systemOwned && failure.reason != FailureReason.IncompatibleCore) {
+                if (failure != null && failure.reason != FailureReason.IncompatibleCore) {
                     scheduleRecovery(command.generation, terminal)
                 } else {
                     if (terminal.ended) host = null
@@ -307,7 +307,7 @@ internal class TunnelController(
         }
     }
 
-    /** A failed retry and a new core death both consume the next delay for this system session. */
+    /** A failed retry and a new core death both consume the next delay for this session. */
     private fun scheduleRecovery(g: Long, failure: Status, startError: String? = null) {
         val wait = recoveryDelayMs
         recoveryDelayMs = (wait * 2).coerceAtMost(MAX_RECOVERY_DELAY_MS)
@@ -336,8 +336,8 @@ internal class TunnelController(
     private fun publish(g: Long, status: Status, startBlock: VpnStartBlock? = null, startError: String? = null): Boolean = synchronized(lock) {
         (g == generation).also { current ->
             if (current) {
-                if (status is Status.Failed && (!status.trafficHeld || _session.value.recovering) && startBlock == null &&
-                    systemOwned && status.reason !in NO_RECOVERY && startError?.let(::isConfigError) != true
+                if (status is Status.Failed && (_session.value.recovering || (systemOwned && !status.trafficHeld)) && startBlock == null &&
+                    status.reason !in NO_RECOVERY && startError?.let(::isConfigError) != true
                 ) {
                     scheduleRecovery(g, status, startError.takeIf { status.trafficHeld })
                 } else {

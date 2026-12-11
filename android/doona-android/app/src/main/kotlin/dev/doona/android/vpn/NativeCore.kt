@@ -32,6 +32,8 @@ internal object NativeCore : HonkCore, NativeApi {
 
     external override fun stopTunnel(): String
 
+    external override fun tunnelExit(): String?
+
     external override fun sampleTraffic(includeUsage: Boolean)
 
     private external fun awaitTunnelFailure(lastEpoch: Long): String
@@ -77,6 +79,8 @@ internal class DeferredCore(load: () -> HonkCore) : HonkCore {
         core.startTunnel(tunFd, mtu, dns, ipv6Off, protector, owners)
 
     override fun stopTunnel() = core.stopTunnel()
+
+    override fun tunnelExit() = core.tunnelExit()
 
     override fun sampleTraffic(includeUsage: Boolean) = core.sampleTraffic(includeUsage)
 

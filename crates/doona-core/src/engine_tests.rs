@@ -83,12 +83,22 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
     let event: serde_json::Value = serde_json::from_str(&await_tunnel_failure(0).unwrap()).unwrap();
     assert_eq!(event["epoch"], 1);
     assert_eq!(stop_tunnel().unwrap(), "standby");
+    // The refused flush is the failure the stop tells, before the closed tun.
+    assert_eq!(tunnel_exit().as_deref(), Some("other"));
     // The stop dropped the lookup, and with it the sender.
     lookups.try_iter().for_each(drop);
     assert_eq!(
         lookups.recv_timeout(Duration::ZERO),
         Err(mpsc::RecvTimeoutError::Disconnected)
     );
+}
+
+#[test]
+fn a_failed_write_is_told_by_its_errno_alone() {
+    let error = io::Error::from_raw_os_error(105);
+    assert_eq!(exit_words(&error), "other os=105");
+    let error = io::Error::other("a message of honk's");
+    assert_eq!(exit_words(&error), "other kind=Other");
 }
 
 #[test]

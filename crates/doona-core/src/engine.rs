@@ -156,13 +156,59 @@ pub fn stop_tunnel() -> io::Result<&'static str> {
             engine.set_uid_resolver(None).await;
             stopped
         });
-        if let Err(error) = stopped
-            && !error.is::<honk_core::embed::WorkerExited>()
-        {
-            log::warn!("stopping the tunnel failed: {error}");
+        *lock(&TUNNEL_EXIT) = None;
+        if let Err(error) = stopped {
+            let worker = error.downcast_ref::<honk_core::embed::WorkerExited>();
+            *lock(&TUNNEL_EXIT) =
+                Some(worker.map_or_else(|| exit_words(&*error), |w| exit_words(&*w.0)));
+            if worker.is_none() {
+                log::warn!("stopping the tunnel failed: {error}");
+            }
         }
     }
     Ok(state())
+}
+
+/// Why the tunnel [`stop_tunnel`] last stopped had failed already, as [`exit_words`] says it.
+static TUNNEL_EXIT: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn tunnel_exit() -> Option<String> {
+    lock(&TUNNEL_EXIT).clone()
+}
+
+/// honk's messages for the ways its packet worker ends, and the words the report has for them.
+const EXITS: [(&str, &str); 10] = [
+    ("TUN packet reader reached EOF", "eof"),
+    ("TUN packet read", "read"),
+    ("TUN record exceeds", "oversize"),
+    ("TUN packet boundary violation", "short_write"),
+    ("TUN packet scope ended", "scope_ended"),
+    ("TUN Endpoint admission", "admission"),
+    ("invalid TUN transmit metadata", "transmit"),
+    ("packet endpoint closed", "endpoint"),
+    ("tunnel stop owner dropped", "owner"),
+    ("packet thread panicked", "panic"),
+];
+
+/// `error` as a place from [`EXITS`] and the system's error: the report carries these words, so no message of honk's is in
+/// them. A write's error has no message of its own: `other` with an `os`.
+fn exit_words(error: &(dyn std::error::Error + 'static)) -> String {
+    let mut at = "other";
+    let mut io = None;
+    let mut cause = Some(error);
+    while let Some(e) = cause {
+        let text = e.to_string();
+        if let Some((_, word)) = EXITS.iter().find(|(message, _)| text.starts_with(message)) {
+            at = word;
+        }
+        io = e.downcast_ref::<io::Error>().or(io);
+        cause = e.source();
+    }
+    match io.map(|e| (e.raw_os_error(), e.kind())) {
+        Some((Some(os), _)) => format!("{at} os={os}"),
+        Some((None, kind)) => format!("{at} kind={kind:?}"),
+        None => at.to_owned(),
+    }
 }
 
 /// Sample on the host's clock. Usage writes need only the slower session deadline.

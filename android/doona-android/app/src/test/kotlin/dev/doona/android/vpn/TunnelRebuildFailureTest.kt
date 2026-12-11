@@ -10,6 +10,9 @@ import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.engine.vpnTrafficPaused
+import dev.doona.android.report.AppEvents
+import dev.doona.android.report.TUNNEL_EXIT
+import dev.doona.android.report.safeAppEventText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -160,7 +163,7 @@ class TunnelRebuildFailureTest {
         core.failure.complete("""{"epoch":1}""")
         val held = await { it.status is Status.Failed }
         assertTrue(held.status.vpnTrafficPaused)
-        assertFalse(held.recovering)
+        assertTrue("a session the app started retries too", held.recovering)
         assertFalse(initial.closed)
         assertEquals(listOf("start", "stop"), core.events)
         assertEquals(listOf(AppRouting.Allow(setOf(FakeHost.FIREFOX))), host.routings)
@@ -390,6 +393,28 @@ class TunnelRebuildFailureTest {
         val replaced = await { it.generation > missed.generation && it.status.trafficHeld }
         assertEquals(Ipv6Prefix.parse("fd00:64::/96"), host.lastNat64)
         assertTrue(replaced.status.vpnTrafficPaused)
+    }
+
+    @Test
+    fun aSessionTheAppStartedReconnectsByItselfUntilItIsDisconnected() = runBlocking {
+        startRunning()
+        core.tunnelExit = "other os=105"
+        core.failure.complete("""{"epoch":1}""")
+        val held = await { it.recovering && it.status is Status.Failed }
+        assertTrue(held.status.vpnTrafficPaused)
+        val again = await { it.status is Status.Running }
+        assertFalse(again.recovering)
+        assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
+        assertEquals(listOf(0), host.tuns.map { it.closeCount })
+        val told = AppEvents.snapshot().last { it.text.startsWith(TUNNEL_EXIT) }
+        assertEquals("tunnel: ended at=other os=105", safeAppEventText(told.text))
+
+        core.startError = """{"kind":"tunnel_io"}"""
+        controller.coreStopped(again)
+        await { it.recovering && (it.status as? Status.Failed)?.reason == FailureReason.StartFailed }
+        controller.stop()
+        await { it.status == Status.Stopped }
+        assertFalse(controller.session.value.recovering)
     }
 
     @Test

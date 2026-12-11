@@ -271,6 +271,18 @@ fn stop_tunnel<'local>(env: &mut Env<'local>, _this: JObject<'local>) -> Result<
 #[allow(deprecated)]
 const _: NativeMethod = native_method! {
     java_type = "dev.doona.android.vpn.NativeCore",
+    fn tunnel_exit() -> JString,
+    export = "Java_dev_doona_android_vpn_NativeCore_tunnelExit",
+    error_policy = ThrowInternal,
+};
+
+fn tunnel_exit<'local>(env: &mut Env<'local>, _this: JObject<'local>) -> Result<JString<'local>> {
+    null_or(env, engine::tunnel_exit())
+}
+
+#[allow(deprecated)]
+const _: NativeMethod = native_method! {
+    java_type = "dev.doona.android.vpn.NativeCore",
     fn sample_traffic(usage: jboolean) -> void,
     export = "Java_dev_doona_android_vpn_NativeCore_sampleTraffic",
     error_policy = ThrowInternal,

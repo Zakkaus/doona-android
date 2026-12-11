@@ -1,6 +1,7 @@
 package dev.doona.android.vpn
 
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.report.TUNNEL_EXIT
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -34,4 +35,11 @@ internal suspend inline fun HonkCore.stopTunnelWithWatchdog(
         killProcess()
         awaitCancellation()
     }
+}
+
+/** Says in the report why the capture just stopped had failed; `running` when honk's side of it had not. */
+internal fun HonkCore.logTunnelExit() = try {
+    VpnLog.warn("$TUNNEL_EXIT${tunnelExit() ?: "running"}")
+} catch (_: LinkageError) {
+    // The core is unusable, which the session's failure says.
 }
