@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -303,6 +304,28 @@ class NodesViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf(24), vm.ui.value.state.node("n-1")!!.history)
         ColdSamples.clear()
+    }
+
+    @Test
+    fun aTestFrom活動OfANodeOnTheLocalNetworkAsksForAccess() = runTest {
+        val api = honk(nodes = listOf(node("n-1", "Home", server = "192.168.1.20"))).apply {
+            on("POST", "/api/v1/probes", 202, HonkFixtures.body("probes/queued"))
+            on("GET", PROBE, 200, probed(latency = null))
+        }
+        val access = LocalNetworkAccess { false }
+        val io = UnconfinedTestDispatcher(testScheduler)
+        val vm = ActivityViewModel(FakeEngine(), api, MutableStateFlow(false), io, { NOW }, { ZoneOffset.UTC }, io = io, localNetwork = access)
+        backgroundScope.launch(io) { vm.ui.collect {} }
+        vm.onAction(ActivityAction.TestLatency)
+        // Not until idle: the page reads its profile for as long as it is collected.
+        advanceTimeBy(2_001)
+        assertEquals(LocalNetworkPrompt.Ask, access.prompt.value)
+        access.requesting()
+        access.answered(false)
+        advanceTimeBy(1)
+        access.dismissed()
+        advanceTimeBy(1)
+        assertEquals(ErrorCode.LocalNetwork, vm.ui.value.failure?.code)
     }
 
     @Test

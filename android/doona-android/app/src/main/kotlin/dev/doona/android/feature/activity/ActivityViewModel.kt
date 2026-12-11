@@ -14,6 +14,8 @@ import dev.doona.android.feature.attempt
 import dev.doona.android.feature.connections.AfterSwitch
 import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvDay
@@ -83,6 +85,7 @@ class ActivityViewModel internal constructor(
     private val reachable: suspend () -> Boolean = { online.first() },
     private val onTested: () -> Unit = {},
     private val onMode: (HonkRuntimeMode) -> Unit = {},
+    private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val routing = NativeRouting(api)
@@ -244,11 +247,14 @@ class ActivityViewModel internal constructor(
         }
     }.onFailure { readMode() }
 
-    /** Probes every group's nodes and every node in no group, then reads the profile again for their results. With no network ([reachable]), fails at once: probes would record every node as failed. */
+    /** Probes every group's nodes and every node in no group, then reads the profile again for their results. Nodes Android's local network refusal failed are tested again once access is allowed ([retested]). With no network ([reachable]), fails at once: probes would record every node as failed. */
     private suspend fun testAll(): Result<Unit> = withContext(io) {
         if (!reachable()) return@withContext Result.failure(EngineException(ErrorCode.Offline))
         val snapshot = profile.value?.getOrNull()
-        runCatching<Unit> { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }
+        runCatching<Unit> {
+            val results = probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes())
+            if (localNetwork.retested(results, catalog, probes, io).refused) throw EngineException(ErrorCode.LocalNetwork)
+        }
     }.also {
         load()
         onTested()
@@ -297,8 +303,8 @@ class ActivityViewModel internal constructor(
          * 活動 over honk ([api]) with the crash offer it shows ([crashOffered]: `CrashOffer.offered`), whether a network is
          * up ([online], already steadied by [steadyOnline]; [reachable] reads it unsteadied, for the latency test) and what the user refused on the way to connecting ([refusals]).
          */
-        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit, onTested: () -> Unit, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested, onMode = onMode) }
+        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit, localNetwork: LocalNetworkAccess, onTested: () -> Unit, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested, onMode = onMode, localNetwork = localNetwork) }
         }
     }
 }
