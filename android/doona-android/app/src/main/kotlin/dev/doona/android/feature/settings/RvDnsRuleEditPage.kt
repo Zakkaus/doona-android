@@ -56,7 +56,7 @@ internal fun RvDnsRuleEditPage(
 ) {
     val title = stringResource(if (list == RvDnsList.Query) R.string.rv_dns_query_title else R.string.rv_dns_response_title)
     val form = draft?.let { shown ->
-        RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line)
+        RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0)
     }
     RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title) { toggles ->
         // The page places this only once the rule is read.

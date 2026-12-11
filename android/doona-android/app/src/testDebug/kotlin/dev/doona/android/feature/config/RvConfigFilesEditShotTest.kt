@@ -102,7 +102,7 @@ class RvConfigFilesEditShotTest {
         compose.onNodeWithContentDescription("移除引用 ${RvConfigData.ENTRY}").assertDoesNotExist()
         compose.onNodeWithContentDescription("移除引用 ${RvConfigData.NODES}").performScrollTo().performClick()
         compose.onNodeWithText("確認後會立即從 ${RvConfigData.ENTRY} 移除這項引用。檔案及其引入的 nodes/office.dae 仍會保留。").assertExists()
-        compose.onNodeWithText("刪除").performClick()
+        compose.onNodeWithText("移除").performClick()
         assertEquals(listOf(RvConfigData.NODES), removed)
     }
 

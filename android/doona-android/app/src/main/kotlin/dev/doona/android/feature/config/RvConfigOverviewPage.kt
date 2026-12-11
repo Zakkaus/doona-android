@@ -162,7 +162,7 @@ private fun FilesCard(state: RvConfigState, onFile: (String) -> Unit, editing: R
         visible = live != null,
         title = stringResource(R.string.rv_config_file_remove_title, target?.path.orEmpty()),
         body = if (nested.isEmpty()) stringResource(R.string.rv_config_file_delete_body, parent) else stringResource(R.string.rv_config_file_delete_body_nested, parent, nested),
-        confirm = stringResource(R.string.rv_rule_delete_confirm),
+        confirm = stringResource(R.string.rv_policy_change_remove),
         dismiss = stringResource(R.string.rv_cancel),
         onConfirm = {
             deleting?.let { editing?.onRemove(it) }
