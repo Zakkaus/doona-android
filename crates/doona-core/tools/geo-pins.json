@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "release_date": "2026-12-09",
+  "release_date": "2026-12-10",
   "files": {
     "geoip.dat": {
-      "source": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/993893eadac30eff36f70c6f63951d02c2c1028a/geoip.dat",
-      "version": "993893eadac30eff36f70c6f63951d02c2c1028a",
-      "size_bytes": 16752043,
-      "sha256": "00e3003d790c8e28cc5a177d296226dc0f630c296382abd00e6222064ecdc5a0"
+      "source": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/f4c7558424a9d09d75542f3cb856ef2306a5c9f6/geoip.dat",
+      "version": "f4c7558424a9d09d75542f3cb856ef2306a5c9f6",
+      "size_bytes": 16427050,
+      "sha256": "ac3e7bb90566c300e97c7f24028636391726958ee0d566410d7db27310517f68"
     },
     "geosite.dat": {
-      "source": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/993893eadac30eff36f70c6f63951d02c2c1028a/geosite.dat",
-      "version": "993893eadac30eff36f70c6f63951d02c2c1028a",
-      "size_bytes": 4372649,
-      "sha256": "4ab2867e09489701a07be9c6626bf6035c8bd36d7638c07f27ffadcee39d5c96"
+      "source": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/f4c7558424a9d09d75542f3cb856ef2306a5c9f6/geosite.dat",
+      "version": "f4c7558424a9d09d75542f3cb856ef2306a5c9f6",
+      "size_bytes": 4373454,
+      "sha256": "95ff63fe192d2254a53bf7791af55cce7bece1008c4a3b236bbea4c4fed11275"
     }
   }
 }
