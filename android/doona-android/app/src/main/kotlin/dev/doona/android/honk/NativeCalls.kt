@@ -87,12 +87,7 @@ private fun nativeErrorCode(status: Int, error: JsonObject?, details: JsonObject
 
         410 -> if (code == "flow_expired") ErrorCode.NotFound else ErrorCode.Busy
 
-        503 -> when {
-            method != "GET" -> ErrorCode.Busy
-            code == "snapshot_unavailable" -> if (LISTS.any(path::startsWith)) ErrorCode.ListTooLarge else ErrorCode.ReadFailed
-            details?.get("stage")?.jsonPrimitive?.content == "store" -> ErrorCode.ReadFailed
-            else -> ErrorCode.Busy
-        }
+        503 -> if (method == "GET") unavailableReadCode(code, details, path) else ErrorCode.Busy
 
         429 -> ErrorCode.Busy
 
@@ -100,4 +95,11 @@ private fun nativeErrorCode(status: Int, error: JsonObject?, details: JsonObject
 
         else -> ErrorCode.Internal
     }
+}
+
+/** The code of a GET honk answered with 503. */
+private fun unavailableReadCode(code: String?, details: JsonObject?, path: String): ErrorCode = when {
+    code == "snapshot_unavailable" -> if (LISTS.any(path::startsWith)) ErrorCode.ListTooLarge else ErrorCode.ReadFailed
+    details?.get("stage")?.jsonPrimitive?.content == "store" -> ErrorCode.ReadFailed
+    else -> ErrorCode.Busy
 }
