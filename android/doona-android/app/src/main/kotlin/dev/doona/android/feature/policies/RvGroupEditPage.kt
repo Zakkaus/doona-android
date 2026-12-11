@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvAddRow
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
@@ -140,7 +141,7 @@ internal fun RvGroupEditPage(
 /**
  * 套用, on once [draft] differs from [read] with a name and no name error; a change of the members asks first
  * ([onReplace]) and needs a member left. A new group's is 建立, on with a name, no name error and a member while
- * [canCreate].
+ * [canCreate]; named and with no member, a line over it says why it is off.
  */
 @Composable
 private fun ApplyButton(
@@ -158,6 +159,8 @@ private fun ApplyButton(
     val replaces = draft.config.memberIds != read.config.memberIds
     val changed = if (creating) canCreate && members.isNotEmpty() else draft != read && (members.isNotEmpty() || !replaces)
     val ready = changed && name.isNotBlank() && nameError == null
+    val noMember = creating && name.isNotBlank() && nameError == null && members.isEmpty()
+    RvActionHint(if (noMember) stringResource(R.string.rv_group_needs_member) else null)
     RvPrimaryButton(stringResource(if (creating) R.string.rv_list_create else R.string.rv_policy_apply), if (replaces) onReplace else onApply, enabled = ready, busy = busy)
 }
 

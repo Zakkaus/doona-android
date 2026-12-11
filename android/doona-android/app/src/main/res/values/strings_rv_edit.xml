@@ -7,6 +7,7 @@
     <string name="rv_group_edit_name">Name</string>
     <string name="rv_group_edit_policy">Policy</string>
     <string name="rv_group_edit_members">Members</string>
+    <string name="rv_group_needs_member">Add at least one member</string>
     <string name="rv_group_edit_add_member">Add member</string>
     <string name="rv_group_edit_options">Options</string>
     <string name="rv_group_edit_default">Default</string>

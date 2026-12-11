@@ -10,10 +10,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -86,6 +89,32 @@ class RvConfigSourceShotTest {
 
     @Test
     fun errorFs200() = compose.rvShot("config-source-error", dark = false, fontScale = RV_FS200) { Source(RvConfigSourceData.error) }
+
+    @Test fun typedErrorLight() = compose.rvShot("config-source-typed-error", dark = false) { TypedError() }
+
+    @Test fun typedErrorDark() = compose.rvShot("config-source-typed-error", dark = true) { TypedError() }
+
+    @Test fun typedErrorFs200() = compose.rvShot("config-source-typed-error", dark = false, fontScale = RV_FS200) { TypedError() }
+
+    @Test
+    fun anErrorTypedSaysItsLineOverReview() {
+        var edited by mutableStateOf(false)
+        compose.setContent { Themed { TypedError(edited) } }
+        compose.onNodeWithText("第 7 行：這段設定無效").assertDoesNotExist()
+        edited = true
+        compose.onNodeWithText("第 7 行：這段設定無效").assertIsDisplayed()
+        compose.onNodeWithText(REVIEW).assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = WHOLE_ERROR)
+    fun anErrorAtTheCursorIsSaidOnce() {
+        var onError by mutableStateOf(false)
+        compose.setContent { Themed { TypedError(onError = onError) } }
+        compose.onAllNodesWithText("第 7 行：這段設定無效").assertCountEquals(1)
+        onError = true
+        compose.onAllNodesWithText("第 7 行：這段設定無效").assertCountEquals(1)
+    }
 
     @Test
     @Config(qualifiers = WHOLE_DIFF)
@@ -221,6 +250,15 @@ class RvConfigSourceShotTest {
 
     @Composable
     private fun Themed(content: @Composable () -> Unit) = RvTheme(seedColorScheme(Seed.Cyan.argb, false), false, content)
+
+    /** A syntax error on line 7, as 檢視變更 found it in what was typed. */
+    @Composable
+    private fun TypedError(edited: Boolean = true, onError: Boolean = false) {
+        val text = RvConfigSourceData.clean.replace("影音) ->", "影音) =>")
+        val at = text.substringBefore("=>").encodeToByteArray().size
+        val draft = RvSourceDraft(RvConfigSourceData.CN, text, RvConfigData.REV.toLong(), RvConfigDiagnostic(at, at + 2, null))
+        RvConfigSourcePage(draft, TextFieldValue(text, TextRange(if (onError) text.indexOf("=>") else 0)), {}, onBack = {}, edited = edited)
+    }
 
     /** The page over [draft] as checked, its text held here as the app's editor state holds it. */
     @Composable

@@ -217,6 +217,11 @@ internal fun RvFieldMessage(text: String, modifier: Modifier = Modifier, error: 
     RvText(text, Rv.type.rowSub, modifier.then(pad), color = if (error) Rv.colors.error else Rv.colors.textSecondary, maxLines = Int.MAX_VALUE, keepWords = keepWords)
 }
 
+/** Why a page's bottom action is off, over its button: [RvFieldMessage], growing in and out as a row does; null shows none. */
+@Composable
+internal fun RvActionHint(text: String?) =
+    RvItems(listOfNotNull(text), { FIELD_MESSAGE }) { RvFieldMessage(it, Modifier.padding(bottom = RvSpace.noteApart), keepWords = false) }
+
 /** [RvTextField]'s one message row. */
 private val FIELD_MESSAGE = Any()
 

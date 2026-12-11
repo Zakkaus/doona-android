@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -71,6 +73,12 @@ class RvConfigFilesEditShotTest {
 
     @Test fun addDark() = compose.rvShot("config-files-edit-add", true, windows = true) { Page(addFile = RvConfigAddFile(NEW_FILE, {}, {})) }
 
+    @Test fun takenLight() = taken(false)
+
+    @Test fun takenDark() = taken(true)
+
+    @Test fun takenFs200() = taken(false, RV_FS200)
+
     @Test
     @Config(qualifiers = WHOLE_FAILED)
     fun failedLight() = shot("config-files-edit-failed", false) { Page(banner = failed()) }
@@ -109,9 +117,18 @@ class RvConfigFilesEditShotTest {
             path = it
             compose.onNodeWithText("新增").assertIsNotEnabled()
         }
+        path = RvConfigData.NODES
+        compose.onNodeWithText(TAKEN).assertIsDisplayed()
         path = NEW_FILE
+        compose.onNodeWithText(TAKEN).assertDoesNotExist()
         compose.onNodeWithText("新增").assertIsEnabled().performClick()
         assertEquals(listOf(NEW_FILE), created)
+    }
+
+    private fun taken(dark: Boolean, fontScale: Float = 1f) {
+        // The sheet is a window of its own, which takes the system's font scale.
+        if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
+        compose.rvShot("config-files-edit-add-taken", dark, windows = true, fontScale = fontScale) { Page(addFile = RvConfigAddFile(RvConfigData.NODES, {}, {})) }
     }
 
     private fun confirm(dark: Boolean) = compose.rvShot(
@@ -141,6 +158,7 @@ class RvConfigFilesEditShotTest {
     private fun Themed(content: @Composable () -> Unit) = RvTheme(seedColorScheme(Seed.Cyan.argb, false), false, content)
 
     private companion object {
+        const val TAKEN = "已有同名的檔案。"
         const val NEW_FILE = "rules/work.dae"
 
         /**

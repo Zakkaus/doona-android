@@ -8,6 +8,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.designsystem.rv.RvEmptyCaption
 import dev.doona.android.designsystem.rv.RvFilterChip
@@ -26,13 +27,16 @@ import dev.doona.android.designsystem.rv.RvSourceField
 import dev.doona.android.designsystem.rv.RvSourceMark
 import dev.doona.android.designsystem.rv.rvKeepRuns
 import dev.doona.android.designsystem.rv.rvKeepTail
+import dev.doona.android.designsystem.rv.rvSourceSelection
+import dev.doona.android.designsystem.rv.standsOn
 
 /**
  * 原始碼: the large title, the file as a filter chip that picks the entry or an include, then the file in
  * [RvSourceField] over the revision the draft is based on. The caller owns the text ([value]); [draft] is the text honk last
  * validated, and its diagnostic is marked on its span only while [value] is still that text: an edit moves the spans,
  * so after one the mark goes and 檢視變更 validates the text again as it is. 搜尋 sits in the bar; 檢視變更 floats at
- * the foot and validates, then shows the diff; it waits while the diagnostic stands. Before the first read ([draft]
+ * the foot and validates, then shows the diff; it waits while the diagnostic stands, with the diagnostic
+ * and its line over it once the text was [edited], unless the field shows them at the cursor. Before the first read ([draft]
  * null) the page is its title over the read's [failure]; the file fades in under the same title, with 搜尋 and
  * 檢視變更, once read. Opened at a line ([atLine]) the file shows at once instead: the fade grows the page from no
  * height, so the field's scroll to that line would end at the top before the page could reach it.
@@ -50,17 +54,28 @@ internal fun RvConfigSourcePage(
     searchRequest: Int = 0,
     atLine: Boolean = false,
     reviewing: Boolean = false,
+    edited: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_config_source)
     val diagnostic = draft?.diagnostic?.takeIf { value.text == draft.text }
-    val marks = diagnostic?.let { listOf(RvSourceMark(it.start, it.end, it.name?.let { name -> stringResource(R.string.rv_config_unknown_group, name) } ?: stringResource(R.string.rv_config_invalid_here))) }.orEmpty()
+    val mark = diagnostic?.let { RvSourceMark(it.start, it.end, it.name?.let { name -> stringResource(R.string.rv_config_unknown_group, name) } ?: stringResource(R.string.rv_config_invalid_here)) }
+    val hint = mark?.takeIf { edited }?.let {
+        val span = rvSourceSelection(value.text, it)
+        // With the cursor on the span the field says it already.
+        if (value.standsOn(span)) null else stringResource(R.string.rv_source_line, value.text.take(span.start).count { c -> c == '\n' } + 1, it.message)
+    }
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
         actions = draft?.let { { glass -> RvGlassButton(glass, R.drawable.rv_sym_search, stringResource(R.string.rv_config_search), onSearch) } },
-        bottomAction = draft?.let { { RvPrimaryButton(stringResource(R.string.rv_template_review), onReview, enabled = diagnostic == null, busy = reviewing) } },
+        bottomAction = draft?.let {
+            {
+                RvActionHint(hint)
+                RvPrimaryButton(stringResource(R.string.rv_template_review), onReview, enabled = diagnostic == null, busy = reviewing)
+            }
+        },
     ) { titleBlock ->
         RvPageHeader(
             title,
@@ -70,7 +85,7 @@ internal fun RvConfigSourcePage(
         )
         RvGutter(banner = failure) {
             RvSkeletonFade(!atLine && draft == null && failure == null, {}) {
-                if (draft != null) RvSourceField(value, onValueChange, draft.path, marks = marks, revealRequest = searchRequest)
+                if (draft != null) RvSourceField(value, onValueChange, draft.path, marks = listOfNotNull(mark), revealRequest = searchRequest)
             }
         }
         if (draft != null) RvFootnote(stringResource(R.string.rv_config_based_on, draft.baseRev ?: RV_NO_VALUE))

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,9 +18,12 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
+import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Utc
+import dev.doona.android.prototype.rv.policy.RV_NEW_GROUP
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvRowRules
+import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -63,6 +67,26 @@ class AppRvGroupEditShotTest {
         compose.onNode(hasText(text(R.string.rv_group_edit_final)), useUnmergedTree = true).performClick()
     }) { Page() }
 
+    @Test fun noMemberLight() = compose.rvShot("group-new-no-member", dark = false) { New() }
+
+    @Test fun noMemberDark() = compose.rvShot("group-new-no-member", dark = true) { New() }
+
+    @Test fun noMemberFs200() = compose.rvShot("group-new-no-member", dark = false, fontScale = RV_FS200) { New() }
+
+    /** 新增群組 says over 新增 that a member is missing once the name is typed, until one is added. */
+    @Test
+    fun aNamedGroupWithNoMemberSaysWhatIsMissing() {
+        var name by mutableStateOf("")
+        var members by mutableStateOf(emptyList<RvGroupMember>())
+        compose.rvContent(dark = false) { New(name, members) }
+        val hint = hasText(text(R.string.rv_group_needs_member))
+        compose.onNode(hint).assertDoesNotExist()
+        name = "travel"
+        compose.onNode(hint).assertIsDisplayed()
+        members = listOf(RvGroupMember("g-Proxy", "Proxy", group = true))
+        compose.onNode(hint).assertDoesNotExist()
+    }
+
     /** Source editing stays available when the group name cannot be changed inline. */
     @Test
     fun editSourceOpensTheGroupsFile() {
@@ -84,6 +108,10 @@ class AppRvGroupEditShotTest {
         compose.rvRowRules(name)
         compose.onRoot().captureToImage().asAndroidBitmap().captureRoboImage("$SHOTS/$name.png")
     }
+
+    @Composable
+    private fun New(name: String = "travel", members: List<RvGroupMember> = emptyList()) =
+        RvGroupEditPage(name, members, RV_NEW_GROUP, RV_NEW_GROUP, {}, {}, {}, {}, {}, onName = {}, available = listOf(RvGroupMember("g-Proxy", "Proxy", group = true)), onMembers = {}, creating = true, canCreate = true)
 
     @Composable
     private fun Page(onOpenSource: (String) -> Unit = {}, writable: Boolean = false) {

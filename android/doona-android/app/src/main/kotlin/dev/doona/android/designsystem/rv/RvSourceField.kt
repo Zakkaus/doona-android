@@ -141,8 +141,7 @@ internal fun RvSourceField(
             )
         }
         // The message of the mark the cursor stands on, as an editor shows it where the pointer rests.
-        val cursor = current.selection.takeIf { it.collapsed }?.start
-        val here = cursor?.let { c -> ranges.indexOfFirst { c in it.start..it.end } } ?: -1
+        val here = ranges.indexOfFirst { current.standsOn(it) }
         if (here >= 0) RvFieldMessage(stringResource(R.string.rv_source_line, lineOf(lines, ranges[here].start) + 1, marks[here].message), keepWords = false)
     }
 }
@@ -425,6 +424,9 @@ internal fun rvBlankColumns(text: CharSequence, from: Int = 0, end: Int = text.l
 internal fun rvHang(columns: Int, space: TextUnit): TextIndent = if (columns == 0) TextIndent.None else TextIndent(restLine = space * columns)
 
 private const val TAB_COLUMNS = 4
+
+/** Whether the cursor is on [span], where the field shows the span's message. */
+internal fun TextFieldValue.standsOn(span: TextRange): Boolean = selection.collapsed && selection.start in span.start..span.end
 
 /** The selection in [text] of [mark]'s byte span: where the field puts the cursor to open at it. */
 internal fun rvSourceSelection(text: String, mark: RvSourceMark): TextRange = TextRange(rvUtf16Index(text, mark.start), rvUtf16Index(text, mark.end))

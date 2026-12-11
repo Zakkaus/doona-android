@@ -280,11 +280,11 @@ class AppRvConfigShotTest {
     fun sourceDark() = shot("config-source", dark = true, whole = true) { Source(edit = CLEAN) }
 
     @Test
-    @Config(qualifiers = WHOLE_SOURCE)
+    @Config(qualifiers = WHOLE_ERROR)
     fun errorLight() = shot("config-source-error", dark = false, whole = true) { Source(edit = BROKEN, review = true, broken = true) }
 
     @Test
-    @Config(qualifiers = WHOLE_SOURCE)
+    @Config(qualifiers = WHOLE_ERROR)
     fun errorDark() = shot("config-source-error", dark = true, whole = true) { Source(edit = BROKEN, review = true, broken = true) }
 
     @Test
@@ -371,6 +371,7 @@ class AppRvConfigShotTest {
         const val WHOLE_OVERVIEW = "+h2021dp"
         const val WHOLE_OVERVIEW_EN = "en-w412dp-h2023dp-notnight-xhdpi"
         const val WHOLE_SOURCE = "+h1139dp"
+        const val WHOLE_ERROR = "+h1180dp"
         const val WHOLE_STALE = "+h1024dp"
         const val WHOLE_HISTORY = "+h1051dp"
     }

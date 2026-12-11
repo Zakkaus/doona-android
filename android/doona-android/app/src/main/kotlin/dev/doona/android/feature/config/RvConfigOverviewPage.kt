@@ -190,7 +190,8 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
     val path = form?.path?.trim().orEmpty()
     val entry = state?.takeIf { it.canInclude }?.files?.firstOrNull { it.parent == null }?.path
     val literal = entry == null || path.none { it.isWhitespace() || it in NOT_LITERAL }
-    val valid = literal && path.endsWith(DAE) && !path.startsWith("/") && ".." !in path.split('/') && state?.files.orEmpty().none { it.path == path }
+    val taken = state?.files.orEmpty().any { it.path == path }
+    val valid = literal && path.endsWith(DAE) && !path.startsWith("/") && ".." !in path.split('/') && !taken
     RvConfirmSheet(
         visible = add != null,
         title = stringResource(R.string.rv_config_file_new),
@@ -213,6 +214,7 @@ private fun AddFileSheet(state: RvConfigState?, add: RvConfigAddFile?) {
                 label = null,
                 name = name,
                 placeholder = stringResource(R.string.rv_config_file_new_placeholder),
+                error = if (add != null && taken) stringResource(R.string.rv_reason_file_exists) else null,
             )
         }
     }

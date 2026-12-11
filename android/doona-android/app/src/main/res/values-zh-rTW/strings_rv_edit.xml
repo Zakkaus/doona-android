@@ -7,6 +7,7 @@
     <string name="rv_group_edit_name">名稱</string>
     <string name="rv_group_edit_policy">策略</string>
     <string name="rv_group_edit_members">成員</string>
+    <string name="rv_group_needs_member">請至少新增一個成員</string>
     <string name="rv_group_edit_add_member">新增成員</string>
     <string name="rv_group_edit_options">選項</string>
     <string name="rv_group_edit_default">預設</string>

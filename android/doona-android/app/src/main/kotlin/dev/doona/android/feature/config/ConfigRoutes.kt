@@ -201,7 +201,7 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     // One page from the first wait on: before the read it is the title over the read's failure.
     val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review)
     val leave = discardBack(ui.edited && ui.diff == null, onBack)
-    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working)
+    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working, edited = ui.edited)
     if (draft == null) return
     // Opened once per review: the editor shows again under the diff while that leaves, the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }

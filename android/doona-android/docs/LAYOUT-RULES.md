@@ -133,6 +133,7 @@ Every small line that explains a part is one role, one colour and one of two gap
 | Empty state's line | `RvEmptyState` | 10 (`noteGap`) |
 | Field label over its field | `RvTextField` | 10 (`noteGap`) |
 | Field or form message under it | `RvFieldMessage` | 10 (`noteGap`) |
+| Why a page's bottom action is off, over its button | `RvActionHint` | 12 over the button (`noteApart`) |
 | Control caption under a control | `RvControlLine` | 12 (`noteApart`) |
 | Footnote under a card | `RvFootnote` | 12 (`noteApart`), 3 lines unless `whole` |
 | Help line at the top of a card body, under its header | `RvCardNote` | 0: the header's 58 row holds it |
