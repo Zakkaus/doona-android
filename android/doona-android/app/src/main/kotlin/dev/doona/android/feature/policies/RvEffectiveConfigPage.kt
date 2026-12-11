@@ -148,15 +148,17 @@ private fun ModeCard(policy: RvPolicyState, main: RvPolicyGroup?) {
     }
 }
 
-/** Each group: its kind's glyph (how it picks), its name over its first members (their rows' titles) and their count, and the node it uses. */
+/** Each group: its kind's glyph (how it picks), its name over its first nodes (their rows' titles) and its count of nodes and groups, and the node it uses. */
 @Composable
 private fun GroupsCard(policy: RvPolicyState, groups: List<RvPolicyGroup>) {
     val titles = rememberRvNodeTitles()
     RvCard {
         groups.forEach {
             val group = policy.group(it)
-            val shown = group.members.take(MEMBERS_SHOWN).joinToString(stringResource(R.string.rv_effective_list_separator), transform = titles)
-            val members = if (group.members.size > MEMBERS_SHOWN) stringResource(R.string.rv_effective_members_more, shown, group.members.size) else shown
+            val first = group.members.take(MEMBERS_SHOWN)
+            val shown = first.joinToString(stringResource(R.string.rv_effective_list_separator), transform = titles)
+            val count = group.members.size + group.groups.size
+            val members = if (first.size in 1..<count) stringResource(R.string.rv_effective_members_more, shown, count) else shown
             RvRow(
                 { RvIconDisc(group.kind.glyph) },
                 group.name.text(),
