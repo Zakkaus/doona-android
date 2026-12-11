@@ -4,17 +4,26 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.text
+import dev.doona.android.feature.nodes.rememberRowsComposed
+import kotlinx.coroutines.flow.first
 import java.util.Locale
 
 /**
@@ -28,83 +37,133 @@ import java.util.Locale
  */
 @Composable
 internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit, onHistory: () -> Unit) {
-    val format = rememberRvFormat()
-    fun bytes(n: Long?) = n?.let { format.bytes(it).toString() } ?: RV_NO_VALUE
-    fun count(n: Long?) = n?.let(::rvCount) ?: RV_NO_VALUE
+    val cards = statusFacts(o, onHistory) + countFacts(o) + systemFacts(o)
+    // What fills the window first, the rest, out of sight, a row a frame after; a card's header counts as a row.
+    val composed = rememberPageRows(RvDiagPageKind.entries.size + cards.sumOf { it.lines } + END_ROWS)
     RvDiagPage(stringResource(R.string.rv_diag_title), onBack) {
         RvGutter {
             RvCard {
                 RvDiagPageKind.entries.forEach { RvDiagNavRow(it.icon, stringResource(it.title), onClick = { onPage(it) }) }
             }
-            StatusCards(o, onHistory)
-            RvCard {
-                RvCardHeader(stringResource(R.string.rv_diag_traffic_counters))
-                RvStatRow(stringResource(R.string.rv_diag_tcp_connections), count(o.tcp))
-                RvStatRow(stringResource(R.string.rv_diag_udp_connections), count(o.udp))
-                RvStatRow(stringResource(R.string.rv_diag_total_connections), count(o.total))
-                RvStatRow(stringResource(R.string.ui_upload), bytes(o.up))
-                RvStatRow(stringResource(R.string.ui_download), bytes(o.down))
-                RvStatRow(stringResource(R.string.rv_diag_rate_window), o.rateWindow?.let { stringResource(R.string.rv_diag_seconds, it) } ?: RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_diag_counting_since), listOfNotNull(o.counterSinceMs?.let(format::clock), o.scope?.text()).joinToString(SEPARATOR).ifEmpty { RV_NO_VALUE })
-            }
-            RvCard {
-                RvCardHeader(stringResource(R.string.rv_diag_memory))
-                RvStatRow(stringResource(R.string.rv_diag_resident_memory), bytes(o.rss))
-                RvStatRow(stringResource(R.string.rv_diag_cgroup_used), bytes(o.cgroupUsed))
-                RvStatRow(stringResource(R.string.rv_diag_cgroup_limit), o.cgroupLimit?.let(::bytes) ?: if (o.cgroupLimitRead) stringResource(R.string.rv_diag_no_limit) else RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_diag_cgroup_scope), o.cgroupScope?.text() ?: RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_diag_over_high_mark), count(o.high))
-                RvStatRow(stringResource(R.string.rv_diag_oom_events), count(o.oom))
-                RvStatRow(stringResource(R.string.rv_diag_oom_kills), count(o.oomKill))
-            }
-            RvCard {
-                RvCardHeader(stringResource(R.string.rv_diag_datapath))
-                RvStatRow(stringResource(R.string.rv_diag_kind), o.datapathKind?.text() ?: RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_diag_state), o.datapathState?.text() ?: RV_NO_VALUE)
-                RvStatRow(stringResource(R.string.rv_diag_visibility), o.visibility?.text() ?: RV_NO_VALUE)
-            }
-            RvCard {
-                RvCardHeader(stringResource(R.string.rv_diag_backend_features))
-                o.features.forEach { (label, available) ->
-                    val value = available?.let { stringResource(if (it) R.string.rv_diag_available else R.string.rv_diag_unavailable) } ?: RV_NO_VALUE
-                    RvStatRow(label.text(), value)
-                }
+            var room = composed() - RvDiagPageKind.entries.size
+            cards.forEach { card ->
+                if (room > 0) FactCard(card, minOf(room, card.lines) - 1)
+                room -= card.lines
             }
             // doona has no status export or reload on this page yet: both rows stay disabled.
-            RvCard {
-                RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_status_json), onClick = null)
-                RvDiagNavRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_reload), onClick = null)
+            if (room > 0) {
+                RvCard {
+                    RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_status_json), onClick = null)
+                    RvDiagNavRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_reload), onClick = null)
+                }
             }
         }
     }
 }
 
-/** 總覽's 狀態 and 引擎 cards. */
+/**
+ * How many of the page's [total] rows are composed. Once all are in, that is saved: the page made anew (a rotation) has
+ * them from its first frame, so it comes back to the scroll it was left at.
+ */
 @Composable
-private fun StatusCards(o: RvOverview, onHistory: () -> Unit) {
-    val format = rememberRvFormat()
-    fun clock(ms: Long?) = ms?.let(format::clock) ?: RV_NO_VALUE
-    val reloadState = o.reloadOk?.let { stringResource(if (it) R.string.rv_diag_succeeded else R.string.rv_score_trial_failed) }
-    RvCard {
-        RvCardHeader(stringResource(R.string.rv_diag_status))
-        RvStatRow(stringResource(R.string.rv_diag_engine), o.state?.text() ?: RV_NO_VALUE)
-        val version = o.configRevision?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE
-        RvStatRow(stringResource(R.string.rv_diag_configuration), version, onClick = onHistory)
-        RvStatRow(stringResource(R.string.rv_diag_uptime), o.uptimeS?.let { stringResource(R.string.rv_duration, (it / HOUR_S).toInt(), (it % HOUR_S / MINUTE_S).toInt()) } ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_cpu), o.cpuPercent?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_last_reload), listOfNotNull(o.reloadAtMs?.let(format::clock), reloadState).joinToString(SEPARATOR).ifEmpty { RV_NO_VALUE })
+private fun rememberPageRows(total: Int): () -> Int {
+    val composed = rememberRowsComposed(total, RvSize.rowOneLine)
+    var saved by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(total) {
+        snapshotFlow(composed).first { it >= total }
+        saved = total
     }
+    return { maxOf(saved, composed()) }
+}
+
+/** The rows of the page's last card. */
+private const val END_ROWS = 2
+
+/** One of 總覽's cards: its header's [title] and [tag], and its [facts]. */
+private class FactSheet(val title: String, val tag: String? = null, val facts: List<Fact>) {
+    /** Its rows, the header one of them. */
+    val lines = facts.size + 1
+}
+
+/** A stat row of a [FactSheet]; [keepWords] and [onClick] are [RvStatRow]'s. */
+private class Fact(val label: String, val value: String?, val keepWords: Boolean = true, val onClick: (() -> Unit)? = null)
+
+/** [sheet]'s card with the first [rows] of its facts. */
+@Composable
+private fun FactCard(sheet: FactSheet, rows: Int) {
     RvCard {
-        RvCardHeader(stringResource(R.string.rv_diag_engine), tag = o.profile?.text())
-        RvStatRow(stringResource(R.string.rv_settings_version), o.engine ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_api), o.api?.let { stringResource(R.string.rv_diag_api_value, it.name, it.major, it.status) } ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_build), o.build ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_target), o.target ?: RV_NO_VALUE)
-        RvStatRow(stringResource(R.string.rv_diag_instance), o.instance ?: RV_NO_VALUE, valueKeepWords = false)
-        RvStatRow(stringResource(R.string.rv_diag_started_2), clock(o.startedAtMs))
-        RvStatRow(stringResource(R.string.rv_diag_configuration_active), clock(o.activatedAtMs))
+        RvCardHeader(sheet.title, tag = sheet.tag)
+        sheet.facts.take(rows).forEach { RvStatRow(it.label, it.value ?: RV_NO_VALUE, valueKeepWords = it.keepWords, onClick = it.onClick) }
     }
 }
+
+/** 總覽's 狀態 and 引擎 cards. */
+@Composable
+private fun statusFacts(o: RvOverview, onHistory: () -> Unit): List<FactSheet> {
+    val format = rememberRvFormat()
+    val reloadState = o.reloadOk?.let { stringResource(if (it) R.string.rv_diag_succeeded else R.string.rv_score_trial_failed) }
+    val status = listOf(
+        Fact(stringResource(R.string.rv_diag_engine), o.state?.text()),
+        Fact(stringResource(R.string.rv_diag_configuration), o.configRevision?.let { stringResource(R.string.rv_config_revision, it) }, onClick = onHistory),
+        Fact(stringResource(R.string.rv_diag_uptime), o.uptimeS?.let { stringResource(R.string.rv_duration, (it / HOUR_S).toInt(), (it % HOUR_S / MINUTE_S).toInt()) }),
+        Fact(stringResource(R.string.rv_diag_cpu), o.cpuPercent?.let { String.format(Locale.ROOT, "%.1f%%", it) }),
+        Fact(stringResource(R.string.rv_diag_last_reload), joined(o.reloadAtMs?.let(format::clock), reloadState)),
+    )
+    val engine = listOf(
+        Fact(stringResource(R.string.rv_settings_version), o.engine),
+        Fact(stringResource(R.string.rv_diag_api), o.api?.let { stringResource(R.string.rv_diag_api_value, it.name, it.major, it.status) }),
+        Fact(stringResource(R.string.rv_diag_build), o.build),
+        Fact(stringResource(R.string.rv_diag_target), o.target),
+        Fact(stringResource(R.string.rv_diag_instance), o.instance, keepWords = false),
+        Fact(stringResource(R.string.rv_diag_started_2), o.startedAtMs?.let(format::clock)),
+        Fact(stringResource(R.string.rv_diag_configuration_active), o.activatedAtMs?.let(format::clock)),
+    )
+    return listOf(FactSheet(stringResource(R.string.rv_diag_status), facts = status), FactSheet(stringResource(R.string.rv_diag_engine), o.profile?.text(), engine))
+}
+
+/** 總覽's 流量計數 and 記憶體 cards. */
+@Composable
+private fun countFacts(o: RvOverview): List<FactSheet> {
+    val format = rememberRvFormat()
+    fun bytes(n: Long?) = n?.let { format.bytes(it).toString() }
+    fun count(n: Long?) = n?.let(::rvCount)
+    val traffic = listOf(
+        Fact(stringResource(R.string.rv_diag_tcp_connections), count(o.tcp)),
+        Fact(stringResource(R.string.rv_diag_udp_connections), count(o.udp)),
+        Fact(stringResource(R.string.rv_diag_total_connections), count(o.total)),
+        Fact(stringResource(R.string.ui_upload), bytes(o.up)),
+        Fact(stringResource(R.string.ui_download), bytes(o.down)),
+        Fact(stringResource(R.string.rv_diag_rate_window), o.rateWindow?.let { stringResource(R.string.rv_diag_seconds, it) }),
+        Fact(stringResource(R.string.rv_diag_counting_since), joined(o.counterSinceMs?.let(format::clock), o.scope?.text())),
+    )
+    val memory = listOf(
+        Fact(stringResource(R.string.rv_diag_resident_memory), bytes(o.rss)),
+        Fact(stringResource(R.string.rv_diag_cgroup_used), bytes(o.cgroupUsed)),
+        Fact(stringResource(R.string.rv_diag_cgroup_limit), bytes(o.cgroupLimit) ?: if (o.cgroupLimitRead) stringResource(R.string.rv_diag_no_limit) else null),
+        Fact(stringResource(R.string.rv_diag_cgroup_scope), o.cgroupScope?.text()),
+        Fact(stringResource(R.string.rv_diag_over_high_mark), count(o.high)),
+        Fact(stringResource(R.string.rv_diag_oom_events), count(o.oom)),
+        Fact(stringResource(R.string.rv_diag_oom_kills), count(o.oomKill)),
+    )
+    return listOf(FactSheet(stringResource(R.string.rv_diag_traffic_counters), facts = traffic), FactSheet(stringResource(R.string.rv_diag_memory), facts = memory))
+}
+
+/** 總覽's 資料路徑 and 後端能力 cards. */
+@Composable
+private fun systemFacts(o: RvOverview): List<FactSheet> {
+    val datapath = listOf(
+        Fact(stringResource(R.string.rv_diag_kind), o.datapathKind?.text()),
+        Fact(stringResource(R.string.rv_diag_state), o.datapathState?.text()),
+        Fact(stringResource(R.string.rv_diag_visibility), o.visibility?.text()),
+    )
+    val features = o.features.map { (label, available) ->
+        Fact(label.text(), available?.let { stringResource(if (it) R.string.rv_diag_available else R.string.rv_diag_unavailable) })
+    }
+    return listOf(FactSheet(stringResource(R.string.rv_diag_datapath), facts = datapath), FactSheet(stringResource(R.string.rv_diag_backend_features), facts = features))
+}
+
+/** The parts honk gave on one line, null without any. */
+private fun joined(vararg parts: String?): String? = parts.filterNotNull().joinToString(SEPARATOR).ifEmpty { null }
 
 /** honk's `api` of `GET /version`: its name, major version and status, as honk names them. */
 internal class RvApiVersion(val name: String, val major: Int, val status: String)

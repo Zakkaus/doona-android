@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.tracing.trace
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
@@ -279,13 +280,13 @@ private fun ListStart(
  * fill the window, then [ROWS_PER_FRAME] more each frame until all are; composed ahead and hidden ([LocalRvShown]), from
  * none, a row a frame, filling the window at once if it is shown before they are in. On the phone, composing all 50 rows
  * in the page's first frame took 52 ms of the UI thread in the profile build (23 ms to compose, 10 to measure, 7 to
- * draw); the rows below the window come in over the next frames, out of sight.
+ * draw); the rows below the window come in over the next frames, out of sight. A row is at least [row] tall.
  */
 @Composable
-internal fun rememberRowsComposed(total: Int): () -> Int {
+internal fun rememberRowsComposed(total: Int, row: Dp = RvSize.rowTwoLine): () -> Int {
     val window = LocalWindowInfo.current.containerSize.height
-    val row = with(LocalDensity.current) { RvSize.rowTwoLine.roundToPx() }
-    val fill = window / row.coerceAtLeast(1) + 1
+    val tall = with(LocalDensity.current) { row.roundToPx() }
+    val fill = window / tall.coerceAtLeast(1) + 1
     val shown = LocalRvShown.current
     // Not observed here: whether it is shown decides where the count starts, not when this composes.
     val composed = remember { mutableIntStateOf(if (Snapshot.withoutReadObservation { shown() }) fill else 0) }

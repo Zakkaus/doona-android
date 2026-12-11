@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.LocalRvShared
 import dev.doona.android.designsystem.rv.RV_PICTURE_TAG
@@ -47,9 +48,10 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
     val isDark = appearance.isDark(isSystemInDarkTheme())
     val screen = RvSettingsSize.previewScreen
     val scale = width / screen.width
+    val card = rvThemePreviewSize(width)
     // The previewed page's own background, which the card's foot fades into.
     val ground = RvColors(schemes.scheme(isDark, appearance.accent), isDark).page
-    Box(modifier.size(width, screen.height * scale).rvPictureFrame().clearAndSetSemantics { testTag = RV_PICTURE_TAG }) {
+    Box(modifier.size(card).rvPictureFrame().clearAndSetSemantics { testTag = RV_PICTURE_TAG }) {
         Box(
             Modifier
                 .wrapContentSize(Alignment.TopCenter, unbounded = true)
@@ -79,6 +81,9 @@ internal fun RvThemePreview(appearance: RvAppearance, schemes: RvSchemes, page: 
         Box(Modifier.matchParentSize().pointerInput(Unit) {})
     }
 }
+
+/** The card of a [RvThemePreview] [width] wide: the previewed phone's screen, scaled. */
+internal fun rvThemePreviewSize(width: Dp) = DpSize(width, RvSettingsSize.previewScreen.let { it.height * (width / it.width) })
 
 /** A page the preview draws, scaled down, inside the RV theme the choices give: one of the app's four tabs. */
 internal typealias RvThemePreviewPage = @Composable () -> Unit

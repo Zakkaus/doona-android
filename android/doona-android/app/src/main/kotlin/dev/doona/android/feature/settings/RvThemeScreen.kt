@@ -18,13 +18,19 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,7 +83,8 @@ import kotlinx.coroutines.flow.stateIn
  * Everything is staged: [stored] is what the app wears, and the page with it; [staged] is what the cards and discs
  * show. [onStage] takes the change a tap makes; ↺ stages [RV_DEFAULT_APPEARANCE]. 套用 ([onApply]) stores the staged
  * choice; it shows while a row of discs is open or the staged choice differs, and is off until it differs. Back ([onBack])
- * leaves and stores nothing. [schemes] are the light and dark schemes the page and its cards wear.
+ * leaves and stores nothing. [schemes] are the light and dark schemes the page and its cards wear. [arriving] says the
+ * page is still out of sight, about to slide in ([PageCarousel]).
  */
 @Composable
 internal fun RvThemeScreen(
@@ -89,6 +96,7 @@ internal fun RvThemeScreen(
     previewPages: List<RvThemePreviewPage>,
     onBack: () -> Unit,
     banner: RvNotice? = null,
+    arriving: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_settings_theme)
@@ -115,7 +123,7 @@ internal fun RvThemeScreen(
             Box(titleBlock) { RvBarSpacer(insets) }
             RvBannerSlot(banner)
             Spacer(Modifier.height(RvSettingsSpace.themeTop))
-            PageCarousel(staged, cards, previewPages)
+            PageCarousel(staged, cards, previewPages, arriving)
             Spacer(Modifier.height(RvSettingsSpace.themeActionsTop))
             // Back to the two actions; the open row's choice goes with it.
             when (open) {
@@ -147,10 +155,21 @@ private enum class ThemeChoices { Mode, Color }
 /** These schemes as [mode] wears them: on pure black for 純黑. */
 private fun RvSchemes.wornFor(mode: RvThemeMode): RvSchemes = if (mode == RvThemeMode.Black) pureBlack() else this
 
-/** The [pages] side by side in the staged look, [RvSettingsSize.themeCard] wide, the centred one in the middle and the next peeking in. */
+/**
+ * The [pages] side by side in the staged look, [RvSettingsSize.themeCard] wide, the centred one in the middle and the
+ * next peeking in. Each card is a whole page: while 主題 is [arriving], its cards still out of sight, they compose one a
+ * frame after it, and the slide then brings them in drawn.
+ */
 @Composable
-private fun PageCarousel(staged: RvAppearance, schemes: RvSchemes, pages: List<RvThemePreviewPage>) {
+private fun PageCarousel(staged: RvAppearance, schemes: RvSchemes, pages: List<RvThemePreviewPage>, arriving: Boolean) {
     val pager = rememberPagerState { pages.size }
+    val composed = remember { mutableIntStateOf(if (arriving) 0 else pages.size) }
+    LaunchedEffect(pages.size) {
+        while (composed.intValue < pages.size) {
+            withFrameNanos {}
+            composed.intValue++
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val card = RvSettingsSize.themeCard
         HorizontalPager(
@@ -158,7 +177,7 @@ private fun PageCarousel(staged: RvAppearance, schemes: RvSchemes, pages: List<R
             contentPadding = PaddingValues(horizontal = (maxWidth - card) / 2),
             pageSpacing = RvSettingsSpace.themeCardGap,
             verticalAlignment = Alignment.Top,
-        ) { page -> RvThemePreview(staged, schemes, pages[page], card) }
+        ) { page -> if (page < composed.intValue) RvThemePreview(staged, schemes, pages[page], card) else Spacer(Modifier.size(rvThemePreviewSize(card))) }
     }
 }
 
@@ -253,19 +272,25 @@ private fun ChoiceRow(onClose: () -> Unit, choices: @Composable BoxScope.() -> U
 internal fun ThemeRoute(store: SettingsStore, schemes: RvSchemes, previewPages: List<RvThemePreviewPage>, onBack: () -> Unit) {
     val viewModel: ThemeViewModel = viewModel(factory = ThemeViewModel.factory(store))
     // The page waits for the store under its title alone, as 設定 does, rather than show a choice the user may not have made.
-    val stored = viewModel.stored.collectAsStateWithLifecycle().value ?: return ThemeLoading(onBack)
+    val outside = remember { booleanArrayOf(false) }
+    val stored = viewModel.stored.collectAsStateWithLifecycle().value ?: return ThemeLoading(onBack) { outside[0] = it }
     val staged = viewModel.staged.collectAsStateWithLifecycle().value ?: stored
     val failed = viewModel.failed.collectAsStateWithLifecycle().value
     RvRejectHaptic(failed)
     val banner = failed?.let { changeBanner(stringResource(R.string.rv_save_failed), ErrorCode.WriteFailed) { viewModel.set(it, onBack) } }
-    RvThemeScreen(stored, staged, { viewModel.stage(stored, it) }, { viewModel.apply(onBack) }, schemes, previewPages, onBack, banner)
+    RvThemeScreen(stored, staged, { viewModel.stage(stored, it) }, { viewModel.apply(onBack) }, schemes, previewPages, onBack, banner, arriving = outside[0])
 }
 
+/** The page without its content; [onOutside] hears whether it stands all but whole past the window's end, as a push starts. */
 @Composable
-private fun ThemeLoading(onBack: () -> Unit) {
+private fun ThemeLoading(onBack: () -> Unit, onOutside: (Boolean) -> Unit) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    RvScrollPage(stringResource(R.string.rv_settings_theme), insets, onBack = onBack) { titleBlock -> Box(titleBlock) { RvBarSpacer(insets) } }
+    val place = Modifier.onGloballyPositioned { onOutside(it.positionInRoot().x > it.findRootCoordinates().size.width * OUTSIDE) }
+    RvScrollPage(stringResource(R.string.rv_settings_theme), insets, place, onBack = onBack) { titleBlock -> Box(titleBlock) { RvBarSpacer(insets) } }
 }
+
+/** How far past the window's end, in its widths, the page counts as still out of sight: the next frame shows none of the cards. */
+private const val OUTSIDE = 0.9f
 
 /**
  * 主題's choice: the store's ([stored], null until it answers) and the page's [staged] one over it, null until a change.
