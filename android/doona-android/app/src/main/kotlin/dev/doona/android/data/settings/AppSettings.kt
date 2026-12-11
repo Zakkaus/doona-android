@@ -16,6 +16,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dev.doona.android.feature.model.NodeListChoice
 import dev.doona.android.feature.model.NodeListSettings
+import dev.doona.android.honk.SavedMode
+import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -103,6 +105,11 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     suspend fun setPerformanceMode(enabled: Boolean) = set(PERFORMANCE_MODE, enabled)
 
+    /** The mode honk ran last, sent to it again as it starts; null until it changed once. */
+    internal suspend fun routeMode(): SavedMode? = store.data.first()[ROUTE_MODE]?.let { nativeJson.decodeFromString(SavedMode.serializer(), it) }
+
+    internal suspend fun setRouteMode(saved: SavedMode) = set(ROUTE_MODE, nativeJson.encodeToString(SavedMode.serializer(), saved))
+
     suspend fun recordNotifyAsked() = set(NOTIFY_ASKED, true)
 
     override suspend fun nodeList(): NodeListChoice = store.data.first().let { NodeListChoice(it[NODE_SORT], it[HIDE_FAILED_NODES] ?: false) }
@@ -134,6 +141,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val REMINDED = stringSetPreferencesKey("subscription_reminded")
         private val NODE_SORT = stringPreferencesKey("node_sort")
         private val HIDE_FAILED_NODES = booleanPreferencesKey("hide_failed_nodes")
+        private val ROUTE_MODE = stringPreferencesKey("route_mode")
         private val IPV6_OFF = booleanPreferencesKey("ipv6_off")
 
         private var instance: AppSettings? = null

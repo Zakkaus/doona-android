@@ -3,11 +3,13 @@
 package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.Mode
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,8 +54,8 @@ class PoliciesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** `WhileSubscribed` only follows honk's mode while someone collects, as the screen does. */
-    private fun TestScope.collected() =
-        PoliciesViewModel(honk, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler)).also { vm ->
+    private fun TestScope.collected(onMode: (HonkRuntimeMode) -> Unit = {}) =
+        PoliciesViewModel(honk, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler), onMode = onMode).also { vm ->
             vm.load()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
             advanceUntilIdle()
@@ -95,7 +97,8 @@ class PoliciesViewModelTest {
 
     @Test
     fun `the mode goes to honk, a Global pick pins it without selecting in a group, and shows what honk answers`() = runTest {
-        val vm = collected()
+        val kept = mutableListOf<Mode?>()
+        val vm = collected { kept += it.engineMode }
         val state = vm.uiState.value.state
         assertEquals(RvRouteMode.Rule, state.mode)
         assertTrue(state.modeWritable)
@@ -112,6 +115,7 @@ class PoliciesViewModelTest {
         // honk's answer is shown, not the pick sent.
         assertEquals(RvRouteMode.Global, vm.uiState.value.state.mode)
         assertEquals("g-Proxy", vm.uiState.value.state.globalTarget)
+        assertEquals(listOf(Mode.Rule, Mode.Global, Mode.Global), kept)
     }
 
     @Test

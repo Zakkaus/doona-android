@@ -132,6 +132,30 @@ class CoreOpenerTest {
     }
 
     @Test
+    fun `the mode is restored before honk counts as ready and a failure to leaves it ready`() {
+        val seen = mutableListOf<CoreState?>()
+        lateinit var opener: CoreOpener
+        opener = CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), restoreMode = {
+            seen += opener.state.value
+            throw IOException("no such node")
+        })
+        assertEquals(CoreState.Ready, runBlocking { opener.open() })
+        assertEquals(listOf<CoreState?>(null), seen)
+    }
+
+    @Test
+    fun `honk in recovery gets its mode once restored`() {
+        core.state = HonkState.RECOVERY
+        var restored = 0
+        val opener = CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), restoreMode = { restored++ })
+        runBlocking { opener.open() }
+        assertEquals(0, restored)
+        core.state = HonkState.STANDBY
+        runBlocking { opener.refresh() }
+        assertEquals(1, restored)
+    }
+
+    @Test
     fun `the data directory is asked for on the IO dispatcher`() {
         var ioThread: Thread? = null
         val io = Executors.newSingleThreadExecutor { Thread(it).also { thread -> ioThread = thread } }

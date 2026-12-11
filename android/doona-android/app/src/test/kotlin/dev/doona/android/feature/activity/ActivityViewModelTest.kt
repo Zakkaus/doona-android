@@ -12,6 +12,7 @@ import dev.doona.android.honk.ActivityHonkFixtures.refusingProbes
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkExamples
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.epochMs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,9 +72,10 @@ class ActivityViewModelTest {
         online: Flow<Boolean> = flowOf(true),
         refusals: ConnectRefusals = ConnectRefusals(),
         reachable: suspend () -> Boolean = { online.first() },
+        onMode: (HonkRuntimeMode) -> Unit = {},
     ): ActivityViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
-        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, reachable = reachable)
+        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, reachable = reachable, onMode = onMode)
         vm.load()
         backgroundScope.launch(work) { vm.ui.collect {} }
         return vm
@@ -374,14 +376,32 @@ class ActivityViewModelTest {
     }
 
     @Test
+    fun `the mode an applied configuration resets is kept as read and a failed read keeps none`() = runTest {
+        val honk = ActivityHonkFixtures.sample().modeWrites("direct")
+        honk.on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule"))
+        val kept = mutableListOf<Mode?>()
+        val vm = shown(honk, onMode = { kept += it.engineMode })
+        vm.onAction(ActivityAction.SetMode(Mode.Direct))
+        vm.load()
+        assertEquals(listOf(Mode.Rule, Mode.Direct, Mode.Rule), kept)
+        honk.on("GET", HonkFixtures.MODE_PATH, 503, HonkExamples.UNAVAILABLE)
+        vm.load()
+        assertEquals(3, kept.size)
+    }
+
+    @Test
     fun `a failed mode switch shows its banner until a retry succeeds`() = runTest {
         val honk = ActivityHonkFixtures.sample().modeWrites(null)
-        val vm = shown(honk)
+        val kept = mutableListOf<Mode?>()
+        val vm = shown(honk, onMode = { kept += it.engineMode })
         vm.onAction(ActivityAction.SetMode(Mode.Direct))
         assertEquals(RvActivityFailure(RvActivityAttempt.SwitchMode, ErrorCode.Busy, ActivityAction.SetMode(Mode.Direct)), vm.ui.value.failure)
         assertEquals(RvRouteMode.Rule, vm.ui.value.state.mode)
+        assertEquals(listOf(Mode.Rule, Mode.Rule), kept)
+        kept.clear()
         honk.modeWrites("direct")
         vm.onAction(ActivityAction.Retry)
+        assertEquals(listOf(Mode.Direct), kept)
         assertNull(vm.ui.value.failure)
         assertEquals(RvRouteMode.Direct, vm.ui.value.state.mode)
     }

@@ -34,7 +34,8 @@ internal sealed interface CoreState {
 /**
  * Opens honk once per process, on [io] (plan D2): its data directory is `honk/` under [noBackupDir], beside the core's
  * `crash/`. [performanceMode] is read as honk opens, and counts as off when the read fails; honk keeps the thread count
- * it gave until the process ends.
+ * it gave until the process ends. [restoreMode] runs once honk is ready and before anything can start the tunnel; honk
+ * stays in rule mode when it fails.
  */
 internal class CoreOpener(
     private val core: HonkCore,
@@ -42,6 +43,7 @@ internal class CoreOpener(
     private val io: CoroutineDispatcher,
     private val files: HonkFiles,
     private val performanceMode: suspend () -> Boolean = { false },
+    private val restoreMode: suspend () -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow<CoreState?>(null)
@@ -66,7 +68,9 @@ internal class CoreOpener(
     suspend fun refresh() = mutex.withLock {
         if (_state.value !is CoreState.Recovery) return@withLock
         val now = try {
-            withContext(io) { guarded("state", HonkState.RECOVERY) { core.state() } }
+            withContext(io) {
+                guarded("state", HonkState.RECOVERY) { core.state() }.also { if (it != HonkState.RECOVERY) guarded("mode", Unit) { restoreMode() } }
+            }
         } catch (_: LinkageError) {
             disable()
             return@withLock
@@ -89,6 +93,7 @@ internal class CoreOpener(
                 else -> CoreState.Ready
             }
         }
+        if (opened == CoreState.Ready) guarded("mode", Unit) { restoreMode() }
         if (opened != CoreState.Ready) VpnLog.warn("open: ${opened.javaClass.simpleName}")
         opened
     } catch (_: LinkageError) {

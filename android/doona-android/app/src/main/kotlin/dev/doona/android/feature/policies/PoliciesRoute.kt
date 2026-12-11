@@ -17,6 +17,7 @@ import dev.doona.android.R
 import dev.doona.android.app.afterSwitch
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
+import dev.doona.android.app.saveMode
 import dev.doona.android.designsystem.rv.LocalRvTesting
 import dev.doona.android.designsystem.rv.LocalRvUpdating
 import dev.doona.android.designsystem.rv.RvListEdit
@@ -45,7 +46,7 @@ internal fun PoliciesRoute(
     routes: RvPolicyRoutes = RvPolicyRoutes(),
     onNewGroup: () -> Unit = {},
 ) {
-    val viewModel: PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork(), afterSwitch()))
+    val viewModel: PoliciesViewModel = viewModel(factory = PoliciesViewModel.factory(nativeApi(), localNetwork(), afterSwitch(), saveMode()))
     PoliciesRoute(viewModel, onOpenGroup, onAddSubscription, routes, onNewGroup)
 }
 

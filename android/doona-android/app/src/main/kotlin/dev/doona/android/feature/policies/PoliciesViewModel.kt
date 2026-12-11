@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
  * resets it to 規則). The changes go to honk; the mode switches only while honk says it is writable, and the mode shown is
  * the one honk answers with, none while honk publishes none. A read that fails keeps the profile shown and shows
  * its failure with 重試. [places] places the nodes by name; [clock] is now, for the subscriptions' end dates.
+ * [onMode] gets each mode honk answers with.
  */
 internal class PoliciesViewModel(
     private val api: NativeApi,
@@ -66,6 +67,7 @@ internal class PoliciesViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
     private val after: AfterSwitch = AfterSwitch { _, change -> change() },
+    private val onMode: (HonkRuntimeMode) -> Unit = {},
 ) : ViewModel() {
     /** The node order, which honk does not have. */
     private val local = MutableStateFlow(RvPolicyState())
@@ -88,7 +90,7 @@ internal class PoliciesViewModel(
         reading?.cancel()
         watching?.cancel()
         reading = viewModelScope.launch {
-            launch { native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.getOrNull() } }
+            launch { native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.onSuccess(onMode).getOrNull() } }
             try {
                 read.value = withContext(io) { readPolicies() }
                 failure.update { it?.takeIf { failed -> failed.action != PolicyAction.Read } }
@@ -155,9 +157,9 @@ internal class PoliciesViewModel(
     private fun switchMode(mode: Mode, pin: HonkModePin?) {
         val runtime = NativeRuntime(api)
         try {
-            native.value = runtime.setMode(mode, pin)
+            native.value = runtime.setMode(mode, pin).also(onMode)
         } catch (error: Exception) {
-            native.value = runCatching { runtime.mode() }.getOrNull()
+            native.value = runCatching { runtime.mode() }.onSuccess(onMode).getOrNull()
             throw error
         }
     }
@@ -272,8 +274,8 @@ internal class PoliciesViewModel(
     private fun current() = policiesUiState(native.value, read.value, local.value, failure.value, running.value)
 
     companion object {
-        fun factory(api: NativeApi, localNetwork: LocalNetworkAccess, after: AfterSwitch): ViewModelProvider.Factory = viewModelFactory {
-            initializer { PoliciesViewModel(api, localNetwork = localNetwork, after = after) }
+        fun factory(api: NativeApi, localNetwork: LocalNetworkAccess, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit): ViewModelProvider.Factory = viewModelFactory {
+            initializer { PoliciesViewModel(api, localNetwork = localNetwork, after = after, onMode = onMode) }
         }
     }
 }

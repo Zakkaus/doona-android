@@ -26,6 +26,7 @@ import dev.doona.android.honk.NativeRevisions
 import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.RestoreOffer
 import dev.doona.android.honk.RestoreOutcome
+import dev.doona.android.honk.restoreMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -330,7 +331,15 @@ class ServiceEngine internal constructor(
             // noBackupFilesDir keeps honk's store, which holds subscription URLs with tokens, out of every backup. Asking
             // for it makes it, which is disk work: the opener asks on IO.
             val settings = AppSettings.get(app)
-            val opener = CoreOpener(core, { app.noBackupFilesDir }, Dispatchers.IO, HonkFiles(GeoAssets(app))) { settings.performanceMode.first() }
+            val opener = CoreOpener(
+                core,
+                { app.noBackupFilesDir },
+                Dispatchers.IO,
+                HonkFiles(GeoAssets(app)),
+                performanceMode = { settings.performanceMode.first() },
+                // The raw API: the opened one waits for this open.
+                restoreMode = { settings.routeMode()?.let { api().restoreMode(it) } },
+            )
             val perApp = PerAppSettings.create(app)
             val controller = TunnelController(
                 core = core,
