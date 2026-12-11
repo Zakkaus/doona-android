@@ -67,7 +67,7 @@ interface Engine {
  * [SecretInContent], submitted text that holds honk's listener secret; [ListTooLarge], a node or provider list too large
  * for honk to send at all; [ReadFailed], a read honk could not take now, with no change in progress. [Offline]: doona's
  * own, for an action that needs the network while Android reports none. [TunSetting]: a configuration with a TUN option
- * honk cannot run inside Android's VPN.
+ * honk cannot run inside Android's VPN. [Refused]: a change honk forbids (403) for a reason with no code of its own.
  */
 enum class ErrorCode {
     Unsupported,
@@ -100,6 +100,7 @@ enum class ErrorCode {
     ReadFailed,
     Offline,
     TunSetting,
+    Refused,
 }
 
 /**

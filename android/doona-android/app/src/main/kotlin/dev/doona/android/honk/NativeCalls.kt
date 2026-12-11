@@ -75,6 +75,8 @@ private fun nativeErrorCode(status: Int, error: JsonObject?, details: JsonObject
     return when (status) {
         400, 422 -> ErrorCode.InvalidArgument
 
+        403 -> if (method == "GET") ErrorCode.Internal else ErrorCode.Refused
+
         404 -> when (code) {
             "resource_not_found" -> ErrorCode.NotFound
             "capability_not_supported" -> ErrorCode.Unsupported
