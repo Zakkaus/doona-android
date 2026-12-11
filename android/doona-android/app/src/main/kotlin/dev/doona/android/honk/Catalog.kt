@@ -208,7 +208,12 @@ internal class Group(
     val runtime: GroupRuntime,
     val capabilities: GroupCapabilities,
     val source: HonkDeclarationSource? = null,
+    val config: GroupExit? = null,
 )
+
+/** The part of a group's `config` the app reads: [exit] is the name of its configured exit node. */
+@Serializable
+internal class GroupExit(val exit: String? = null)
 
 /** [native] is the policy as the configuration writes it, such as `min_moving_avg`. */
 @Serializable
@@ -302,8 +307,6 @@ internal class GroupHealthObservation(
     val measurement: String = "unknown",
     /** As [HealthObservation.warmth]. */
     val warmth: String = "unknown",
-    /** As [HealthObservation.stability], of the node the member resolved to. */
-    val stability: ProbeStability? = null,
 )
 
 /** [mutableConfig] names the fields `PATCH /groups/{id}/config` can write, such as `name`, `member_ids` and `exit`. */
@@ -380,17 +383,9 @@ internal class ProbeResultItem(
 @Serializable
 internal class HonkExitIp(@SerialName("observed_at") val observedAt: String, val ipv4: HonkExitIpRow?, val ipv6: HonkExitIpRow?)
 
-/**
- * One family's [ip], or the [error] that kept honk from it, such as `timeout`, `dial_failed` or `target_ambiguous`.
- * [nodeId] is the node the query went through, null when honk chose none.
- */
+/** One family's [ip]; null where honk could not tell it. */
 @Serializable
-internal class HonkExitIpRow(
-    val ip: String?,
-    val error: String?,
-    @SerialName("resolved_node_id") val nodeId: String?,
-    @SerialName("socket_error") val socketError: HonkSocketError?,
-)
+internal class HonkExitIpRow(val ip: String?)
 
 /** The address honk dialed and how the OS refused it. */
 @Serializable

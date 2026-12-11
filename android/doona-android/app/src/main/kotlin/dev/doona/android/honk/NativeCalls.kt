@@ -47,12 +47,13 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     val users = listOf("groups", "chains").flatMap { key -> (details?.get(key) as? JsonArray).orEmpty().map { it.jsonPrimitive.content } }
     if (response.status == 409 && users.isNotEmpty()) throw EngineException(ErrorCode.InUse, users)
     val reason = (details?.get("reason") as? JsonPrimitive)?.contentOrNull
+    if (response.status == 409 && reason == "already_exists") throw EngineException(ErrorCode.FileExists)
     // Text that holds honk's listener secret: sending it again cannot help.
     if (response.status == 403 && reason == "listener_secret_in_content") throw EngineException(ErrorCode.SecretInContent)
     if (response.status == 422 && namesTunSetting(details)) throw EngineException(ErrorCode.TunSetting)
     // A refresh refused for the one already running names it, so the caller can wait for that one.
     val running = if (response.status == 409) (details?.get("operation_id") as? JsonPrimitive)?.contentOrNull else null
-    throw EngineException(nativeErrorCode(response.status, error, details, method, path, conflict), operationId = running, nativeCode = nativeCode, nativeReason = reason)
+    throw EngineException(nativeErrorCode(response.status, error, details, method, path, conflict), operationId = running, nativeCode = nativeCode)
 }
 
 /** Whether a refused configuration's diagnostics name a TUN option honk cannot run embedded. */

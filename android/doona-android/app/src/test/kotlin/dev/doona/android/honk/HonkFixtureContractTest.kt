@@ -238,13 +238,10 @@ class HonkFixtureContractTest {
         fun <T> decode(serializer: KSerializer<T>, name: String): T = nativeJson.decodeFromString(serializer, HonkFixtures.body(name))
         val node = decode(Node.serializer(), "node-detail/node-hk-01").health.single().stability
         assertEquals(listOf(10, 9, 4.0), listOf(node?.attempts, node?.successes, node?.jitterMs))
-        val member = decode(Group.serializer(), "groups/group-proxy").runtime.health.single().stability
-        assertEquals(listOf(1, 1, null), listOf(member?.attempts, member?.successes, member?.jitterMs))
         val counts = decode(HonkConfig.serializer(), "config/editable").honk?.compatibility
-        assertEquals(listOf(3, 2, 1), listOf(counts?.total, counts?.skipped, counts?.partiallyApplied))
+        assertEquals(listOf(2, 1), listOf(counts?.skipped, counts?.partiallyApplied))
         val exit = decode(HonkExitIp.serializer(), "exit-ip/partial")
-        assertEquals(listOf("203.0.113.7", null, "node-hk-01"), listOf(exit.ipv4?.ip, exit.ipv4?.error, exit.ipv4?.nodeId))
-        assertEquals(listOf(null, "dial_failed", SocketOsError.NetworkUnreachable), listOf(exit.ipv6?.ip, exit.ipv6?.error, exit.ipv6?.socketError?.osError))
+        assertEquals(listOf("203.0.113.7", null), listOf(exit.ipv4?.ip, exit.ipv6?.ip))
     }
 
     /** The validator rejects what the schema forbids: a missing field, a wrong type, a value outside an enum. */

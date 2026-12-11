@@ -14,11 +14,11 @@ class RvShortHistoryTest {
 
     @Test
     fun aNodeWithNoProbeHasNoFigureNoChangeAndNoMedian() {
-        val none = node.copy(history = emptyList())
+        val none = node.copy(history = emptyList(), stability = null)
         assertNull(none.latencyMs)
         assertNull(none.changeMs)
         assertNull(none.medianMs)
-        assertNull(none.spreadMs)
+        assertNull(none.jitterMs)
         assertEquals(0, none.answered)
         assertFalse("no probe is not a timeout", none.timedOut)
         assertTrue(none.withTest(null).timedOut)
@@ -28,11 +28,11 @@ class RvShortHistoryTest {
 
     @Test
     fun aNodeWithOneProbeHasItsFigureAndNothingToCompareItWith() {
-        val one = node.copy(history = listOf(92))
+        val one = node.copy(history = listOf(92), stability = rvStability(listOf(92)))
         assertEquals(92, one.latencyMs)
         assertNull("no test before it", one.changeMs)
         assertNull("the middle of one test is the test", one.medianMs)
-        assertNull(one.spreadMs)
+        assertNull(one.jitterMs)
         assertEquals(1, one.answered)
         assertFalse(one.timedOut)
         assertFalse("one test cannot show a node is steady", one.comparable)

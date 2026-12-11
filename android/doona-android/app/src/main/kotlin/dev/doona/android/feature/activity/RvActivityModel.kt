@@ -45,8 +45,8 @@ internal data class RvMainNode(val id: String, val name: String, val latencyMs: 
 @Immutable
 internal class RvExit(val address: String, val atEpochMs: Long)
 
-/** The way out 活動 shows: [nodeId], which group [groupId] chose; no group where 全域 is pinned to the node itself. */
-internal data class WayOut(val groupId: String?, val nodeId: String)
+/** The way out 活動 shows: [nodeId], which group [groupId] chose, then through its [exit] node; no group where 全域 is pinned to the node itself. */
+internal data class WayOut(val groupId: String?, val exit: String?, val nodeId: String)
 
 /** The [way] out of the connection that began at [sinceEpochMs], which honk is asked the public address of once. */
 internal data class ExitQuery(val sinceEpochMs: Long, val way: WayOut)

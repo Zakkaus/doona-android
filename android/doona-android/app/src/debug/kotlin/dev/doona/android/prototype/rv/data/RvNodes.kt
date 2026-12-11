@@ -4,9 +4,11 @@ import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.feature.model.RV_TESTS
 import dev.doona.android.feature.model.RvCity
 import dev.doona.android.feature.model.RvNode
+import dev.doona.android.honk.ProbeStability
 import java.net.URLEncoder
 import java.util.Random
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * The 48 nodes in 12 countries from the two subscriptions. Each node's tests come from its own seed: a base for its
@@ -21,6 +23,7 @@ internal fun rvNodes(): List<RvNode> {
         val n = perPlace.merge(spec.city.place, 1, Int::plus)!!
         val number = n.toString().padStart(2, '0')
         val code = spec.city.place.name
+        val history = SLOWING.takeIf { code == "SG" && n == 3 } ?: history(i, spec)
         RvNode(
             id = "${code.lowercase()}-$number",
             name = "${spec.city.en} $number${spec.suffix}",
@@ -34,10 +37,19 @@ internal fun rvNodes(): List<RvNode> {
             tls = spec.protocol.tls,
             subscription = if (i % 3 == 2) RV_LANTERN else RV_HARBOR,
             subscriptionId = if (i % 3 == 2) RV_LANTERN_ID else RV_HARBOR_ID,
-            history = SLOWING.takeIf { code == "SG" && n == 3 } ?: history(i, spec),
+            history = history,
+            stability = rvStability(history),
             shareable = true,
         )
     }
+}
+
+/** What honk would say of [history] as its last rounds: how many answered, and their standard deviation. */
+internal fun rvStability(history: List<Int?>): ProbeStability {
+    val answered = history.filterNotNull()
+    val mean = answered.average()
+    val jitter = answered.takeIf { it.size >= 2 }?.let { values -> sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size) }
+    return ProbeStability(history.size, answered.size, jitter)
 }
 
 /** When [count] rounds ran, oldest first: every half hour, the last at 10:00 UTC. */

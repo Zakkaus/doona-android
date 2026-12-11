@@ -13,7 +13,6 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkPolicyRead
 import dev.doona.android.feature.subscriptions.needsHttpConsent
-import dev.doona.android.honk.ALREADY_EXISTS
 import dev.doona.android.honk.HonkImportLimits
 import dev.doona.android.honk.HonkValidation
 import dev.doona.android.honk.NativeApi
@@ -219,7 +218,7 @@ internal class ConfigOverviewViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val code = if ((error as? EngineException)?.nativeReason == ALREADY_EXISTS) ErrorCode.FileExists else error.errorCode()
+                val code = error.errorCode()
                 when {
                     !includes && code == ErrorCode.InvalidArgument -> _notIncluded.value = path
                     includes && code == ErrorCode.Unconfirmed -> unconfirmedCreate(native, path)
@@ -234,7 +233,7 @@ internal class ConfigOverviewViewModel(
         try {
             native.create(path, "", native.config().main)
         } catch (error: EngineException) {
-            if (error.code != ErrorCode.Conflict || error.nativeReason == ALREADY_EXISTS) throw error
+            if (error.code != ErrorCode.Conflict) throw error
             native.create(path, "", native.config().main)
         }
     }

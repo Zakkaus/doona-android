@@ -61,10 +61,9 @@ internal class NativeConfig(private val api: NativeApi) {
     /**
      * Adds the file at [path], relative to the entry's directory, with [content] and waits for honk's reload. Without
      * [includeIn], honk takes it only where an include of the files already loads that path ([ErrorCode.InvalidArgument]
-     * otherwise), and never over a file that exists ([ErrorCode.Busy]). With [includeIn], the entry as it was read, honk
-     * also adds the include line there; an entry changed since, or a file that exists, is [ErrorCode.Conflict]. honk
-     * writing the file but not the entry's line is [ErrorCode.Unconfirmed]. The reason of a conflict is [ALREADY_EXISTS] or
-     * `concurrent_change`.
+     * otherwise). With [includeIn], the entry as it was read, honk
+     * also adds the include line there; an entry changed since is [ErrorCode.Conflict]. honk
+     * writing the file but not the entry's line is [ErrorCode.Unconfirmed]. Never over a file that exists ([ErrorCode.FileExists]).
      */
     suspend fun create(path: String, content: String, includeIn: HonkSource? = null) {
         val body = buildJsonObject {
@@ -159,9 +158,6 @@ internal class HonkConfig(val sources: List<HonkSource>, @SerialName("generation
     fun spanned(id: String, sha256: String?): HonkSource = source(id, sha256) ?: throw EngineException(ErrorCode.Busy)
 }
 
-/** [EngineException.nativeReason] for a file that is there already. */
-internal const val ALREADY_EXISTS = "already_exists"
-
 private const val MAIN = "main"
 private const val INCLUDE = "include"
 
@@ -169,12 +165,10 @@ private const val INCLUDE = "include"
 internal class HonkConfigExtensions(val store: HonkStore? = null, val compatibility: HonkCompatibility? = null)
 
 /**
- * How many settings the files declare that honk ignores ([skipped]) or applies only in part ([partiallyApplied]), and
- * both together ([total]). Other things honk leaves out, such as a DNS rule or a node it cannot read, are only warnings.
+ * How many settings the files declare that honk ignores ([skipped]) or applies only in part ([partiallyApplied]). Other things honk leaves out, such as a DNS rule or a node it cannot read, are only warnings.
  */
 @Serializable
 internal class HonkCompatibility(
-    @SerialName("total_count") val total: Int,
     @SerialName("skipped_count") val skipped: Int,
     @SerialName("partially_applied_count") val partiallyApplied: Int,
 )
@@ -233,18 +227,14 @@ internal fun NativeApi.capabilities(): HonkCapabilities = read("GET", "/api/v1/c
 
 /**
  * A full check's verdict: [valid] false with at least one error among the [diagnostics]. [diff] comes only when asked
- * for, and is null for an invalid candidate and while honk runs no configuration. [honk] comes only with a valid one.
+ * for, and is null for an invalid candidate and while honk runs no configuration.
  */
 @Serializable
 internal class HonkValidation(
     val valid: Boolean,
     val diagnostics: List<HonkDiagnostic>,
     val diff: HonkConfigDiff? = null,
-    @SerialName("x-honk") val honk: HonkValidationExtensions? = null,
 )
-
-@Serializable
-internal class HonkValidationExtensions(val compatibility: HonkCompatibility)
 
 /**
  * What a candidate would change against the running generation [baseGenerationId]: names and counts, never source text.

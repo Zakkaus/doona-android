@@ -32,6 +32,7 @@ import dev.doona.android.honk.epochMs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -190,6 +191,21 @@ class ActivityViewModel internal constructor(
         withContext(io) { runCatching { exitOf(query.way) }.getOrNull() }?.let { exit.value = ExitAnswer(query, it) }
     }
 
+    /**
+     * Reads the profile again when the tunnel gets to Running and every [PROFILE_MS], as honk's selections, and so the node
+     * and its exit, move without the page. Local calls only; the page runs this while it is on screen.
+     */
+    internal suspend fun watchProfile() = coroutineScope {
+        launch {
+            while (true) {
+                delay(PROFILE_MS)
+                // A failure keeps its page, which has its own retry, instead of blinking to the skeleton.
+                if (profile.value?.isSuccess == true) load()
+            }
+        }
+        engine.status.map { it is Status.Running }.distinctUntilChanged().drop(1).filter { it }.collect { load() }
+    }
+
     private fun exitOf(way: WayOut): RvExit? {
         val answer = way.groupId?.let(probes::groupExitIp) ?: probes.nodeExitIp(way.nodeId)
         return (answer.ipv4?.ip ?: answer.ipv6?.ip)?.let { RvExit(it, epochMs(answer.observedAt)) }
@@ -268,6 +284,7 @@ class ActivityViewModel internal constructor(
     companion object {
         /** How often 活動 reads the rules' bytes and today's usage while it is shown. */
         const val USAGE_MS = 5_000L
+        const val PROFILE_MS = 30_000L
 
         /** honk samples its traffic once a second. */
         const val TICK_MS = 1_000L

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.designsystem.rv.RvSpot
 import dev.doona.android.honk.ProbeStability
-import kotlin.math.sqrt
 
 /**
  * One node: its protocol, endpoint (server, port, TLS) and transport, a chain's [hops], the subscription it came from, and the
@@ -67,25 +66,14 @@ internal data class RvNode(
     /** An observed failure, unlike an empty history before the first test. */
     val timedOut: Boolean get() = history.isNotEmpty() && latencyMs == null
 
-    /**
-     * How far the answered tests stray from their mean: their standard deviation in ms. Null with fewer than two answered
-     * tests, which say nothing about spread.
-     */
-    val spreadMs: Double?
-        get() {
-            val values = history.filterNotNull().takeIf { it.size >= 2 } ?: return null
-            val mean = values.average()
-            return sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
-        }
+    /** The share of honk's last rounds that answered. */
+    val answeredShare: Double get() = stability?.share ?: 0.0
 
-    /** The share of the tests that answered: of honk's last rounds ([stability]), else of the [RV_TESTS] kept. */
-    val answeredShare: Double get() = stability?.share ?: (answered.toDouble() / RV_TESTS)
+    /** How much honk's answered rounds differ, in ms. */
+    val jitterMs: Double? get() = stability?.jitterMs
 
-    /** How much the answered tests differ, in ms: honk's jitter where it has [stability], else [spreadMs]; null with fewer than two. */
-    val jitterMs: Double? get() = if (stability != null) stability.jitterMs else spreadMs
-
-    /** Whether the node has had two tests or more, so 穩定 can compare it. */
-    val comparable: Boolean get() = (stability?.attempts ?: answered) >= 2
+    /** Whether honk has two rounds or more of the node, so 穩定 can compare it. */
+    val comparable: Boolean get() = (stability?.attempts ?: 0) >= 2
 
     /** The same node before any test ran. */
     fun untested(): RvNode = copy(history = emptyList(), trendMs = null, stability = null)

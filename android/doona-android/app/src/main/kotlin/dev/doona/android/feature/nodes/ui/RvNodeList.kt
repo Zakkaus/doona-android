@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvChipPick
 import dev.doona.android.designsystem.rv.RvDelta
@@ -144,7 +145,7 @@ internal fun RvNodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: S
     // the menu, stays (the menu's 設為主節點 is disabled there).
     val canPick = LocalRvRowActions.current.canPick(node.id)
     val menuItems = if (onDetail != null) rvNodeMenu(node, current, onPick, onDetail) else emptyList()
-    val steady = stringResource(R.string.rv_nodes_stability, node.answered, node.history.size)
+    val steady = node.stability?.let { stringResource(R.string.rv_nodes_stability, it.successes, it.attempts) } ?: RV_NO_VALUE
     val waiting = rvLatencyWaiting(order, node.id)
     val second: @Composable () -> Unit = if (sort == RvNodeSort.Stability) {
         { RvEndSub(steady) }

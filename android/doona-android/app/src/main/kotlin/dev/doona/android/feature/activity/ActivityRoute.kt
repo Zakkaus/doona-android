@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -117,7 +118,12 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
     // The picker over 活動 can switch the main node or test the nodes: 活動 reads honk again as it comes back.
     LaunchedEffect(viewModel, pull) { snapshotFlow { pull.progress() > 0f }.drop(1).filter { !it }.collect { viewModel.load() } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.watchExit() } }
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch { viewModel.watchProfile() }
+            viewModel.watchExit()
+        }
+    }
     val onAction = viewModel::onAction
     val page = remember(routes, viewModel, writable) { pageRoutes(routes, writable) { viewModel.onAction(ActivityAction.TestLatency) } }
     if (ui.failure == null && ui.notice == RvActivityNotice.Crash && crash != null) {

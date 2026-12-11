@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.feature.model.RvNodeSort
+import dev.doona.android.honk.ProbeStability
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.data.RvData
 import dev.doona.android.prototype.rv.policy.RvPolicyData
@@ -122,6 +123,15 @@ class RvNodeListShotTest {
         assertEquals(other.id, state.choices[RvPolicyData.main.id]?.tcpId)
         assertEquals(other.id, state.choices[RvPolicyData.main.id]?.udpId)
         assertEquals(1, popped)
+    }
+
+    /** 穩定's row counts honk's rounds, not the one test the app keeps of the node. */
+    @Test
+    fun theStabilityRowReadsHonksRounds() {
+        val node = RvData.nodes.first().copy(history = listOf(90), stability = ProbeStability(attempts = 10, successes = 7, jitterMs = 4.0))
+        val other = RvData.nodes.last().copy(stability = ProbeStability(attempts = 10, successes = 9, jitterMs = 2.0))
+        compose.rvContent(dark = false) { RvNodePickerPageSample(listOf(node, other), RvData.subscriptions, RvData.CURRENT_ID, RvNodeSort.Stability, onSort = {}, onPick = {}, onBack = {}, onTest = {}, onSearch = {}) }
+        compose.onNodeWithText("穩定 7/10").assertExists()
     }
 
     /** One subscription of six sample nodes: four answered, one timed out, one never tested, and a long name. */

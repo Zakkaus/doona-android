@@ -137,6 +137,35 @@ class ActivityViewModelTest {
     }
 
     @Test
+    fun `the profile is read again when the VPN connects and every 30 seconds while the page is on screen, and the address only when the way out changed`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        val engine = FakeEngine(status = Status.Stopped)
+        val vm = shown(honk, engine)
+        val page = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.watchProfile() }
+        val watch = watching(vm)
+        val reads = honk.reads("/api/v1/groups/g-Proxy")
+        engine.status.value = Status.Running(sinceEpochMs = 1)
+        assertEquals(reads + 1, honk.reads("/api/v1/groups/g-Proxy"))
+        assertEquals(1, honk.exitAsks().size)
+
+        advanceTimeBy(ActivityViewModel.PROFILE_MS + 1)
+        assertEquals(reads + 2, honk.reads("/api/v1/groups/g-Proxy"))
+        advanceTimeBy(ActivityViewModel.PROFILE_MS)
+        assertEquals(reads + 3, honk.reads("/api/v1/groups/g-Proxy"))
+        assertEquals("a read that changes nothing asks nothing", 1, honk.exitAsks().size)
+
+        val proxy = HonkFixtures.body("groups/rv-sample-g-Proxy")
+        honk.on("GET", "/api/v1/groups/g-Proxy", 200, proxy.replace(""""exit": null""", """"exit": "n-exit""""))
+        advanceTimeBy(ActivityViewModel.PROFILE_MS)
+        assertEquals("the group's exit node changed", 2, honk.exitAsks().size)
+
+        page.cancel()
+        watch.cancel()
+        advanceTimeBy(5 * ActivityViewModel.PROFILE_MS)
+        assertEquals("nothing is read off screen", reads + 4, honk.reads("/api/v1/groups/g-Proxy"))
+    }
+
+    @Test
     fun `a public address honk cannot tell is none, with no failure shown`() = runTest {
         val honk = ActivityHonkFixtures.sample()
         for (answer in listOf(503 to HonkExamples.UNAVAILABLE, 200 to ActivityHonkFixtures.exitIp(ipv4 = null))) {
@@ -161,6 +190,16 @@ class ActivityViewModelTest {
         val direct = ActivityHonkFixtures.sample().apply { on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule").replace("\"rule\"", "\"direct\"")) }
         watching(shown(direct))
         assertEquals(emptyList<String?>(), direct.exitAsks())
+    }
+
+    @Test
+    fun `全域 pinned to a group no traffic has used yet asks of that group, not of the main one`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        honk.on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rv-sample-global").replace("g-Proxy", "g-HK"))
+        val hk = HonkFixtures.body("groups/rv-sample-g-HK").replaceFirst(""""resolved_leaf_node_id": "n-0001938f00000000"""", """"resolved_leaf_node_id": null""")
+        honk.on("GET", "/api/v1/groups/g-HK", 200, hk)
+        watching(shown(honk))
+        assertEquals(listOf("""{"target":{"type":"group","group_id":"g-HK"},"ip_version":"auto"}"""), honk.exitAsks())
     }
 
     @Test

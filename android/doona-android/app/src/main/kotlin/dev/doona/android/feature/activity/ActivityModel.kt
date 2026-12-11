@@ -134,11 +134,12 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
         mapped = profile != null,
         stranded = mainStranded(mode, pin, main, groups),
         // Asked of the group where one chose the node, as a group may add its exit node after it.
-        wayOut = shown?.let { WayOut(if (pin?.kind == "node") null else (pin?.let { p -> groups[p.id] }?.takeIf { g -> g.tcpLeaf() != null } ?: main)?.id, it.id) },
+        wayOut = shown?.let {
+            val group = if (pin?.kind == "node") null else pin?.let { p -> groups[p.id] } ?: main
+            WayOut(group?.id, group?.config?.exit, it.id)
+        },
     )
 }
-
-private fun Group.tcpLeaf(): String? = runtime.selection.tcp?.resolvedLeafNodeId
 
 internal inline fun outboundLeaf(pin: HonkModeTarget?, group: (String) -> Group?, fallback: () -> Group?): String? {
     if (pin?.kind == "node") return pin.id

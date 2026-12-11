@@ -66,7 +66,7 @@ class RvNodeOrderTest {
     fun stabilityPutsMoreAnsweredTestsFirstThenTheSmallerSpread() {
         rvNodeGroups(nodes, RvData.subscriptions, RvNodeSort.Stability, RvNode::name).forEach { group ->
             group.nodes.filter { it.latencyMs != null }.zipWithNext().forEach { (a, b) ->
-                assertTrue("${a.id} before ${b.id}", a.answered > b.answered || (a.answered == b.answered && (a.spreadMs ?: Double.MAX_VALUE) <= (b.spreadMs ?: Double.MAX_VALUE)))
+                assertTrue("${a.id} before ${b.id}", a.answeredShare > b.answeredShare || (a.answeredShare == b.answeredShare && (a.jitterMs ?: Double.MAX_VALUE) <= (b.jitterMs ?: Double.MAX_VALUE)))
             }
         }
     }
