@@ -130,6 +130,14 @@ class NativeCatalogTest {
     }
 
     @Test
+    fun aLinkAlreadyAddedIsToldFromAnInvalidValue() = runTest {
+        api.on("POST", "/api/v1/providers", 422, ERROR)
+
+        assertCode(ErrorCode.DuplicateProviderUrl) { catalog.addProvider("Other", "https://sub.harbor-cloud.example/sub", null) }
+        assertCode(ErrorCode.InvalidArgument) { catalog.addProvider("Other", "https://sub.other.example/sub", null) }
+    }
+
+    @Test
     fun aNodeCreatedInTheBackgroundIsReadFromItsOperation() = runTest {
         api.on("POST", "/api/v1/nodes", 202, accepted("node_create"))
         api.on("GET", OPERATION, 200, operation("node_create", "succeeded", result = NODE))

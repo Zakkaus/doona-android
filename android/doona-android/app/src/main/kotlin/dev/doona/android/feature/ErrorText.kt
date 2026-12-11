@@ -12,7 +12,7 @@ import dev.doona.android.engine.ErrorCode
 fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.InvalidArgument -> R.string.error_invalid_argument
     ErrorCode.NotFound -> R.string.error_not_found
-    ErrorCode.Unsupported, ErrorCode.DuplicateProviderName, ErrorCode.FileExists, ErrorCode.RequestTooLarge, ErrorCode.ProbeIncomplete -> reasonRes()
+    ErrorCode.Unsupported, ErrorCode.DuplicateProviderName, ErrorCode.DuplicateProviderUrl, ErrorCode.FileExists, ErrorCode.RequestTooLarge, ErrorCode.ProbeIncomplete -> reasonRes()
     ErrorCode.Unconfirmed, ErrorCode.PublicationDegraded, ErrorCode.PublicationRejected -> reasonRes()
     ErrorCode.InUse, ErrorCode.SecretInContent, ErrorCode.ListTooLarge, ErrorCode.ReadFailed, ErrorCode.Offline, ErrorCode.Refused -> reasonRes()
     ErrorCode.FetchFailed -> R.string.error_fetch_failed
@@ -43,6 +43,7 @@ fun ErrorCode.reasonRes(): Int = when (this) {
     ErrorCode.NotFound -> R.string.rv_reason_not_found
     ErrorCode.Unsupported -> R.string.rv_reason_unsupported
     ErrorCode.DuplicateProviderName -> R.string.rv_reason_duplicate_provider_name
+    ErrorCode.DuplicateProviderUrl -> R.string.rv_reason_duplicate_provider_url
     ErrorCode.FileExists -> R.string.rv_reason_file_exists
     ErrorCode.FetchFailed -> R.string.rv_reason_fetch_failed
     ErrorCode.TooLarge -> R.string.rv_reason_too_large

@@ -110,6 +110,9 @@ internal sealed interface RvAddPhase {
     data class Failed(val failure: RvAddFailure, val providerId: String? = null) : RvAddPhase {
         /** Refused for its name, which another subscription has: the user changes the name. */
         val nameTaken: Boolean get() = providerId == null && failure == RvAddFailure.NotSaved(ErrorCode.DuplicateProviderName)
+
+        /** Refused for its link, which another subscription has: the user changes the link. */
+        val linkTaken: Boolean get() = providerId == null && failure == RvAddFailure.NotSaved(ErrorCode.DuplicateProviderUrl)
     }
 }
 
@@ -141,8 +144,8 @@ internal data class RvAddState(
  * row, which says the interval the subscription gets and opens the choices in a sheet over the form, and 匯入.
  * While importing, the fields rest
  * and a card shows the download over the bar; when done, a card says what came in (nodes, format, protocols) and 完成
- * returns; when it fails, the banner gives the reason and 重試, and the fields keep what was typed. A name already in use
- * is the name field's own error instead, the field focused: trying the same name again could only fail. [protocols] counts
+ * returns; when it fails, the banner gives the reason and 重試, and the fields keep what was typed. A name or a link already
+ * in use is that field's own error instead, with 匯入 held for a link: trying the same again could only fail. [protocols] counts
  * what came in by protocol, most nodes first. Under the clipboard's row, while nothing is typed, 掃描 QR 碼 runs
  * [onScan] (none on a device without a camera); a scan that could not run says why in the banner, with 開啟設定
  * ([onOpenSettings]) for a refused permission or 完成 ([onDismissScan]) for a camera that would not open.
@@ -176,7 +179,7 @@ internal fun RvSubAdd(
                     RvPrimaryButton(stringResource(R.string.rv_done), onBack)
                 } else {
                     // While it imports, 匯入 is busy where it stands (decision 2026-11-30): no second import is sent.
-                    val ready = urlProblem(form.link) == null && rvNameValid(form.name) && rvAgentValid(form.userAgent)
+                    val ready = urlProblem(form.link) == null && rvNameValid(form.name) && rvAgentValid(form.userAgent) && (form.phase as? RvAddPhase.Failed)?.linkTaken != true
                     RvPrimaryButton(stringResource(R.string.rv_add_import), onImport, enabled = ready, busy = form.phase is RvAddPhase.Importing)
                 }
             }
@@ -186,7 +189,7 @@ internal fun RvSubAdd(
         val degraded = (phase as? RvAddPhase.Done)?.takeIf { it.degraded }?.let { degradedNotice(it.sub, onBack) }
         val scan = state.scanProblem?.let { scanNotice(it, onOpenSettings, onDismissScan) }
         val sharedFile = state.sharedFileLimitKiB?.let { sharedFileNotice(it, onDismissSharedFileError) }
-        val failed = (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken }?.let { failed ->
+        val failed = (phase as? RvAddPhase.Failed)?.takeUnless { it.nameTaken || it.linkTaken }?.let { failed ->
             val retryWithClash = onRetryWithClashMeta?.takeIf {
                 failed.failure.suggestsClash && rvAgentOf(state.userAgent) != CLASH_META_AGENT && urlProblem(state.link) == null && rvNameValid(state.name)
             }
@@ -248,6 +251,7 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
     val phase = state.phase
     val editable = phase !is RvAddPhase.Importing
     val taken = (phase as? RvAddPhase.Failed)?.nameTaken == true
+    val linkTaken = (phase as? RvAddPhase.Failed)?.linkTaken == true
     val nameFocus = remember { FocusRequester() }
     LaunchedEffect(taken) { if (taken) nameFocus.requestFocus() }
     Column(Modifier.fillMaxWidth()) {
@@ -266,7 +270,11 @@ private fun Form(state: RvAddState, onChange: (RvAddState) -> Unit, onPaste: () 
                 label = stringResource(R.string.rv_add_link),
                 placeholder = RV_LINK_PLACEHOLDER,
                 // An empty field is not yet wrong; anything else 新增 would refuse says why.
-                error = if (urlProblem(state.link) == UrlProblem.Invalid) stringResource(R.string.rv_add_link_invalid) else null,
+                error = when {
+                    urlProblem(state.link) == UrlProblem.Invalid -> stringResource(R.string.rv_add_link_invalid)
+                    linkTaken -> stringResource(R.string.rv_reason_duplicate_provider_url)
+                    else -> null
+                },
                 input = RvFieldInputOptions(
                     enabled = editable,
                     keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),

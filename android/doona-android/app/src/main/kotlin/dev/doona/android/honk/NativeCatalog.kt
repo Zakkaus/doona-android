@@ -43,7 +43,8 @@ internal class NativeCatalog(private val api: NativeApi) {
 
     /**
      * A [userAgent] of null leaves honk's default, as an [interval] (seconds, 0: none) of null does, or one honk's create
-     * does not list. A name already in use fails with [ErrorCode.DuplicateProviderName].
+     * does not list. A name already in use fails with [ErrorCode.DuplicateProviderName], a link already added with
+     * [ErrorCode.DuplicateProviderUrl].
      */
     suspend fun addProvider(name: String, url: String, userAgent: String?, interval: Int? = null): Provider {
         val offered = interval?.takeIf { runCatching { createInterval() }.getOrNull() != null }
@@ -57,12 +58,24 @@ internal class NativeCatalog(private val api: NativeApi) {
         val response = try {
             api.expect("POST", "/api/v1/providers", body.toString(), conflict = ErrorCode.Conflict)
         } catch (error: EngineException) {
-            // honk answers 409 for a name in use and for a concurrent change alike; only a listed name tells them apart.
-            val duplicate = error.code == ErrorCode.Conflict &&
-                runCatching { providers().any { it.kind == ProviderKind.Subscription && it.name == name } }.getOrDefault(false)
-            throw if (duplicate) EngineException(ErrorCode.DuplicateProviderName, nativeCode = error.nativeCode) else error
+            throw duplicateOf(error, name, url) ?: error
         }
         return resource(response, Provider.serializer()).also { val _ = refreshes.tryEmit(Unit) }
+    }
+
+    /**
+     * honk answers 409 for a name in use and for a concurrent change alike, and refuses a link already added as an invalid
+     * value; only the listed subscriptions tell them apart. Null when [error] is neither.
+     */
+    private fun duplicateOf(error: EngineException, name: String, url: String): EngineException? {
+        val code = when (error.code) {
+            ErrorCode.Conflict -> ErrorCode.DuplicateProviderName
+            ErrorCode.InvalidArgument -> ErrorCode.DuplicateProviderUrl
+            else -> return null
+        }
+        val listed = runCatching { providers().filter { it.kind == ProviderKind.Subscription } }.getOrNull() ?: return null
+        val same = if (code == ErrorCode.DuplicateProviderName) listed.any { it.name == name } else listed.any { it.urlRedacted == url }
+        return if (same) EngineException(code, nativeCode = error.nativeCode) else null
     }
 
     /** Whether honk edits a subscription declared in its main file through [editProvider] (`x-honk.provider_edit`). */

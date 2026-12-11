@@ -185,6 +185,37 @@ class SubAddViewModelTest {
     }
 
     @Test
+    fun `an import that failed leaves the next page empty, and the failed page keeps its form`() = runTest {
+        honk.on("GET", "/api/v1/providers", 200, """{"providers":[],"next_cursor":null}""")
+        honk.on("POST", "/api/v1/providers", 413, HonkFixtures.body("errors/request-too-large"))
+        val imports = imports()
+        val failed = page(imports).apply {
+            type()
+            import()
+        }
+        advanceUntilIdle()
+        assertTrue(failed.uiState.value.phase is RvAddPhase.Failed)
+        assertEquals(LINK, failed.uiState.value.link)
+
+        val again = page(imports)
+        assertEquals(RvAddState(clipboardHasLink = true), again.uiState.value)
+    }
+
+    @Test
+    fun `a link already added is the link's error, left behind once the link changes`() = runTest {
+        honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample"))
+        honk.on("POST", "/api/v1/providers", 422, CONFLICT)
+        val vm = page()
+        vm.type("https://sub.harbor-cloud.example/sub")
+        vm.edit(vm.uiState.value.copy(name = "Other"))
+        vm.import()
+        advanceUntilIdle()
+        assertTrue((vm.uiState.value.phase as RvAddPhase.Failed).linkTaken)
+        vm.edit(vm.uiState.value.copy(link = "https://sub.other.example/sub"))
+        assertEquals(RvAddPhase.Editing, vm.uiState.value.phase)
+    }
+
+    @Test
     fun `a name in use is the name's error, left behind once the name changes`() = runTest {
         honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample"))
         honk.on("POST", "/api/v1/providers", 409, CONFLICT)
