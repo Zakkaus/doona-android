@@ -106,7 +106,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
 
     suspend fun setPerformanceMode(enabled: Boolean) = set(PERFORMANCE_MODE, enabled)
 
-    /** The mode honk ran last, sent to it again as it starts; null until it changed once. */
+    /** The mode the user chose last, sent to honk as it starts and as it loads a configuration; null until chosen once. */
     internal suspend fun routeMode(): SavedMode? = store.data.first()[ROUTE_MODE]?.let { nativeJson.decodeFromString(SavedMode.serializer(), it) }
 
     internal suspend fun setRouteMode(saved: SavedMode) = set(ROUTE_MODE, nativeJson.encodeToString(SavedMode.serializer(), saved))

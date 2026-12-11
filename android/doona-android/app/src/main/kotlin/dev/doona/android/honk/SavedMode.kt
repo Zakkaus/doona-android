@@ -7,16 +7,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class SavedMode(val mode: Mode, val kind: String? = null, val pin: String? = null)
 
-/**
- * This mode as [SavedMode] keeps it; null for a mode the app does not know, and for the one honk starts in, so a mode it
- * could not take at its start stays saved.
- */
-internal fun HonkRuntimeMode.saved(): SavedMode? = engineMode?.takeIf { revision > 0 }?.let { mode ->
+/** This mode, which the user chose, as [SavedMode] keeps it; null for a mode the app does not know. */
+internal fun HonkRuntimeMode.saved(): SavedMode? = engineMode?.let { mode ->
     val pinned = target.takeIf { mode == Mode.Global }
     SavedMode(mode, pinned?.kind, if (pinned?.kind == "group") pinned.name else pinned?.id)
 }
 
-/** Sends [saved] to a honk that just started, in rule mode. A pinned group it no longer has leaves that mode; a pinned node it no longer has, honk refuses. */
+/** Sends [saved] to a honk in rule mode, as it starts and as it loads a configuration. A pinned group it no longer has leaves that mode; a pinned node it no longer has, honk refuses. */
 internal fun NativeApi.restoreMode(saved: SavedMode) {
     if (saved.mode == Mode.Rule) return
     val id = if (saved.kind == "group") NativeCatalog(this).summaries().find { it.name == saved.pin }?.id ?: return else saved.pin

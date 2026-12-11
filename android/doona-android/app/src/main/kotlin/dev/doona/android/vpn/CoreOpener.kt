@@ -34,8 +34,8 @@ internal sealed interface CoreState {
 /**
  * Opens honk once per process, on [io] (plan D2): its data directory is `honk/` under [noBackupDir], beside the core's
  * `crash/`. [performanceMode] is read as honk opens, and counts as off when the read fails; honk keeps the thread count
- * it gave until the process ends. [restoreMode] runs once honk is ready and before anything can start the tunnel; honk
- * stays in rule mode when it fails.
+ * it gave until the process ends. [restoreMode] runs once honk is ready and before anything can start the tunnel, and after
+ * each configuration honk loads; honk stays in rule mode when it fails.
  */
 internal class CoreOpener(
     private val core: HonkCore,
@@ -77,6 +77,9 @@ internal class CoreOpener(
         }
         if (now != HonkState.RECOVERY) _state.value = CoreState.Ready
     }
+
+    /** Gives honk the saved mode again after it loaded a configuration. */
+    suspend fun reloaded() = guarded("mode", Unit) { withContext(io) { restoreMode() } }
 
     private suspend fun openCore(): CoreState = try {
         val dir = noBackupDir()

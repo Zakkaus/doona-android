@@ -6,7 +6,6 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.Mode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -46,10 +45,18 @@ class SavedModeTest {
     }
 
     @Test
-    fun aModeHonkNeverChangedSinceItsStartIsNotSaved() {
-        val reset = HonkRuntimeMode("rule", writable = true, target = null, revision = 4)
-        assertEquals(SavedMode(Mode.Rule), reset.saved())
-        assertNull(HonkRuntimeMode("rule", writable = true, target = null, revision = 0).saved())
+    fun aConfigurationChangeGivesTheModeBack() {
+        var restored = 0
+        val api = object : NativeApi by honk {
+            override suspend fun reloaded() {
+                restored++
+            }
+        }
+        honk.on("GET", "/op", 200, HonkFixtures.body("operations/reload-complete"))
+        runBlocking { api.changed("/op") }
+        honk.on("GET", "/refused", 200, HonkFixtures.body("operations/reload-complete").replace("\"succeeded\"", "\"failed\""))
+        assertThrows(EngineException::class.java) { runBlocking { api.changed("/refused") } }
+        assertEquals(1, restored)
     }
 
     @Test

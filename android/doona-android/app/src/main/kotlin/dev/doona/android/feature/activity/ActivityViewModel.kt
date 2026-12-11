@@ -213,7 +213,7 @@ class ActivityViewModel internal constructor(
     }
 
     private suspend fun readMode() {
-        native.value = withContext(io) { runCatching { runtime.mode() }.onSuccess(onMode).getOrNull() }
+        native.value = withContext(io) { runCatching { runtime.mode() }.getOrNull() }
     }
 
     internal fun retryHeld(expected: Status.Failed) = engine.retryHeld(expected)

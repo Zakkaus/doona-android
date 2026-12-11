@@ -124,7 +124,7 @@ class AppContainer(
     /** What node, group and mode switches tell, so the connections they leave on the old route close. */
     internal val afterSwitch: AfterSwitch by lazy { CloseSwitched(nativeApi, AppSettings.get(application).closeOnSwitch, uiScope, io) }
 
-    /** Keeps the mode honk runs for its next start. A failed write keeps the one before. */
+    /** Keeps the mode the user chose, for honk's next start and configuration. A failed write keeps the one before. */
     internal val saveMode: (HonkRuntimeMode) -> Unit = { mode ->
         uiScope.launch { mode.saved()?.let { saved -> attempt { AppSettings.get(application).setRouteMode(saved) } } }
     }

@@ -115,7 +115,7 @@ class PoliciesViewModelTest {
         // honk's answer is shown, not the pick sent.
         assertEquals(RvRouteMode.Global, vm.uiState.value.state.mode)
         assertEquals("g-Proxy", vm.uiState.value.state.globalTarget)
-        assertEquals(listOf(Mode.Rule, Mode.Global, Mode.Global), kept)
+        assertEquals(listOf(Mode.Global, Mode.Global), kept)
     }
 
     @Test

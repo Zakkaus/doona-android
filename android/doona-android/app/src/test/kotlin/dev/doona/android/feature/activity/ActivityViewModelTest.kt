@@ -376,17 +376,14 @@ class ActivityViewModelTest {
     }
 
     @Test
-    fun `the mode an applied configuration resets is kept as read and a failed read keeps none`() = runTest {
+    fun `a mode the user chose is kept, one only read is not`() = runTest {
         val honk = ActivityHonkFixtures.sample().modeWrites("direct")
         honk.on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule"))
         val kept = mutableListOf<Mode?>()
         val vm = shown(honk, onMode = { kept += it.engineMode })
         vm.onAction(ActivityAction.SetMode(Mode.Direct))
         vm.load()
-        assertEquals(listOf(Mode.Rule, Mode.Direct, Mode.Rule), kept)
-        honk.on("GET", HonkFixtures.MODE_PATH, 503, HonkExamples.UNAVAILABLE)
-        vm.load()
-        assertEquals(3, kept.size)
+        assertEquals(listOf(Mode.Direct), kept)
     }
 
     @Test
@@ -397,8 +394,7 @@ class ActivityViewModelTest {
         vm.onAction(ActivityAction.SetMode(Mode.Direct))
         assertEquals(RvActivityFailure(RvActivityAttempt.SwitchMode, ErrorCode.Busy, ActivityAction.SetMode(Mode.Direct)), vm.ui.value.failure)
         assertEquals(RvRouteMode.Rule, vm.ui.value.state.mode)
-        assertEquals(listOf(Mode.Rule, Mode.Rule), kept)
-        kept.clear()
+        assertEquals(emptyList<Mode?>(), kept)
         honk.modeWrites("direct")
         vm.onAction(ActivityAction.Retry)
         assertEquals(listOf(Mode.Direct), kept)

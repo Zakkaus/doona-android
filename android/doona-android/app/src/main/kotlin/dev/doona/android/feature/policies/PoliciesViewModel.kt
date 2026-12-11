@@ -54,11 +54,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * 策略 on honk's native API: its groups, nodes, subscriptions, rules, the file its routing is in and its DNS rules, read
- * into a profile on [io] at start, after each change made here, and on 重試, with honk's mode (an applied configuration
- * resets it to 規則). The changes go to honk; the mode switches only while honk says it is writable, and the mode shown is
+ * into a profile on [io] at start, after each change made here, and on 重試, with honk's mode. The changes go to honk; the mode switches only while honk says it is writable, and the mode shown is
  * the one honk answers with, none while honk publishes none. A read that fails keeps the profile shown and shows
  * its failure with 重試. [places] places the nodes by name; [clock] is now, for the subscriptions' end dates.
- * [onMode] gets each mode honk answers with.
+ * [onMode] gets each mode the user chose, as honk took it.
  */
 internal class PoliciesViewModel(
     private val api: NativeApi,
@@ -90,7 +89,7 @@ internal class PoliciesViewModel(
         reading?.cancel()
         watching?.cancel()
         reading = viewModelScope.launch {
-            launch { native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.onSuccess(onMode).getOrNull() } }
+            launch { native.value = withContext(io) { runCatching { NativeRuntime(api).mode() }.getOrNull() } }
             try {
                 read.value = withContext(io) { readPolicies() }
                 failure.update { it?.takeIf { failed -> failed.action != PolicyAction.Read } }
@@ -159,7 +158,7 @@ internal class PoliciesViewModel(
         try {
             native.value = runtime.setMode(mode, pin).also(onMode)
         } catch (error: Exception) {
-            native.value = runCatching { runtime.mode() }.onSuccess(onMode).getOrNull()
+            native.value = runCatching { runtime.mode() }.getOrNull()
             throw error
         }
     }
