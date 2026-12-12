@@ -226,6 +226,9 @@ android {
             keyAlias = providers.environmentVariable("DOONA_KEY_ALIAS").get()
             // Android 7 and later read only the v2 signature, but some APK tools still check v1 and call an APK without it unsigned.
             enableV1Signing = true
+            // v3 lets a later release rotate the key. With v3 on, the plugin drops v2 unless told to keep it.
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     buildTypes {
