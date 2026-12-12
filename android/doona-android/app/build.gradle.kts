@@ -224,9 +224,15 @@ android {
             storePassword = providers.environmentVariable("DOONA_KEYSTORE_PASSWORD").get()
             keyPassword = storePassword
             keyAlias = providers.environmentVariable("DOONA_KEY_ALIAS").get()
+            // Android 7 and later read only the v2 signature, but some APK tools still check v1 and call an APK without it unsigned.
+            enableV1Signing = true
         }
     }
     buildTypes {
+        // A package of its own, as the profile build below: Android refuses a release over a build signed with another key.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

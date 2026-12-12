@@ -39,7 +39,7 @@ import kotlin.concurrent.thread
  * and 範本 with its impact review; 設定 pushes DNS and the effective config, and its always-on row opens the system's VPN
  * settings; 連線 pushes a connection's page, which opens the quick rule from it.
  * Back returns, predictively. Start it from the launcher's "doona RV sample", or with
- * `adb shell am start -n org.daeuniverse.doona/dev.doona.android.prototype.rv.RvPreviewActivity`, adding any of:
+ * `adb shell am start -n org.daeuniverse.doona.debug/dev.doona.android.prototype.rv.RvPreviewActivity`, adding any of:
  * `--es hero H1` (活動's hero swipes between 全部流量 and 主節點, [RvHeroSwipe]),
  * `--es start idle` (start disconnected), `--ez fail true` (connecting fails), `--es page nodes` (start on a page over
  * 活動: nodes, stats, traffic, `gallery` (the library's parts), `welcome` (the first run), `state:<notice>` (活動 empty
