@@ -144,6 +144,17 @@ class CoreOpenerTest {
     }
 
     @Test
+    fun `honk gets the network's resolvers as it opens, and a refused open gets none`() {
+        val resolvers = { "192.168.8.1:53" }
+        runBlocking { CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), resolvers = resolvers).open() }
+        assertEquals(listOf("192.168.8.1:53"), core.networks)
+        core.openError = """{"kind":"internal"}"""
+        runBlocking { CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), resolvers = resolvers).open() }
+        runBlocking { CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), resolvers = { null }).open() }
+        assertEquals(1, core.networks.size)
+    }
+
+    @Test
     fun `honk in recovery gets its mode once restored`() {
         core.state = HonkState.RECOVERY
         var restored = 0

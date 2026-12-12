@@ -329,17 +329,17 @@ class TunnelControllerTest {
     }
 
     @Test
-    fun eachNetworkReachesHonkWhileNoTunnelRunsToo() {
+    fun withNoTunnelANetworkReachesHonkOnceItIsOpen() {
         controller.refreshBootstrapDns(controller.networkEpoch.value, 5, listOf("192.168.8.1:53"))
         controller.refreshBootstrapDns(controller.networkEpoch.value, 6, listOf("10.0.0.1:53"))
-        // Taken in order: once running, the reports before the start were handled.
+        // Before honk opens these go nowhere: the opener gives honk the resolvers as it opens.
         startRunning()
         controller.stop()
         awaitStatus { it == Status.Stopped }
         controller.refreshBootstrapDns(controller.networkEpoch.value, 8, listOf("10.0.0.2:53"))
         host.network = BootstrapDns(8, listOf("10.0.0.2:53"))
         startRunning()
-        assertEquals(listOf("192.168.8.1:53", "10.0.0.1:53", "10.0.0.2:53"), core.networks)
+        assertEquals(listOf("10.0.0.2:53"), core.networks)
         assertEquals(listOf("192.168.8.1:53", "10.0.0.2:53"), core.starts.map { it.dns })
     }
 

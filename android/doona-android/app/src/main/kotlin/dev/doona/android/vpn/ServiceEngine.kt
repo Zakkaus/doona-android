@@ -6,6 +6,7 @@ import android.net.VpnService
 import android.os.Process
 import android.os.SystemClock
 import dev.doona.android.data.geo.GeoAssets
+import dev.doona.android.data.network.activeBootstrapDns
 import dev.doona.android.data.network.followBootstrapDns
 import dev.doona.android.data.network.networkState
 import dev.doona.android.data.settings.AppSettings
@@ -339,6 +340,7 @@ class ServiceEngine internal constructor(
                 performanceMode = { settings.performanceMode.first() },
                 // The raw API: the opened one waits for this open.
                 restoreMode = { settings.routeMode()?.let { api().restoreMode(it) } },
+                resolvers = { app.getSystemService(ConnectivityManager::class.java).activeBootstrapDns().servers.joinToString(",").ifEmpty { null } },
             )
             val perApp = PerAppSettings.create(app)
             val controller = TunnelController(

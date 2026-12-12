@@ -35,7 +35,8 @@ internal sealed interface CoreState {
  * Opens honk once per process, on [io] (plan D2): its data directory is `honk/` under [noBackupDir], beside the core's
  * `crash/`. [performanceMode] is read as honk opens, and counts as off when the read fails; honk keeps the thread count
  * it gave until the process ends. [restoreMode] runs once honk is ready and before anything can start the tunnel, and after
- * each configuration honk loads; honk stays in rule mode when it fails.
+ * each configuration honk loads; honk stays in rule mode when it fails. [resolvers] are the network's DNS servers, which
+ * honk gets as it opens: it downloads subscriptions before any tunnel runs, and Android has no resolv.conf for it.
  */
 internal class CoreOpener(
     private val core: HonkCore,
@@ -44,6 +45,7 @@ internal class CoreOpener(
     private val files: HonkFiles,
     private val performanceMode: suspend () -> Boolean = { false },
     private val restoreMode: suspend () -> Unit = {},
+    private val resolvers: () -> String? = { null },
 ) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow<CoreState?>(null)
@@ -96,6 +98,7 @@ internal class CoreOpener(
                 else -> CoreState.Ready
             }
         }
+        if (opened !is CoreState.Failed) resolvers()?.let { guarded("resolvers", Unit) { core.networkChanged(it) } }
         if (opened == CoreState.Ready) guarded("mode", Unit) { restoreMode() }
         if (opened != CoreState.Ready) VpnLog.warn("open: ${opened.javaClass.simpleName}")
         opened
