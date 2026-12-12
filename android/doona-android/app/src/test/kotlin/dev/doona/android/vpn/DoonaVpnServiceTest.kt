@@ -494,14 +494,15 @@ class DoonaVpnServiceTest {
             engine.disconnect()
             engine.awaitSession { it.status == Status.Stopped }
         }
-        // With no tunnel running honk hears of no network.
+        // With no tunnel running honk still hears of a new network: it downloads subscriptions then too.
         manager.networkCallbacks.forEach {
             it.onAvailable(cellular)
             it.onLinkPropertiesChanged(cellular, initial)
         }
         runBlocking {
             withContext(app.lane) {
-                assertEquals(2, app.core.networks.size)
+                assertEquals("192.0.2.53:53", app.core.networks.last())
+                assertEquals(3, app.core.networks.size)
             }
         }
     }

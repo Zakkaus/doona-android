@@ -495,8 +495,9 @@ internal class TunnelController(
         return null
     }
 
-    private fun applyNetworkReport(next: BootstrapDns) {
-        if (coreRunning) updateDns(next)
+    private suspend fun applyNetworkReport(next: BootstrapDns) {
+        // Without a tunnel honk still downloads subscriptions, and Android has no resolv.conf for it to fall back on.
+        if (coreRunning || opener.open() !is CoreState.Failed) updateDns(next)
         if (coreRunning || laneTun != null) {
             synchronized(lock) { if (!coversNat64()) rebuild() }
         }
