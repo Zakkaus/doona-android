@@ -158,7 +158,22 @@ internal fun NativeApi.dnsCache(now: Long = System.currentTimeMillis()): RvDnsCa
         val expires = epochMs(it.expiresAt)
         RvDnsCacheEntry(it.domain, it.type, it.status, expires, it.staleUntil?.let(::epochMs), expired = expires <= now)
     }
-    return RvDnsCache(read, last.usage())
+    val can = runCatching { capabilities() }.getOrNull()
+    return RvDnsCache(read, last.usage(), details = can?.flag("dns_cache", "read") == true, removable = can?.flag("dns_cache", "delete_name") == true)
+}
+
+/** `GET /dns/cache?detail=full` of exactly [domain] and [type]: each entry honk holds of them, with its upstream and records. No lookup. */
+internal fun NativeApi.dnsCacheEntry(domain: String, type: String): List<RvDnsCacheEntry> {
+    val path = "$CACHE&detail=full&name=${encode(domain)}&type=${encode(type)}"
+    return paginate(path, DnsCacheDto.serializer(), DnsCacheDto::entries, DnsCacheDto::nextCursor).second.map {
+        val answers = it.answers?.map { answer -> answer.toAnswer(it.domain) }
+        RvDnsCacheEntry(it.domain, it.type, it.status, epochMs(it.expiresAt), it.staleUntil?.let(::epochMs), upstream = it.resolver, answers = answers)
+    }
+}
+
+/** `DELETE /dns/cache`: evicts the entries of [domain] and [type], and no other name or type. */
+internal fun NativeApi.deleteDnsCacheEntry(domain: String, type: String) {
+    expect("DELETE", "/api/v1/dns/cache?name=${encode(domain)}&type=${encode(type)}")
 }
 
 private const val CACHE = "/api/v1/dns/cache?limit=1000&include_expired=true"
@@ -264,7 +279,7 @@ internal class RvFlows(val flows: List<RvFlow>, val map: RvFlowMap, val coverage
 internal class RvDnsLogPage(val records: List<RvDnsLogRecord>, val retained: Int, val next: String?, val ids: List<String>, val unrecorded: Boolean = false)
 
 /** What `GET /dns/cache` gives: the entries and the usage (null when honk reports none). */
-internal class RvDnsCache(val entries: List<RvDnsCacheEntry>, val usage: RvDnsCacheUsage?)
+internal class RvDnsCache(val entries: List<RvDnsCacheEntry>, val usage: RvDnsCacheUsage?, val details: Boolean = false, val removable: Boolean = false)
 
 /** honk's [value] in doona's word when [known] names it, else as honk writes it. */
 private fun token(value: String, vararg known: Pair<String, Int>): RvLabel = known.firstOrNull { it.first == value }?.let { RvLabel.Res(it.second) } ?: RvLabel.Text(value)
@@ -425,6 +440,8 @@ private class DnsCacheEntryDto(
     val status: String,
     @SerialName("expires_at") val expiresAt: String,
     @SerialName("stale_until") val staleUntil: String? = null,
+    val resolver: String? = null,
+    val answers: List<DnsAnswerDto>? = null,
 )
 
 @Serializable

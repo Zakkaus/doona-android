@@ -29,6 +29,7 @@ import dev.doona.android.feature.diagnostics.DiagFlowRoute
 import dev.doona.android.feature.diagnostics.DiagNav
 import dev.doona.android.feature.diagnostics.DiagOverviewRoute
 import dev.doona.android.feature.diagnostics.DiagPageRoute
+import dev.doona.android.feature.diagnostics.DnsCacheEntryRoute
 import dev.doona.android.feature.diagnostics.DnsRecordRoute
 import dev.doona.android.feature.diagnostics.RvDiagPageKind
 import dev.doona.android.feature.model.RvAppearance
@@ -321,6 +322,7 @@ private fun EntryProviderScope<NavKey>.diagnosticsEntries(backStack: MutableList
         onFlow = { backStack.push(FlowKey(it)) },
         onFlowMap = { backStack.push(DiagFlowMapKey) },
         onDnsRecord = { backStack.push(DnsRecordKey(it)) },
+        onDnsCacheEntry = { domain, type -> backStack.push(DnsCacheEntryKey(domain, type)) },
         onConnection = { backStack.push(ConnectionKey(it)) },
         onAddRule = { backStack.push(RuleEditKey(null, destination = it)) },
         onDnsConfig = { backStack.push(DnsKey) },
@@ -336,5 +338,6 @@ private fun EntryProviderScope<NavKey>.diagnosticsEntries(backStack: MutableList
     entry<DiagPageKey> { key -> DiagPageRoute(nativeApi(), RvDiagPageKind.valueOf(key.page), remember(backStack) { nav() }, onBack = { backStack.pop(key) }) }
     entry<DiagFlowMapKey> { key -> DiagFlowMapRoute(nativeApi(), onBack = { backStack.pop(key) }) }
     entry<DnsRecordKey> { key -> DnsRecordRoute(nativeApi(), key.index, remember(backStack) { nav() }, onBack = { backStack.pop(key) }) }
+    entry<DnsCacheEntryKey> { key -> DnsCacheEntryRoute(nativeApi(), key.domain, key.type, onBack = { backStack.pop(key) }) }
     entry<FlowKey> { key -> DiagFlowRoute(nativeApi(), container().installedApps, key.flowId, remember(backStack) { nav() }, onBack = { backStack.pop(key) }) }
 }

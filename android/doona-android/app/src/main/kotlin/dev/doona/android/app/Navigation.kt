@@ -208,6 +208,12 @@ data class DnsRecordKey(val index: Int) : StepKey {
     override val parent: AppKey get() = DiagPageKey(RvDiagPageKind.DnsLog.name)
 }
 
+/** The cache entries of [domain] and [type], a step of DNS 快取. */
+@Serializable
+data class DnsCacheEntryKey(val domain: String, val type: String) : StepKey {
+    override val parent: AppKey get() = DiagPageKey(RvDiagPageKind.DnsCache.name)
+}
+
 /** A flow of 流量記錄, by honk's [flowId]. */
 @Serializable
 data class FlowKey(val flowId: String) : AppKey

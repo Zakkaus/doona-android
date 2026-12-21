@@ -96,9 +96,21 @@ internal class RvDnsResult(
     val answers: List<RvDnsAnswer>,
 )
 
-/** One entry of `GET /dns/cache`: an exact incarnation of a name and type, its status, expiry and stale end; [expired] when read. */
+/**
+ * One entry of `GET /dns/cache`: an exact incarnation of a name and type, its status, expiry and stale end; [expired] when read.
+ * [upstream] and [answers] only as its details read them.
+ */
 @Immutable
-internal class RvDnsCacheEntry(val domain: String, val type: String, val status: String, val expiresAtEpochMs: Long, val staleUntilEpochMs: Long?, val expired: Boolean = false)
+internal class RvDnsCacheEntry(
+    val domain: String,
+    val type: String,
+    val status: String,
+    val expiresAtEpochMs: Long,
+    val staleUntilEpochMs: Long?,
+    val expired: Boolean = false,
+    val upstream: String? = null,
+    val answers: List<RvDnsAnswer>? = null,
+)
 
 /** One record of `GET /dns/log`: a completed client query, with what answered it and how. */
 @Immutable

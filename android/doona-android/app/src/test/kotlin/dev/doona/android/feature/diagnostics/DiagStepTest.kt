@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
 import dev.doona.android.app.ActivityKey
 import dev.doona.android.app.DiagPageKey
+import dev.doona.android.app.DnsCacheEntryKey
 import dev.doona.android.app.DnsRecordKey
 import dev.doona.android.app.RvNavHost
 import dev.doona.android.app.SettingsKey
@@ -57,7 +58,7 @@ class DiagStepTest {
     private lateinit var back: OnBackPressedDispatcher
 
     private fun start(vararg keys: NavKey) {
-        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onDnsRecord = { stack.push(DnsRecordKey(it)) }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
+        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onDnsRecord = { stack.push(DnsRecordKey(it)) }, onDnsCacheEntry = { domain, type -> stack.push(DnsCacheEntryKey(domain, type)) }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
         compose.setContent {
             RvTheme(rvSystemScheme(false), false) {
                 val backStack = rememberNavBackStack(*keys)
@@ -68,6 +69,7 @@ class DiagStepTest {
                     entry<SettingsKey> { BasicText("settings") }
                     entry<DiagPageKey> { key -> DiagPageRoute(honk, RvDiagPageKind.valueOf(key.page), nav, onBack = { backStack.pop(key) }) }
                     entry<DnsRecordKey> { key -> DnsRecordRoute(honk, key.index, nav, onBack = { backStack.pop(key) }) }
+                    entry<DnsCacheEntryKey> { key -> DnsCacheEntryRoute(honk, key.domain, key.type, onBack = { backStack.pop(key) }) }
                 }
             }
         }
@@ -221,6 +223,37 @@ class DiagStepTest {
         await("sample.example")
         compose.onNode(hasText("P95") and hasText(context.getString(R.string.rv_diag_ms, 38))).assertExists()
     }
+
+    /** A cache entry's details are its name and type's alone; a refused 刪除 says so and stays, an accepted one goes back to the list read again. */
+    @Test
+    fun aCacheEntryShowsItsRecordsAndIsDeletedByNameAndType() {
+        val list = "/api/v1/dns/cache?limit=1000&include_expired=true"
+        val selector = "/api/v1/dns/cache?name=a.example.&type=A"
+        honk.on("GET", "/api/v1/capabilities", 200, """{"resources":{"dns_cache":{"read":true,"delete_name":true}}}""")
+        honk.on("GET", list, 200, cache(""))
+        honk.on("GET", "$list&detail=full&name=a.example.&type=A", 200, cache(""","resolver":"alidns","answers":[{"name":"a.example.","type":"A","ttl":60,"data":"192.0.2.1"}]"""))
+        honk.on("DELETE", selector, 503, """{"error":{"code":"unavailable","message":"m"}}""")
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsCache.name))
+        await("a.example")
+        compose.onNodeWithText("a.example.").performClick()
+        await("192.0.2.1")
+        assertEquals(1, shown("alidns"))
+
+        val delete = context.getString(R.string.rv_diag_delete_cache_entry)
+        compose.onNodeWithText(delete).performScrollTo().performClick()
+        await(context.getString(R.string.rv_diag_flush_failed))
+        assertEquals(DnsCacheEntryKey("a.example.", "A"), stack.last())
+
+        honk.on("DELETE", selector, 200, """{"matched":1,"deleted":1}""")
+        honk.on("GET", list, 200, """{"coverage":{"positive":true,"negative":true,"persistent":false},"entries":[],"next_cursor":null}""")
+        compose.onNodeWithText(delete).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT_MS) { stack.size == 2 && shown("a.example") == 0 }
+        assertEquals(listOf(selector, selector), honk.calls.filter { it.method == "DELETE" }.map { it.path })
+    }
+
+    private fun cache(details: String) =
+        """{"coverage":{"positive":true,"negative":true,"persistent":false},"next_cursor":null,"entries":[{"domain":"a.example.","type":"A","status":"NOERROR",""" +
+            """"expires_at":"2999-01-01T00:00:00Z","stale_until":null$details}]}"""
 
     private fun page(next: String?, name: String): String {
         val record = """{"id":"$name","observed_at":"2026-08-15T09:59:59Z","question":{"name":"$name","type":"A"},"status":"NOERROR",""" +

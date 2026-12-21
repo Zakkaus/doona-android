@@ -133,6 +133,9 @@
     </plurals>
     <string name="rv_diag_expires">到期 %s</string>
     <string name="rv_diag_stale_until">过期后可用至 %s</string>
+    <string name="rv_diag_expiry">到期</string>
+    <string name="rv_diag_stale_limit">过期后可用至</string>
+    <string name="rv_diag_delete_cache_entry">删除此条缓存</string>
     <string name="rv_diag_dns_log_caption">已保留 %1$d 条记录 / 已加载 %2$d 条</string>
     <string name="rv_diag_stats_since_note">自 %1$s 起统计</string>
     <string name="rv_diag_stats_samples_note">延迟与排行：%1$d / %2$d 条记录</string>

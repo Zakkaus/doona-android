@@ -134,6 +134,9 @@
     </plurals>
     <string name="rv_diag_expires">expires %s</string>
     <string name="rv_diag_stale_until">stale until %s</string>
+    <string name="rv_diag_expiry">Expires</string>
+    <string name="rv_diag_stale_limit">Stale until</string>
+    <string name="rv_diag_delete_cache_entry">Delete this entry</string>
     <string name="rv_diag_dns_log_caption">%1$d retained / %2$d loaded</string>
     <string name="rv_diag_stats_since_note">Counted since %1$s</string>
     <string name="rv_diag_stats_samples_note">Latency and ranking: %1$d / %2$d records</string>

@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,14 +46,15 @@ import kotlinx.coroutines.withContext
 // 日誌檢視 and 事件 follow honk's streams instead.
 
 /**
- * Where the diagnostic pages lead: another page, a flow, 流量路徑 and a DNS record (steps of their pages), a connection,
- * a new rule for a destination (null: none), and DNS 組態.
+ * Where the diagnostic pages lead: another page, a flow, 流量路徑, a DNS record and a cache entry (steps of their pages),
+ * a connection, a new rule for a destination (null: none), and DNS 組態.
  */
 internal class DiagNav(
     val onPage: (RvDiagPageKind) -> Unit,
     val onFlow: (String) -> Unit,
     val onFlowMap: () -> Unit,
     val onDnsRecord: (Int) -> Unit,
+    val onDnsCacheEntry: (domain: String, type: String) -> Unit,
     val onConnection: (String) -> Unit,
     val onAddRule: (String?) -> Unit,
     val onDnsConfig: () -> Unit,
@@ -77,7 +80,7 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
 
         RvDiagPageKind.DnsQuery -> DnsQueryRoute(api, nav, onBack)
 
-        RvDiagPageKind.DnsCache -> DnsCacheRoute(api, onBack)
+        RvDiagPageKind.DnsCache -> DnsCacheRoute(api, nav, onBack)
 
         RvDiagPageKind.DnsLog -> DnsLogRoute(api, nav, onBack)
 
@@ -189,9 +192,9 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
  * size) can still be cleared: the page then shows no entries, the read's failure and its 重試.
  */
 @Composable
-private fun DnsCacheRoute(api: NativeApi, onBack: () -> Unit) {
+private fun DnsCacheRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    DiagRead(stringResource(R.string.rv_diag_dns_cache), onBack, diagRead { runCatching { api.dnsCache() } }) { read, reload, _ ->
+    DiagRead(stringResource(R.string.rv_diag_dns_cache), onBack, cacheRead(api)) { read, reload, _ ->
         var failure by remember { mutableStateOf<ErrorCode?>(null) }
         var busy by remember { mutableStateOf(false) }
         // 清除全部快取 is felt when honk answers: a confirm when the cache is empty, a reject when it refused.
@@ -209,8 +212,51 @@ private fun DnsCacheRoute(api: NativeApi, onBack: () -> Unit) {
         val cache = read.getOrNull()
         val banner = failure?.let { failureNotice(R.string.rv_diag_flush_failed, it, clear, reason = it.messageRes()) }
             ?: read.exceptionOrNull()?.let { failureNotice(R.string.rv_diag_read_failed, it.errorCode(), reload) }
-        RvDnsCacheScreen(cache?.entries.orEmpty(), cache?.usage?.entries, banner, clearing = busy, onClear = clear, onBack)
+        val open = { e: RvDnsCacheEntry -> nav.onDnsCacheEntry(e.domain, e.type) }.takeIf { cache?.details == true }
+        RvDnsCacheScreen(cache?.entries.orEmpty(), cache?.usage?.entries, banner, clearing = busy, onClear = clear, onBack, onEntry = open)
     }
+}
+
+/** DNS 快取's read, which an entry's details share as its step. */
+@Composable
+private fun cacheRead(api: NativeApi) = diagRead { runCatching { api.dnsCache() } }
+
+/**
+ * The cache's entries of [domain] and [type], read from honk as the details open; the list's facts show until it answers.
+ * 刪除 evicts that name and type, goes back and reads the list again.
+ */
+@Composable
+internal fun DnsCacheEntryRoute(api: NativeApi, domain: String, type: String, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val list = cacheRead(api)
+    val listed by list.uiState.collectAsStateWithLifecycle()
+    val cache = listed.value?.getOrNull()
+    var attempt by remember { mutableIntStateOf(0) }
+    val read by produceState<Result<List<RvDnsCacheEntry>>?>(null, attempt) {
+        value = null
+        value = withContext(Dispatchers.IO) { runCatching { api.dnsCacheEntry(domain, type) } }
+    }
+    var failure by remember { mutableStateOf<ErrorCode?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val remove = {
+        busy = true
+        scope.launch {
+            failure = withContext(Dispatchers.IO) { runCatching { api.deleteDnsCacheEntry(domain, type) } }.exceptionOrNull()?.errorCode()
+            busy = false
+            haptic.performHapticFeedback(if (failure == null) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+            if (failure == null) {
+                list.reload()
+                onBack()
+            }
+        }
+        Unit
+    }
+    val banner = failure?.let { failureNotice(R.string.rv_diag_flush_failed, it, remove, reason = it.messageRes()) }
+        ?: read?.exceptionOrNull()?.let { failureNotice(R.string.rv_diag_read_failed, it.errorCode(), { attempt++ }) }
+    // An entry gone from the cache meanwhile keeps what the list said of it.
+    val entries = read?.getOrNull()?.takeIf { it.isNotEmpty() } ?: cache?.entries.orEmpty().filter { it.domain == domain && it.type == type }
+    RvDnsCacheEntryScreen(domain, type, entries, reading = read == null, banner, removing = busy, onRemove = remove.takeIf { cache?.removable == true }, onBack)
 }
 
 /**

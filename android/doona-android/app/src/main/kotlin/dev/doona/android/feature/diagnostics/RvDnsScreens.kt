@@ -172,9 +172,18 @@ private fun Answers(answers: List<RvDnsAnswer>, asked: String, status: String, a
  * still serve it stale, with its status at the end. Under the entries a footnote counts the runtime cache and says it
  * lives only in memory. 清除全部快取 ends the page; while
  * [clearing] its row stays and a busy bar fades in at its end, and the entries read after it fade through the old.
+ * A tap opens an entry's details, unless [onEntry] is null.
  */
 @Composable
-internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, banner: RvNotice?, clearing: Boolean, onClear: () -> Unit, onBack: () -> Unit) {
+internal fun RvDnsCacheScreen(
+    entries: List<RvDnsCacheEntry>,
+    total: Long?,
+    banner: RvNotice?,
+    clearing: Boolean,
+    onClear: () -> Unit,
+    onBack: () -> Unit,
+    onEntry: ((RvDnsCacheEntry) -> Unit)? = null,
+) {
     val count = total?.let(::rvCount) ?: RV_NO_VALUE
     var query by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf<String?>(null) }
@@ -201,27 +210,33 @@ internal fun RvDnsCacheScreen(entries: List<RvDnsCacheEntry>, total: Long?, bann
                 RvFadeThrough(entries, "dns cache", alignment = Alignment.TopCenter) { held ->
                     val shown = held.filter { (withExpired == true || !it.expired) && (type == null || it.type == type) && it.domain.contains(query.trim(), ignoreCase = true) }
                     when {
-                        shown.isNotEmpty() -> CacheEntries(shown.take(composed()))
+                        shown.isNotEmpty() -> CacheEntries(shown.take(composed()), onEntry)
                         held.isNotEmpty() -> RvNoMatches()
                         total != null -> RvNoRecords()
                     }
                 }
             }
-            RvCard {
-                RvRow(
-                    { RvIconDisc(R.drawable.rv_sym_delete, destructive = true) },
-                    stringResource(R.string.rv_diag_clear_all_cache),
-                    null,
-                    onClick = { if (!clearing) onClear() },
-                    trailing = { RvFadeThrough(clearing, "busy", alignment = Alignment.CenterEnd) { if (it) RvBusy(Modifier.width(RvSize.busy)) } },
-                )
-            }
+            DeleteCard(stringResource(R.string.rv_diag_clear_all_cache), clearing, onClear)
         }
     }
 }
 
+/** A destructive action of the cache; while [busy] it takes no tap and a busy bar fades in at its end. */
 @Composable
-private fun CacheEntries(entries: List<RvDnsCacheEntry>) {
+private fun DeleteCard(title: String, busy: Boolean, onClick: () -> Unit) {
+    RvCard {
+        RvRow(
+            { RvIconDisc(R.drawable.rv_sym_delete, destructive = true) },
+            title,
+            null,
+            onClick = { if (!busy) onClick() },
+            trailing = { RvFadeThrough(busy, "busy", alignment = Alignment.CenterEnd) { if (it) RvBusy(Modifier.width(RvSize.busy)) } },
+        )
+    }
+}
+
+@Composable
+private fun CacheEntries(entries: List<RvDnsCacheEntry>, onEntry: ((RvDnsCacheEntry) -> Unit)?) {
     val format = rememberRvFormat()
     RvCard {
         entries.forEach { e ->
@@ -231,9 +246,56 @@ private fun CacheEntries(entries: List<RvDnsCacheEntry>) {
                 null,
                 e.domain,
                 listOfNotNull(e.type, expires, stale).joinToString(SEPARATOR),
+                onClick = onEntry?.let { { it(e) } },
                 titleEnd = { RvEndValue(e.status) },
                 titleKeepWords = false,
             )
+        }
+    }
+}
+
+/**
+ * A cache entry's details, laid out as a DNS record's: the name; 類型, then of each of its [entries] 狀態, 到期, 逾期可用至
+ * and 上游 over 回答記錄, busy while [reading]; and 刪除此筆快取, absent when [onRemove] is null.
+ */
+@Composable
+internal fun RvDnsCacheEntryScreen(
+    domain: String,
+    type: String,
+    entries: List<RvDnsCacheEntry>,
+    reading: Boolean,
+    banner: RvNotice?,
+    removing: Boolean,
+    onRemove: (() -> Unit)?,
+    onBack: () -> Unit,
+) {
+    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
+    val format = rememberRvFormat()
+    val remove: @Composable ColumnScope.() -> Unit = { onRemove?.let { DeleteCard(stringResource(R.string.rv_diag_delete_cache_entry), removing, it) } }
+    RvScrollPage(domain, insets, onBack = onBack) { titleBlock ->
+        RvPageHeader(domain, titleBlock, insets)
+        // With no entry to show (restored alone, or gone before the list was read), only what was asked.
+        entries.ifEmpty { listOf(null) }.forEachIndexed { i, e ->
+            RvGutter(banner = banner.takeIf { i == 0 }) {
+                RvCard {
+                    RvStatRow(stringResource(R.string.rv_diag_type), type)
+                    RvStatRow(stringResource(R.string.rv_diag_state), e?.status ?: RV_NO_VALUE)
+                    RvStatRow(stringResource(R.string.rv_diag_expiry), e?.let { format.time(it.expiresAtEpochMs) } ?: RV_NO_VALUE)
+                    RvStatRow(stringResource(R.string.rv_diag_stale_limit), e?.staleUntilEpochMs?.let { format.time(it) } ?: RV_NO_VALUE)
+                    RvStatRow(stringResource(R.string.rv_diag_upstream), e?.upstream ?: RV_NO_VALUE, valueKeepWords = false)
+                }
+            }
+            val after: @Composable ColumnScope.() -> Unit = { if (i >= entries.lastIndex) remove() }
+            val answers = e?.answers
+            if (answers != null) {
+                Answers(answers, domain, e.status, after)
+            } else {
+                RvDiagSection(stringResource(R.string.rv_diag_answers))
+                RvGutter {
+                    if (reading) RvBusy() else RvCard { RvRow(null, RV_NO_VALUE, null) }
+                    after()
+                }
+            }
         }
     }
 }
