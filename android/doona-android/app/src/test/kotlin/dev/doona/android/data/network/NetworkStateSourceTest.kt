@@ -169,6 +169,22 @@ class NetworkStateSourceTest {
     }
 
     @Test
+    @Config(shadows = [BestMatchingConnectivity::class])
+    fun defaultNetworkRetriesRegistrationAndReadsTheSeedAgain() = runTest {
+        Shadow.extract<BestMatchingConnectivity>(connectivity).failRemaining = 2
+        manager.setNetworkCapabilities(checkNotNull(connectivity.activeNetwork), capabilities(NetworkCapabilities.TRANSPORT_WIFI))
+        val source = networkState(app, backgroundScope)
+        testScheduler.runCurrent()
+        manager.setDefaultNetworkActive(false)
+        testScheduler.advanceTimeBy(3_000)
+        assertTrue((manager.networkCallbacks - existing).isEmpty())
+        testScheduler.runCurrent()
+        assertEquals(null, source.underlying.current())
+        (manager.networkCallbacks - existing).single().onAvailable(wifi)
+        assertEquals(wifi, source.underlying.current())
+    }
+
+    @Test
     fun losingWifiGoesOfflineUntilCellularTakesOver() = runTest {
         val state = observeNetwork()
         val callback = (manager.networkCallbacks - existing).single()

@@ -224,15 +224,18 @@ private fun ConnectivityManager.underlyingDefault(): Pair<Network, NetworkCapabi
 }
 
 private fun defaultNetwork(connectivity: ConnectivityManager, underlyingRef: AtomicReference<Network?>) = callbackFlow {
-    // The default network can change between the seed in [networkState] and this registration. Read it again here and
-    // start from it, so a loss reported before any other callback still matches, and a network already gone reads offline.
-    val seed = connectivity.underlyingDefault()
-    underlyingRef.set(seed?.first)
-    trySend(seed?.second?.toState() ?: offline)
     val callback = object : ConnectivityManager.NetworkCallback() {
         // Callbacks arrive on one handler thread. Android can report the loss of the old best network after the new
         // one is up, so only the loss of the current one means offline.
-        private var current: Network? = seed?.first
+        private var current: Network? = null
+
+        // The default can change between the seed in [networkState] and any registration attempt.
+        fun seed() {
+            val seed = connectivity.underlyingDefault()
+            current = seed?.first
+            underlyingRef.set(current)
+            trySend(seed?.second?.toState() ?: offline)
+        }
 
         override fun onAvailable(network: Network) {
             current = network
@@ -252,14 +255,21 @@ private fun defaultNetwork(connectivity: ConnectivityManager, underlyingRef: Ato
             trySend(offline)
         }
     }
-    var registered = false
-    try {
-        connectivity.registerBestMatchingNetworkCallback(underlyingRequest(), callback, Handler(Looper.getMainLooper()))
-        registered = true
-    } catch (e: RuntimeException) {
-        Log.w(NETWORK_LOG_TAG, "underlying network callback failed: ${e.javaClass.simpleName}")
+    var backoffMs = FOLLOW_RETRY_MS
+    while (true) {
+        callback.seed()
+        try {
+            connectivity.registerBestMatchingNetworkCallback(underlyingRequest(), callback, Handler(Looper.getMainLooper()))
+            break
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            Log.w(NETWORK_LOG_TAG, "underlying network callback failed: ${e.javaClass.simpleName}")
+            delay(backoffMs)
+            backoffMs = (backoffMs * 2).coerceAtMost(FOLLOW_RETRY_MAX_MS)
+        }
     }
-    awaitClose { val _ = runCatching { if (registered) connectivity.unregisterNetworkCallback(callback) } }
+    awaitClose { val _ = runCatching { connectivity.unregisterNetworkCallback(callback) } }
 }.conflate()
 
 private fun captivePortals(connectivity: ConnectivityManager) = callbackFlow {
