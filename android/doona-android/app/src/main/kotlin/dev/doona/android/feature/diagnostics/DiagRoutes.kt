@@ -62,9 +62,9 @@ internal class DiagNav(
 internal fun DiagOverviewRoute(api: NativeApi, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit, onHistory: () -> Unit) {
     val model = viewModel { ReloadModel(api) }
     val state by model.uiState.collectAsStateWithLifecycle()
-    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, reread, _ ->
+    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, reread, failed ->
         val reload = { model.reload(reread) }
-        val banner = state.failure?.let { failureNotice(R.string.rv_diag_reload_failed, it, reload, reason = it.reasonRes()) }
+        val banner = state.failure?.let { failureNotice(R.string.rv_diag_reload_failed, it, reload, reason = it.reasonRes()) } ?: failed
         RvOverviewScreen(o, onBack, onPage, onHistory, reload.takeIf { o.canReload }, state.busy, banner)
     }
 }

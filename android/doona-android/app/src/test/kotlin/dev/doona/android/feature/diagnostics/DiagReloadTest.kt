@@ -2,6 +2,7 @@ package dev.doona.android.feature.diagnostics
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -42,17 +43,28 @@ class DiagReloadTest {
 
     private fun shown(id: Int) = compose.onAllNodesWithText(context.getString(id)).fetchSemanticsNodes().size
 
+    private fun busy() = compose.onAllNodesWithContentDescription(context.getString(R.string.rv_a11y_busy)).fetchSemanticsNodes().isNotEmpty()
+
     private fun sent(path: String) = honk.calls.count { it.path == path }
 
     private fun start() = compose.setContent { RvTheme(rvSystemScheme(false), false) { DiagOverviewRoute(honk, onBack = {}, onPage = {}, onHistory = {}) } }
 
     @Test
     fun aReloadIsSentOnceAndThePageReadAgain() {
-        honk.on("GET", OPERATION, 200, """{"status":"succeeded"}""")
+        honk.on("GET", OPERATION, 200, """{"status":"running"}""")
         start()
         tapReload()
+        // A second poll: honk still runs the operation.
+        compose.waitUntil(TIMEOUT_MS) { busy() && sent(OPERATION) >= 2 }
+        tapReload()
+        compose.waitForIdle()
+        assertEquals(1, sent(RELOAD))
+        assertEquals(1, sent("/api/v1/runtime"))
+        honk.on("GET", "/api/v1/runtime", 503, """{"error":{"code":"unavailable","message":"m"}}""")
+        honk.on("GET", OPERATION, 200, """{"status":"succeeded"}""")
         // The page is queried too: that runs the main looper, where the second read starts.
-        compose.waitUntil(TIMEOUT_MS) { shown(R.string.rv_diag_reload) > 0 && sent("/api/v1/runtime") == 2 }
+        compose.waitUntil(TIMEOUT_MS) { shown(R.string.rv_diag_read_failed) == 1 && !busy() }
+        assertEquals(2, sent("/api/v1/runtime"))
         assertEquals(1, sent(RELOAD))
     }
 
