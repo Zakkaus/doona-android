@@ -65,7 +65,14 @@ internal class NativeProbes(private val api: NativeApi) {
         eachList(ids.chunked(limit)) { list ->
             val failed = run(list)
             if (failed == null || failed.code in UNSPLIT || list.size == 1) return@eachList failed
+            if (failed.code == ErrorCode.NotFound) return@eachList splitMissing(list, run)
             eachList(list.chunked(if (list.size <= TESTED_ALONE) 1 else (list.size + 1) / 2), run)
+        }
+
+    private suspend fun splitMissing(ids: List<String>, run: suspend (List<String>) -> EngineException?): EngineException? =
+        eachList(ids.chunked((ids.size + 1) / 2)) { list ->
+            val failed = run(list)
+            if (failed?.code == ErrorCode.NotFound && list.size > 1) splitMissing(list, run) else failed
         }
 
     private suspend fun eachList(lists: List<List<String>>, test: suspend (List<String>) -> EngineException?): EngineException? {

@@ -62,12 +62,12 @@ class NativeProbesTest {
 
     @Test
     fun aMissingUngroupedNodeDoesNotPreventOtherNodeProbes() = runTest {
-        val nodes = listOf("gone", "remaining").map { node(it) }
-        api.on("POST", "/api/v1/probes", 404, HonkFixtures.body("errors/group-not-found"))
-        val error = runCatching { NativeProbes(api).groups(emptyList(), nodes) }.exceptionOrNull()
+        val ids = (1..128).map { "n$it" }
+        val honk = Honk(gone = "n2")
+        val error = runCatching { NativeProbes(honk).groups(emptyList(), ids.map { node(it) }) }.exceptionOrNull()
         assertEquals(ErrorCode.NotFound, (error as? EngineException)?.code)
-        val asked = api.calls.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("target").jsonObject.getValue("node_ids").jsonArray.map { id -> id.jsonPrimitive.content } }
-        assertEquals(listOf(listOf("gone", "remaining"), listOf("gone"), listOf("remaining")), asked)
+        assertEquals(ids - "n2", ids.filter { ColdSamples.node(it) != null })
+        assertEquals(15, honk.posts)
     }
 
     @Test
@@ -162,7 +162,7 @@ class NativeProbesTest {
         val source = groups("g1").single()
         val group = Group(source.id, source.name, source.icon, source.policy, (1..65).map { GroupMember("m$it", "member $it", MemberKind.Node) }, source.runtime, source.capabilities)
         assertEquals(ErrorCode.NotFound, (runCatching { NativeProbes(first).groups(listOf(group)) }.exceptionOrNull() as? EngineException)?.code)
-        assertEquals("the list, its halves once, and the next", listOf(64, 32, 32, 1), lists)
+        assertEquals(listOf(64, 32, 16, 8, 4, 2, 1, 1, 2, 4, 8, 16, 32, 1), lists)
 
         val nodes = (1..513).map { node("n$it") }
         api.on("POST", "/api/v1/probes", 503, HonkFixtures.body("errors/temporarily-unavailable"))
@@ -258,11 +258,12 @@ class NativeProbesTest {
 
     @Test
     fun aSmallListThatFailsIsTestedNodeByNode() = runTest {
-        val honk = Honk(gone = "n2")
-        val error = runCatching { NativeProbes(honk).groups(listOf(group("g", (1..10).map { "n$it" }))) }.exceptionOrNull()
-        assertEquals(ErrorCode.NotFound, (error as? EngineException)?.code)
+        val ids = (1..9).map { "n$it" }
+        val honk = Honk()
+        val error = runCatching { NativeProbes(honk).groups(listOf(group("g", ids + "m-group"))) }.exceptionOrNull()
+        assertEquals(ErrorCode.RequestTooLarge, (error as? EngineException)?.code)
         assertEquals(11, honk.posts)
-        assertEquals((1..10).map { "n$it" } - "n2", (1..10).map { "n$it" }.filter { ColdSamples.node(it) != null })
+        assertEquals(ids, ids.filter { ColdSamples.node(it) != null })
     }
 
     @Test
