@@ -129,8 +129,8 @@ private fun StatusCard(state: GeoDataUiState, details: RvGeoDetails, format: RvF
 private fun stamp(format: RvFormat, epochMs: Long): String = "${format.date(epochMs)} ${format.time(epochMs)}"
 
 /**
- * One loaded file's facts; a value honk does not give is the no-value mark, and the downloaded-from row comes only for a
- * file honk downloaded. An address is the row's value, cut at the row's three lines (LAYOUT-RULES R14).
+ * One loaded file's facts; a value honk does not give is the no-value mark, and the downloaded-from and download route
+ * rows come only for a file honk downloaded. An address is the row's value, cut at the row's three lines (LAYOUT-RULES R14).
  */
 @Composable
 private fun FileCard(kind: RvGeoKind, file: RvGeoFile, format: RvFormat) {
@@ -141,6 +141,7 @@ private fun FileCard(kind: RvGeoKind, file: RvGeoFile, format: RvFormat) {
         RvSettingsRow(stringResource(R.string.rv_geodata_file_checksum), subtitle = verified(file.verified))
         RvSettingsRow(stringResource(R.string.rv_geodata_file_source), subtitle = file.source ?: RV_NO_VALUE, subtitleKeepWords = false)
         file.fetched?.let { RvSettingsRow(stringResource(R.string.rv_geodata_file_fetched), subtitle = it, subtitleKeepWords = false) }
+        file.route?.let { RvSettingsRow(stringResource(R.string.rv_geodata_route), subtitle = file.routeGroup ?: stringResource(it.label()), subtitleKeepWords = file.routeGroup == null) }
     }
 }
 

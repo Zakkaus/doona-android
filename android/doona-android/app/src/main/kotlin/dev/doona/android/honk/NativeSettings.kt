@@ -112,8 +112,10 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
 
     /** [geoDetails] without the capability query, so a failed query leaves the files readable: [RvGeoDetails.canUpdate] is false until [geoCanUpdate] says otherwise. */
     fun geoFiles(): RvGeoDetails = api.geoData().let { data ->
+        // A download names its group by id. Without the list the file's row words the route alone.
+        val groups = if (data.assets.all { it.downloadRoute?.groupId == null }) emptyList() else runCatching { NativeCatalog(api).summaries() }.getOrDefault(emptyList())
         RvGeoDetails(
-            files = data.assets.mapNotNull { asset -> geoKind(asset.kind)?.let { asset.toFile(it) } }.sortedBy { it.kind },
+            files = data.assets.mapNotNull { asset -> geoKind(asset.kind)?.let { asset.toFile(it, groups) } }.sortedBy { it.kind },
             checkedAt = data.lastCheckedAt?.let { epochMillis(it) },
             updatedAt = data.lastUpdatedAt?.let { epochMillis(it) },
             error = data.lastError?.code,
@@ -248,13 +250,15 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
         reason = error?.code?.takeIf { update == RvGeoUpdate.Failed },
     )
 
-    private fun GeoAsset.toFile(kind: RvGeoKind) = RvGeoFile(
+    private fun GeoAsset.toFile(kind: RvGeoKind, groups: List<GroupSummary>) = RvGeoFile(
         kind = kind,
         date = modifiedAt?.let(OffsetDateTime::parse)?.atZoneSameInstant(zone())?.toLocalDate(),
         size = sizeBytes?.toLongOrNull(),
         verified = verified,
         source = sourceRedacted,
         fetched = fetchedUrlRedacted,
+        route = downloadRoute?.let { geoRoute(it.route) },
+        routeGroup = groups.firstOrNull { it.id == downloadRoute?.groupId }?.name,
     )
 
     private fun epochMillis(time: String): Long = OffsetDateTime.parse(time).toInstant().toEpochMilli()

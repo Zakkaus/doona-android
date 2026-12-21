@@ -267,7 +267,11 @@ internal enum class MemberKind {
 @Serializable
 internal class GroupRuntime(val selection: GroupSelections, val health: List<GroupHealthObservation>, val score: GroupScore? = null)
 
-/** A Score group's trials summed over TCP and UDP, and how many of its candidate leaves it has verified. */
+/**
+ * A Score group's trials summed over TCP and UDP, and how many of its candidate leaves it has verified. Also over both:
+ * the newest change of its chosen node that honk made itself, when and why (both null before the first), and how many
+ * times it took a promoted node back while still trying it.
+ */
 @Serializable
 internal class GroupScore(
     @SerialName("connections_started") val connectionsStarted: String,
@@ -275,6 +279,9 @@ internal class GroupScore(
     @SerialName("trials_failed") val trialsFailed: String,
     @SerialName("trials_cancelled") val trialsCancelled: String,
     val coverage: ScoreCoverage,
+    @SerialName("last_switch_at") val lastSwitchAt: String? = null,
+    @SerialName("last_switch_reason") val lastSwitchReason: String? = null,
+    @SerialName("canary_rollbacks") val canaryRollbacks: String? = null,
 )
 
 @Serializable

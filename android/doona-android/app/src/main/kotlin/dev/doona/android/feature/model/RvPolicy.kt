@@ -11,7 +11,8 @@ import dev.doona.android.R
  * ends on, or null when the choice leads to no node. [latencyMs] is what the group's row shows for it: honk's measurement
  * of that node over TCP for this group, null without one; the hand-built samples take the node's last test. [compared]
  * is a Score group's coverage as honk gives it for the whole group, `evaluated/candidates`; null for another group or
- * without it. [states] is each Score member's own coverage state by member id, over both networks.
+ * without it. [states] is each Score member's own coverage state by member id, over both networks; [switches] its automatic
+ * switches, over both too.
  */
 @Immutable
 internal class RvPolicyGroup(
@@ -27,6 +28,7 @@ internal class RvPolicyGroup(
     val latencyMs: Int? = selectedNode(members, groups, selectedId)?.latencyMs,
     val compared: String? = null,
     val states: Map<String, RvMemberState> = emptyMap(),
+    val switches: RvScoreSwitches? = null,
 ) {
     val selected: RvNode? = selectedNode(members, groups, selectedId)
 
@@ -49,6 +51,10 @@ internal class RvPolicyGroup(
     /** Whether TCP and UDP end on nodes in two known places, so no one flag stands for the group. */
     val splitPlaces: Boolean get() = tcpLeaf?.place?.mapped == true && udpLeaf?.place?.mapped == true && tcpLeaf.place != udpLeaf.place
 }
+
+/** Score's last automatic switch, at [lastAt] for [reason], and how many trial switches it [reversed]; null where honk gives none. */
+@Immutable
+internal class RvScoreSwitches(val lastAt: Long?, @StringRes val reason: Int?, val reversed: String?)
 
 /** How far Score's comparison got with one member, as honk reports it. */
 internal enum class RvMemberState(@StringRes val label: Int) {

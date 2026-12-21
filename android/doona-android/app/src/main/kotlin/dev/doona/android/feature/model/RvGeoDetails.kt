@@ -15,7 +15,8 @@ internal enum class RvGeoRoute { Routing, Group, Direct }
 /**
  * A loaded file as honk reports it: its release [date] in the phone's zone, its [size] in bytes, whether its download
  * matched the checksum ([verified]), the address it is configured from ([source]) and the one it was downloaded from
- * ([fetched], null for a file honk did not download). Null where honk gives no value.
+ * ([fetched], null for a file honk did not download) over [route], through the group named [routeGroup] when it went
+ * through one. Null where honk gives no value.
  */
 @Immutable
 internal data class RvGeoFile(
@@ -25,6 +26,8 @@ internal data class RvGeoFile(
     val verified: Boolean?,
     val source: String?,
     val fetched: String?,
+    val route: RvGeoRoute? = null,
+    val routeGroup: String? = null,
 )
 
 /**

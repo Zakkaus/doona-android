@@ -85,18 +85,20 @@ class GeoDataShotTest {
     fun errorFs200() = compose.app("settings-geodata-error", fontScale = RV_FS200, whole = true) { GeoDataPage(remember { refusedSave() }, onBack = {}) }
 }
 
-private const val DEFAULT = "+h2639dp"
-private const val CUSTOM = "+h2580dp"
-private const val ERROR = "+h2976dp"
-private const val DEFAULT_FS200 = "+h3616dp"
-private const val CUSTOM_FS200 = "+h3436dp"
-private const val ERROR_FS200 = "+h4095dp"
+private const val DEFAULT = "+h2803dp"
+private const val CUSTOM = "+h2744dp"
+private const val ERROR = "+h3140dp"
+private const val DEFAULT_FS200 = "+h3856dp"
+private const val CUSTOM_FS200 = "+h3676dp"
+private const val ERROR_FS200 = "+h4335dp"
 
 /** The page's ViewModel over [honk] with the VPN up, the days read in UTC. */
 private fun geoPage(honk: SettingsHonk) = GeoDataViewModel(FakeEngine(Status.Running(0)), NativeSettings(honk) { ZoneId.of("UTC") }, Dispatchers.Unconfined)
 
 /** honk as the contract's examples have it: built-in addresses, downloads through the routing rules, the last update fine. */
-private fun geoDefaults() = SettingsHonk.running().on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available"))
+private fun geoDefaults() = SettingsHonk.running()
+    .on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available"))
+    .on("GET", "/api/v1/groups", 200, """[{"id":"group-proxy","name":"proxy"}]""")
 
 /** The user's own addresses (`override`), GeoSite with three, downloads through the group `group-proxy`. */
 private fun geoCustom(): SettingsHonk {

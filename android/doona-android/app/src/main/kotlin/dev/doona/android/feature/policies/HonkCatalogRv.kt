@@ -1,11 +1,14 @@
 package dev.doona.android.feature.policies
 
+import androidx.annotation.StringRes
+import dev.doona.android.R
 import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvMemberState
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvPolicyGroup
+import dev.doona.android.feature.model.RvScoreSwitches
 import dev.doona.android.honk.ColdSamples
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HealthState
@@ -14,6 +17,7 @@ import dev.doona.android.honk.PolicyKind
 import dev.doona.android.honk.Transport
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.timed
+import java.time.OffsetDateTime
 import kotlin.math.roundToInt
 
 internal fun rvGroupKind(kind: PolicyKind): RvGroupKind = when (kind) {
@@ -50,7 +54,24 @@ internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<
         group.tcpLatencyMs(),
         compared = group.runtime.score?.coverage?.let { "${it.evaluated}/${it.candidates}" },
         states = group.members.mapNotNull { member -> member.coverage?.let { rvMemberState(it.state) }?.let { member.id to it } }.toMap(),
+        switches = group.runtime.score?.let { score ->
+            val at = score.lastSwitchAt?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
+            RvScoreSwitches(at, rvSwitchReason(score.lastSwitchReason), score.canaryRollbacks)
+        },
     )
+}
+
+/** honk's `last_switch_reason`; null for none and for one the app does not know. */
+@StringRes
+private fun rvSwitchReason(reason: String?): Int? = when (reason) {
+    "initial" -> R.string.rv_score_switch_initial
+    "failover" -> R.string.rv_score_switch_failover
+    "wave_promotion" -> R.string.rv_score_switch_wave
+    "dial_promotion" -> R.string.rv_score_switch_dial
+    "slow_escape" -> R.string.rv_score_switch_slow
+    "canary_rollback" -> R.string.rv_score_switch_rollback
+    "reload_eviction" -> R.string.rv_score_switch_reload
+    else -> null
 }
 
 /** honk's member coverage `state`; null for one the app does not know. */

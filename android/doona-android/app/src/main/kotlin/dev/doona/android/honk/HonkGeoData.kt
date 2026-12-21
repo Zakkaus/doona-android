@@ -23,7 +23,8 @@ internal class GeoData(
  * honk's `GeoAsset`: one loaded file of [kind] (`geosite`, `geoip`); [modifiedAt] is null when the filesystem reports no
  * time. [sizeBytes] is a decimal string, as honk writes a 64-bit count. [sourceRedacted] is the first configured URL and
  * [fetchedUrlRedacted] the one the file was downloaded from (null for a file the engine did not download), both with
- * query and credentials removed; [verified] says the download matched its checksum.
+ * query and credentials removed; [verified] says the download matched its checksum; [downloadRoute] is how that download
+ * left the phone, its group the one the request went through, including one the routing rules chose.
  */
 @Serializable
 internal class GeoAsset(
@@ -34,6 +35,7 @@ internal class GeoAsset(
     @SerialName("source_redacted") val sourceRedacted: String? = null,
     @SerialName("fetched_url_redacted") val fetchedUrlRedacted: String? = null,
     val verified: Boolean? = null,
+    @SerialName("download_route") val downloadRoute: GeoDataDownload? = null,
 )
 
 /**

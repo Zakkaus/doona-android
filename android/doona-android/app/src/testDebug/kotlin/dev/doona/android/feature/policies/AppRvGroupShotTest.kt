@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -137,6 +138,14 @@ class AppRvGroupShotTest {
     @Test
     @Config(qualifiers = RV_EN)
     fun emptyEn() = shot("group-empty-en", dark = false) { Page(::honkGroups, "g-空") }
+
+    /** honk sums its switches over TCP and UDP, so the combined card says the last one and why. */
+    @Test
+    fun theCombinedScoreCardSaysTheLastSwitch() {
+        compose.rvContent(dark = false) { Page({ scored(apart = false) }, SCORE) }
+        val reason = ApplicationProvider.getApplicationContext<Context>().getString(R.string.rv_score_switch_slow)
+        compose.onNodeWithText(reason, substring = true).assertExists()
+    }
 
     /** Score chooses the nodes, so a tap on a node opens its detail and chooses nothing. */
     @Test
@@ -268,7 +277,8 @@ class AppRvGroupShotTest {
         val udp = if (apart) fastest[1] else fastest[0]
         val covered = members("HK").map { member -> covered(member.jsonObject, SCORE_STATES[fastest.indexOf(member.jsonObject.text("id"))]) }
         val group = Json.parseToJsonElement(group(SCORE, "Hong Kong", "score", covered, selection(fastest[0], fastest[0], "runtime"), selection(udp, udp, "runtime"))).jsonObject
-        val score = JsonObject(ActivityHonkFixtures.SCORE_RUNTIME.jsonObject + ("coverage" to scoreCoverage()))
+        val switches = mapOf("last_switch_at" to JsonPrimitive("2026-11-24T08:15:00Z"), "last_switch_reason" to JsonPrimitive("slow_escape"), "canary_rollbacks" to JsonPrimitive("2"))
+        val score = JsonObject(ActivityHonkFixtures.SCORE_RUNTIME.jsonObject + switches + ("coverage" to scoreCoverage()))
         val runtime = JsonObject(group.getValue("runtime").jsonObject + ("score" to score))
         on("GET", "/api/v1/groups/$SCORE", 200, JsonObject(group + ("runtime" to runtime)).toString())
     }
@@ -347,6 +357,6 @@ class AppRvGroupShotTest {
         const val WHOLE_APART = "+h3569dp"
         const val WHOLE_SCORE = "+h1993dp"
         const val WHOLE_SCORE_FS200 = "+h3384dp"
-        const val WHOLE_SCORE_JOINT = "+h1720dp"
+        const val WHOLE_SCORE_JOINT = "+h1894dp"
     }
 }

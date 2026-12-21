@@ -171,6 +171,16 @@
     <string name="rv_score_faster">較快</string>
     <string name="rv_score_similar">相當</string>
     <string name="rv_score_slower">較慢</string>
+    <string name="rv_score_last_switch">最近自動切換</string>
+    <string name="rv_score_switch_reason">切換原因</string>
+    <string name="rv_score_reversed">復原的試驗切換</string>
+    <string name="rv_score_switch_initial">首次選定</string>
+    <string name="rv_score_switch_failover">原節點不可用</string>
+    <string name="rv_score_switch_wave">測得更快的節點</string>
+    <string name="rv_score_switch_dial">連線建立更快</string>
+    <string name="rv_score_switch_slow">原節點表現變差</string>
+    <string name="rv_score_switch_rollback">復原試驗切換</string>
+    <string name="rv_score_switch_reload">重新載入後節點已移除</string>
     <string name="rv_network_both">TCP/UDP</string>
     <string name="rv_template_apply_failed">無法套用範本</string>
     <string name="rv_template_read_failed">無法讀取範本</string>

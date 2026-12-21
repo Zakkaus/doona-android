@@ -51,6 +51,17 @@ class NativeGeoSourcesTest {
     }
 
     @Test
+    fun aDownloadedFileSaysItsRouteAndTheGroupByName() {
+        api.on("GET", "/api/v1/geodata", 200, SettingsHonk.GEODATA).on("GET", "/api/v1/capabilities", 200, capabilities)
+            .on("GET", "/api/v1/groups", 200, """[{"id":"group-proxy","name":"proxy"}]""")
+
+        val file = utc.geoDetails().files.first()
+
+        assertEquals(RvGeoRoute.Group, file.route)
+        assertEquals("proxy", file.routeGroup)
+    }
+
+    @Test
     fun anUpdateUnderWayAndHonksLeaveToUpdateAreRead() {
         api.on("GET", "/api/v1/geodata", 200, SettingsHonk.GEODATA.replace("\"updating\": false", "\"updating\": true"))
             .on("GET", "/api/v1/capabilities", 200, capabilities.replace("\"can_update\": true", "\"can_update\": false"))
