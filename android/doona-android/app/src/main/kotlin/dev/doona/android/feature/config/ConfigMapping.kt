@@ -62,6 +62,12 @@ internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: Ho
     nowEpochMs = nowEpochMs,
     unapplied = config.honk?.compatibility?.skipped,
     partlyApplied = config.honk?.compatibility?.partiallyApplied,
+    settings = config.honk?.compatibility?.items.orEmpty().map { item ->
+        val source = config.files.firstOrNull { it.id == item.sourceId }
+        val line = item.line.takeIf { source != null && it in 1L..source.lineCount.toLong() }?.toInt()
+        RvSetting(item.setting, item.effect == "partially_applied", item.message, source?.path, line)
+    },
+    settingsTotal = config.honk?.compatibility?.takeIf { it.truncated }?.total,
 )
 
 /** honk's messages for a group filter it ignores (`legacy-config-warning` on `groups.filter`). */

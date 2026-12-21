@@ -66,7 +66,7 @@ internal fun RvConfigPreview(route: String, push: (String) -> Unit, pop: () -> U
     when (route.substringBefore(':')) {
         r.TEMPLATE -> RvTemplatePageSample(RvTemplateData.cnDirect, onReview = {}, onBack = pop)
 
-        r.SKIPPED -> RvConfigSkippedPage(RvConfigData.overview, pop) { file(checkNotNull(it.source), checkNotNull(it.line)) }
+        r.SKIPPED -> RvConfigSkippedPage(RvConfigData.overview, pop, onOpen = file)
 
         r.FILE -> SourcePage(route.substringAfter(':'), push, pop)
 

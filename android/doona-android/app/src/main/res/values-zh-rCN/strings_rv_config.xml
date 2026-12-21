@@ -30,6 +30,10 @@
     <plurals name="rv_config_see_all_items">
         <item quantity="other">查看已跳过的 %1$d 项</item>
     </plurals>
+    <plurals name="rv_config_see_all_listed">
+        <item quantity="other">查看全部 %1$d 项</item>
+    </plurals>
+    <string name="rv_config_settings_shown">显示 %1$d 项设置，共 %2$d 项</string>
     <string name="rv_config_reason_dns_condition">不支持的 DNS 条件</string>
     <string name="rv_config_reason_invalid_dns_rule">无效的 DNS 规则</string>
     <string name="rv_config_reason_invalid_entry">无效的条目</string>

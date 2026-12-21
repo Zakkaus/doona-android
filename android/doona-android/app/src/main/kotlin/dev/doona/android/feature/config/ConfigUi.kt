@@ -45,10 +45,15 @@ internal enum class RvSkipReason(@StringRes val label: Int) {
 @Immutable
 internal data class RvSkipped(val text: String, val source: String?, val line: Int?, val reasons: List<RvSkipReason>)
 
+/** One setting honk ignores, or applies only in part ([partly]), with honk's [message], declared at [line] of [source]. */
+@Immutable
+internal data class RvSetting(val name: String, val partly: Boolean, val message: String, val source: String?, val line: Int?)
+
 /**
  * The configuration as the overview shows it: the applied revision [rev] and when it was applied, the files, the
  * summary and the omissions honk reported; [nowEpochMs] says which day is today; [canCreate], honk takes a new include;
- * [canInclude], it also adds the include line to the entry.
+ * [canInclude], it also adds the include line to the entry. [settings] are the ones honk ignores or limits;
+ * [settingsTotal] is how many there are when honk cut that list, else null.
  */
 @Immutable
 internal data class RvConfigState(
@@ -62,6 +67,8 @@ internal data class RvConfigState(
     val canInclude: Boolean = false,
     val unapplied: Int? = null,
     val partlyApplied: Int? = null,
+    val settings: List<RvSetting> = emptyList(),
+    val settingsTotal: Int? = null,
 ) {
     /** How many of [skipped] lie in [path]. */
     fun skippedIn(path: String): Int = skipped.count { it.source == path }

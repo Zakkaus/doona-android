@@ -139,6 +139,22 @@ class ConfigHistoryViewModelTest {
     }
 
     @Test
+    fun theOverviewNamesTheSettingsHonkIgnoresOrLimitsAndSaysWhenTheListIsCut() {
+        val body = honk.call("GET", "/api/v1/config", null, emptyMap()).body
+        val source = Json.parseToJsonElement(body).jsonObject.getValue("sources").jsonArray.first().jsonObject.getValue("id").jsonPrimitive.content
+        val items = listOf("skipped" to 2, "partially_applied" to 100_000).joinToString { (effect, line) ->
+            """{"setting":"global.mptcp","effect":"$effect","code":"c","message":"m","requires_restart_to_change":null,"source_id":"$source","line":$line,"column":1,"span":null}"""
+        }
+        val cut = body.replace(Regex(""""truncated"\s*:\s*false,(\s*"max_items"\s*:\s*128,\s*"by_source"\s*:\s*\[],\s*"items"\s*:\s*\[)""")) { "\"truncated\":true,${it.groupValues[1]}$items" }
+        honk.on("GET", "/api/v1/config", 200, cut)
+        val vm = ConfigOverviewViewModel(honk, now = { RvSampleConfig.NOW }, reads = Dispatchers.Unconfined)
+        vm.retry()
+        val state = checkNotNull(vm.uiState.value.value)
+        assertEquals(listOf(RvSetting("global.mptcp", false, "m", "config.dae", 2), RvSetting("global.mptcp", true, "m", "config.dae", null)), state.settings)
+        assertEquals(3, state.settingsTotal)
+    }
+
+    @Test
     fun theOverviewKeepsOmissionsInTheirFilesAndIgnoresNormalizations() {
         val content = "dns {\n routing {\n request {\n# first\rsecond\nsub(x) -> reject\r\nunknown(x) -> reject\nsip(bad) -> reject\nsip(192.0.2.17/24) -> reject\n }\n }\n}"
         val sha256 = "3cdac8bdc59f08338c62c05ff02a41b3cd892bb3ab9eb6dda22cdcac9673f867"

@@ -257,8 +257,8 @@ private fun ContentsCard(summary: RvConfigSummary, onEffective: () -> Unit) {
 }
 
 /**
- * How many of the files' settings honk ignores and applies in part; then the skipped list, which has the DNS rules, nodes
- * and the like that honk left out, so it is named apart and counted on its own.
+ * How many of the files' settings honk ignores and applies in part; then the list: the DNS rules, nodes and the like that
+ * honk left out, and those settings, each under its own titles.
  */
 @Composable
 private fun CompatCard(state: RvConfigState, onSkipped: () -> Unit) {
@@ -266,7 +266,9 @@ private fun CompatCard(state: RvConfigState, onSkipped: () -> Unit) {
     RvCard {
         RvStatRow(stringResource(R.string.rv_config_unapplied), state.unapplied?.toString() ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_config_constrained), state.partlyApplied?.toString() ?: RV_NO_VALUE)
-        if (skipped > 0) RvSeeAll(pluralStringResource(R.plurals.rv_config_see_all_items, skipped, skipped), onClick = onSkipped)
+        val listed = skipped + state.settings.size
+        val label = if (state.settings.isEmpty()) R.plurals.rv_config_see_all_items else R.plurals.rv_config_see_all_listed
+        if (listed > 0) RvSeeAll(pluralStringResource(label, listed, listed), onClick = onSkipped)
     }
 }
 

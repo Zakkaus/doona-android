@@ -101,11 +101,22 @@ class RvConfigOverviewShotTest {
 
     @Test
     fun aSkippedRuleOpensItsFileAtItsLine() {
-        var opened: RvSkipped? = null
-        compose.setContent { Themed { RvConfigSkippedPage(RvConfigData.skippedInclude, onBack = {}, onOpen = { opened = it }) } }
+        var opened: Pair<String, Int?>? = null
+        compose.setContent { Themed { RvConfigSkippedPage(RvConfigData.skippedInclude, onBack = {}, onOpen = { source, line -> opened = source to line }) } }
         compose.onNodeWithText(RvConfigData.lanRule.text).performScrollTo().performClick()
-        assertEquals(RvConfigData.LAN, opened?.source)
-        assertEquals(RvConfigData.lanRule.line, opened?.line)
+        assertEquals(RvConfigData.LAN to RvConfigData.lanRule.line, opened)
+    }
+
+    /** 相容性's way into the list shows with settings alone, and a setting's row opens its file at its line. */
+    @Test
+    fun aSettingRowOpensItsFileAtItsLine() {
+        var opened: Pair<String, Int>? = null
+        val setting = RvSetting("global.mptcp", partly = false, message = "not used", source = RvConfigData.LAN, line = 2)
+        val state = RvConfigData.overview.copy(skipped = emptyList(), settings = listOf(setting), settingsTotal = 129)
+        compose.setContent { Themed { RvConfigSkippedPage(state, onBack = {}, onOpen = { source, line -> opened = source to line }) } }
+        compose.onNodeWithText("129", substring = true).assertExists()
+        compose.onNodeWithText("global.mptcp").performScrollTo().performClick()
+        assertEquals(RvConfigData.LAN to 2, opened)
     }
 
     @Composable

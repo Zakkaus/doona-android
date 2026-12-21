@@ -35,6 +35,11 @@
         <item quantity="one">View %1$d skipped item</item>
         <item quantity="other">View %1$d skipped items</item>
     </plurals>
+    <plurals name="rv_config_see_all_listed">
+        <item quantity="one">View all %1$d item</item>
+        <item quantity="other">View all %1$d items</item>
+    </plurals>
+    <string name="rv_config_settings_shown">Showing %1$d of %2$d settings</string>
     <string name="rv_config_reason_dns_condition">Unsupported DNS condition</string>
     <string name="rv_config_reason_invalid_dns_rule">Invalid DNS rule</string>
     <string name="rv_config_reason_invalid_entry">Invalid entry</string>

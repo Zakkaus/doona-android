@@ -30,6 +30,10 @@
     <plurals name="rv_config_see_all_items">
         <item quantity="other">檢視已略過的 %1$d 項</item>
     </plurals>
+    <plurals name="rv_config_see_all_listed">
+        <item quantity="other">檢視全部 %1$d 項</item>
+    </plurals>
+    <string name="rv_config_settings_shown">顯示 %1$d 項設定，共 %2$d 項</string>
     <string name="rv_config_reason_dns_condition">不支援的 DNS 條件</string>
     <string name="rv_config_reason_invalid_dns_rule">無效的 DNS 規則</string>
     <string name="rv_config_reason_invalid_entry">無效的條目</string>

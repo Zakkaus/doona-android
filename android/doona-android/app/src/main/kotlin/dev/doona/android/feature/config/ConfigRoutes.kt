@@ -173,7 +173,7 @@ internal fun ConfigSkippedRoute(viewModel: ConfigOverviewViewModel, onBack: () -
     LaunchedEffect(viewModel) { viewModel.retry() }
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val config = ui.value
-    RvConfigSkippedPage(config, onBack, readFailed(ui.failure, viewModel::retry)) { onOpen(checkNotNull(it.source), checkNotNull(it.line)) }
+    RvConfigSkippedPage(config, onBack, readFailed(ui.failure, viewModel::retry), onOpen)
 }
 
 /** The source editor's ViewModel for the file at [path], open at [line]: the editor's and its diff's, which is a step of it. */

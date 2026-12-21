@@ -165,13 +165,22 @@ private const val INCLUDE = "include"
 internal class HonkConfigExtensions(val store: HonkStore? = null, val compatibility: HonkCompatibility? = null)
 
 /**
- * How many settings the files declare that honk ignores ([skipped]) or applies only in part ([partiallyApplied]). Other things honk leaves out, such as a DNS rule or a node it cannot read, are only warnings.
+ * How many settings the files declare that honk ignores ([skipped]) or applies only in part ([partiallyApplied]), [total]
+ * of both, and those settings ([items], cut short when [truncated]). Other things honk leaves out, such as a DNS rule or a
+ * node it cannot read, are only warnings.
  */
 @Serializable
 internal class HonkCompatibility(
     @SerialName("skipped_count") val skipped: Int,
     @SerialName("partially_applied_count") val partiallyApplied: Int,
+    @SerialName("total_count") val total: Int,
+    val truncated: Boolean,
+    val items: List<HonkCompatItem>,
 )
+
+/** One setting: its path, `skipped` or `partially_applied`, honk's message and where it is declared. */
+@Serializable
+internal class HonkCompatItem(val setting: String, val effect: String, val message: String, @SerialName("source_id") val sourceId: String, val line: Long)
 
 @Serializable
 internal class HonkStore(val kind: String, val revision: Long? = null)
