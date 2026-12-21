@@ -11,6 +11,7 @@ import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeCode
+import dev.doona.android.honk.daeDepth
 import dev.doona.android.honk.daeQuoted
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -109,24 +110,52 @@ internal fun upstreamRemoved(upstream: HonkUpstream): String = HonkStatementAt(u
 
 /**
  * The file and its new text with a server [name] at [address], going direct, added last to the last `dns.upstream`
- * block of [config]'s files (the block made when none has one). When creating the first `dns.upstream` block, explicit
- * `default` references in `dns.routing` are rewritten to [name].
+ * block of [config]'s files (the block made when none has one). The first block keeps `default` if the fallback is
+ * implicit or a reference would survive the edit; otherwise `default` references in the edited file become [name].
  */
 internal fun upstreamAdded(config: HonkConfig, name: String, address: String): Pair<HonkSource, String> {
     val firstBlock = hasImplicitDefaultUpstream(config)
-    val (source, inserted) = insertStatements(config, null, listOf(upstreamLine(name, address, null)), "dns", "upstream")
+    val server = upstreamLine(name, address, null)
+    val (source, inserted) = insertStatements(config, null, listOf(server), "dns", "upstream")
     if (!firstBlock || name == DEFAULT_UPSTREAM) return source to inserted
     val lines = inserted.lines().toMutableList()
     dnsRoutingLines(inserted).forEach { (index, line) -> lines[index] = renamedReference(line, DEFAULT_UPSTREAM, name) }
-    return source to lines.joinToString("\n")
+    val renamed = lines.joinToString("\n")
+    val files = upstreamFiles(config)
+    if (files.none { hasRequestFallback(it.content) } || files.any { referencesDefaultUpstream(if (it == source) renamed else it.content) }) {
+        return insertStatements(config, null, listOf(BUILT_IN_UPSTREAM, server), "dns", "upstream")
+    }
+    return source to renamed
+}
+
+private fun hasRequestFallback(text: String): Boolean {
+    val body = daeBlock(text, "dns", "routing", "request") ?: daeBlock(text, "dns", "routing") ?: return false
+    val lines = text.lines()
+    var depth = 0
+    return body.any { index ->
+        val code = daeCode(lines[index])
+        val found = depth == 0 && DNS_FALLBACK.containsMatchIn(code)
+        depth += daeDepth(code)
+        found
+    }
+}
+
+/** A reference to the built-in server that remains in the DNS rules or a named resolver. */
+internal fun referencesDefaultUpstream(text: String): Boolean {
+    if (dnsRoutingLines(text).any { (_, line) -> DEFAULT_NAME.containsMatchIn(daeCode(line).replaceFirst(DEFAULT_KEY, "")) }) return true
+    val resolver = daeBlock(text, "dns", "resolver") ?: return false
+    val lines = text.lines()
+    return resolver.any { DEFAULT_NAME.containsMatchIn(daeCode(lines[it])) }
 }
 
 /** Whether a rule can send to a server of this [name]: honk lower-cases a rule's target, and takes its actions' names for actions. */
 internal fun upstreamNameValid(name: String): Boolean = UPSTREAM_NAME.matches(name) && name !in DNS_ACTIONS
 
 /** Whether no file declares a `dns.upstream` block yet, so honk uses its implicit `default` upstream. */
-internal fun hasImplicitDefaultUpstream(config: HonkConfig): Boolean =
-    upstreamFiles(config).none { daeBlock(it.content, "dns", "upstream") != null }
+internal fun hasImplicitDefaultUpstream(config: HonkConfig): Boolean = upstreamFiles(config).none { file ->
+    val text = file.content.lineSequence().joinToString("\n") { if (INLINE_UPSTREAM.matches(daeCode(it))) "upstream {\n}" else it }
+    daeBlock(text, "dns", "upstream") != null
+}
 
 private fun upstreamFiles(config: HonkConfig) = config.sources.filter { it.kind == "main" || it.kind == "include" }
 
@@ -136,6 +165,12 @@ private fun upstreamLine(name: String, address: String, via: String?): String {
 }
 
 private const val DEFAULT_UPSTREAM = "default"
+internal const val BUILT_IN_UPSTREAM = "$DEFAULT_UPSTREAM: 'udp://223.5.5.5:53'"
+
+private val DNS_FALLBACK = Regex("""^(?:fallback|default):\s*\S""")
+private val DEFAULT_KEY = Regex("""^$DEFAULT_UPSTREAM\s*:""", RegexOption.IGNORE_CASE)
+private val DEFAULT_NAME = Regex("""(?<![\w-])$DEFAULT_UPSTREAM(?![\w-])""", RegexOption.IGNORE_CASE)
+private val INLINE_UPSTREAM = Regex("""upstream\s*\{.*}""")
 
 private val UPSTREAM_NAME = Regex("[a-z0-9_-]+")
 

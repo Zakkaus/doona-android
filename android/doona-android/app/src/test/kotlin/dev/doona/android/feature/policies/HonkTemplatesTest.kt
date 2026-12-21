@@ -4,6 +4,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsUpstreams
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.HonkSpan
@@ -118,7 +119,6 @@ class HonkTemplatesTest {
     fun firstDeclarationWritesOnlyUserUpstreamAndUsesTheLastWritableBlock() {
         val empty = config("")
         fun declared(text: String) = daeEntries(text.lines().slice(daeBlock(text, "dns", "upstream")!!)).map { it.substringBefore(':') }
-        assertEquals(listOf("new"), declared(upstreamAdded(empty, "new", "udp://1").second))
         assertEquals(listOf("default"), declared(upstreamAdded(empty, "default", "udp://2").second))
         assertEquals("dns {\n    upstream {\n        new: 'udp://1'\n    }\n}", upstreamAdded(config("dns {\n    upstream {\n    }\n}"), "new", "udp://1").second)
         for (name in listOf("request", "response")) {
@@ -132,6 +132,28 @@ class HonkTemplatesTest {
         assertEquals("routing {\n    domain(a) -> direct\n}\n", insertStatements(empty, null, listOf("domain(a) -> direct"), "routing").second)
         val locked = HonkSource("i", "i.dae", "include", "hash", "routing {\n}", false, 1, "now")
         assertThrows(EngineException::class.java) { insertStatements(HonkConfig(listOf(main, locked), "g"), null, listOf("domain(a) -> direct"), "routing") }
+    }
+
+    @Test
+    fun addingFirstDnsUpstreamKeepsDefaultForImplicitAndIncludedFallbacks() {
+        val request = "dns {\n    routing {\n        request {\n            fallback: default\n        }\n    }\n}\n"
+        val include = source("i", "dns {\n}\n", "include")
+        val (file, written) = upstreamAdded(HonkConfig(listOf(source("main", request), include), "g"), "cf", "udp://1.1.1.1:53")
+        assertEquals(include, file)
+        val expected = "dns {\n    upstream {\n        default: 'udp://223.5.5.5:53'\n        cf: 'udp://1.1.1.1:53'\n    }\n}\n"
+        assertEquals(expected, written)
+        assertEquals(expected, upstreamAdded(config(""), "cf", "udp://1.1.1.1:53").second)
+        val responseOnly = config(request.replace("request {", "response {"))
+        val template = templateDns(responseOnly, HonkTemplates.text("gfw"), HonkDnsUpstreams("g", emptyList()), ads = false)
+        assertTrue(template.contains("default: 'udp://223.5.5.5:53'"))
+
+        val pipeline = config("dns {\n    routing {\n        qname(example) -> DEFAULT > ttl(300)\n        fallback: reject\n    }\n}\n")
+        val pipelineWritten = upstreamAdded(pipeline, "cf", "udp://1.1.1.1:53").second
+        assertTrue(pipelineWritten.contains("default: 'udp://223.5.5.5:53'"))
+
+        val inline = config("dns {\n    upstream { default: 'tls://my.server' }\n}\n")
+        val inlineWritten = upstreamAdded(inline, "cf", "udp://1.1.1.1:53").second
+        assertEquals("dns {\n    upstream { default: 'tls://my.server' }\n    upstream {\n        cf: 'udp://1.1.1.1:53'\n    }\n}\n", inlineWritten)
     }
 
     @Test

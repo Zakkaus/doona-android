@@ -123,7 +123,7 @@ internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<H
 internal fun hasDnsRequests(dns: HonkDnsRules): Boolean = dns.request.any { !it.isFallback || it.source != null }
 
 /** The template's request rules and missing upstreams. */
-internal fun templateDns(template: String, upstreams: HonkDnsUpstreams, ads: Boolean): String {
+internal fun templateDns(config: HonkConfig, template: String, upstreams: HonkDnsUpstreams, ads: Boolean): String {
     val declared = upstreams.upstreams.filter { it.source != null }.mapTo(mutableSetOf()) { it.name }
     val lines = template.lines()
     val servers = lines.slice(checkNotNull(daeBlock(template, "dns", "upstream")))
@@ -133,6 +133,7 @@ internal fun templateDns(template: String, upstreams: HonkDnsUpstreams, ads: Boo
         append("\n\ndns {\n")
         if (servers.isNotEmpty()) {
             append("    upstream {\n")
+            if (declared.isEmpty() && config.files.any { referencesDefaultUpstream(it.content) }) appendLine("        $BUILT_IN_UPSTREAM")
             servers.forEach { appendLine(it) }
             append("    }\n")
         }
