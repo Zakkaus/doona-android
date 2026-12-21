@@ -195,6 +195,7 @@
     <string name="rv_diag_read_failed">无法读取诊断数据</string>
     <string name="rv_diag_query_failed">无法查询</string>
     <string name="rv_diag_flush_failed">无法清除缓存</string>
+    <string name="rv_diag_reload_failed">无法重载</string>
     <string name="rv_diag_routing">路由中</string>
     <string name="rv_diag_dialing">拨号中</string>
     <string name="rv_diag_unknown">未知</string>

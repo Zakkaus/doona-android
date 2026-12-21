@@ -11,12 +11,17 @@ import dev.doona.android.honk.HonkRevisions
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeRuntime
+import dev.doona.android.honk.OperationAccepted
+import dev.doona.android.honk.OperationStatus
 import dev.doona.android.honk.capabilities
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.expect
 import dev.doona.android.honk.expectOk
+import dev.doona.android.honk.finished
+import dev.doona.android.honk.landed
 import dev.doona.android.honk.nativeJson
 import dev.doona.android.honk.read
+import dev.doona.android.honk.unconfirmed
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -181,6 +186,18 @@ internal fun NativeApi.flushDnsCache() {
 }
 
 /**
+ * `POST /operations/reload`: honk loads its stored configuration again; returns once it has. One it cannot activate is
+ * [ErrorCode.ActivationFailed].
+ */
+internal suspend fun NativeApi.reload() {
+    val accepted = nativeJson.decodeFromString(OperationAccepted.serializer(), expect("POST", "/api/v1/operations/reload"))
+    val operation = unconfirmed { finished(accepted.href) }
+    if (operation.status == OperationStatus.Failed) {
+        throw EngineException(if (landed(operation.error?.details)) ErrorCode.Unconfirmed else ErrorCode.ActivationFailed)
+    }
+}
+
+/**
  * 總覽: `GET /runtime`, `/version`, `/runtime/memory`, `/datapath`, `/capabilities` and `/x-honk/config/revisions`, whose active
  * revision is the configuration's number (the runtime names it by a key); a failed memory or revisions read leaves its
  * rows 「—」.
@@ -203,6 +220,7 @@ internal fun NativeApi.overview(): RvOverview {
         cpuPercent = rt.process?.cpuPercent,
         reloadAtMs = rt.lastReload?.finishedAt?.let(::epochMs),
         reloadOk = rt.lastReload?.let { it.status == "succeeded" },
+        canReload = caps.flag("reload", "available"),
         profile = if ("full_transparency" in caps.profiles) RvLabel.Res(R.string.rv_diag_full_observability) else caps.profiles.firstOrNull()?.let(RvLabel::Text),
         api = RvApiVersion(version.api.name, version.api.major, version.api.status),
         build = version.build?.revision,

@@ -2,6 +2,7 @@ package dev.doona.android.feature.diagnostics
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,16 +11,24 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
+import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
+import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRowsComposed
@@ -31,17 +40,26 @@ import java.util.Locale
  * with its in-card header. 狀態 is the web's status row (the engine's state, the configuration's revision, uptime, CPU
  * and the last reload); 引擎 the version, API, build, instance and times, its observability profile as the header's tag;
  * 流量計數 the open connections and bytes since the counters began; 記憶體 the process and its cgroup; 資料路徑 honk's
- * datapath on a phone, userspace; 後端能力 every feature honk offers. 匯出狀態 JSON and 重載 end the page. The web's
+ * datapath on a phone, userspace; 後端能力 every feature honk offers. 匯出狀態 JSON and 重載 end the page; 重載 runs
+ * [onReload] (null while honk offers none), shows a busy bar while [reloading], and its failure is [banner]. The web's
  * 未開啟的功能 card shows only when honk reports one; on a phone doona turns every feature on. The web's 暫停 and 恢復
  * are the VPN switch on a phone.
  */
 @Composable
-internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit, onHistory: () -> Unit) {
+internal fun RvOverviewScreen(
+    o: RvOverview,
+    onBack: () -> Unit,
+    onPage: (RvDiagPageKind) -> Unit,
+    onHistory: () -> Unit,
+    onReload: (() -> Unit)? = null,
+    reloading: Boolean = false,
+    banner: RvNotice? = null,
+) {
     val cards = statusFacts(o, onHistory) + countFacts(o) + systemFacts(o)
     // What fills the window first, the rest, out of sight, a row a frame after; a card's header counts as a row.
     val composed = rememberPageRows(RvDiagPageKind.entries.size + cards.sumOf { it.lines } + END_ROWS)
     RvDiagPage(stringResource(R.string.rv_diag_title), onBack) {
-        RvGutter {
+        RvGutter(banner = banner) {
             RvCard {
                 RvDiagPageKind.entries.forEach { RvDiagNavRow(it.icon, stringResource(it.title), onClick = { onPage(it) }) }
             }
@@ -50,15 +68,27 @@ internal fun RvOverviewScreen(o: RvOverview, onBack: () -> Unit, onPage: (RvDiag
                 if (room > 0) FactCard(card, minOf(room, card.lines) - 1)
                 room -= card.lines
             }
-            // doona has no status export or reload on this page yet: both rows stay disabled.
+            // doona has no status export on this page yet: its row stays disabled.
             if (room > 0) {
                 RvCard {
                     RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_status_json), onClick = null)
-                    RvDiagNavRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_reload), onClick = null)
+                    ReloadRow(onReload, reloading)
                 }
             }
         }
     }
+}
+
+/** 重載: an action on this page, so no chevron; a tap while it runs does nothing. */
+@Composable
+private fun ReloadRow(onReload: (() -> Unit)?, reloading: Boolean) {
+    RvSettingsRow(
+        stringResource(R.string.rv_diag_reload),
+        if (onReload == null) Modifier else Modifier.rvRowPress(Role.Button, onClick = { if (!reloading) onReload() }),
+        icon = R.drawable.rv_sym_sync_alt,
+        enabled = onReload != null,
+        trailing = { RvFadeThrough(reloading, "busy", alignment = Alignment.CenterEnd) { if (it) RvBusy(Modifier.width(RvSize.busy)) } },
+    )
 }
 
 /**
@@ -185,6 +215,7 @@ internal class RvOverview(
     val cpuPercent: Double? = null,
     val reloadAtMs: Long? = null,
     val reloadOk: Boolean? = null,
+    val canReload: Boolean = false,
     val profile: RvLabel? = null,
     val api: RvApiVersion? = null,
     val build: String? = null,

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
+import dev.doona.android.honk.NativeApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -124,6 +125,25 @@ internal class DiagReadModel<T>(private val read: () -> T, startImmediately: Boo
         fun <T> factory(startImmediately: Boolean = true, read: () -> T): ViewModelProvider.Factory = viewModelFactory { initializer { DiagReadModel(read, startImmediately) } }
     }
 }
+
+/** 總覽's 重載, held by the page's entry: it stays busy, and is not sent again, while another page covers this one. */
+internal class ReloadModel(private val api: NativeApi, private val calls: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
+    private val state = MutableStateFlow(ReloadState())
+    val uiState: StateFlow<ReloadState> = state.asStateFlow()
+
+    /** Reloads honk once at a time, and runs [done] when it has. */
+    fun reload(done: () -> Unit) {
+        if (state.value.busy) return
+        state.value = ReloadState(busy = true)
+        viewModelScope.launch {
+            val failure = withContext(calls) { runCatching { api.reload() } }.exceptionOrNull()?.errorCode()
+            state.value = ReloadState(failure = failure)
+            if (failure == null) done()
+        }
+    }
+}
+
+internal data class ReloadState(val busy: Boolean = false, val failure: ErrorCode? = null)
 
 // honk renews automatic DNS recording for 60 seconds per successful log read.
 private const val DNS_REFRESH_MS = 5_000L

@@ -34,6 +34,7 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.readMessageRes
+import dev.doona.android.feature.reasonRes
 import dev.doona.android.honk.NativeApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,7 +60,13 @@ internal class DiagNav(
 /** 總覽 on `GET /runtime`, `/version`, `/runtime/memory` and `/capabilities`; its card opens the other pages. */
 @Composable
 internal fun DiagOverviewRoute(api: NativeApi, onBack: () -> Unit, onPage: (RvDiagPageKind) -> Unit, onHistory: () -> Unit) {
-    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, _, _ -> RvOverviewScreen(o, onBack, onPage, onHistory) }
+    val model = viewModel { ReloadModel(api) }
+    val state by model.uiState.collectAsStateWithLifecycle()
+    DiagRead(stringResource(R.string.rv_diag_title), onBack, diagRead { api.overview() }) { o, reread, _ ->
+        val reload = { model.reload(reread) }
+        val banner = state.failure?.let { failureNotice(R.string.rv_diag_reload_failed, it, reload, reason = it.reasonRes()) }
+        RvOverviewScreen(o, onBack, onPage, onHistory, reload.takeIf { o.canReload }, state.busy, banner)
+    }
 }
 
 /** One of the pages 總覽 opens. */

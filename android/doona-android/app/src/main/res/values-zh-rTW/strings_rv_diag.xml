@@ -195,6 +195,7 @@
     <string name="rv_diag_read_failed">無法讀取診斷資料</string>
     <string name="rv_diag_query_failed">無法查詢</string>
     <string name="rv_diag_flush_failed">無法清除快取</string>
+    <string name="rv_diag_reload_failed">無法重載</string>
     <string name="rv_diag_routing">路由中</string>
     <string name="rv_diag_dialing">撥號中</string>
     <string name="rv_diag_unknown">未知</string>
