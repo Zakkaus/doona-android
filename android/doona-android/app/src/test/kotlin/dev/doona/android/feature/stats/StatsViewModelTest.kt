@@ -18,6 +18,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -139,6 +141,32 @@ class StatsViewModelTest {
 
         vm.pickRange(RvStatsRange.Month)
         assertEquals(1, honk.reads(ActivityHonkFixtures.USAGE_MONTH_PATH))
+    }
+
+    @Test
+    fun `a range waits for an answer that covers it, and only its usage figures do`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        honk.on("GET", ActivityHonkFixtures.USAGE_MONTH_PATH, UNAVAILABLE, HonkExamples.UNAVAILABLE)
+        val vm = shown(honk)
+        vm.pickRange(RvStatsRange.Month)
+        assertNull(vm.uiState.value.today)
+        assertNull(vm.uiState.value.period?.days)
+        assertFalse(vm.uiState.value.waiting)
+        assertEquals(2, vm.uiState.value.subscriptions.size)
+        honk.on("GET", ActivityHonkFixtures.USAGE_MONTH_PATH, OK, HonkFixtures.body("usage/hour-sample"))
+        advanceTimeBy(StatsViewModel.USAGE_MS + 1)
+        assertNotNull(vm.uiState.value.period?.days)
+    }
+
+    @Test
+    fun `narrowing draws the newest answer, not an older narrow one`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        honk.on("GET", ActivityHonkFixtures.USAGE_MONTH_PATH, OK, HonkFixtures.body("usage/hour-sample").replace("142318604", "242318604"))
+        val vm = shown(honk)
+        val first = vm.uiState.value.today!!.downTotal
+        vm.pickRange(RvStatsRange.Month)
+        vm.pickRange(RvStatsRange.Today)
+        assertEquals(first + 100_000_000, vm.uiState.value.today?.downTotal)
     }
 
     private companion object {

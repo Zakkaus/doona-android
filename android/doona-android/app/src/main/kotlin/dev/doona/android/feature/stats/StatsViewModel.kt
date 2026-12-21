@@ -42,15 +42,15 @@ import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
 
-/** What [StatsViewModel] has read so far, and whether its first read is still under way. */
-private class StatsRead(val profile: HonkProfile?, val outbounds: List<OutboundTraffic>?, val usage: HonkUsage?, val waiting: Boolean)
+/** What [StatsViewModel] has read so far, [usage] the last answer with the days it covers, and whether its first read is still under way. */
+private class StatsRead(val profile: HonkProfile?, val outbounds: List<OutboundTraffic>?, val usage: Pair<Int, HonkUsage>?, val waiting: Boolean)
 
 /**
  * The 統計 page: reads honk's profile ([api]: providers, nodes, groups, rules), its bytes per outbound and its bytes per
  * hour by [load] and maps them with [rvStatsState] by the chips' picks (the range, the subscription) and the local days
  * of [zone] on [work]. While the page is shown only the bytes per hour are read again, every [USAGE_MS], so 今日
  * follows a download; the rest waits for a tool to run. A read that fails keeps the
- * last answer. The tools probe every group's members and ungrouped user nodes and refresh every
+ * last answer. The usage cards draw a range only when the last answer covers its days. The tools probe every group's members and ungrouped user nodes and refresh every
  * provider, then read the profile again; a tool that fails leaves its [failure] until it next succeeds. A week starts on
  * [firstDay], the locale's.
  */
@@ -68,7 +68,7 @@ internal class StatsViewModel(
     private val probes = NativeProbes(api)
     private val runtime = NativeRuntime(api)
     private val outbounds = MutableStateFlow<List<OutboundTraffic>?>(null)
-    private val usage = MutableStateFlow<HonkUsage?>(null)
+    private val usage = MutableStateFlow<Pair<Int, HonkUsage>?>(null)
     private val profile = MutableStateFlow<HonkProfile?>(null)
     private var reading: Job? = null
     private var watching: Job? = null
@@ -76,9 +76,6 @@ internal class StatsViewModel(
 
     private val range = MutableStateFlow(RvStatsRange.Today)
     private val subscription = MutableStateFlow<String?>(null)
-
-    @Volatile
-    private var fetchedDays = 0
 
     private fun usageDays(picked: RvStatsRange = range.value): Int = when (picked) {
         RvStatsRange.Today -> TODAY_DAYS
@@ -88,15 +85,12 @@ internal class StatsViewModel(
 
     private suspend fun readUsage(days: Int) {
         withContext(io) { runCatching { runtime.usage(days) } }.onSuccess { loaded ->
-            if (days >= usageDays()) {
-                fetchedDays = days
-                usage.value = loaded
-            }
+            if (days >= usageDays()) usage.value = days to loaded
         }
     }
 
     /** [usage], read again every [USAGE_MS] while collected; matches ServiceEngine's foreground usage cadence. */
-    private val liveUsage: Flow<HonkUsage?> = channelFlow {
+    private val liveUsage: Flow<Pair<Int, HonkUsage>?> = channelFlow {
         launch {
             while (true) {
                 delay(USAGE_MS)
@@ -109,7 +103,8 @@ internal class StatsViewModel(
     private val read = combine(profile, outbounds, liveUsage, waiting) { profile, outbounds, usage, waiting -> StatsRead(profile, outbounds, usage, waiting) }
 
     val uiState: StateFlow<RvStatsState> = combine(read, range, subscription) { read, range, subscription ->
-        rvStatsState(StatsInput(read.profile, clock(), zone(), range, subscription, firstDay(), read.outbounds, read.usage, read.waiting))
+        val usage = read.usage?.takeIf { it.first >= usageDays(range) }?.second
+        rvStatsState(StatsInput(read.profile, clock(), zone(), range, subscription, firstDay(), read.outbounds, usage, read.waiting))
     }
         .flowOn(work)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), rvStatsState(StatsInput(null, clock(), zone(), firstDay = firstDay(), waiting = true)))
@@ -150,7 +145,7 @@ internal class StatsViewModel(
     fun pickRange(picked: RvStatsRange) {
         range.value = picked
         val needed = usageDays(picked)
-        if (needed > fetchedDays) viewModelScope.launch { readUsage(needed) }
+        if (needed > (usage.value?.first ?: 0)) viewModelScope.launch { readUsage(needed) }
     }
 
     /** The subscription chip's pick, by id; null is 全部訂閱. */
