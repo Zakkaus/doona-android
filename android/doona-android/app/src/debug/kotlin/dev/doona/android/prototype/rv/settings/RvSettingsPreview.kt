@@ -24,6 +24,7 @@ import dev.doona.android.feature.report.RvReportBuild
 import dev.doona.android.feature.report.RvReportScreen
 import dev.doona.android.feature.settings.RvAboutRoutes
 import dev.doona.android.feature.settings.RvAboutScreen
+import dev.doona.android.feature.settings.RvDisguiseScreen
 import dev.doona.android.feature.settings.RvGeoIntervalScreen
 import dev.doona.android.feature.settings.RvIntervalScreen
 import dev.doona.android.feature.settings.RvLabScreen
@@ -47,8 +48,8 @@ import kotlinx.coroutines.delay
 
 /**
  * The 設定 sub-page samples in the preview, reached by route (the `page` or `stack` extra of the sample's activity) or
- * from 設定's rows once they are wired. 語言 and 偽裝圖示 are two: 設定's rows push them, and the preview app draws
- * them over 設定's state, so this file only names their routes. 回報問題 is the preview's `report` page ([RvReportSample]); 設定's update
+ * from 設定's rows once they are wired. 語言 is one: 設定's row pushes it, and the preview app draws it over 設定's
+ * state, so this file only names its route. 回報問題 is the preview's `report` page ([RvReportSample]); 設定's update
  * check is [rvUpdateSample]. DNS, 設定檔 and 診斷's pages each have their own routes ([RvDnsPreviewRoutes],
  * [RvConfigPreviewRoutes], [RvDiagPreviewRoutes]).
  */
@@ -117,6 +118,8 @@ internal fun RvSettingsPreview(
             val links = rvAboutRoutes({ activity?.let(UpdateCheck::openRepository) }, { push(REPORT) }, { push(LICENSES) }, { activity?.let(UpdateCheck::openPrivacy) })
             RvAboutScreen(rvSampleVersions, onBack = pop, routes = links)
         }
+
+        RvSettingsPreviewRoutes.DISGUISE -> RvDisguiseScreen(settings.disguise, { onSettings(settings.copy(disguise = it)) }, onBack = pop)
 
         RvSettingsPreviewRoutes.INTERVAL -> {
             var hours by rememberSaveable { mutableIntStateOf(RvData.UPDATE_HOURS) }
