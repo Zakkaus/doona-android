@@ -6,12 +6,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.app.nativeApi
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.Traffic
 import kotlinx.coroutines.flow.StateFlow
 
 /** The 流量詳情 entry (`TrafficKey`), on 上傳 when [upload]: the ViewModel on honk's native API, its state collected while the page is started. */
 @Composable
-internal fun TrafficRoute(status: StateFlow<Status>, upload: Boolean, onBack: () -> Unit) {
-    val viewModel: TrafficViewModel = viewModel(factory = TrafficViewModel.factory(nativeApi(), status))
+internal fun TrafficRoute(status: StateFlow<Status>, traffic: StateFlow<Traffic?>, upload: Boolean, onBack: () -> Unit) {
+    val viewModel: TrafficViewModel = viewModel(factory = TrafficViewModel.factory(nativeApi(), status, traffic))
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val current by status.collectAsStateWithLifecycle()
     val start = (current as? Status.Running)?.sinceEpochMs

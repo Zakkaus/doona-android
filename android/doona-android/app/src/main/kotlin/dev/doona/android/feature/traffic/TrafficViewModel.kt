@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeRuntime
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,18 +20,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 
 /**
  * 流量詳情 reads traffic, and honk's samples of the picked range, at once and then every [tickMs] while shown and
- * connected. A failed read, or a return to the same tunnel, keeps what the current tunnel showed.
+ * connected. A failed read, or a return to the same tunnel, keeps what the current tunnel showed. The engine's [traffic]
+ * is collected meanwhile, as honk's is sampled that often only while it is.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrafficViewModel internal constructor(
     private val runtime: NativeRuntime,
     private val clock: () -> Long,
     status: Flow<Status>,
+    traffic: Flow<Traffic?>,
     private val tickMs: Long = TICK_MS,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -51,7 +56,8 @@ class TrafficViewModel internal constructor(
             if (start != shown.sessionStart) shown = EMPTY.copy(sessionStart = start)
             emit(shown)
             if (start != null) {
-                emitAll(reads.map { (index, read) -> trafficState(index, read, shown.chart, clock(), start).also { shown = it } })
+                val states = reads.map { (index, read) -> trafficState(index, read, shown.chart, clock(), start).also { shown = it } }
+                emitAll(merge(states, traffic.transform<Traffic?, Nothing> {}))
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EMPTY)
 
@@ -69,8 +75,8 @@ class TrafficViewModel internal constructor(
         /** honk samples its traffic once a second. */
         const val TICK_MS = 1_000L
 
-        fun factory(api: NativeApi, status: Flow<Status>): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TrafficViewModel(NativeRuntime(api), System::currentTimeMillis, status) }
+        fun factory(api: NativeApi, status: Flow<Status>, traffic: Flow<Traffic?>): ViewModelProvider.Factory = viewModelFactory {
+            initializer { TrafficViewModel(NativeRuntime(api), System::currentTimeMillis, status, traffic) }
         }
     }
 }

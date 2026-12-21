@@ -89,6 +89,15 @@ class ActivityViewModelTest {
     private fun TestScope.watching(vm: ActivityViewModel) = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.watchExit() }
 
     @Test
+    fun `the engine's traffic is collected while the page is shown and connected`() = runTest {
+        val engine = FakeEngine(status = Status.Running(sinceEpochMs = 0))
+        shown(engine = engine)
+        assertEquals(1, engine.traffic.subscriptionCount.value)
+        engine.status.value = Status.Stopped
+        assertEquals(0, engine.traffic.subscriptionCount.value)
+    }
+
+    @Test
     fun `the public address is asked of the group the main node comes from, once, and only while the page is on screen`() = runTest {
         val honk = ActivityHonkFixtures.sample()
         val vm = shown(honk)

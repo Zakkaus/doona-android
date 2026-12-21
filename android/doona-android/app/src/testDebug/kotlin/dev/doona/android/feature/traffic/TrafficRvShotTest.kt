@@ -127,7 +127,7 @@ class TrafficRvShotTest {
         then: () -> Unit = {},
     ) {
         val status = flowOf(if (running) Status.Running(RvData.nowEpochMs) else Status.Stopped)
-        val model = TrafficViewModel(NativeRuntime(sampleHonk(running, failing)), { RvData.nowEpochMs }, status, io = Dispatchers.Unconfined)
+        val model = TrafficViewModel(NativeRuntime(sampleHonk(running, failing)), { RvData.nowEpochMs }, status, flowOf(null), io = Dispatchers.Unconfined)
         compose.rvContent(dark, fontScale) {
             val state by model.ui.collectAsStateWithLifecycle()
             RvTrafficScreen(state, onRange = model::onRange, onBack = {}, initialScrub = scrub)

@@ -300,7 +300,7 @@ internal fun DoonaApp(
                         onBack = { backStack.pop(key) },
                     )
                 }
-                entry<TrafficKey> { key -> TrafficRoute(engine.status, key.upload, onBack = { backStack.pop(key) }) }
+                entry<TrafficKey> { key -> TrafficRoute(engine.status, engine.traffic, key.upload, onBack = { backStack.pop(key) }) }
                 entry<NodesKey> { key ->
                     NodesRoute(
                         nodes,

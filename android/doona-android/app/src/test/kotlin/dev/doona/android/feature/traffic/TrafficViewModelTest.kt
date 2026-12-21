@@ -1,6 +1,7 @@
 package dev.doona.android.feature.traffic
 
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.HonkExamples
 import dev.doona.android.honk.HonkFake
 import dev.doona.android.honk.NativeRuntime
@@ -28,6 +29,7 @@ import java.time.Instant
 class TrafficViewModelTest {
     private val honk = HonkFake()
     private val status = MutableStateFlow<Status>(Status.Running(NOW - 5_000))
+    private val traffic = MutableStateFlow<Traffic?>(null)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -36,7 +38,7 @@ class TrafficViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.shown(): TrafficViewModel {
-        val model = TrafficViewModel(NativeRuntime(honk), { NOW }, status, io = StandardTestDispatcher(testScheduler))
+        val model = TrafficViewModel(NativeRuntime(honk), { NOW }, status, traffic, io = StandardTestDispatcher(testScheduler))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.ui.collect {} }
         runCurrent()
         return model
@@ -69,6 +71,24 @@ class TrafficViewModelTest {
     }
 
     @Test
+    fun theEnginesTrafficIsCollectedOnlyWhileShownAndConnected() = runTest {
+        val model = TrafficViewModel(NativeRuntime(honk), { NOW }, status, traffic, io = StandardTestDispatcher(testScheduler))
+        val collector = backgroundScope.launch { model.ui.collect {} }
+        runCurrent()
+        assertEquals(1, traffic.subscriptionCount.value)
+
+        status.value = Status.Stopped
+        runCurrent()
+        assertEquals(0, traffic.subscriptionCount.value)
+
+        status.value = Status.Running(NOW)
+        runCurrent()
+        collector.cancel()
+        advanceTimeBy(6_000)
+        assertEquals(0, traffic.subscriptionCount.value)
+    }
+
+    @Test
     fun aRangeReadsHonksSamplesOfItsWholeWindowAtOnce() = runTest {
         honk.get(HonkExamples.RUNTIME_PATH, HonkExamples.RUNTIME)
         honk.get(HonkExamples.HISTORY_PATH, HonkExamples.HISTORY)
@@ -96,7 +116,7 @@ class TrafficViewModelTest {
     fun returningToTheSameTunnelKeepsItsChartWhenHistoryFails() = runTest {
         honk.get(HonkExamples.RUNTIME_PATH, HonkExamples.RUNTIME)
         honk.get(HonkExamples.HISTORY_PATH, HonkExamples.HISTORY)
-        val model = TrafficViewModel(NativeRuntime(honk), { NOW }, status, io = StandardTestDispatcher(testScheduler))
+        val model = TrafficViewModel(NativeRuntime(honk), { NOW }, status, traffic, io = StandardTestDispatcher(testScheduler))
         val collector = backgroundScope.launch { model.ui.collect {} }
         runCurrent()
         val chart = checkNotNull(model.ui.value.chart)

@@ -10,6 +10,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.Traffic
 import dev.doona.android.feature.attempt
 import dev.doona.android.feature.connections.AfterSwitch
 import dev.doona.android.feature.connections.RouteSwitch
@@ -50,8 +51,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -115,19 +118,18 @@ class ActivityViewModel internal constructor(
         }
     }.flowOn(io).distinctUntilChanged()
 
-    /** The hero's traffic, read now and every [tickMs] while collected. */
+    /** The hero's traffic, read now and every [tickMs] while collected; [engine]'s is collected beside it, as honk's is sampled that often only while it is. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val traffic = engine.status.transformLatest { status ->
         emit(status to ActivityTraffic())
         if (status is Status.Running) {
-            emitAll(
-                flow {
-                    while (true) {
-                        emit(status to activityTraffic(runCatching { runtime.traffic() }.getOrNull(), runCatching { runtime.history(HERO_SECONDS) }.getOrNull()))
-                        delay(tickMs)
-                    }
-                }.flowOn(io),
-            )
+            val reads = flow {
+                while (true) {
+                    emit(status to activityTraffic(runCatching { runtime.traffic() }.getOrNull(), runCatching { runtime.history(HERO_SECONDS) }.getOrNull()))
+                    delay(tickMs)
+                }
+            }.flowOn(io)
+            emitAll(merge(reads, engine.traffic.transform<Traffic?, Nothing> {}))
         }
     }
 
