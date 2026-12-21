@@ -21,40 +21,40 @@ internal data class ResolvedAppPolicy(val mode: Int, val uids: IntArray, val unk
         const val MODE_PROXY_ONLY_LISTED = 2
 
         /**
-         * Resolves [perApp] against [uidOf] (never listing [selfPackage]). Under Always-On [lockdown], Android
-         * forbids bypassing the VPN, so [MODE_NONE] is forced. Returns null when [AppPolicy.OnlyListed] leaves zero
+         * Resolves [perApp] against [uidOf] (never listing [selfPackage]). Under lockdown the protector refuses
+         * AppDirect sockets instead of changing the policy. Returns null when [AppPolicy.OnlyListed] leaves zero
          * installed apps (fail-closed: `NoAllowedApps`).
          */
-        fun resolve(perApp: PerApp, selfPackage: String, lockdown: Boolean, uidOf: (String) -> Int?): ResolvedAppPolicy? {
-            if (lockdown || perApp.policy == AppPolicy.All) {
+        fun resolve(perApp: PerApp, selfPackage: String, uidOf: (String) -> Int?): ResolvedAppPolicy? {
+            if (perApp.policy == AppPolicy.All) {
                 return ResolvedAppPolicy(MODE_NONE, IntArray(0), unknownDirect = false)
             }
             val uids = (perApp.packages - selfPackage).mapNotNullTo(sortedSetOf(), uidOf).toIntArray()
             return when (perApp.policy) {
                 AppPolicy.ExceptListed -> ResolvedAppPolicy(MODE_BYPASS_LISTED, uids, unknownDirect = false)
-                AppPolicy.OnlyListed -> uids.takeIf { it.isNotEmpty() }?.let { ResolvedAppPolicy(MODE_PROXY_ONLY_LISTED, it, unknownDirect = true) }
+                AppPolicy.OnlyListed -> uids.takeIf { it.isNotEmpty() }?.let { ResolvedAppPolicy(MODE_PROXY_ONLY_LISTED, it, unknownDirect = false) }
                 AppPolicy.All -> ResolvedAppPolicy(MODE_NONE, IntArray(0), unknownDirect = false)
             }
         }
     }
 }
 
-/** Resolves and hot-swaps [perApp] onto [core]; returns null on success or the failure reason. */
+/** Resolves and hot-swaps [perApp] with [install]; returns null on success or the failure reason. */
 internal suspend fun pushAppRoutingPolicy(
-    core: HonkCore,
+    install: (ResolvedAppPolicy) -> Unit,
     opener: CoreOpener,
     host: TunHost,
     perApp: suspend () -> PerApp,
 ): FailureReason? {
     val policy = try {
-        ResolvedAppPolicy.resolve(perApp(), host.selfPackage, host.isLockdown, host::packageUid)
+        ResolvedAppPolicy.resolve(perApp(), host.selfPackage, host::packageUid)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
         return FailureReason.StartFailed
     } ?: return FailureReason.NoAllowedApps
     return try {
-        core.replaceAppRoutingPolicy(policy.mode, policy.uids, policy.unknownDirect)
+        install(policy)
         null
     } catch (e: CancellationException) {
         throw e

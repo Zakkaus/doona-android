@@ -64,6 +64,27 @@ class ServiceEngineRebuildTest {
     }
 
     @Test
+    fun aSaveOnAHeldTunnelWaitsForTheRebuildAndReportsItsFailure() = runBlocking {
+        start(engine, Dispatchers.IO.limitedParallelism(1))
+        core.startError = """{"kind":"config_invalid","diagnostics":[]}"""
+        engine.controller.rebuild()
+        withTimeout(5_000) { engine.status.first { it is Status.Failed && it.trafficHeld } }
+        core.startError = null
+        val failure = engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("gone"))).exceptionOrNull() as RebuildFailedException
+        assertEquals(Status.Failed(FailureReason.NoAllowedApps, trafficHeld = true, captureRequest = requested.single()), failure.failure)
+        assertEquals(failure.failure, engine.status.value)
+    }
+
+    @Test
+    fun aFailedHotSwapRecordsTheFailureReportedToTheSave() = runBlocking {
+        start(engine, Dispatchers.IO.limitedParallelism(1))
+        core.replacePolicyThrows = IllegalStateException()
+        val failure = engine.setPerApp(PerApp(AppPolicy.ExceptListed)).exceptionOrNull() as RebuildFailedException
+        assertEquals(FailureReason.StartFailed, failure.failure.reason)
+        assertEquals(failure.failure, (engine.status.value as Status.Running).rebuildFailure)
+    }
+
+    @Test
     fun aRebuildHonkRefusesHoldsTrafficAndConnectRetriesWithoutStartingAService() = runBlocking {
         val refusal = """{"kind":"config_invalid","diagnostics":[]}"""
         start(engine, Dispatchers.IO.limitedParallelism(1))

@@ -30,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowApplicationPackageManager
 import org.robolectric.shadows.ShadowVpnService
 
@@ -54,7 +55,23 @@ class VpnPackageInstallTest {
     }
 
     @Test
-    fun installingAListedPackageHotSwapsAllowListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.OnlyListed, ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, true)
+    fun enablingLockdownRestartsHonkOnTheSameTunWithTheSavedExclusions() = withService { service ->
+        install(LISTED, 10201)
+        savePolicy(AppPolicy.ExceptListed, setOf(LISTED))
+        val start = Intent(VpnService.SERVICE_INTERFACE)
+        service.onStartCommand(start, 0, 1)
+        awaitSession { it.status is Status.Running }
+
+        Shadow.extract<TestVpnPolicy>(service).lockdown = true
+        service.onStartCommand(start, 0, 2)
+        awaitSession { it.status is Status.Running }
+        assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start"), app.core.events)
+        assertEquals(1, app.establishCalls)
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201), false), app.core.appPolicies.last())
+    }
+
+    @Test
+    fun installingAListedPackageHotSwapsAllowListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.OnlyListed, ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, false)
 
     @Test
     fun installingAListedPackageHotSwapsExcludeListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.ExceptListed, ResolvedAppPolicy.MODE_BYPASS_LISTED, false)

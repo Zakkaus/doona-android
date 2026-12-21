@@ -18,12 +18,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Bounded exponential recovery backoff and timer ownership for one tunnel session (guarded by `TunnelController.lock`). */
 internal class RecoveryBackoff {
     private var delayMs = FIRST_RECOVERY_DELAY_MS
-    private var attempts = 0
     private var job: Job? = null
 
     fun reset() {
         delayMs = FIRST_RECOVERY_DELAY_MS
-        attempts = 0
     }
 
     fun cancel() {
@@ -35,28 +33,20 @@ internal class RecoveryBackoff {
         if (runningSinceMs != null && nowMs - runningSinceMs >= STABLE_SESSION_MS) reset()
     }
 
-    /** Returns the next retry delay in ms, or null once [MAX_RECOVERY_ATTEMPTS] retries have been spent. */
-    fun nextDelayMs(): Long? {
-        if (attempts >= MAX_RECOVERY_ATTEMPTS) return null
-        attempts++
-        return delayMs.also { delayMs = (it * 2).coerceAtMost(MAX_RECOVERY_DELAY_MS) }
-    }
+    fun nextDelayMs(): Long = delayMs.also { delayMs = (it * 2).coerceAtMost(MAX_RECOVERY_DELAY_MS) }
 
-    /** Schedules [onFire] after the next delay; returns false once [MAX_RECOVERY_ATTEMPTS] are exhausted. */
-    fun schedule(scope: CoroutineScope, lock: Any, onFire: () -> Unit): Boolean {
-        val wait = nextDelayMs() ?: return false
+    fun schedule(scope: CoroutineScope, lock: Any, onFire: () -> Unit) {
+        val wait = nextDelayMs()
         job = scope.launch {
             delay(wait)
             synchronized(lock) { onFire() }
         }
-        return true
     }
 
     companion object {
         const val FIRST_RECOVERY_DELAY_MS = 1_000L
         const val MAX_RECOVERY_DELAY_MS = 60_000L
         const val STABLE_SESSION_MS = 60_000L
-        const val MAX_RECOVERY_ATTEMPTS = 10
     }
 }
 

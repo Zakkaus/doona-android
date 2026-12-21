@@ -14,14 +14,14 @@ class AppRoutingTest {
         SELF to 10099,
     )
 
-    private fun resolve(policy: AppPolicy, lockdown: Boolean = false, vararg packages: String) =
-        ResolvedAppPolicy.resolve(PerApp(policy, packages.toSet()), SELF, lockdown, uids::get)
+    private fun resolve(policy: AppPolicy, vararg packages: String) =
+        ResolvedAppPolicy.resolve(PerApp(policy, packages.toSet()), SELF, uids::get)
 
     @Test
     fun allUsesModeNoneAndEmptyUids() {
         assertEquals(
             ResolvedAppPolicy(ResolvedAppPolicy.MODE_NONE, IntArray(0), unknownDirect = false),
-            resolve(AppPolicy.All, false, "org.mozilla.firefox"),
+            resolve(AppPolicy.All, "org.mozilla.firefox"),
         )
     }
 
@@ -29,30 +29,22 @@ class AppRoutingTest {
     fun exceptListedBypassesInstalledListedUidsAndExcludesSelf() {
         assertEquals(
             ResolvedAppPolicy(ResolvedAppPolicy.MODE_BYPASS_LISTED, intArrayOf(10101), unknownDirect = false),
-            resolve(AppPolicy.ExceptListed, false, "org.mozilla.firefox", SELF, "gone.app"),
+            resolve(AppPolicy.ExceptListed, "org.mozilla.firefox", SELF, "gone.app"),
         )
     }
 
     @Test
-    fun onlyListedProxiesOnlyInstalledListedUidsAndMarksUnknownDirect() {
+    fun onlyListedProxiesOnlyInstalledListedUidsAndKeepsUnknownOnHonkPolicy() {
         assertEquals(
-            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(10102), unknownDirect = true),
-            resolve(AppPolicy.OnlyListed, false, "com.example.chat", SELF, "gone.app"),
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(10102), unknownDirect = false),
+            resolve(AppPolicy.OnlyListed, "com.example.chat", SELF, "gone.app"),
         )
     }
 
     @Test
     fun onlyListedWithNoInstalledAppIsRefusedFailClosed() {
-        assertNull(resolve(AppPolicy.OnlyListed, false, "gone.app", SELF))
-        assertNull(resolve(AppPolicy.OnlyListed, false))
-    }
-
-    @Test
-    fun lockdownForcesModeNoneRegardlessOfSavedPerAppPolicy() {
-        val none = ResolvedAppPolicy(ResolvedAppPolicy.MODE_NONE, IntArray(0), unknownDirect = false)
-        assertEquals(none, resolve(AppPolicy.ExceptListed, lockdown = true, "org.mozilla.firefox"))
-        assertEquals(none, resolve(AppPolicy.OnlyListed, lockdown = true, "com.example.chat"))
-        assertEquals(none, resolve(AppPolicy.OnlyListed, lockdown = true, "gone.app"))
+        assertNull(resolve(AppPolicy.OnlyListed, "gone.app", SELF))
+        assertNull(resolve(AppPolicy.OnlyListed))
     }
 
     private companion object {

@@ -24,9 +24,6 @@ internal interface TunHost {
     /** The tun's MTU, which honk's start repeats; only a debug build may set another than the default. */
     val mtu: Int get() = TunRoutes.MTU
 
-    /** Whether Android Always-On Lockdown (`Block connections without VPN`) is currently active (cached, zero per-socket IPC). */
-    val isLockdown: Boolean get() = false
-
     /** The kernel UID of [name] for this user, or null when uninstalled or invisible. */
     fun packageUid(name: String): Int?
 

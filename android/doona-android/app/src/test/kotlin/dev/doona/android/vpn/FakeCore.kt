@@ -197,7 +197,6 @@ internal class FakeHost(
 
     override val selfPackage = SELF
     override var mtu = TunRoutes.MTU
-    override var isLockdown = false
     override val protector = SocketProtector { _, _ -> true }
     override val owners = ConnectionOwners { _, _, _, _, _ -> 10123 }
     override val hostResolver = HostResolver { null }

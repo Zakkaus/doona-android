@@ -267,12 +267,12 @@ class ServiceEngine internal constructor(
             return Result.failure(EngineException(ErrorCode.Internal))
         }
         val failure = sync?.await() ?: return Result.success(Unit)
-        return Result.failure(RebuildFailedException(Status.Failed(failure, captureRequest = controller.currentRequest)))
+        return Result.failure(RebuildFailedException(failure))
     }
 
     /** Whether a new flow needs Android's owner-UID lookup: foreground UI, Debug capture, unloaded policy, or per-app routing. */
     internal fun needsOwnerLookup(): Boolean =
-        foreground.value || debugCaptureActive() || !_perAppLoaded.value || settings.value.perApp.policy != AppPolicy.All
+        foreground.value || debugCaptureActive() || !_perAppLoaded.value || controller.policyNeedsOwnerLookup || settings.value.perApp.policy != AppPolicy.All
 
     private suspend fun sampleTraffic() {
         controller.session.collectLatest { session ->

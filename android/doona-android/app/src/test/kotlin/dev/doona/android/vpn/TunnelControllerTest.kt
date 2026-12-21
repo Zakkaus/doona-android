@@ -156,6 +156,16 @@ class TunnelControllerTest {
     }
 
     @Test
+    fun aStartInRecoveryReportsHonksOwnDiagnostics() {
+        core.state = HonkState.RECOVERY
+        core.startError = """{"kind":"config_invalid","diagnostics":[{"file":"config.dae","line":12}]}"""
+        start()
+        assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus(Status::ended))
+        assertEquals(core.startError, controller.session.value.startError)
+        assertEquals(listOf("start"), core.events)
+    }
+
+    @Test
     fun aStartHonkRefusedIsReportedOnceWithItsErrorAndClosesTheTun() {
         core.startError = REFUSAL
         start()

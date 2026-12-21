@@ -90,14 +90,14 @@ class TunnelRecoveryTest {
     }
 
     @Test
-    fun recoveryBackoffCapsAtTenAttemptsAndResetsAfterStableSession() {
+    fun recoveryBackoffCapsTheDelayAndResetsAfterStableSession() {
         val backoff = RecoveryBackoff()
-        val delays = List(RecoveryBackoff.MAX_RECOVERY_ATTEMPTS) { backoff.nextDelayMs() }
+        val delays = List(10) { backoff.nextDelayMs() }
         assertEquals(listOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L, 60_000L, 60_000L), delays)
-        assertNull(backoff.nextDelayMs())
+        assertEquals(60_000L, backoff.nextDelayMs())
 
         backoff.resetIfStable(0L, RecoveryBackoff.STABLE_SESSION_MS - 1)
-        assertNull(backoff.nextDelayMs())
+        assertEquals(60_000L, backoff.nextDelayMs())
 
         backoff.resetIfStable(0L, RecoveryBackoff.STABLE_SESSION_MS)
         assertEquals(1_000L, backoff.nextDelayMs())
@@ -124,6 +124,16 @@ class TunnelRecoveryTest {
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start"), core.events)
         assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = request), result.status)
         assertEquals(listOf(1, 0), host.tuns.map { it.closeCount })
+    }
+
+    @Test
+    fun aRebuildDuringForegroundCannotSupersedeTheSystemStart() = runBlocking {
+        val request = controller.startSystem(host) {
+            assertNull(controller.rebuild())
+            null
+        }
+        assertNotNull(request)
+        assertEquals(request, harness.awaitSession { it.status is Status.Running }.generation)
     }
 
     @Test

@@ -1,7 +1,6 @@
 package dev.doona.android.vpn
 
 import dev.doona.android.data.network.BootstrapDns
-import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.report.VpnStopCause
 import kotlinx.coroutines.CompletableDeferred
@@ -15,7 +14,7 @@ internal sealed interface TunnelCommand {
     data class RefreshDns(val epoch: Long, val dns: BootstrapDns) : TunnelCommand
 
     data class SyncAppRouting(
-        val result: CompletableDeferred<FailureReason?>? = null,
+        val result: CompletableDeferred<Status.Failed?>? = null,
         val failOnNoAllowed: Boolean = false,
     ) : TunnelCommand
 }

@@ -151,8 +151,11 @@ internal class DoonaVpnService :
             return START_REDELIVER_INTENT
         }
         if (session.open) {
-            sessionPolicy = vpnPolicy()
-            engine.controller.syncAppRouting()
+            val policy = vpnPolicy()
+            val enteringLockdown = policy.lockdown && sessionPolicy?.lockdown == false
+            sessionPolicy = policy
+            // A policy swap leaves existing AppDirect connections open.
+            if (enteringLockdown) engine.controller.rebuild() else engine.controller.syncAppRouting()
         }
         return START_STICKY
     }
@@ -276,8 +279,6 @@ internal class DoonaVpnService :
     override val selfPackage: String get() = packageName
 
     override val mtu: Int get() = tunMtu()
-
-    override val isLockdown: Boolean get() = sessionPolicy?.lockdown == true
 
     override fun packageUid(name: String): Int? = try {
         @Suppress("DEPRECATION") // The flags overload needs API 33.

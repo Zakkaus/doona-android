@@ -271,6 +271,15 @@ class ServiceEngineTest {
     }
 
     @Test
+    fun aStartAfterHonkLeavesRecoveryInstallsThePolicyBeforeRefresh() = runBlocking {
+        openedInRecovery()
+        engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("a"))).getOrThrow()
+        connected()
+        assertEquals(listOf("replaceAppRoutingPolicy", "start"), core.events)
+        assertEquals(listOf(10100), core.appPolicies.single().uids)
+    }
+
+    @Test
     fun aRestoreAtColdStartWithTheVpnOffDoesNotConnectAndMakesTheEngineReady() = runBlocking {
         openedInRecovery()
         engine.restore(OFFER, VpnNotifications.NO_REQUEST)
@@ -456,6 +465,20 @@ class ServiceEngineTest {
     @Test
     fun aSaveWithNoTunnelToRebuildSucceedsAtOnce() = runBlocking {
         assertTrue(engine.setPerApp(PerApp(AppPolicy.ExceptListed, setOf("a"))).isSuccess)
+    }
+
+    @Test
+    fun backgroundOwnerLookupsStayOnUntilHonkAcceptsAllApps() = runBlocking {
+        foreground.value = false
+        engine.launch(Dispatchers.IO.limitedParallelism(1))
+        connected()
+        engine.setPerApp(PerApp(AppPolicy.ExceptListed, setOf("a"))).getOrThrow()
+        core.replacePolicyThrows = IllegalStateException()
+        assertTrue(engine.setPerApp(PerApp()).isFailure)
+        assertTrue(engine.needsOwnerLookup())
+        core.replacePolicyThrows = null
+        engine.setPerApp(PerApp()).getOrThrow()
+        assertFalse(engine.needsOwnerLookup())
     }
 
     @Test
