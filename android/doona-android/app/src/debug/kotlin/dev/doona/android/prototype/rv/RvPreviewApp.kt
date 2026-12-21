@@ -73,6 +73,7 @@ import dev.doona.android.feature.onboarding.RvWelcome
 import dev.doona.android.feature.perapp.RvPerAppScreen
 import dev.doona.android.feature.perapp.RvSave
 import dev.doona.android.feature.settings.RV_DEBUG_HOURS
+import dev.doona.android.feature.settings.RvDisguiseScreen
 import dev.doona.android.feature.settings.RvLanguageScreen
 import dev.doona.android.feature.settings.RvLicenseText
 import dev.doona.android.feature.settings.RvLicensesScreen
@@ -260,6 +261,8 @@ private fun RvSamplePage(
         PERAPP, LICENSES, LICENSE -> AboutAppsPage(route, settings, onSettings, pages)
 
         RvSettingsPreviewRoutes.LANGUAGE -> RvLanguageScreen(settings.language, rvSystemLanguage(), { onSettings(settings.copy(language = it)) }, onBack = pages.pop)
+
+        RvSettingsPreviewRoutes.DISGUISE -> RvDisguiseScreen(settings.disguise, { onSettings(settings.copy(disguise = it)) }, onBack = pages.pop)
 
         in RvSettingsPreviewRoutes.all -> RvSettingsPreview(route, settings, onSettings, pages.push, pages.pop, level, selectLevel)
 

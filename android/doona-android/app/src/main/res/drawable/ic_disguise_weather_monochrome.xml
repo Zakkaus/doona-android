@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disguise icon, sun, cloud and rain: themed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M57.71,37.1A9,9 0 0 1 71.78,48.29"
+        android:strokeColor="#000000"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54.95,33.45L52.48,30.98M64.5,29.5L64.5,26M74.05,33.45L76.52,30.98M78,43L81.5,43"
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M31.5,58a9,9 0 1 1 18,0a9,9 0 1 1 -18,0zM39,53a12.5,12.5 0 1 1 25,0a12.5,12.5 0 1 1 -25,0zM55,58.5a8.5,8.5 0 1 1 17,0a8.5,8.5 0 1 1 -17,0zM40.51,55h22.98a0.01,0.01 0 0 1 0.01,0.01v11.98a0.01,0.01 0 0 1 -0.01,0.01h-22.98a0.01,0.01 0 0 1 -0.01,-0.01v-11.98a0.01,0.01 0 0 1 0.01,-0.01z"
+        android:fillColor="#000000" />
+    <path
+        android:pathData="M42.5,72l-2,5M52.5,72l-2,5M62.5,72l-2,5"
+        android:strokeColor="#000000"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

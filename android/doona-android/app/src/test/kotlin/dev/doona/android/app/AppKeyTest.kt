@@ -17,7 +17,7 @@ class AppKeyTest {
     private val keys: List<AppKey> = listOf(
         ActivityKey, PoliciesKey, SettingsKey, ConnectionsKey, ConnectionKey("c-1"), TrafficKey(), TrafficKey(upload = true), StatsKey, NodesKey, NodeSearchKey, NodeKey("n-1"), GroupKey("g-Proxy"),
         GroupEditKey("g-Proxy"), GroupNewKey, GroupMembersKey("g-Proxy"), GroupMembersKey(null), GroupOptionKey("g-Proxy", "Default"), GroupOptionKey(null, "Exit"), MainNodeChoiceKey, RulesKey, RuleEditKey("traffic:0"), RuleEditKey(null), TemplateKey, ServiceRulesKey, TemplateImpactKey("t-1", blockAds = true, blockQuic = false), EffectiveConfigKey, RouteTraceKey, SubscriptionsKey, SubAddKey, SubIntervalKey("s1"),
-        SubDetailKey("s-1"), PerAppKey, ReportKey, AboutKey, LanguageKey, IntervalKey, LabKey, BackgroundKey, ThemeKey, DnsKey, DnsServersKey, DnsRulesKey, DnsRuleEditKey("request", "dns_request:0"), DnsRuleEditKey("response", null), DiagnosticsKey, DiagPageKey("Flows"), DiagFlowMapKey, DnsRecordKey(3), DnsCacheEntryKey("example.com.", "A"), FlowKey("f-1"), LicensesKey, OtherLicensesKey,
+        SubDetailKey("s-1"), PerAppKey, ReportKey, AboutKey, LanguageKey, DisguiseKey, IntervalKey, LabKey, BackgroundKey, ThemeKey, DnsKey, DnsServersKey, DnsRulesKey, DnsRuleEditKey("request", "dns_request:0"), DnsRuleEditKey("response", null), DiagnosticsKey, DiagPageKey("Flows"), DiagFlowMapKey, DnsRecordKey(3), DnsCacheEntryKey("example.com.", "A"), FlowKey("f-1"), LicensesKey, OtherLicensesKey,
         LicenseTextKey(0), LogLevelKey, GeoIntervalKey, GeoDataKey, ConfigKey, ConfigSkippedKey, ConfigSourceKey("config.dae"), ConfigDiffKey("config.dae", 3),
         ConfigHistoryKey, ConfigRevisionKey(2147483648L),
     )

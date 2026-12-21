@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disguise icon, a flashlight. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="35">
+        <path
+            android:pathData="M44,40l-5,-12h30l-5,12z"
+            android:fillColor="#F6D36B" />
+        <path
+            android:pathData="M47,56h14v21a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4z"
+            android:fillColor="#CBC5DD" />
+        <path
+            android:pathData="M42,43h24v5l-5,8h-14l-5,-8z"
+            android:fillColor="#F1EFF6" />
+        <path
+            android:pathData="M42,39h24a2,2 0 0 1 2,2v2a2,2 0 0 1 -2,2h-24a2,2 0 0 1 -2,-2v-2a2,2 0 0 1 2,-2z"
+            android:fillColor="#9D93BC" />
+        <path
+            android:pathData="M54,60a2.2,2.2 0 0 1 2.2,2.2v4.6a2.2,2.2 0 0 1 -4.4,0v-4.6a2.2,2.2 0 0 1 2.2,-2.2z"
+            android:fillColor="#D64545" />
+    </group>
+</vector>

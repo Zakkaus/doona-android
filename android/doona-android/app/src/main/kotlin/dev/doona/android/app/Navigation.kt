@@ -165,6 +165,9 @@ data object AboutKey : AppKey
 data object LanguageKey : AppKey
 
 @Serializable
+data object DisguiseKey : AppKey
+
+@Serializable
 data object IntervalKey : AppKey
 
 @Serializable

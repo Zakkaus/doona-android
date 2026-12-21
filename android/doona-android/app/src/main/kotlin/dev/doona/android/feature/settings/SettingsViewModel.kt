@@ -9,6 +9,7 @@ import dev.doona.android.engine.Engine
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvAppearance
+import dev.doona.android.feature.model.RvDisguise
 import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvGeoInterval
 import dev.doona.android.feature.model.RvGeoUpdate
@@ -72,7 +73,7 @@ internal class SettingsViewModel(
     private val followFor: Duration = 10.minutes,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-    private val local = MutableStateFlow(Local(language = RvLanguage.of(store.languageTags())))
+    private val local = MutableStateFlow(Local(language = RvLanguage.of(store.languageTags()), disguise = store.disguise()))
     private var geoJob: Job? = null
     private var subscriptionAutoUpdateWrite: Job? = null
 
@@ -88,6 +89,7 @@ internal class SettingsViewModel(
                     appearance = prefs.appearance,
                     dns = rvDnsUpstream(local.dnsServer),
                     language = local.language,
+                    disguise = local.disguise,
                     tileAdded = prefs.tileAdded,
                     geoInterval = local.geoInterval,
                     tileSheet = local.tileSheet,
@@ -159,11 +161,11 @@ internal class SettingsViewModel(
     }
 
     /**
-     * The page shows again: the language may have changed in Android's settings meanwhile, the DNS servers on DNS's
-     * page, and honk may have started, stopped or updated the data by itself.
+     * The page shows again: the language may have changed in Android's settings meanwhile, the icon on 偽裝圖示, the
+     * DNS servers on DNS's page, and honk may have started, stopped or updated the data by itself.
      */
     fun onResume() {
-        local.update { it.copy(language = RvLanguage.of(store.languageTags())) }
+        local.update { it.copy(language = RvLanguage.of(store.languageTags()), disguise = store.disguise()) }
         load()
     }
 
@@ -245,13 +247,14 @@ internal class SettingsViewModel(
     )
 
     /**
-     * What the ViewModel itself holds: the language as last read, the tile sheet, the fallback DNS server ([dnsServer],
+     * What the ViewModel itself holds: the language and the icon as last read, the tile sheet, the fallback DNS server ([dnsServer],
      * null until read), honk's geo data as last read (null while honk does not answer), its schedule ([geoInterval],
      * null until honk first answers), the update's own outcome while it runs or after it failed ([geoAsked]), whether honk takes an update request ([geoCanUpdate], true until honk says it does not), honk's
      * switch for scheduled subscription fetches (null while honk has none), and where 檢查更新 stands ([update]).
      */
     private data class Local(
         val language: RvLanguage,
+        val disguise: RvDisguise,
         val tileSheet: Boolean = false,
         val dnsServer: String? = null,
         val configRev: Long? = null,

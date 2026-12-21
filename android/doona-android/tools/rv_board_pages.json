@@ -735,6 +735,11 @@
   "screen": "settings-language"
  },
  {
+  "page": "偽裝圖示",
+  "state": "正常",
+  "screen": "settings-disguise"
+ },
+ {
   "page": "DNS",
   "state": "正常",
   "screen": "settings-dns"

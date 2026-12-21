@@ -31,6 +31,18 @@
     <string name="rv_settings_theme_dark">深色</string>
     <string name="rv_settings_theme_black">纯黑</string>
     <string name="rv_settings_language">语言</string>
+    <string name="rv_settings_disguise">伪装图标</string>
+    <string name="rv_disguise_calculator">计算器</string>
+    <string name="rv_disguise_notes">备忘录</string>
+    <string name="rv_disguise_weather">天气</string>
+    <string name="rv_disguise_clock">时钟</string>
+    <string name="rv_disguise_compass">指南针</string>
+    <string name="rv_disguise_files">文件</string>
+    <string name="rv_disguise_flashlight">手电筒</string>
+    <string name="rv_disguise_footnote">系统的应用列表、VPN 对话框和通知仍显示 doona 的名称与图标，无法更改。</string>
+    <string name="rv_disguise_confirm_title">将图标换成“%1$s”？</string>
+    <string name="rv_disguise_confirm_body">主屏幕可能需要几秒才会更新。若图标从主屏幕消失，请重新添加。</string>
+    <string name="rv_disguise_confirm">更换</string>
 
     <string name="rv_settings_group_advanced">高级</string>
     <string name="rv_settings_log_level">日志级别</string>

@@ -271,15 +271,15 @@ class RvUpdateShotTest {
          * so every state ends as 設定's own golden does; a failed check has no banner, its row only, and wraps its line
          * at fs200. A frame is a whole dp, rounded up.
          */
-        const val WHOLE = "+h2590dp"
-        const val WHOLE_FS115 = "+h2631dp"
-        const val WHOLE_FS200 = "+h3356dp"
-        const val NEW_WHOLE = "+h2747dp"
-        const val NEW_WHOLE_FS115 = "+h2793dp"
-        const val NEW_WHOLE_FS200 = "+h3589dp"
+        const val WHOLE = "+h2672dp"
+        const val WHOLE_FS115 = "+h2713dp"
+        const val WHOLE_FS200 = "+h3464dp"
+        const val NEW_WHOLE = "+h2829dp"
+        const val NEW_WHOLE_FS115 = "+h2875dp"
+        const val NEW_WHOLE_FS200 = "+h3697dp"
         const val FAILED_WHOLE = WHOLE
         const val FAILED_WHOLE_FS115 = WHOLE_FS115
-        const val FAILED_WHOLE_FS200 = "+h3397dp"
+        const val FAILED_WHOLE_FS200 = "+h3505dp"
 
         const val VERSION = "0.1.0"
 

@@ -85,6 +85,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
             notifySettings = system::openNotificationSettings,
             background = nav.background,
             geoData = nav.geoData,
+            disguise = nav.disguise,
         )
     }
     val failedNotification = viewModel.failedNotification.collectAsStateWithLifecycle().value
@@ -153,6 +154,16 @@ internal fun LanguageRoute(store: SettingsStore, onBack: () -> Unit, system: RvL
         store.setLanguageTags(language.tag)
         selected = RvLanguage.of(store.languageTags())
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) activity?.recreate()
+    }, onBack)
+}
+
+/** 偽裝圖示: the launcher entry Android has enabled; a confirmed choice goes to Android, and the page shows what it then has. */
+@Composable
+internal fun DisguiseRoute(store: SettingsStore, onBack: () -> Unit) {
+    var selected by remember(store) { mutableStateOf(store.disguise()) }
+    RvDisguiseScreen(selected, {
+        store.setDisguise(it)
+        selected = store.disguise()
     }, onBack)
 }
 

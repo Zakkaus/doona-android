@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disguise icon, a page and a pencil: themed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M71,43v-2l-11,-11h-23a4,4 0 0 0 -4,4v40a4,4 0 0 0 4,4h5"
+        android:strokeColor="#000000"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M43,46h16M43,55h9"
+        android:strokeColor="#000000"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <group
+        android:pivotX="54"
+        android:pivotY="52"
+        android:rotation="40"
+        android:translateX="10"
+        android:translateY="8">
+        <path
+            android:pathData="M50.5,32h7v34l-3.5,8l-3.5,-8z"
+            android:fillColor="#000000" />
+    </group>
+</vector>

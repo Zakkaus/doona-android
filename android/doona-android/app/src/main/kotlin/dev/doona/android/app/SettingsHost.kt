@@ -33,9 +33,11 @@ import dev.doona.android.feature.diagnostics.DnsCacheEntryRoute
 import dev.doona.android.feature.diagnostics.DnsRecordRoute
 import dev.doona.android.feature.diagnostics.RvDiagPageKind
 import dev.doona.android.feature.model.RvAppearance
+import dev.doona.android.feature.model.RvDisguise
 import dev.doona.android.feature.model.RvThemeMode
 import dev.doona.android.feature.report.AppReportFacts
 import dev.doona.android.feature.report.ReportRoute
+import dev.doona.android.feature.settings.DisguiseRoute
 import dev.doona.android.feature.settings.DnsRoute
 import dev.doona.android.feature.settings.DnsRuleEditRoute
 import dev.doona.android.feature.settings.DnsRulesRoute
@@ -73,7 +75,7 @@ import java.io.IOException
 
 /**
  * 設定's store in the app: [settings] for the switches and theme, [tile] for the quick settings
- * tile, Android's per-app locale list for the language. Each set is launched in [writes], the app's main-thread scope:
+ * tile, Android's per-app locale list for the language, [LauncherIcon] for 偽裝圖示. Each set is launched in [writes], the app's main-thread scope:
  * a page's own scope is cancelled when the user leaves it, which could drop a choice made just before; a launch there
  * starts at once, so DataStore queues the edits in the order they were asked for.
  */
@@ -100,6 +102,10 @@ internal class AppSettingsStore(
     override fun setLanguageTags(tags: String) {
         LanguageSettings.setLanguageTags(context, tags)
     }
+
+    override fun disguise(): RvDisguise = LauncherIcon.current(context)
+
+    override fun setDisguise(disguise: RvDisguise) = LauncherIcon.set(context, disguise)
 
     override fun setNotifyOnDrop(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setNotifyOnDrop(enabled) }
 
@@ -209,7 +215,7 @@ internal val HONK_REVISION = BuildInfo.HONK_REVISION.take(8)
 
 /**
  * 設定 and the pages it opens, as the app's back stack entries: 回報問題, 日誌等級, GeoIP/GeoSite's 自動更新, 關於, 主題,
- * 語言, 更新間隔, 實驗室, DNS, 授權 and each licence's text; 生效設定 opens P4's page, the app's [EffectiveConfigKey].
+ * 語言, 偽裝圖示, 更新間隔, 實驗室, DNS, 授權 and each licence's text; 生效設定 opens P4's page, the app's [EffectiveConfigKey].
  * 關於's 隱私 opens the repository's privacy notice in the browser.
  */
 internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<NavKey>, engine: Engine, version: String, onTab: (Int) -> Unit) {
@@ -227,6 +233,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
                 about = { backStack.push(AboutKey) },
                 theme = { backStack.push(ThemeKey) },
                 language = { backStack.push(LanguageKey) },
+                disguise = { backStack.push(DisguiseKey) },
                 interval = { backStack.push(IntervalKey) },
                 lab = { backStack.push(LabKey) },
                 diagnostics = { backStack.push(DiagnosticsKey) },
@@ -274,6 +281,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
         DnsRuleEditRoute(nativeApi(), key.list == dnsList(true), key.ruleId, onBack = { backStack.pop(key) }, onOpenSource = { path, line -> backStack.push(ConfigSourceKey(path, line)) })
     }
     entry<LanguageKey> { key -> LanguageRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
+    entry<DisguiseKey> { key -> DisguiseRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
     // 自訂 has no page yet (plan 8: built, not hidden).
     entry<IntervalKey> { key -> IntervalRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
     entry<LabKey> { key ->

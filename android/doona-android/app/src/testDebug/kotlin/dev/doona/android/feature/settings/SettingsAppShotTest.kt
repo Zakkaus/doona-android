@@ -93,7 +93,7 @@ class SettingsAppShotTest {
     fun settingsLight() = compose.app("settings", dark = false, whole = true, content = settingsPage())
 
     @Test
-    @Config(qualifiers = "zh-rCN-w412dp-h2590dp-notnight-xhdpi")
+    @Config(qualifiers = "zh-rCN-w412dp-h2672dp-notnight-xhdpi")
     fun settingsSimplified() = compose.app("settings-zh-cn", whole = true, content = settingsPage())
 
     @Test
@@ -365,7 +365,7 @@ class SettingsAppEnShotTest {
     val compose = createComposeRule()
 
     @Test
-    @Config(qualifiers = "+h2600dp")
+    @Config(qualifiers = "+h2682dp")
     fun settings() = compose.app("settings-en", dark = false, whole = true, content = settingsPage())
 
     @Test fun lab() = compose.app("settings-lab-en", dark = false, whole = true) { LabRoute(FakeSettingsStore(), onBack = {}, onRestart = {}) }
@@ -501,7 +501,7 @@ private object NoSystem : SettingsSystem {
 private fun noNav() = SettingsNav({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, config = {}, diagnostics = {})
 
 /** As tall as each page at each font size, as its approved golden (RvLabShotTest's approved 設定, RvReportShotTest). */
-private const val LONG_PAGE = "+h2590dp"
+private const val LONG_PAGE = "+h2672dp"
 
 /** 主題 whole: the window the page fills at 1× and 2×. */
 private const val THEME_PAGE = "+h989dp"
@@ -511,8 +511,8 @@ private const val THEME_PAGE_FS200 = "+h1113dp"
 private const val WEEK_HOURS = 168
 
 private const val TYPED = "1.1.1.1"
-private const val LONG_PAGE_FS115 = "+h2631dp"
-private const val LONG_PAGE_FS200 = "+h3356dp"
+private const val LONG_PAGE_FS115 = "+h2713dp"
+private const val LONG_PAGE_FS200 = "+h3464dp"
 
 private fun ComposeContentTestRule.openModes() {
     onNodeWithText("模式").performClick()

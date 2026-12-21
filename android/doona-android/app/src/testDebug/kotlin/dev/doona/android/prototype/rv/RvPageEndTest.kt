@@ -22,6 +22,7 @@ import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.activity.RvActivityNotice
 import dev.doona.android.feature.activity.rvActivityBanner
+import dev.doona.android.feature.model.RvDisguise
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRouteMode
@@ -33,6 +34,7 @@ import dev.doona.android.feature.report.RvRedaction
 import dev.doona.android.feature.report.RvReportBuild
 import dev.doona.android.feature.report.RvReportScreen
 import dev.doona.android.feature.settings.RvAboutScreen
+import dev.doona.android.feature.settings.RvDisguiseScreen
 import dev.doona.android.feature.settings.RvLanguageScreen
 import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.feature.settings.RvLogLevelScreen
@@ -128,6 +130,7 @@ class RvPageEndTest {
             Page("關於") { RvAboutScreen(rvSampleVersions, onBack = {}, routes = rvAboutRoutes()) },
             Page("日誌等級") { RvLogLevelScreen(RvLogLevel.Info, onSelect = {}, onBack = {}) },
             Page("語言") { RvLanguageScreen(RvLanguage.TraditionalChinese, RvLanguage.TraditionalChinese, onSelect = {}, onBack = {}) },
+            Page("偽裝圖示") { RvDisguiseScreen(RvDisguise.Doona, onSelect = {}, onBack = {}) },
             Page("新增服務規則") { RvServiceRulesPage(onBack = {}) },
         ),
     )

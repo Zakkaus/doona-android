@@ -23,7 +23,7 @@ class BaselineProfileGenerator {
         startActivityAndWait(
             Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
-                .setComponent(ComponentName(app, "dev.doona.android.app.MainActivity"))
+                .setComponent(ComponentName(app, "dev.doona.android.app.LauncherDoona"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
     }

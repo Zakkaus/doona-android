@@ -62,6 +62,7 @@ import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvPerApp
 import dev.doona.android.feature.model.RvSettingsState
+import dev.doona.android.icons.R as IconsR
 
 /**
  * The 設定 tab in Revolut's settings language (§13, with the Security page's hero), the owner's S1 (rv-fix-4e): the
@@ -118,7 +119,7 @@ internal fun RvSettingsScreen(
                 RvSettingsColumn {
                     ConnectionGroup(state, onChange, routes, perAppLoaded)
                     SubscriptionGroup(state, onChange, routes)
-                    AppearanceGroup(state, onOpenTheme, routes.language)
+                    AppearanceGroup(state, onOpenTheme, routes)
                     AdvancedGroup(state, routes, configRev, dnsLoaded, logLevel)
                     RvUpdateGroup(version, update, routes.checkUpdate, geoData, routes.geoUpdate, routes.lab, state.geoInterval, routes.geoInterval, routes.geoData)
                     RvAboutEntry(version, routes.about)
@@ -222,6 +223,7 @@ internal class RvSettingsRoutes(
     val notifySettings: () -> Unit = {},
     val background: () -> Unit = {},
     val geoData: () -> Unit = {},
+    val disguise: () -> Unit = {},
 )
 
 /**
@@ -313,11 +315,12 @@ private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState
 }
 
 @Composable
-private fun AppearanceGroup(state: RvSettingsState, onOpenTheme: () -> Unit, onOpenLanguage: () -> Unit) {
+private fun AppearanceGroup(state: RvSettingsState, onOpenTheme: () -> Unit, routes: RvSettingsRoutes) {
     RvSettingsSection(stringResource(R.string.rv_settings_group_appearance))
     RvSettingsCard {
         RvSettingsNavRow(stringResource(R.string.rv_settings_theme), R.drawable.rv_settings_ic_palette, onOpenTheme, stringResource(state.appearance.mode.label))
-        RvSettingsNavRow(stringResource(R.string.rv_settings_language), R.drawable.rv_settings_ic_language, onOpenLanguage, stringResource(state.language.label))
+        RvSettingsNavRow(stringResource(R.string.rv_settings_language), R.drawable.rv_settings_ic_language, routes.language, stringResource(state.language.label))
+        RvSettingsNavRow(stringResource(R.string.rv_settings_disguise), IconsR.drawable.sym_theater_comedy, routes.disguise, stringResource(state.disguise.label))
     }
 }
 

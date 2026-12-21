@@ -7,6 +7,12 @@
         android:label="@string/profile_app_name"
         tools:replace="android:label">
 
+        <activity-alias
+            android:name=".app.LauncherDoona"
+            android:label="@string/profile_app_name"
+            android:targetActivity=".app.MainActivity"
+            tools:replace="android:label" />
+
         <service
             android:name=".vpn.ToggleTileService"
             android:label="@string/profile_app_name"

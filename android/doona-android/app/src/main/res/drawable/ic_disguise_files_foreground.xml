@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disguise icon, a folder. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M36,37h12a3,3 0 0 1 2.2,1l3.3,4h18.5a4,4 0 0 1 4,4v24a4,4 0 0 1 -4,4h-36a4,4 0 0 1 -4,-4v-29a4,4 0 0 1 4,-4z"
+        android:fillColor="#2C6E6B" />
+    <path
+        android:pathData="M39.5,45h29a1.5,1.5 0 0 1 1.5,1.5v11a1.5,1.5 0 0 1 -1.5,1.5h-29a1.5,1.5 0 0 1 -1.5,-1.5v-11a1.5,1.5 0 0 1 1.5,-1.5z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M32,53h44v17a4,4 0 0 1 -4,4h-36a4,4 0 0 1 -4,-4z"
+        android:fillColor="#43A19B" />
+    <path
+        android:pathData="M48,63h12"
+        android:strokeColor="#E6F4F2"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

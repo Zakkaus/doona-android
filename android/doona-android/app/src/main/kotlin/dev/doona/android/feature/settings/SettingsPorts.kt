@@ -1,6 +1,7 @@
 package dev.doona.android.feature.settings
 
 import dev.doona.android.feature.model.RvAppearance
+import dev.doona.android.feature.model.RvDisguise
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -39,6 +40,11 @@ internal interface SettingsStore {
 
     /** Sets the per-app locale list ([RvLanguage.tag][dev.doona.android.feature.model.RvLanguage.tag]); Android then shows the app again. */
     fun setLanguageTags(tags: String)
+
+    /** The icon and name the home screen shows, which Android keeps. */
+    fun disguise(): RvDisguise
+
+    fun setDisguise(disguise: RvDisguise)
 
     fun setNotifyOnDrop(enabled: Boolean, saved: (Boolean) -> Unit = {})
 
@@ -100,7 +106,7 @@ internal fun interface ReleaseCheck {
 
 /**
  * The pages 設定 opens, which the app's navigation owns: 依 App, the DNS server, the effective config, 回報問題, 日誌等級,
- * GeoIP/GeoSite and its 自動更新, 關於, 主題, 語言, 更新間隔, 實驗室 and 診斷.
+ * GeoIP/GeoSite and its 自動更新, 關於, 主題, 語言, 偽裝圖示, 更新間隔, 實驗室 and 診斷.
  */
 internal class SettingsNav(
     val perApp: () -> Unit,
@@ -118,4 +124,5 @@ internal class SettingsNav(
     val diagnostics: () -> Unit,
     val background: () -> Unit = {},
     val geoData: () -> Unit = {},
+    val disguise: () -> Unit = {},
 )

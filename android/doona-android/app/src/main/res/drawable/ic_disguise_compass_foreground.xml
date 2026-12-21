@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disguise icon, a compass. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M30,54a24,24 0 1 1 48,0a24,24 0 1 1 -48,0z"
+        android:fillColor="#F3ECDC"
+        android:strokeColor="#C39A4E"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,36v3M54,69v3M36,54h3M69,54h3"
+        android:strokeColor="#23513F"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="35">
+        <path
+            android:pathData="M54,38l6,16h-12z"
+            android:fillColor="#C53A32" />
+        <path
+            android:pathData="M54,70l6,-16h-12z"
+            android:fillColor="#5B6B66" />
+    </group>
+    <path
+        android:pathData="M51.8,54a2.2,2.2 0 1 1 4.4,0a2.2,2.2 0 1 1 -4.4,0z"
+        android:fillColor="#F3ECDC" />
+</vector>

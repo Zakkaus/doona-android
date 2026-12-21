@@ -1,6 +1,7 @@
 package dev.doona.android.feature.settings
 
 import dev.doona.android.feature.model.RvAppearance
+import dev.doona.android.feature.model.RvDisguise
 import dev.doona.android.feature.model.RvThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -36,6 +37,14 @@ internal class FakeSettingsStore(
 
     override fun setLanguageTags(tags: String) {
         languages = tags
+    }
+
+    private var worn = RvDisguise.Doona
+
+    override fun disguise(): RvDisguise = worn
+
+    override fun setDisguise(disguise: RvDisguise) {
+        worn = disguise
     }
 
     override fun setNotifyOnDrop(enabled: Boolean, saved: (Boolean) -> Unit) {

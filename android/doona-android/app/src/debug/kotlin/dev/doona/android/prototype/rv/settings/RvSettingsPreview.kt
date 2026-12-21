@@ -47,20 +47,21 @@ import kotlinx.coroutines.delay
 
 /**
  * The 設定 sub-page samples in the preview, reached by route (the `page` or `stack` extra of the sample's activity) or
- * from 設定's rows once they are wired. 語言 is one: 設定's row pushes it, and the preview app draws it over 設定's
- * state, so this file only names its route. 回報問題 is the preview's `report` page ([RvReportSample]); 設定's update
+ * from 設定's rows once they are wired. 語言 and 偽裝圖示 are two: 設定's rows push them, and the preview app draws
+ * them over 設定's state, so this file only names their routes. 回報問題 is the preview's `report` page ([RvReportSample]); 設定's update
  * check is [rvUpdateSample]. DNS, 設定檔 and 診斷's pages each have their own routes ([RvDnsPreviewRoutes],
  * [RvConfigPreviewRoutes], [RvDiagPreviewRoutes]).
  */
 internal object RvSettingsPreviewRoutes {
     const val ABOUT = "about"
     const val LANGUAGE = "language"
+    const val DISGUISE = "disguise"
     const val INTERVAL = "interval"
     const val GEO_INTERVAL = "geo-interval"
     const val LAB = "lab"
     const val DIAGNOSTICS = "diagnostics"
     const val LOG_LEVEL = "log-level"
-    val all = setOf(ABOUT, LANGUAGE, INTERVAL, GEO_INTERVAL, LAB, DIAGNOSTICS, LOG_LEVEL) + RvDnsPreviewRoutes.all + RvConfigPreviewRoutes.all + RvDiagPreviewRoutes.all
+    val all = setOf(ABOUT, LANGUAGE, DISGUISE, INTERVAL, GEO_INTERVAL, LAB, DIAGNOSTICS, LOG_LEVEL) + RvDnsPreviewRoutes.all + RvConfigPreviewRoutes.all + RvDiagPreviewRoutes.all
 }
 
 /**
@@ -86,6 +87,7 @@ internal fun RvSettingsPage(settings: RvSettingsState, onSettings: (RvSettingsSt
         about = { push(RvSettingsPreviewRoutes.ABOUT) },
         checkUpdate = update.check,
         language = { push(RvSettingsPreviewRoutes.LANGUAGE) },
+        disguise = { push(RvSettingsPreviewRoutes.DISGUISE) },
         interval = { push(RvSettingsPreviewRoutes.INTERVAL) },
         lab = { push(RvSettingsPreviewRoutes.LAB) },
         diagnostics = { push(RvSettingsPreviewRoutes.DIAGNOSTICS) },

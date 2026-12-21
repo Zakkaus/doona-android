@@ -1,5 +1,6 @@
 package dev.doona.android.feature.model
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import dev.doona.android.R
@@ -30,6 +31,18 @@ internal enum class RvLanguage(@StringRes val label: Int, val tag: String) {
 
         private val TRADITIONAL_REGIONS = setOf("TW", "HK", "MO")
     }
+}
+
+/** What the home screen shows the app as: doona's own icon and name, or another app's ([icon], [label]). */
+internal enum class RvDisguise(@DrawableRes val icon: Int, @StringRes val label: Int) {
+    Doona(R.mipmap.ic_launcher, R.string.app_name),
+    Calculator(R.mipmap.ic_disguise_calculator, R.string.rv_disguise_calculator),
+    Notes(R.mipmap.ic_disguise_notes, R.string.rv_disguise_notes),
+    Weather(R.mipmap.ic_disguise_weather, R.string.rv_disguise_weather),
+    Clock(R.mipmap.ic_disguise_clock, R.string.rv_disguise_clock),
+    Compass(R.mipmap.ic_disguise_compass, R.string.rv_disguise_compass),
+    Files(R.mipmap.ic_disguise_files, R.string.rv_disguise_files),
+    Flashlight(R.mipmap.ic_disguise_flashlight, R.string.rv_disguise_flashlight),
 }
 
 /** Which theme the app wears: the system's, light, dark, or dark on pure black. */
@@ -86,6 +99,7 @@ internal data class RvSettingsState(
     val appearance: RvAppearance,
     val dns: RvDnsUpstream?,
     val language: RvLanguage = RvLanguage.TraditionalChinese,
+    val disguise: RvDisguise = RvDisguise.Doona,
     val tileAdded: Boolean = true,
     val tileSheet: Boolean = false,
     val geoInterval: RvGeoInterval? = null,
