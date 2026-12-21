@@ -20,10 +20,12 @@ import dev.doona.android.honk.NativeStream
 import dev.doona.android.honk.NativeStreamItem
 import dev.doona.android.report.ExitCause
 import dev.doona.android.report.VpnDeath
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -291,6 +293,7 @@ class DiagReadsTest {
 
             override fun stream(path: String, lastEventId: String?): NativeStream {
                 opened += path
+                if (opened.size == 1) return blockingStream(listOf(NativeResponse(503, HonkFixtures.body("errors/temporarily-unavailable"))))
                 streamOpened.countDown()
                 return blockingStream(onClose = streamClosed::countDown)
             }
@@ -298,9 +301,9 @@ class DiagReadsTest {
         val tunnel = MutableStateFlow<Status>(Status.Running(0))
         val ungranted = LocalNetworkAccess { false }
         DiagStreams(api, backgroundScope, MutableStateFlow(RvLogLevel.Info), tunnel, ungranted, flowOf(null))
-        testScheduler.runCurrent()
-        assertTrue(streamOpened.await(2, TimeUnit.SECONDS))
-        assertEquals(listOf(PASSIVE_EVENTS_PATH), opened)
+        assertTrue(withContext(Dispatchers.IO) { streamOpened.await(2, TimeUnit.SECONDS) })
+        assertEquals(listOf(PASSIVE_EVENTS_PATH, PASSIVE_EVENTS_PATH), opened)
+        assertTrue(testScheduler.currentTime > 0L)
         assertTrue(unary.none { it.startsWith("/api/v1/flows") })
 
         ungranted.answered(true)

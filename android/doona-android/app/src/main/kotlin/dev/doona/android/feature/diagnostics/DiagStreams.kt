@@ -23,6 +23,7 @@ import dev.doona.android.report.VpnDeaths
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,6 +119,11 @@ internal class DiagStream<T>(
         }
         job = scope.launch {
             api.events(at, resume)
+                .retryWhen { _, _ ->
+                    if (active || !passiveEnabled()) return@retryWhen false
+                    delay(PASSIVE_RETRY_MS)
+                    passiveEnabled()
+                }
                 .catch { e -> if (active) state.update { it.copy(failure = e.errorCode()) } }
                 .collect { event ->
                     // A resumed stream opens with 串流就緒 at the cursor it resumed after.
@@ -191,6 +198,7 @@ internal const val ACTIVE_EVENTS_PATH = "/api/v1/events?kinds=flow.updated,flow.
 internal const val PASSIVE_EVENTS_PATH = "/api/v1/events?kinds=x-honk.socket_error"
 
 private const val STREAM_READY = "stream.ready"
+private const val PASSIVE_RETRY_MS = 1_000L
 
 /** The records 日誌檢視 keeps, newest first. */
 internal const val LOG_LIMIT = 200
