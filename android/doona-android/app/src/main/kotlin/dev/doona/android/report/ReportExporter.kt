@@ -28,7 +28,7 @@ interface ReportExporter {
      * Writes the report and gives its share sheet; null when the zip, its token or the sheet could not be made. Takes the
      * crash offer down. Reads the disk on its own dispatcher. Cancelling before the share is returned discards the zip.
      */
-    suspend fun export(options: RedactionOptions = RedactionOptions(), failure: ReportFailure? = null): ReportShare?
+    suspend fun export(options: RedactionOptions = RedactionOptions()): ReportShare?
 }
 
 /**
@@ -60,8 +60,8 @@ class AppReportExporter(
 
     override fun dismissCrash() = reports.dismissCrash()
 
-    override suspend fun export(options: RedactionOptions, failure: ReportFailure?): ReportShare? {
-        val zip = reports.build(options, failure) ?: return null
+    override suspend fun export(options: RedactionOptions): ReportShare? {
+        val zip = reports.build(options) ?: return null
         val title = context.getString(R.string.report_share_title)
         val intent = try {
             withContext(io) { reportShareIntent(context, zip.file, title, zip.token) }.also { currentCoroutineContext().ensureActive() }

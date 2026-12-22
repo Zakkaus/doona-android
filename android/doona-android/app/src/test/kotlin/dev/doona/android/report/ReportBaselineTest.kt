@@ -12,7 +12,7 @@ import java.net.InetAddress
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReportBaselineTest : ExportFixture() {
     // The fixture is 25050034's output. Its core and settings came from doona-core; they are honk's now, read in
-    // ReportExportTest, so the baseline holds for every other part.
+    // ReportExportTest. The old init warning is no longer on the event allow-list.
     @Test
     fun `default ZIP entries match 25050034 without looking up IPs`() = runTest {
         val fake = fixtureEngine()
@@ -37,7 +37,8 @@ class ReportBaselineTest : ExportFixture() {
             val original = requireNotNull(javaClass.getResource("/report/25050034/$name")).readText()
             val contents = actual.getValue(name)
             if (name == ReportExport.REPORT_ENTRY) {
-                assertEquals(withoutCoreParts(Json.parseToJsonElement(original).jsonObject), withoutCoreParts(Json.parseToJsonElement(contents).jsonObject))
+                val expected = original.replace("init failed: IOException", REDACTED)
+                assertEquals(withoutCoreParts(Json.parseToJsonElement(expected).jsonObject), withoutCoreParts(Json.parseToJsonElement(contents).jsonObject))
             } else {
                 assertEquals(name, original, contents)
             }

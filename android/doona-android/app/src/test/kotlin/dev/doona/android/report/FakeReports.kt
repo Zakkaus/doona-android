@@ -22,11 +22,11 @@ internal class FakeReports(private val reports: ReportExport) : ReportExporter {
         crashOffered.value = false
     }
 
-    override suspend fun export(options: RedactionOptions, failure: ReportFailure?): ReportShare? {
+    override suspend fun export(options: RedactionOptions): ReportShare? {
         this.options += options
         gate?.await()
         if (fail) return null
-        val zip = reports.build(options, failure) ?: return null
+        val zip = reports.build(options) ?: return null
         return ReportShare(Intent(), zip, reports)
     }
 }

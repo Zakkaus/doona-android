@@ -1,6 +1,5 @@
 package dev.doona.android.report
 
-import dev.doona.android.engine.ErrorCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -15,7 +14,6 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
 import java.net.URLDecoder
-import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReportRedactionTest : ExportFixture() {
@@ -36,10 +34,11 @@ class ReportRedactionTest : ExportFixture() {
         for ((option, expected) in cases) {
             AppEvents.clear()
             AppEvents.record(AppEventLevel.Warn, ACTION, visitedDomain = VISITED, appPackage = PACKAGE)
-            val result = reports.build(option, FAILURE)!!
+            val result = reports.build(option)!!
             val report = entries(result.file).getValue(ReportExport.REPORT_ENTRY)
             assertEquals("ZIP ($option)", expected, values.filter { it in report })
             val event = Json.parseToJsonElement(report).jsonObject.getValue("events").jsonArray.single().jsonObject
+            assertEquals(ACTION, event.getValue("text").jsonPrimitive.content)
             val fields = buildSet {
                 addAll(listOf("atEpochMs", "level", "text"))
                 if (VISITED in expected) add("domain")
@@ -48,32 +47,76 @@ class ReportRedactionTest : ExportFixture() {
             assertEquals("ZIP event keys ($option)", fields, event.keys)
 
             val draft = draft(result)
-            val suffix = buildString {
-                if (VISITED in expected) append(" domain=$VISITED")
-                if (PACKAGE in expected) append(" app=$PACKAGE")
-            }
-            assertTrue("draft action ($option)", draft.lineSequence().any { it.endsWith("$ACTION$suffix") })
-            assertEquals("draft ($option)", expected.filter { it == VISITED || it == PACKAGE }, values.filter { it in draft })
+            assertFalse("draft action ($option)", ACTION in draft)
+            assertTrue("draft ($option)", values.none { it in draft })
         }
     }
 
     @Test
     fun `fixed failure warnings remain readable without admitting exception messages`() = runTest {
         val safe = listOf(
-            "init failed: NoClassDefFoundError",
-            "startForeground threw SecurityException",
-            "state threw UnsatisfiedLinkError",
             "per-app policy unreadable: IOException",
+            "package changed: per-app policy unreadable (IOException)",
+            "revisions unreadable: EngineException",
+            "restore failed: EngineException",
+            "restart after restore threw IllegalStateException",
+            "setPerApp threw IOException",
+            "replaceAppRoutingPolicy failed: IllegalArgumentException",
+            "networkChanged failed: IllegalStateException",
+            "startForeground threw SecurityException",
+            "tun: self package vanished",
+            "refresh: service not started (IllegalStateException)",
+            "tile connect refused: IllegalStateException",
+            "open: Failed",
+            "open: Recovery",
+            "performance mode unreadable: IOException",
+            "open threw IOException",
+            "state threw IllegalStateException",
+            "resolvers threw IllegalArgumentException",
+            "mode threw EngineException",
+            "main node unreadable (EngineException)",
+            "session mark: IOException",
+            "drop notification: settings read failed (IOException)",
+            "subscription reminders: settings failed (IOException)",
+            "subscription reminders: subscriptions unreadable (EngineException)",
+            "permissions: notification dialog not opened (ActivityNotFoundException)",
+            "permissions: consent dialog not opened (ActivityNotFoundException)",
+            "permissions: settings failed (IOException)",
+            "background: prompt not saved (IOException)",
+            "settings: page not opened (ActivityNotFoundException)",
+            "qr: camera not available (IllegalStateException)",
+            "qr: camera not bound (IllegalArgumentException)",
+            "qr: camera not bound (IllegalStateException)",
+            "background: screen not found (ActivityNotFoundException)",
+            "background: screen refused (SecurityException)",
+        )
+        val unsafe = listOf(
+            "restore failed: IOException: password=secret",
+            "revisions unreadable: https://example.test/key",
+            "restart after restore threw My Node",
+            "networkChanged failed: 192.0.2.84",
+            "package changed: per-app policy unreadable (org.example.browser)",
+            "main node unreadable (Private.example)",
+            "session mark: /data/private",
+            "tun: self package vanished org.example.browser",
+            "open: Ready",
+            "open: PrivateNode",
+            "resolvers threw privatehost",
+            "PrivateNode threw IOException",
+            "qr: camera not bound (IllegalArgumentException: My Camera)",
+            "init failed: IOException",
+            "snapshot threw IOException",
             "snapshot unreadable: IllegalStateException",
+            "start threw IOException",
+            "open reply unreadable: IOException",
             "subscription-refresh: settings read failed (IOException)",
             "subscription-refresh: schedule write failed (SQLiteException)",
             "subscription-refresh: update failed (FetchFailed)",
         )
-        val unsafe = listOf("init failed: https://example.test/key", "nodes reply unreadable: IOException: password=secret")
         (safe + unsafe).forEach { AppEvents.record(AppEventLevel.Warn, it) }
         val report = entries(export(fixtureEngine()).build()!!.file).getValue(ReportExport.REPORT_ENTRY)
         val texts = Json.parseToJsonElement(report).jsonObject.getValue("events").jsonArray.map { it.jsonObject.getValue("text").jsonPrimitive.content }
-        assertEquals(safe + listOf(REDACTED, REDACTED), texts)
+        assertEquals(safe + unsafe.map { REDACTED }, texts)
     }
 
     @Test
@@ -111,7 +154,7 @@ class ReportRedactionTest : ExportFixture() {
                     """"build":{"revision":"$sub","target":"$credential","built_at":null}}""",
             )
         }
-        val result = export(fake, ownAddresses = { listOf(address) }, honk = honk).build(SHOW_ALL, FAILURE)!!
+        val result = export(fake, ownAddresses = { listOf(address) }, honk = honk).build(SHOW_ALL)!!
         val files = entries(result.file)
         val report = files.getValue(ReportExport.REPORT_ENTRY)
         val crash = files.getValue("crash/$crashName")
@@ -119,7 +162,7 @@ class ReportRedactionTest : ExportFixture() {
         assertTrue(address.hostAddress!!.substringBefore('%') in report)
         assertTrue(appText.trimEnd() in files.getValue("crash/$appCrash"))
         val draft = draft(result)
-        assertTrue(ACTION in draft)
+        assertFalse(ACTION in draft)
         // 節點位址 shows each node's server as its own field; names and ids that hold one stay private.
         val zipText = files.values.joinToString("\n").replace(Regex("\"server\": \"[^\"]*\""), "")
         val planted = secrets + listOf(sub, credential, token, addressHost, "%42", "app-crash-token")
@@ -134,7 +177,6 @@ class ReportRedactionTest : ExportFixture() {
         private const val OWN_IP = "192.0.2.84"
         private const val VISITED = "visited.example"
         private const val PACKAGE = "org.example.browser"
-        private val FAILURE = ReportFailure(ErrorCode.Internal, "start", Instant.EPOCH)
         private val SHOW_ALL = RedactionOptions(showNodeEndpoints = true, showOwnAddresses = true, showVisitedDomains = true, showAppNames = true)
     }
 }

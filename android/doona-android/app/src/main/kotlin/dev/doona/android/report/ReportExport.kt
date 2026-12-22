@@ -14,7 +14,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -32,7 +31,7 @@ data class ExportedCrashes(val names: List<String>, val mark: Long)
 /**
  * A report written and ready to share: the zip at [file], the export's [token], which its share sheet's callback
  * carries, the crash files a pick in that sheet clears ([crashes]; none when it holds none), and the new-issue
- * form on GitHub ([issueLink]: with the failure when there is one, else with the app and phone alone).
+ * form on GitHub ([issueLink]: with the app and phone alone).
  */
 data class ReportZip(val file: File, val token: String, val crashes: ExportedCrashes?, val issueLink: String, val eventCount: Int, val crashCount: Int)
 
@@ -78,7 +77,7 @@ class ReportExport(
      * Writes the report and keeps its token, before any sheet can open for it: null when the zip or the token could not
      * be written. Takes the crash offer down. If the dispatcher cannot hand the finished zip back, discard it.
      */
-    suspend fun build(options: RedactionOptions = RedactionOptions(), failure: ReportFailure? = null): ReportZip? {
+    suspend fun build(options: RedactionOptions = RedactionOptions()): ReportZip? {
         offer.dismiss()
         logLevels.expireIfDue()
         val flows = if (options.showVisitedDomains || options.showAppNames) {
@@ -94,7 +93,7 @@ class ReportExport(
         return try {
             withContext(io) {
                 val addresses = if (options.showOwnAddresses) ownAddresses() else emptyList()
-                write(engineView, events, addresses, failure, ReportScrubber(options)).also {
+                write(engineView, events, addresses, ReportScrubber(options)).also {
                     unpublished = it
                     logLevels.endCapture()
                     AppEvents.action("export", "write", "ok", "ok")
@@ -188,7 +187,6 @@ class ReportExport(
         engineView: EngineView,
         events: List<AppEvent>,
         addresses: List<InetAddress>,
-        failure: ReportFailure?,
         scrubber: ReportScrubber,
     ): ReportZip {
         val names = crashes.list().map { it.name }
@@ -199,10 +197,7 @@ class ReportExport(
         val held = files.map { it.first }
         val appInfo = app()
         val json = reportJson(at, appInfo, engineView, events, held, addresses, scrubber)
-        val issueLink = failure?.let {
-            val coreVersion = (honkCore(engineView.honk.version)?.get("version") as? JsonPrimitive)?.content
-            GitHubIssueLink.build(it, appInfo, coreVersion, events, scrubber)
-        } ?: GitHubIssueLink.plain(appInfo, scrubber)
+        val issueLink = GitHubIssueLink.plain(appInfo, scrubber)
         val zip = publishZip(STAMP.format(Instant.ofEpochMilli(at)), json, files)
         val token = UUID.randomUUID().toString()
         val cleared = held.takeIf { it.isNotEmpty() }?.let { ExportedCrashes(it, names.lastOrNull()?.let(CrashFiles::number) ?: 0) }

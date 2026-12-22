@@ -1,6 +1,5 @@
 package dev.doona.android.report
 
-import dev.doona.android.engine.ErrorCode
 import java.net.InetAddress
 
 /** Disclosure choices for values already available to the report. */
@@ -28,13 +27,7 @@ internal class ReportScrubber(val options: RedactionOptions) {
         null
     }
 
-    fun action(event: AppEvent): String? = event.text.takeIf(actionText::matches)
-
     fun eventText(event: AppEvent): String = safeAppEventText(event.text)
-
-    fun command(text: String): String = text.takeIf { it in REPORT_COMMANDS } ?: UNKNOWN
-
-    fun version(text: String?): String = text?.takeIf(VERSION_NAME::matches) ?: UNKNOWN
 
     fun metadata(text: String): String = text.takeIf(METADATA::matches) ?: UNKNOWN
 }
@@ -58,7 +51,6 @@ private val DNS_NAME = Regex("$LABEL(?:\\.$LABEL)*\\.?")
 private val APP_PACKAGE = Regex("[a-zA-Z][a-zA-Z0-9_]*(?:\\.[a-zA-Z][a-zA-Z0-9_]*)+")
 private val METADATA = Regex("""[\p{L}\p{N} ._()+-]{1,64}""")
 private const val READ_COMMANDS = "open|state"
-internal val REPORT_COMMANDS = (ACTION_COMMANDS + "|" + READ_COMMANDS).split('|').toSet()
 private val READ_EVENT = Regex("(?:$READ_COMMANDS|$ACTION_COMMANDS): (?:${ACTION_CODES.joinToString("|")}) after \\d{1,19} ms")
 private val REFUSED_EVENT = Regex(
     "(?:connect|disconnect) refused(?: cause=(?:${VpnStopCause.entries.joinToString("|") { it.name }}))? " +
@@ -67,14 +59,22 @@ private val REFUSED_EVENT = Regex(
 private val IGNORED_START_EVENT = Regex("service start ignored requested=\\d{1,19}")
 private const val EXCEPTION_CLASS = "[A-Z][A-Za-z0-9]*"
 private val FAILURE_EVENT = Regex(
-    "(?:init failed: |(?:$ACTION_COMMANDS|$READ_COMMANDS|snapshot|setPerApp|startForeground) threw |" +
-        "(?:$ACTION_COMMANDS|$READ_COMMANDS) reply unreadable: |(?:per-app policy|snapshot) unreadable: |tile connect refused: )$EXCEPTION_CLASS|" +
-        "(?:subscription-refresh: (?:settings read|schedule write)|drop notification: settings read) failed \\($EXCEPTION_CLASS\\)|" +
-        "subscription-refresh: update failed \\((?:${ErrorCode.entries.joinToString("|") { it.name }})\\)",
+    "(?:$READ_COMMANDS|resolvers|mode|setPerApp|startForeground|restart after restore) threw $EXCEPTION_CLASS|" +
+        "(?:(?:per-app policy|revisions|performance mode) unreadable|" +
+        "(?:restore|replaceAppRoutingPolicy|networkChanged) failed|tile connect refused|session mark): $EXCEPTION_CLASS|" +
+        "(?:package changed: per-app policy unreadable|refresh: service not started|" +
+        "main node unreadable|drop notification: settings read failed|" +
+        "subscription reminders: (?:settings failed|subscriptions unreadable)|" +
+        "permissions: (?:(?:notification|consent) dialog not opened|settings failed)|" +
+        "background: (?:prompt not saved|screen not found|screen refused)|" +
+        "settings: page not opened|qr: camera not (?:available|bound)) \\($EXCEPTION_CLASS\\)",
 )
 internal const val STALE_NOTIFICATION_STOP = "disconnect refused cause=Notification reason=stale"
 private val APP_MESSAGES = setOf(
     STALE_NOTIFICATION_STOP,
+    "tun: self package vanished",
+    "open: Failed",
+    "open: Recovery",
     "health check: data path down",
     SUBSCRIPTION_READY_TIMEOUT,
     TCP_FLOW_EVENT,

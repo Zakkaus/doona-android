@@ -27,7 +27,6 @@ import dev.doona.android.report.HonkLevel
 import dev.doona.android.report.RedactionOptions
 import dev.doona.android.report.ReportExport
 import dev.doona.android.report.ReportExporter
-import dev.doona.android.report.ReportFailure
 import dev.doona.android.report.ReportShare
 import dev.doona.android.report.ReportZip
 import dev.doona.android.report.testFlowEvents
@@ -188,7 +187,7 @@ private class ShotReports(private val built: Built, private val tmp: TemporaryFo
 
     override fun dismissCrash() = Unit
 
-    override suspend fun export(options: RedactionOptions, failure: ReportFailure?): ReportShare? = when (built) {
+    override suspend fun export(options: RedactionOptions): ReportShare? = when (built) {
         Built.Building -> awaitCancellation()
         Built.Failed -> null
         Built.Ready -> ReportShare(android.content.Intent(), ReportZip(tmp.root.resolve("report.zip"), "t", null, ISSUE, checkNotNull(rvSampleReport.events), checkNotNull(rvSampleReport.crashes)), shotExport(tmp))

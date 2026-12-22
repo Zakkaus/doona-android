@@ -214,7 +214,6 @@ private val FIXED_LINES = setOf(
 )
 
 private const val VERSION_NUMBERS = """\d{1,9}(?:\.\d{1,9}){0,3}"""
-internal val VERSION_NAME = Regex(VERSION_NUMBERS)
 
 /** APK versions with a known prerelease label and optional Git build metadata. */
 internal val APK_VERSION_NAME = Regex(
