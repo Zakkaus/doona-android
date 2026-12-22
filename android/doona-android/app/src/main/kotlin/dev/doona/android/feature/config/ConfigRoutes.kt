@@ -192,7 +192,7 @@ internal fun ConfigSourceRoute(api: NativeApi, path: String, line: Int, onBack: 
 
 /**
  * 原始碼; once 檢視變更 passed, its diff opens as a page of its own ([onDiff], [ConfigDiffRoute]) on the same draft, which
- * closes the diff once it has left. Back from the editor drops the draft, after asking while it holds edits.
+ * closes the diff as it leaves. Back from the editor drops the draft, after asking while it holds edits.
  */
 @Composable
 internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit) {
@@ -210,7 +210,7 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     val leave = discardBack(ui.edited && ui.diff == null, onBack)
     RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working, edited = ui.edited)
     if (draft == null) return
-    // Opened once per review: the editor shows again under the diff while that leaves, the review still held.
+    // Opened once per review: the editor may show again under the diff with the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }
     val reviewed = ui.diff != null
     LaunchedEffect(reviewed) {
@@ -294,16 +294,16 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
     LaunchedEffect(ui.applied) { if (ui.applied) onApplied() }
     RvActionHaptic(ui.applied) { _, now -> HapticFeedbackType.Confirm.takeIf { now } }
     RvRejectHaptic(ui.failure)
-    val diff = ui.diff
-    if (diff == null) {
-        LaunchedEffect(Unit) { onBack() }
-        return
-    }
+    if (ui.diff == null) LaunchedEffect(Unit) { onBack() }
+    // The review closes as the page starts to leave: the page keeps the diff and failure it last showed until it is gone.
+    var shown by remember { mutableStateOf(ui) }
+    if (ui.diff != null) shown = ui
+    val diff = shown.diff ?: return
     // honk refused before writing: the setting cannot change while it runs, so the action returns to the draft, which reload would discard.
-    val failure = ui.failure?.let { code ->
+    val failure = shown.failure?.let { code ->
         val title = stringResource(R.string.rv_config_apply_failed)
-        ui.restart?.let { RvNotice(RvNoticeKind.Error, title, stringResource(R.string.rv_config_restart_setting, it), stringResource(R.string.rv_config_edit_source), onBack) }
-            ?: RvNotice(RvNoticeKind.Error, title, ui.failureMessage ?: stringResource(code.messageRes()), stringResource(R.string.rv_retry), viewModel::apply)
+        shown.restart?.let { RvNotice(RvNoticeKind.Error, title, stringResource(R.string.rv_config_restart_setting, it), stringResource(R.string.rv_config_edit_source), onBack) }
+            ?: RvNotice(RvNoticeKind.Error, title, shown.failureMessage ?: stringResource(code.messageRes()), stringResource(R.string.rv_retry), viewModel::apply)
     }
     // 重新載入 over a stale diff drops the draft, so it asks as Back from the editor does.
     var askingReload by rememberSaveable { mutableStateOf(false) }

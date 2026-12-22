@@ -37,11 +37,15 @@ internal fun EntryProviderScope<NavKey>.configEntries(backStack: MutableList<Nav
     }
     entry<ConfigDiffKey> { key ->
         val source = configSource(nativeApi(), key.path, key.line)
-        // The review closes once the diff has left the stack, however it left; the editor under it then shows alone.
-        DisposableEffect(key) { onDispose { if (key !in backStack) source.closeDiff() } }
+        // The review closes as the diff leaves the stack, however it leaves, and not after its exit: a save landing
+        // meanwhile must not close the editor too.
+        val stacked = key in backStack
+        DisposableEffect(stacked) { onDispose { if (stacked && key !in backStack) source.closeDiff() } }
         ConfigDiffRoute(source, onBack = { backStack.pop(key) }, onApplied = {
-            backStack.pop(key)
-            backStack.pop(key.parent)
+            if (key in backStack) {
+                backStack.pop(key)
+                backStack.pop(key.parent)
+            }
         })
     }
     entry<ConfigHistoryKey> { key -> ConfigHistoryRoute(nativeApi(), onBack = { backStack.pop(key) }, routes) }

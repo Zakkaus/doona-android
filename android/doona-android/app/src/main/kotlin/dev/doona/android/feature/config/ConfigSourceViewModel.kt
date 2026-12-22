@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -28,7 +29,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * The source editor and its diff: [draft] is the text honk last checked (with its diagnostic), [value] the
  * editor's buffer, [edited] while that differs from the file as read, [diff] the check's diff once it passed (the diff
  * page shows while it is set), [applied] once 套用 made a new head, [working] while 檢視變更 or 套用 runs, [failure] why
- * the last command failed, [commandFailed] when it was 檢視變更 or 套用 and not a read of the file.
+ * the last command failed, [commandFailed] when it was 檢視變更 or 套用 and not a read of the file. [saved] is the text
+ * honk holds, null before the first read; [source] the file as read, null once a save made it old, until it is read
+ * again; [reviewed] the file [diff] was built against, whose hash its 套用 sends.
  */
 @Immutable
 internal data class ConfigSourceUiState(
@@ -43,6 +46,9 @@ internal data class ConfigSourceUiState(
     val edited: Boolean = false,
     val working: Boolean = false,
     val commandFailed: Boolean = false,
+    val saved: String? = null,
+    val source: HonkSource? = null,
+    val reviewed: HonkSource? = null,
 )
 
 /**
@@ -62,7 +68,6 @@ internal class ConfigSourceViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(ConfigSourceUiState())
     val uiState: StateFlow<ConfigSourceUiState> = state.asStateFlow()
-    private var base: HonkSource? = null
 
     /** The latest 檢視變更 or 重新載入; an earlier check that answers after it is dropped. */
     private val checks = AtomicInteger()
@@ -72,8 +77,7 @@ internal class ConfigSourceViewModel(
     }
 
     fun onValueChange(value: TextFieldValue) {
-        val read = base?.content
-        state.update { it.copy(value = value, edited = read != null && read != value.text) }
+        state.update { it.copy(value = value, edited = it.saved != null && it.saved != value.text) }
     }
 
     /** The file's text as honk accepted it, in the editor; opened at a [line], that line selected, as a search hit is. */
@@ -82,23 +86,26 @@ internal class ConfigSourceViewModel(
         launchRead {
             val config = NativeConfig(api).config()
             val source = config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
-            base = source
             val text = source.content
             val at = if (line > 1) rvLineSelection(text, line) else TextRange.Zero
-            state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path })
+            state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path }, saved = text, source = source)
         }
     }
 
-    /** 檢視變更: honk's check of the buffer, then the diff. */
+    /** 檢視變更: honk's check of the buffer, then the diff; the file is read again first when a save made it old. */
     fun review() {
-        val source = base ?: return
-        val baseRev = state.value.draft?.baseRev
-        val text = state.value.value.text
+        val ui = state.value
+        val saved = ui.saved ?: return
+        val text = ui.value.text
         val request = checks.incrementAndGet()
         val latest = { _: ConfigSourceUiState -> request == checks.get() }
         launchWork(latest) {
             val native = NativeConfig(api)
-            val entry = native.config().main
+            val config = native.config()
+            val source = ui.source ?: config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
+            val baseRev = if (ui.source == null) config.revision else ui.draft?.baseRev
+            if (ui.source == null) adopt(source, baseRev, saved)
+            val entry = config.main
             val candidates = if (entry.path == path) listOf(path to text) else listOf(entry.path to entry.content, path to text)
             val candidate = "candidate-${candidates.lastIndex}"
             val check = native.validate(candidates)
@@ -110,7 +117,7 @@ internal class ConfigSourceViewModel(
                 val message = mark.message.takeIf { name == null && it.isNotBlank() }
                 state.update {
                     if (latest(it)) {
-                        it.copy(draft = RvSourceDraft(path, text, baseRev, RvConfigDiagnostic(start, end, name, message)), diff = null, failure = null, failureMessage = null)
+                        it.copy(draft = RvSourceDraft(path, text, it.draft?.baseRev, RvConfigDiagnostic(start, end, name, message)), diff = null, failure = null, failureMessage = null)
                     } else {
                         it
                     }
@@ -125,39 +132,59 @@ internal class ConfigSourceViewModel(
             val head = native.config()
             val stale = head.files.firstOrNull { it.path == path }?.sha256 != source.sha256
             val diff = RvConfigDiff(files, baseRev, if (stale) head.revision else baseRev, stale)
-            state.update { if (latest(it)) it.copy(draft = RvSourceDraft(path, text, baseRev), diff = diff, failure = null, failureMessage = null) else it }
+            state.update { if (latest(it)) it.copy(draft = RvSourceDraft(path, text, it.draft?.baseRev), diff = diff, reviewed = source, failure = null, failureMessage = null) else it }
         }
     }
 
-    /** 套用; a file changed since it was read turns the diff stale against today's revision. */
+    /** 套用 of the diff shown, with the hash it was built against; a file changed since turns it stale against today's revision. */
     fun apply() {
-        val preview = state.value.diff
-        launchWork({ preview == null || it.diff === preview }) {
-            val source = base ?: return@launchWork
-            val text = state.value.draft?.text ?: return@launchWork
+        val ui = state.value
+        val preview = ui.diff ?: return
+        val source = ui.reviewed ?: return
+        val text = ui.draft?.text ?: return
+        launchWork({ it.diff === preview }) {
+            val native = NativeConfig(api)
             try {
-                NativeConfig(api).replace(source, text)
-                if (state.value.diff === preview) {
-                    base = null
-                    state.update { it.copy(applied = true, failure = null, failureMessage = null) }
-                } else {
-                    // Back closed the diff before honk answered: the editor goes on over the file as it is now.
-                    val saved = NativeConfig(api).config().files.firstOrNull { it.path == path } ?: return@launchWork
-                    base = saved
-                    state.update { it.copy(edited = it.value.text != saved.content) }
-                }
+                native.replace(source, text)
             } catch (error: EngineException) {
                 if (error.code != ErrorCode.Busy) throw error
-                val head = NativeConfig(api).config()
+                val head = native.config()
                 if (head.files.firstOrNull { it.path == path }?.sha256 == source.sha256) throw error
-                state.update { it.copy(diff = it.diff?.copy(headRev = head.revision, stale = true), failure = null, failureMessage = null) }
+                state.update { if (it.diff === preview) it.copy(diff = preview.copy(headRev = head.revision, stale = true), failure = null, failureMessage = null) else it }
+                return@launchWork
             }
+            // honk holds the text now, whatever the read below says; its hash and revision are not known before a read.
+            val landed = state.updateAndGet {
+                val shown = it.diff === preview
+                it.copy(
+                    draft = it.draft?.copy(baseRev = null),
+                    applied = shown,
+                    failure = it.failure.takeUnless { shown },
+                    failureMessage = it.failureMessage.takeUnless { shown },
+                    edited = it.value.text != text,
+                    saved = text,
+                    source = null,
+                )
+            }
+            if (landed.applied) return@launchWork
+            // Back closed the diff before honk answered: the editor goes on over the file as it is now.
+            val config = native.config()
+            config.files.firstOrNull { it.path == path }?.let { adopt(it, config.revision, text) }
         }
     }
 
-    /** Back from the diff to the editor, the text kept. */
+    /** Puts the editor over [source], read after the save of [saved], unless another read or save came first. */
+    private fun adopt(source: HonkSource, revision: Long?, saved: String) = state.update {
+        if (it.source == null && it.saved == saved) {
+            it.copy(draft = it.draft?.copy(baseRev = revision), edited = it.value.text != source.content, saved = source.content, source = source)
+        } else {
+            it
+        }
+    }
+
+    /** Back from the diff to the editor, the text kept; a save that landed meanwhile no longer closes the editor. */
     fun closeDiff() {
-        state.update { it.copy(diff = null, failure = null, failureMessage = null) }
+        state.update { it.copy(diff = null, applied = false, failure = null, failureMessage = null) }
     }
 
     /** [launchRead], the page's button busy meanwhile. */

@@ -3,18 +3,30 @@ package dev.doona.android.feature.config
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
+import dev.doona.android.app.ConfigDiffKey
+import dev.doona.android.app.ConfigSourceKey
+import dev.doona.android.app.DoonaApplication
+import dev.doona.android.app.RvNavHost
+import dev.doona.android.app.configEntries
+import dev.doona.android.app.pop
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.RvSampleConfig
+import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
@@ -134,11 +146,45 @@ class ConfigBannerTest {
         compose.runOnIdle { vm.retry() }
         compose.runOnIdle { vm.removeFile(CN) }
         assertEquals(ErrorCode.Unconfirmed, vm.writeFailure.value)
+        val read = reads(honk)
         compose.runOnIdle { vm.retryWrite() }
         compose.waitForIdle()
+        assertTrue(reads(honk) > read)
         assertEquals(1, honk.calls.count { it.method == "PUT" })
         assertEquals(null, vm.writeFailure.value)
     }
+
+    @Test
+    fun backWhileTheSaveRunsLeavesTheEditorOpen() {
+        val api = ApplicationProvider.getApplicationContext<DoonaApplication>().container.nativeApi as FakeHonk
+        api.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config"))
+        api.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+        api.on("PUT", PUT_CN, 202, HonkFixtures.body("config-replace/queued"))
+        api.on("GET", OPERATION, 200, HonkFixtures.body("operations/reload-running"))
+        val stack = mutableStateListOf<NavKey>(ConfigSourceKey("config.dae"), ConfigSourceKey(CN))
+        show { RvNavHost(stack) { configEntries(stack) } }
+        val editor = hasContentDescription(CN) and hasSetTextAction()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(editor).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(editor).performTextInput("# change\n")
+        click(R.string.rv_template_review)
+        click(R.string.rv_policy_apply)
+        compose.waitUntil(TIMEOUT_MS) { api.calls.any { it.path == OPERATION } }
+
+        // The save lands while the diff page is still leaving.
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { stack.pop(ConfigDiffKey(CN)) }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val read = reads(api)
+        api.on("GET", OPERATION, 200, HonkFixtures.body("operations/reload-complete"))
+        // Only a save whose diff was closed reads the file again.
+        compose.waitUntil(TIMEOUT_MS) { reads(api) > read }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(ConfigSourceKey(CN), stack.last())
+        compose.onNode(editor).assertExists()
+    }
+
+    private fun reads(api: FakeHonk) = api.calls.count { it.method == "GET" && it.path == "/api/v1/config" }
 
     private fun posts() = honk.calls.count { it.method == "POST" && it.path == SOURCES }
 
@@ -154,6 +200,7 @@ class ConfigBannerTest {
     private companion object {
         const val CN = "rules/cn.dae"
         const val PUT_CN = "/api/v1/config/sources/source-f4"
+        const val OPERATION = "/api/v1/operations/op-config-01"
         const val SOURCES = "/api/v1/config/sources"
         const val ERROR = """{"error":{"code":"state_conflict","message":"no"},"request_id":"r1"}"""
         const val UNCONFIRMED = """{"error":{"code":"unavailable","details":{"committed":true}}}"""

@@ -247,6 +247,83 @@ class ConfigSourceViewModelTest {
         assertEquals("\"$saved\"", honk.calls.last { it.method == "PUT" }.headers["If-Match"])
     }
 
+    @Test
+    fun aPreviewReviewedBeforeALateSaveIsNotSentWithTheSavedFilesHash() {
+        val held = mutableListOf<Runnable>()
+        val reads = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                held += block
+            }
+        }
+        val vm = ConfigSourceViewModel(honk, CN, reads)
+        held.removeAt(0).run()
+        val text = RvSampleConfig.cn("media", wiki = true)
+        vm.onValueChange(TextFieldValue(text))
+        vm.review()
+        held.removeAt(0).run()
+        vm.apply()
+        vm.closeDiff()
+        val later = "$text# more\n"
+        vm.onValueChange(TextFieldValue(later))
+        vm.review()
+        held.removeAt(1).run()
+        val preview = checkNotNull(vm.uiState.value.diff)
+        assertFalse(preview.stale)
+
+        honk.on("GET", "/api/v1/config", 200, landed(text, "c".repeat(64)))
+        held.removeAt(0).run()
+        assertTrue(vm.uiState.value.diff === preview)
+        assertTrue(vm.uiState.value.edited)
+        assertEquals(RvSampleConfig.HEAD + 1L, vm.uiState.value.draft?.baseRev)
+
+        honk.on("PUT", "/api/v1/config/sources/source-f4", 412, HonkFixtures.body("errors/stale-revision"))
+        vm.apply()
+        held.removeAt(0).run()
+        val puts = honk.calls.filter { it.method == "PUT" }
+        assertEquals(2, puts.size)
+        assertEquals(puts[0].headers["If-Match"], puts[1].headers["If-Match"])
+        assertTrue(checkNotNull(vm.uiState.value.diff).stale)
+        assertFalse(vm.uiState.value.applied)
+        assertEquals(later, vm.uiState.value.value.text)
+    }
+
+    @Test
+    fun aSaveWhoseReadBackFailsIsNoConflictAtTheNextReview() = runTest {
+        val vm = editor(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        val text = RvSampleConfig.cn("media", wiki = true)
+        vm.onValueChange(TextFieldValue(text))
+        vm.review()
+        advanceUntilIdle()
+        honk.on("GET", "/api/v1/config", 503, HonkFixtures.body("errors/snapshot-unavailable"))
+        vm.apply()
+        vm.closeDiff()
+        val later = "$text# more\n"
+        vm.onValueChange(TextFieldValue(later))
+        advanceUntilIdle()
+        assertEquals(later, vm.uiState.value.value.text)
+        assertTrue(vm.uiState.value.edited)
+        assertNull(vm.uiState.value.failure)
+        vm.onValueChange(TextFieldValue(text))
+        assertFalse(vm.uiState.value.edited)
+
+        val saved = "c".repeat(64)
+        honk.on("GET", "/api/v1/config", 200, landed(text, saved))
+        vm.onValueChange(TextFieldValue(later))
+        vm.review()
+        advanceUntilIdle()
+        val diff = checkNotNull(vm.uiState.value.diff)
+        assertFalse(diff.stale)
+        assertEquals(RvSampleConfig.HEAD + 1L, diff.baseRev)
+        assertEquals(later, vm.uiState.value.value.text)
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals("\"$saved\"", honk.calls.last { it.method == "PUT" }.headers["If-Match"])
+    }
+
+    /** [configWith] one revision on. */
+    private fun landed(text: String, sha256: String) = configWith(text, sha256).replace("\"revision\":${RvSampleConfig.HEAD}", "\"revision\":${RvSampleConfig.HEAD + 1}")
+
     /** `GET /config` with [CN] holding [text] under the hash [sha256]. */
     private fun configWith(text: String, sha256: String): String {
         val config = Json.parseToJsonElement(HonkFixtures.body("config/rv-config")).jsonObject
