@@ -356,7 +356,7 @@ class AppRvTemplateShotTest {
 
         /** The other pages' windows as tall as each page whole; measured by assertWhole. */
         const val WHOLE_TEMPLATE = "+h2000dp"
-        const val WHOLE_TEMPLATE_FS200 = "+h3200dp"
+        const val WHOLE_TEMPLATE_FS200 = "+h2800dp"
         const val WHOLE_TEMPLATE_EN = "en-w412dp-h2120dp-notnight-xhdpi"
         const val WHOLE_IMPACT_FS200 = "+h3266dp"
         const val WHOLE_IMPACT_CREATE = "+h2387dp"
