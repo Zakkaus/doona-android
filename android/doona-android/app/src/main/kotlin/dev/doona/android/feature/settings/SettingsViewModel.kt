@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.activity.awayLabel
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvAppearance
 import dev.doona.android.feature.model.RvDisguise
@@ -197,7 +198,7 @@ internal class SettingsViewModel(
         }
     }
 
-    /** Reads the DNS servers and honk's data and schedule; honk not answering shows as 未連線, with no data of its own. */
+    /** Reads the DNS servers and honk's data and schedule; honk not answering leaves no data of its own. */
     private fun load() {
         viewModelScope.launch {
             val (dns, revision) = withContext(io) {
@@ -225,7 +226,8 @@ internal class SettingsViewModel(
     /** honk answers with the VPN off too, but an update downloads only while the tunnel runs. */
     private fun geoData(local: Local, status: Status): RvGeoData {
         val read = rvGeoData(local.geo, store.shippedGeoDate)
-        val data = read.copy(connected = read.connected && status is Status.Running, canUpdate = local.geoCanUpdate)
+        val connected = read.connected && status is Status.Running
+        val data = read.copy(connected = connected, away = if (connected) read.away else status.awayLabel, canUpdate = local.geoCanUpdate)
         return local.geoAsked?.let { data.copy(update = it) } ?: data
     }
 

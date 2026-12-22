@@ -383,3 +383,14 @@ private val Status.label: Int
             FailureReason.Revoked -> R.string.status_stopped
         }
     }
+
+/**
+ * What a page that needs the VPN says of a status that is not Running: 未連線 only once the VPN is off, else the
+ * header's word (a held tunnel is up, and one waiting for another start reads 連線中). Null while Running.
+ */
+internal val Status.awayLabel: Int?
+    get() = when {
+        this is Status.Running -> null
+        ended -> R.string.status_stopped
+        else -> forControls.label
+    }

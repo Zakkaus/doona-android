@@ -1,9 +1,11 @@
 package dev.doona.android.feature.settings
 
+import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
@@ -304,7 +306,7 @@ class SettingsViewModelTest {
     @Test
     fun `without honk the row shows the APK date and no schedule`() = runTest {
         val vm = vm(honk = SettingsHonk())
-        assertEquals(RvGeoData(LocalDate.of(2026, 11, 23), connected = false), vm.uiState.value.geoData)
+        assertEquals("the VPN runs, so no 未連線", RvGeoData(LocalDate.of(2026, 11, 23), connected = false, away = null), vm.uiState.value.geoData)
         assertNull(vm.settings.geoInterval)
     }
 
@@ -327,6 +329,12 @@ class SettingsViewModelTest {
     fun `with the VPN off honk's data shows and the update waits for the connection`() = runTest {
         val vm = vm(engine = FakeEngine())
         assertEquals(RvGeoData(LocalDate.of(2026, 8, 14), connected = false), vm.uiState.value.geoData)
+    }
+
+    @Test
+    fun `with traffic held the row says the header's word, not 未連線`() = runTest {
+        val vm = vm(engine = FakeEngine(Status.Failed(FailureReason.StartFailed, trafficHeld = true)))
+        assertEquals(RvGeoData(LocalDate.of(2026, 8, 14), connected = false, away = R.string.vpn_status_failed), vm.uiState.value.geoData)
     }
 
     @Test

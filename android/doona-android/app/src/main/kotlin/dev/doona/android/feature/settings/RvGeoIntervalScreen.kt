@@ -19,11 +19,11 @@ import dev.doona.android.feature.model.RvGeoInterval
  * (honk's own schedule; owner, 2026-11-26, q-k4-geodefault), and one footer line: the
  * data updates only while the VPN is up, through the main node. [selected] is honk's schedule; a choice goes to
  * [onSelect]. A custom schedule checks no row and says so above the footer, and a preset replaces it; an unavailable
- * one says so and draws the rows disabled. Null, honk is not running (VPN off): the rows are drawn disabled with none
- * chosen, and the footer reads 未連線 (owner, 2026-11-26, q-k4-geooffline).
+ * one says so and draws the rows disabled. Null, honk did not answer: the rows are drawn disabled with none
+ * chosen, and the footer reads [unread], 未連線 with the VPN off (owner, 2026-11-26, q-k4-geooffline).
  */
 @Composable
-internal fun RvGeoIntervalScreen(selected: RvGeoInterval?, onSelect: (RvGeoInterval) -> Unit, onBack: () -> Unit, banner: RvNotice? = null) {
+internal fun RvGeoIntervalScreen(selected: RvGeoInterval?, onSelect: (RvGeoInterval) -> Unit, onBack: () -> Unit, banner: RvNotice? = null, unread: Int = R.string.status_stopped) {
     val title = stringResource(R.string.rv_settings_geo_auto_update)
     RvSettingsPage(title, onBack) {
         RvBannerSlot(banner)
@@ -36,7 +36,7 @@ internal fun RvGeoIntervalScreen(selected: RvGeoInterval?, onSelect: (RvGeoInter
             }
             // The note on a custom or unavailable schedule comes and goes as a row does, so the footer moves instead of jumping.
             RvItems(listOfNotNull(selected?.takeIf { it == RvGeoInterval.Custom || it == RvGeoInterval.Unavailable }), { NOTE }) { RvFootnote(stringResource(it.label)) }
-            RvFootnote(stringResource(if (selected == null) R.string.status_stopped else R.string.rv_geo_interval_footer))
+            RvFootnote(stringResource(if (selected == null) unread else R.string.rv_geo_interval_footer))
         }
     }
 }

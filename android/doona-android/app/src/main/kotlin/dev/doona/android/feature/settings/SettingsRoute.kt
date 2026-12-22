@@ -21,6 +21,7 @@ import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
+import dev.doona.android.feature.activity.awayLabel
 import dev.doona.android.feature.model.RvGeoUpdate
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.rereads
@@ -169,20 +170,22 @@ internal fun DisguiseRoute(store: SettingsStore, onBack: () -> Unit) {
 
 /** GeoIP/GeoSite's 自動更新 over [honk]'s schedule: a choice goes to honk, and the page shows what honk then reports. */
 @Composable
-internal fun GeoIntervalRoute(honk: NativeSettings, onBack: () -> Unit) =
-    GeoIntervalPage(viewModel(factory = GeoIntervalViewModel.factory(honk)), onBack)
+internal fun GeoIntervalRoute(engine: Engine, honk: NativeSettings, onBack: () -> Unit) {
+    val status by engine.status.collectAsStateWithLifecycle()
+    GeoIntervalPage(viewModel(factory = GeoIntervalViewModel.factory(honk)), onBack, status.awayLabel ?: R.string.rv_reason_read_failed)
+}
 
 /**
- * 自動更新 on [viewModel]'s schedule, the page's title alone until the first read ends, then disabled with 未連線
+ * 自動更新 on [viewModel]'s schedule, the page's title alone until the first read ends, then disabled with [unread]
  * when honk did not answer; the goldens drive their own ViewModel through it.
  */
 @Composable
-internal fun GeoIntervalPage(viewModel: GeoIntervalViewModel, onBack: () -> Unit) {
+internal fun GeoIntervalPage(viewModel: GeoIntervalViewModel, onBack: () -> Unit, unread: Int = R.string.status_stopped) {
     val state = viewModel.state.collectAsStateWithLifecycle().value ?: return RvSettingsPage(stringResource(R.string.rv_settings_geo_auto_update), onBack) {}
     RvRejectHaptic(state.failure)
     val banner = state.failure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { if (code.rereads) viewModel.load() else viewModel.select(choice) } }
         ?: state.readFailure?.let { readBanner(it, viewModel::load) }
-    RvGeoIntervalScreen(state.selected, viewModel::select, onBack, banner)
+    RvGeoIntervalScreen(state.selected, viewModel::select, onBack, banner, unread)
 }
 
 /** 日誌等級 over the app's [levels]. */

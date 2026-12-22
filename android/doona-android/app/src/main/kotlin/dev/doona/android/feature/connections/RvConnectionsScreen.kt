@@ -92,7 +92,7 @@ internal class RvConnectionsRoutes(
  * connections open now ([connections], newest first), each its app's icon, where it went over the app and the rule's group, and its
  * bytes over how long it has been open. A connection opens its page. The capsule starts a search ([query] set): it
  * becomes the field, the count of matches replaces the caption and the chips, and the card keeps the connections whose
- * host, app, group or node holds the query; back ends it. With the tunnel off ([connected] false), or nothing matching, the card says
+ * host, app, group or node holds the query; back ends it. With the VPN not running ([connected] false, the card titled [off]), or nothing matching, the card says
  * so in the library's empty caption, with no action: 連線 is 活動's. While connections are listed, the bar's round button
  * 全部關閉 asks before it closes the ones listed. Host names are shown from memory and never logged
  * (D21).
@@ -108,6 +108,7 @@ internal fun RvConnectionsPage(
     truncatedTotal: Long? = null,
     banner: RvNotice? = null,
     closing: Boolean = false,
+    off: Int = R.string.rv_conn_off_title,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val scroll = rememberLazyListState()
@@ -157,7 +158,7 @@ internal fun RvConnectionsPage(
         }
         // One item always, so the banner's slot grows and shrinks it as it comes and goes.
         item(key = BANNER) { RvGutter(banner = banner) {} }
-        states(shown, query, connected, loaded, banner, nowEpochMs, routes.open)
+        states(shown, query, connected, off, loaded, banner, nowEpochMs, routes.open)
         if (connected && loaded && truncatedTotal != null) item(key = SCOPE) { RvFootnote(stringResource(R.string.rv_conn_loaded_scope, connections.size, truncatedTotal), rvItem(), whole = true) }
     }
     CloseAllSheet(asked, { asked = null }, routes.closeAll)
@@ -172,13 +173,14 @@ private fun LazyListScope.states(
     shown: List<RvConnection>,
     query: String?,
     connected: Boolean,
+    off: Int,
     loaded: Boolean,
     banner: RvNotice?,
     nowEpochMs: Long,
     open: (String) -> Unit,
 ) {
     when {
-        !connected -> item(key = OFF) { Disconnected(rvItem()) }
+        !connected -> item(key = OFF) { Disconnected(off, rvItem()) }
 
         !loaded -> if (banner == null) item(key = WAIT) { Waiting(rvItem()) }
 
@@ -284,10 +286,10 @@ private fun SearchField(glass: RvGlass, query: String, tapped: Boolean, routes: 
     RvSearchField(glass, query, { routes.query(it) }, modifier, focus, hint, onClose = { routes.query(null) })
 }
 
-/** The tunnel is off: nothing to list. 連線 is 活動's; the page does not repeat it. */
+/** The VPN is not running: nothing to list, under the [title] of where it stands. 連線 is 活動's; the page does not repeat it. */
 @Composable
-private fun Disconnected(modifier: Modifier) {
-    RvGutter(modifier) { RvEmptyCaption(stringResource(R.string.rv_conn_off_title), stringResource(R.string.rv_conn_off_line)) }
+private fun Disconnected(title: Int, modifier: Modifier) {
+    RvGutter(modifier) { RvEmptyCaption(stringResource(title), stringResource(R.string.rv_conn_off_line)) }
 }
 
 /** How many connections are open and what they moved each way: the list's header, under the chips; its skeleton until they are [loaded]. */

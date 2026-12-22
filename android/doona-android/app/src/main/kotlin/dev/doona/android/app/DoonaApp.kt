@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import dev.doona.android.R
 import dev.doona.android.data.settings.UpdateCheck
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvOverDoona
@@ -43,6 +44,7 @@ import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.ActivityRoute
 import dev.doona.android.feature.activity.ActivityRoutes
 import dev.doona.android.feature.activity.ConnectRefusals
+import dev.doona.android.feature.activity.awayLabel
 import dev.doona.android.feature.connections.ConnectionRoute
 import dev.doona.android.feature.connections.ConnectionsRoute
 import dev.doona.android.feature.connections.ConnectionsViewModel
@@ -316,7 +318,7 @@ internal fun DoonaApp(
                     NodeSearchRoute(nodes, onClose = { backStack.pop(key) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode)
                 }
                 entry<ConnectionsKey> {
-                    ConnectionsRoute(connections(), (status as? Status.Running)?.sinceEpochMs, onOpen = { backStack.push(ConnectionKey(it)) }, onTab = onTab)
+                    ConnectionsRoute(connections(), (status as? Status.Running)?.sinceEpochMs, onOpen = { backStack.push(ConnectionKey(it)) }, onTab = onTab, off = status.awayLabel ?: R.string.rv_conn_off_title)
                 }
                 entry<ConnectionKey> { key ->
                     ConnectionRoute(connections(), key.connectionId, (status as? Status.Running)?.sinceEpochMs, onBack = { backStack.pop(key) }, onNewRule = { backStack.push(RuleEditKey(null, it)) })

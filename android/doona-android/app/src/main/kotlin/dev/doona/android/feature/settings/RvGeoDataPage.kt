@@ -115,7 +115,7 @@ private fun Body(state: GeoDataUiState, details: RvGeoDetails, actions: GeoDataA
 private fun StatusCard(state: GeoDataUiState, details: RvGeoDetails, format: RvFormat, onUpdate: () -> Unit) {
     // An update that runs is shown whoever asked for it, so no press after a save asks for a second one.
     val update = if (details.updating) RvGeoUpdate.Updating else state.update
-    val data = RvGeoData(details.files.mapNotNull { it.date }.maxByOrNull { it.toEpochDay() }, update, state.connected)
+    val data = RvGeoData(details.files.mapNotNull { it.date }.maxByOrNull { it.toEpochDay() }, update, state.connected, away = state.away)
     RvSettingsCard {
         RvGeoDataRow(data, onUpdate, title = stringResource(R.string.rv_geodata_latest), icon = null, canUpdate = details.canUpdate)
         RvSettingsRow(stringResource(R.string.rv_geodata_checked), subtitle = details.checkedAt?.let { stamp(format, it) } ?: RV_NO_VALUE)

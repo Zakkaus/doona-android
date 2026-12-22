@@ -18,10 +18,10 @@ import dev.doona.android.feature.settings.readBanner
 
 /**
  * The 連線 tab (`ConnectionsKey`): [model]'s list, read each time the page starts during [session],
- * and the search kept across a rotation. [onOpen] opens a connection's page by its id; [onTab] switches tabs.
+ * and the search kept across a rotation. [onOpen] opens a connection's page by its id; [onTab] switches tabs; [off] titles the card without a session.
  */
 @Composable
-internal fun ConnectionsRoute(model: ConnectionsViewModel, session: Long?, onOpen: (String) -> Unit, onTab: (Int) -> Unit) {
+internal fun ConnectionsRoute(model: ConnectionsViewModel, session: Long?, onOpen: (String) -> Unit, onTab: (Int) -> Unit, off: Int = R.string.rv_conn_off_title) {
     LifecycleStartEffect(model, session) {
         val job = model.watch(session)
         onStopOrDispose { job.cancel() }
@@ -41,6 +41,7 @@ internal fun ConnectionsRoute(model: ConnectionsViewModel, session: Long?, onOpe
         truncatedTotal = ui.truncatedTotal,
         banner = failed ?: closed,
         closing = live && model.closingAll == session,
+        off = off,
     )
 }
 

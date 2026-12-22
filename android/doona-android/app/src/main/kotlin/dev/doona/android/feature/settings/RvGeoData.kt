@@ -63,11 +63,11 @@ internal fun RvGeoDataRow(
 }
 
 /**
- * What follows the date on the row's second line: the update's outcome, else 未連線 while the update waits, else
- * nothing. A failure keeps 未連線 after it, as 重試 is disabled until the VPN is up.
+ * What follows the date on the row's second line: the update's outcome, else why the update waits ([RvGeoData.away]:
+ * 未連線, or where the VPN stands), else nothing. A failure keeps it after, as 重試 is disabled until the VPN runs.
  */
 private fun geoState(data: RvGeoData): List<Int> {
-    val waiting = R.string.status_stopped.takeIf { !data.connected }
+    val waiting = data.away.takeIf { !data.connected }
     return when (data.update) {
         RvGeoUpdate.Updating -> listOf(R.string.rv_geodata_updating)
         RvGeoUpdate.Failed -> listOfNotNull(R.string.rv_geodata_failed, waiting)

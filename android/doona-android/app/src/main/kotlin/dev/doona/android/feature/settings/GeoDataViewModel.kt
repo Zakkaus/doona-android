@@ -9,12 +9,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.doona.android.R
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
+import dev.doona.android.feature.activity.awayLabel
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvGeoDetails
 import dev.doona.android.feature.model.RvGeoKind
@@ -83,7 +85,7 @@ internal sealed interface GeoDataFailure {
  * add sheet ([adding]), where the update stands ([update], with honk's error code in [updateReason]), whether the
  * sources were just [saved], the last [failure] and the last read's [readFailure]. [writing]: a save or a reset is in
  * flight, and nothing is edited or sent meanwhile; [reading]: honk is read, and a retry waits for it. [connected] is
- * whether the VPN runs, which an update needs.
+ * whether the VPN runs, which an update needs, and [away] what it is doing when not.
  */
 internal data class GeoDataUiState(
     val details: RvGeoDetails? = null,
@@ -96,6 +98,7 @@ internal data class GeoDataUiState(
     val failure: GeoDataFailure? = null,
     val readFailure: ErrorCode? = null,
     val connected: Boolean = true,
+    val away: Int? = R.string.status_stopped,
     val writing: Boolean = false,
     val reading: Boolean = false,
 ) {
@@ -155,8 +158,8 @@ internal class GeoDataViewModel(
     private var updateJob: Job? = null
     private var reads = 0
 
-    val uiState: StateFlow<GeoDataUiState> = combine(local, engine.status) { state, status -> state.copy(connected = status is Status.Running) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), local.value.copy(connected = engine.status.value is Status.Running))
+    val uiState: StateFlow<GeoDataUiState> = combine(local, engine.status) { state, status -> state.copy(connected = status is Status.Running, away = status.awayLabel) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), local.value.copy(connected = engine.status.value is Status.Running, away = engine.status.value.awayLabel))
 
     init {
         viewModelScope.launch { load() }

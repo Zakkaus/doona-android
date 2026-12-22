@@ -1,6 +1,7 @@
 package dev.doona.android.feature.model
 
 import androidx.compose.runtime.Immutable
+import dev.doona.android.R
 import java.time.LocalDate
 
 /**
@@ -11,7 +12,8 @@ internal enum class RvGeoUpdate { Idle, Updating, Updated, Latest, Failed }
 
 /**
  * The data the rules read places and sites from: its release [date] (null when none is known), where its [update]
- * stands, whether the VPN is [connected], honk's error code for a failed update ([reason], null when it gave none) and
+ * stands, whether the VPN is [connected] and else what
+ * the row says of it ([away], null for no word: the VPN runs, but honk's data could not be read), honk's error code for a failed update ([reason], null when it gave none) and
  * whether honk takes an update request at all ([canUpdate]).
  */
 @Immutable
@@ -21,4 +23,5 @@ internal data class RvGeoData(
     val connected: Boolean = true,
     val reason: String? = null,
     val canUpdate: Boolean = true,
+    val away: Int? = R.string.status_stopped,
 )

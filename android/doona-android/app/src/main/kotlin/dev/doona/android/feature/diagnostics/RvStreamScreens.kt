@@ -121,12 +121,12 @@ private fun LogActions() = RvSettingsCard {
 /**
  * 事件 (doona web's 事件, `GET /events`): the chip picks one kind (by default all but 運作狀態更新), shown while the
  * events have two. Each event is its summary over its kind, with its time; neighbouring losses of flow records for one
- * reason are one row with their count. Under the list a footnote says how many events the page keeps, whether the VPN is [connected] and
+ * reason are one row with their count. Under the list a footnote says how many events the page keeps, whether the VPN is [connected] (else [off]) and
  * that the stream can resume. 匯出 JSON stays disabled. Without [events] (null) the stream is not connected and a caption
  * says so; [banner] says why.
  */
 @Composable
-internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: () -> Unit, banner: RvNotice? = null) {
+internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: () -> Unit, banner: RvNotice? = null, off: Int = R.string.status_stopped) {
     val format = rememberRvFormat()
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     val kinds = events.orEmpty().mapNotNull { (it.kind as? RvLabel.Res)?.id }.distinct().map { it to stringResource(it) }
@@ -137,7 +137,7 @@ internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: 
     ) {
         RvGutter(banner = banner) {
             if (events != null) {
-                val state = stringResource(if (connected) R.string.backend_connected else R.string.status_stopped)
+                val state = stringResource(if (connected) R.string.backend_connected else off)
                 RvFootnoted(stringResource(R.string.rv_diag_events_caption, EVENT_LIMIT, state)) {
                     val shown = rvCollapsed(events.filter { picked == null || (it.kind as? RvLabel.Res)?.id == picked })
                     when {

@@ -245,7 +245,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
     diagnosticsEntries(backStack)
     entry<LogLevelKey> { key -> LogLevelRoute(rememberLogLevels(), onBack = { backStack.pop(key) }) }
     entry<BackgroundKey> { key -> BackgroundRoute(rememberBackgroundSystem(), onBack = { backStack.pop(key) }) }
-    entry<GeoIntervalKey> { key -> GeoIntervalRoute(rememberNativeSettings(), onBack = { backStack.pop(key) }) }
+    entry<GeoIntervalKey> { key -> GeoIntervalRoute(engine, rememberNativeSettings(), onBack = { backStack.pop(key) }) }
     entry<GeoDataKey> { key -> GeoDataRoute(engine, rememberNativeSettings(), onBack = { backStack.pop(key) }) }
     entry<ReportKey> { key ->
         val context = LocalContext.current
