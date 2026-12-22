@@ -35,7 +35,7 @@ internal fun rvGroupKind(kind: PolicyKind): RvGroupKind = when (kind) {
 internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<String, RvNode>): RvPolicyGroup {
     val members = group.members.filter { it.kind == MemberKind.Node }.mapNotNull { nodes[it.id] }.distinctBy { it.id }
     val nested = group.members.filter { it.kind == MemberKind.Group }.distinctBy { it.id }.mapNotNull { member ->
-        groups[member.id]?.let { RvMemberGroup(it.id, RvLabel.Text(it.name), rvGroupKind(it.policy.kind), it.leafNodeId()?.let(nodes::get), it.tcpLatencyMs(), it.leavesDiffer(), !it.usable(groups)) }
+        groups[member.id]?.let { RvMemberGroup(it.id, RvLabel.Text(it.name), rvGroupKind(it.policy.kind), it.leafNodeId()?.let(nodes::get), it.tcpLatencyMs(), it.leavesDiffer(), it.leafNodeId() == null && !it.usable(groups)) }
     }
     val ids = members.map { it.id } + nested.map { it.id }
     val selected = group.runtime.selection.tcp?.memberId?.takeIf { it in ids }.orEmpty()

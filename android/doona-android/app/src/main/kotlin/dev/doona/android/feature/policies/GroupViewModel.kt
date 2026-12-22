@@ -218,12 +218,23 @@ internal class GroupViewModel(
         val providerList = async { catalog.providers() }
         val nodeList = async { catalog.nodes() }
         val groups = (group.members.filter { it.kind == MemberKind.Group }.mapNotNull { groupOrNull(it.id) } + group).associateBy { it.id }
+        // 尚無節點 means no node under a group: one with no leaf yet (load balance) that lists only groups is read further down.
+        val below = groups.toMutableMap()
+        val unsure = ArrayDeque(groups.values.filter { it.leafNodeId() == null })
+        while (unsure.isNotEmpty()) {
+            val next = unsure.removeFirst()
+            if (next.members.any { it.kind == MemberKind.Node }) continue
+            next.members.filter { it.id !in below }.mapNotNull { groupOrNull(it.id) }.forEach {
+                below[it.id] = it
+                unsure += it
+            }
+        }
         val nodes = nodeList.await()
         val providers = providerList.await()
-        val leaves = groups.values.filter { it.config?.checkUrl == null }.mapNotNullTo(HashSet()) { it.leafNodeId() }
+        val leaves = groups.values.mapNotNullTo(HashSet()) { it.leafNodeId() }
         val byProvider = providers.associateBy { it.id }
         val inGroups = groups.values.memberStability()
-        val mapped = rvPolicyGroup(group, groups, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id], inGroups) })
+        val mapped = rvPolicyGroup(group, below, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id], inGroups) })
         val members = mapped.members.map { it.id } + mapped.groups.map { it.id }
         val own = group.members.filter { it.kind == MemberKind.Node }.mapTo(HashSet()) { it.id }
         val held = nodes.filter { it.id in own }.mapNotNullTo(HashSet()) { it.providerId }
@@ -264,7 +275,7 @@ internal class GroupViewModel(
 
     /**
      * One read: [source] is honk's group, null when honk has no such group, and [groups] it and its member groups by id,
-     * [leaves] the nodes those without a check URL of their own go through now.
+     * [leaves] the nodes those go through now.
      * [tcpId] and [udpId] name the member each network uses, a node or a group.
      */
     private data class Read(
@@ -305,12 +316,13 @@ internal class GroupViewModel(
 }
 
 /**
- * What a test of this member group probes: the node it goes through now. Where that is a member group's node and this
- * group has its own check URL, that member group, as honk asks this group's URL only through its own members.
+ * What a test of this member group probes: the node it goes through now, if it lists that node. Else, where this group
+ * has its own check URL, the member group it goes through, as honk asks this group's URL only through its own members.
  */
 private fun Group.probedIds(): List<String> {
-    val member = runtime.selection.tcp?.memberId ?: return emptyList()
-    return listOf(member).filter { it in nodeIds() || config?.checkUrl != null }
+    val leaf = leafNodeId()
+    if (leaf != null && leaf in nodeIds()) return listOf(leaf)
+    return listOfNotNull(runtime.selection.tcp?.memberId?.takeIf { config?.checkUrl != null })
 }
 
 /** The group honk named as too large to probe; null for any other failure. */

@@ -60,7 +60,7 @@ class GroupViewModelTest {
             .associateBy { it.id }
         val calls = mutableListOf<String>()
 
-        /** A probe of group [tooLarge] is refused, naming the group it goes through; one of any other measures [measured]. */
+        /** A probe of group [tooLarge], or with it as a member, is refused, naming the group it goes through; one of any other measures [measured]. */
         var tooLarge: String? = null
         var measured = "[]"
         var status: Int? = null
@@ -109,7 +109,8 @@ class GroupViewModelTest {
             val to = sent.getValue("target").jsonObject
             probed += "${JsonObject(to - "type")} ${sent["members"]}"
             val target = (to["group_id"] ?: to["node_id"])?.jsonPrimitive?.content ?: to.getValue("node_ids").jsonArray.joinToString(",") { it.jsonPrimitive.content }
-            if (target == tooLarge) return NativeResponse(413, """{"error":{"code":"request_too_large","message":"Probe fan-out exceeds its bounded limits.","details":{"group_id":"g-big","group_name":"Big","max_results":256}}}""")
+            val asked = sent["members"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+            if (target == tooLarge || tooLarge in asked) return NativeResponse(413, """{"error":{"code":"request_too_large","message":"Probe fan-out exceeds its bounded limits.","details":{"group_id":"g-big","group_name":"Big","max_results":256}}}""")
             return change("test $target") {}.let { if (it.status == 200) NativeResponse(202, ACCEPTED) else it }
         }
 
@@ -122,8 +123,9 @@ class GroupViewModelTest {
 
         private fun json(g: G): String {
             val members = g.members.joinToString(",") { m -> """{"id":"$m","name":"$m","kind":"${if (m in groups) "group" else "node"}"}""" }
+            fun resolved(member: String, leaf: (G) -> String?): String = groups[member]?.let(leaf)?.let { resolved(it, leaf) } ?: member
             fun sel(member: String?, leaf: (G) -> String?) = member?.let { m ->
-                """{"member_id":"$m","resolved_leaf_node_id":"${groups[m]?.let(leaf) ?: m}","source":"${if (g.pinned) "override" else "runtime"}"}"""
+                """{"member_id":"$m","resolved_leaf_node_id":"${resolved(m, leaf)}","source":"${if (g.pinned) "override" else "runtime"}"}"""
             } ?: "null"
             return """{"id":"${g.id}","name":"${g.name}","icon":null,"policy":{"kind":"${g.kind}","native":"${g.kind}"},"members":[$members],""" +
                 """"runtime":{"selection":{"tcp":${sel(g.tcp) { it.tcp }},"udp":${sel(g.udp) { it.udp }}},"health":[]},"capabilities":{"can_select":true,"can_override":true},"config":{"check_url":${g.checkUrl?.let { "\"$it\"" }}}}"""
@@ -342,8 +344,33 @@ class GroupViewModelTest {
         assertNull(vm.uiState.value.group!!.groups.single().latencyMs)
         vm.onTest()
         advanceUntilIdle()
-        assertEquals(listOf("""{"group_id":"$SELECTOR"} ["n1"]""", """{"group_id":"g-deep"} ["g-sub"]"""), honk.probed.sorted())
+        assertEquals(listOf("""{"group_id":"$SELECTOR"} ["n1"]""", """{"group_id":"g-deep"} ["g-sub"]""", """{"node_ids":["n3"]} null"""), honk.probed.sorted())
         assertEquals(77, vm.uiState.value.group!!.groups.single().latencyMs)
+    }
+
+    @Test
+    fun `a member group that lists the node it goes through is tested with that node, not the group it goes through`() = runTest {
+        val deep = Honk.G("g-deep", "Deep", "selector", listOf("n3", "g-sub"), "g-sub", "g-sub", false, checkUrl = "https://check.example")
+        val sub = Honk.G("g-sub", "Sub", "selector", listOf("n3"), "n3", "n3", false)
+        val honk = Honk(groups = listOf(Honk.G(SELECTOR, "Streaming", "selector", listOf("n1", "g-deep"), "n1", "n1", false), deep, sub)).apply { tooLarge = "g-sub" }
+        val vm = collected(honk)
+        vm.onTest()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.failure)
+        assertEquals(listOf("""{"group_id":"$SELECTOR"} ["n1"]""", """{"group_id":"g-deep"} ["n3"]"""), honk.probed.sorted())
+    }
+
+    @Test
+    fun `the node UDP goes through by a member group with its own check URL is tested too`() = runTest {
+        val (_, deep, sub) = nested()
+        val honk = Honk(groups = listOf(Honk.G(SELECTOR, "Streaming", "selector", listOf("n1", "g-deep"), "n1", "g-deep", false), deep, sub)).apply {
+            measured = """[{"member_id":"n3","resolved_leaf_node_id":"n3","kind":"http","transport":"tcp","ip_version":"ipv4","state":"healthy","latency_ms":77,"error":null,"observed_at":"2026-11-23T10:00:00Z"}]"""
+        }
+        val vm = collected(honk)
+        vm.onTest()
+        advanceUntilIdle()
+        assertTrue("""{"node_ids":["n3"]} null""" in honk.probed)
+        assertEquals(77, vm.uiState.value.group!!.udpLeaf?.latencyMs)
     }
 
     @Test
@@ -426,6 +453,22 @@ class GroupViewModelTest {
         assertEquals(listOf("select g-出口 g-快 both"), honk.calls)
         assertEquals("g-快", vm.uiState.value.choice!!.tcpId)
         assertEquals("n2", vm.uiState.value.group!!.selected?.id)
+    }
+
+    @Test
+    fun `a member group of groups shows the node it ends on, and is empty only with no node under it`() = runTest {
+        val fast = Honk.G("g-快", "快", "selector", listOf("n2"), "n2", "n2", false)
+        val wrap = Honk.G("g-套", "套", "selector", listOf("g-快"), "g-快", "g-快", false)
+        // Load balance picks no member, so honk names no leaf: only the groups under it tell whether it has a node.
+        val balanced = Honk.G("g-均", "均", "loadbalance", listOf("g-中"), null, null, false)
+        val middle = Honk.G("g-中", "中", "loadbalance", listOf("g-快"), null, null, false)
+        val none = Honk.G("g-空", "空", "loadbalance", listOf("g-环"), null, null, false)
+        val loop = Honk.G("g-环", "环", "loadbalance", listOf("g-空"), null, null, false)
+        val exit = Honk.G("g-出口", "出口", "selector", listOf("n1", "g-套", "g-均", "g-空"), "n1", "n1", false)
+        val vm = collected(Honk(groups = listOf(exit, wrap, fast, balanced, middle, none, loop)), "g-出口")
+        val groups = vm.uiState.value.group!!.groups
+        assertEquals(listOf(false, false, true), groups.map { it.empty })
+        assertEquals("n2", groups.first().node?.id)
     }
 
     @Test
