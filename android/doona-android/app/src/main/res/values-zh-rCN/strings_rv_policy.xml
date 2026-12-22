@@ -213,6 +213,9 @@
     <string name="rv_dns_rules_title">DNS 规则</string>
     <string name="rv_dns_rest_query">其余查询</string>
     <string name="rv_dns_rest_response">其余响应</string>
+    <string name="rv_dns_node_host_rules">节点域名的查询规则</string>
+    <string name="rv_dns_resolver_rules">解析器 %1$s 的响应规则</string>
+    <string name="rv_dns_rules_source_only">这些规则只能在源码中修改，点一条即可打开。</string>
     <string name="rv_trace_title">追踪模拟</string>
     <string name="rv_trace_target">目的地</string>
     <string name="rv_trace_host">域名或 IP</string>

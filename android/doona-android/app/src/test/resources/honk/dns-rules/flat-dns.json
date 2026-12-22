@@ -1,0 +1,278 @@
+{
+  "generation_id": "generation-42",
+  "request": [
+    {
+      "rule_id": "generation-42:dns_request:fallback",
+      "index": 0,
+      "expression": "fallback: default",
+      "action": "upstream",
+      "upstream": "default",
+      "source": null,
+      "kind": "fallback"
+    }
+  ],
+  "response": [
+    {
+      "rule_id": "generation-42:dns_response:fallback",
+      "index": 0,
+      "expression": "fallback: accept",
+      "action": "accept",
+      "upstream": null,
+      "source": null,
+      "kind": "fallback"
+    }
+  ],
+  "request_fallback_anchor": null,
+  "response_fallback_anchor": null,
+  "routing": [
+    {
+      "index": 0,
+      "kind": "rule",
+      "expression": "qname(geosite:category-ads-all) -> reject",
+      "target": "[{\"reject\":\"nodata\"}]",
+      "source": {
+        "file": "config.dae",
+        "source_id": "source-main",
+        "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+        "span": {
+          "start_line": 90,
+          "start_column": 9,
+          "end_line": 90,
+          "end_column": 50
+        },
+        "line": 90,
+        "column": 9,
+        "byte_span": {
+          "start": 2544,
+          "end": 2585
+        },
+        "segments": [
+          {
+            "start": 2544,
+            "end": 2585
+          }
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "kind": "rule",
+      "expression": "qtype(https) -> reject(nxdomain)",
+      "target": "[{\"reject\":\"nxdomain\"}]",
+      "source": {
+        "file": "config.dae",
+        "source_id": "source-main",
+        "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+        "span": {
+          "start_line": 91,
+          "start_column": 9,
+          "end_line": 91,
+          "end_column": 41
+        },
+        "line": 91,
+        "column": 9,
+        "byte_span": {
+          "start": 2594,
+          "end": 2626
+        },
+        "segments": [
+          {
+            "start": 2594,
+            "end": 2626
+          }
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "kind": "rule",
+      "expression": "qname(geosite:cn) -> AliDNS -> ttl(60)",
+      "target": "[{\"forward\":\"alidns\"},{\"ttl\":{\"min\":60,\"max\":60}}]",
+      "source": {
+        "file": "config.dae",
+        "source_id": "source-main",
+        "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+        "span": {
+          "start_line": 92,
+          "start_column": 9,
+          "end_line": 94,
+          "end_column": 23
+        },
+        "line": 92,
+        "column": 9,
+        "byte_span": {
+          "start": 2635,
+          "end": 2697
+        },
+        "segments": [
+          {
+            "start": 2635,
+            "end": 2652
+          },
+          {
+            "start": 2665,
+            "end": 2674
+          },
+          {
+            "start": 2687,
+            "end": 2697
+          }
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "kind": "fallback",
+      "expression": "fallback: checked -> prefer(ipv4)",
+      "target": "[{\"forward\":\"checked\"},{\"prefer\":\"ipv4\"}]",
+      "source": {
+        "file": "config.dae",
+        "source_id": "source-main",
+        "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+        "span": {
+          "start_line": 95,
+          "start_column": 9,
+          "end_line": 95,
+          "end_column": 42
+        },
+        "line": 95,
+        "column": 9,
+        "byte_span": {
+          "start": 2706,
+          "end": 2739
+        },
+        "segments": [
+          {
+            "start": 2706,
+            "end": 2739
+          }
+        ]
+      }
+    }
+  ],
+  "node_host": [
+    {
+      "index": 0,
+      "kind": "rule",
+      "expression": "qname(suffix: harbor-cloud.example) -> local",
+      "target": "[{\"forward\":\"local\"}]",
+      "source": {
+        "file": "config.dae",
+        "source_id": "source-main",
+        "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+        "span": {
+          "start_line": 86,
+          "start_column": 9,
+          "end_line": 86,
+          "end_column": 53
+        },
+        "line": 86,
+        "column": 9,
+        "byte_span": {
+          "start": 2411,
+          "end": 2455
+        },
+        "segments": [
+          {
+            "start": 2411,
+            "end": 2455
+          }
+        ]
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "resolver": "checked",
+      "response": [
+        {
+          "index": 0,
+          "kind": "rule",
+          "expression": "rcode(nxdomain) -> alidns",
+          "target": "[{\"forward\":\"alidns\"}]",
+          "source": {
+            "file": "config.dae",
+            "source_id": "source-main",
+            "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+            "span": {
+              "start_line": 80,
+              "start_column": 17,
+              "end_line": 80,
+              "end_column": 42
+            },
+            "line": 80,
+            "column": 17,
+            "byte_span": {
+              "start": 2258,
+              "end": 2283
+            },
+            "segments": [
+              {
+                "start": 2258,
+                "end": 2283
+              }
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "kind": "rule",
+          "expression": "resp_ip(geoip: private) -> reject",
+          "target": "[{\"reject\":\"nodata\"}]",
+          "source": {
+            "file": "config.dae",
+            "source_id": "source-main",
+            "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+            "span": {
+              "start_line": 81,
+              "start_column": 17,
+              "end_line": 81,
+              "end_column": 50
+            },
+            "line": 81,
+            "column": 17,
+            "byte_span": {
+              "start": 2300,
+              "end": 2333
+            },
+            "segments": [
+              {
+                "start": 2300,
+                "end": 2333
+              }
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "kind": "fallback",
+          "expression": "fallback: accept",
+          "target": "[\"accept\"]",
+          "source": {
+            "file": "config.dae",
+            "source_id": "source-main",
+            "content_sha256": "e127c3bccff5f66aed2a7cdfad7c69ebc5055650aeae08643537953f38af3aad",
+            "span": {
+              "start_line": 82,
+              "start_column": 17,
+              "end_line": 82,
+              "end_column": 33
+            },
+            "line": 82,
+            "column": 17,
+            "byte_span": {
+              "start": 2350,
+              "end": 2366
+            },
+            "segments": [
+              {
+                "start": 2350,
+                "end": 2366
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -100,6 +100,10 @@ internal class HonkFallbackAnchor(
     @SerialName("insert_at") val insertAt: HonkSpan,
 )
 
+/**
+ * honk's DNS rules in one of its two forms: the [request] and [response] lists, or, when [flat], the [routing] table, and
+ * those lists then hold honk's defaults only. Either form can have a [nodeHost] table and named [resolvers].
+ */
 @Serializable
 internal class HonkDnsRules(
     @SerialName("generation_id") val generationId: String,
@@ -107,7 +111,26 @@ internal class HonkDnsRules(
     val response: List<HonkDnsRule>,
     @SerialName("request_fallback_anchor") val requestFallbackAnchor: HonkFallbackAnchor? = null,
     @SerialName("response_fallback_anchor") val responseFallbackAnchor: HonkFallbackAnchor? = null,
-)
+    val routing: List<HonkDnsTableRule> = emptyList(),
+    @SerialName("node_host") val nodeHost: List<HonkDnsTableRule> = emptyList(),
+    val resolvers: List<HonkDnsResolver> = emptyList(),
+) {
+    /** Whether the configuration has the flat form, which honk refuses to mix with `request` and `response` blocks. */
+    val flat: Boolean get() = routing.isNotEmpty()
+
+    /** Whether something but [request] and [response] can name a DNS server. */
+    val namesElsewhere: Boolean get() = flat || nodeHost.isNotEmpty() || resolvers.isNotEmpty()
+}
+
+/** A named resolver and its [response] rules, none when it has no such table. */
+@Serializable
+internal class HonkDnsResolver(val resolver: String, val response: List<HonkDnsTableRule>)
+
+/** A rule of a flat table. Without a [source], [expression] is honk's JSON for it, not the text of a file. */
+@Serializable
+internal class HonkDnsTableRule(val expression: String, val source: HonkSourceAt?, val kind: String) {
+    val isFallback: Boolean get() = kind == FALLBACK
+}
 
 /** [action] is `upstream`, `reject`, `accept` or `requery`; [upstream] names the upstream the first and last go to. */
 @Serializable

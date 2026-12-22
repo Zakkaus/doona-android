@@ -98,4 +98,25 @@ class DnsRulesViewModelTest {
         advanceUntilIdle()
         assertEquals(refused, honk.calls.single { it.method == "PUT" }.body)
     }
+
+    @Test
+    fun `a flat configuration's tables are listed in honk's order, each rule at its line`() = runTest {
+        val tables = checkNotNull(DnsRulesViewModel(PolicyHonkFixtures.flatDns(), io).uiState.value.lists).tables
+        val routing = listOf(
+            RvDnsTableRow("qname(geosite:category-ads-all)", "config.dae" to 90, RvDnsAction.Reject),
+            RvDnsTableRow("qtype(https)", "config.dae" to 91, stages = listOf("reject(nxdomain)")),
+            RvDnsTableRow("qname(geosite:cn)", "config.dae" to 92, RvDnsAction.Upstream, "alidns", listOf("ttl(60)")),
+            RvDnsTableRow(null, "config.dae" to 95, RvDnsAction.Upstream, "checked", listOf("prefer(ipv4)")),
+        )
+        val nodeHost = listOf(RvDnsTableRow("qname(suffix: harbor-cloud.example)", "config.dae" to 86, RvDnsAction.Upstream, "local"))
+        val checked = listOf(
+            RvDnsTableRow("rcode(nxdomain)", "config.dae" to 80, RvDnsAction.Upstream, "alidns"),
+            RvDnsTableRow("resp_ip(geoip: private)", "config.dae" to 81, RvDnsAction.Reject),
+            RvDnsTableRow(null, "config.dae" to 82, RvDnsAction.Accept),
+        )
+        assertEquals(
+            listOf(RvDnsTable(RvDnsTableKind.Routing, routing), RvDnsTable(RvDnsTableKind.NodeHost, nodeHost), RvDnsTable(RvDnsTableKind.Resolver, checked, "checked")),
+            tables,
+        )
+    }
 }

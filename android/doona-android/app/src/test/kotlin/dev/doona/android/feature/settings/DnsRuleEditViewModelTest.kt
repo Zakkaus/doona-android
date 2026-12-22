@@ -1,5 +1,6 @@
 package dev.doona.android.feature.settings
 
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.honk.FakeHonk
@@ -224,4 +225,15 @@ class DnsRuleEditViewModelTest {
 
     private fun written(): List<String> = Json.parseToJsonElement(checkNotNull(honk.calls.single { it.method == "PUT" }.body)).jsonObject
         .getValue("content").jsonPrimitive.content.lines()
+
+    @Test
+    fun `a flat configuration gets no request or response rule`() = runTest {
+        val flat = PolicyHonkFixtures.flatDns()
+        val vm = DnsRuleEditViewModel(flat, RvDnsList.Query, null, io)
+        vm.change(RvDnsRuleDraft(RvDnsList.Query, RvRuleDraft(RvMatchKind.Suffix, "corp.example", ""), RvDnsAction.Reject))
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(ErrorCode.FlatDns, vm.uiState.value.writeFailure?.first)
+        assertEquals(0, flat.calls.count { it.method == "PUT" })
+    }
 }

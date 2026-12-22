@@ -21,10 +21,13 @@ import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.policies.RvReadOnReturn
 import dev.doona.android.feature.policies.isPaused
 import dev.doona.android.feature.policies.ruleCondition
+import dev.doona.android.feature.policies.stageTarget
+import dev.doona.android.feature.policies.stages
 import dev.doona.android.feature.policies.statementAt
 import dev.doona.android.feature.policies.withPaused
 import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsTableRule
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
@@ -121,7 +124,36 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
 }
 
 /** honk's lists as the page shows them: each statement by its condition, the fallback last with none. */
-internal fun rvDnsLists(dns: HonkDnsRules) = RvDnsLists(dns.request.map { rvDnsRow(it, RvDnsList.Query) }, dns.response.map { rvDnsRow(it, RvDnsList.Response) })
+internal fun rvDnsLists(dns: HonkDnsRules) = RvDnsLists(
+    dns.request.map { rvDnsRow(it, RvDnsList.Query) },
+    dns.response.map { rvDnsRow(it, RvDnsList.Response) },
+    buildList {
+        add(RvDnsTable(RvDnsTableKind.Routing, dns.routing.map(::rvDnsTableRow)))
+        add(RvDnsTable(RvDnsTableKind.NodeHost, dns.nodeHost.map(::rvDnsTableRow)))
+        dns.resolvers.forEach { add(RvDnsTable(RvDnsTableKind.Resolver, it.response.map(::rvDnsTableRow), it.resolver)) }
+    }.filter { it.rows.isNotEmpty() },
+)
+
+/** A flat table's rule: the stage 動作 has a word for as its action, every other as its file writes it. */
+private fun rvDnsTableRow(rule: HonkDnsTableRule): RvDnsTableRow {
+    val at = rule.source ?: return RvDnsTableRow(null, null)
+    val stages = rule.stages
+    val main = stages.indexOfFirst { stageAction(it) != null }
+    return RvDnsTableRow(
+        source = if (rule.isFallback) null else ruleCondition(rule.expression),
+        at = at.file to at.line,
+        action = stages.getOrNull(main)?.let(::stageAction),
+        upstream = stages.getOrNull(main)?.let(::stageTarget),
+        stages = stages.filterIndexed { i, _ -> i != main },
+    )
+}
+
+private fun stageAction(stage: String): RvDnsAction? = when (stage) {
+    REJECT, "$REJECT(nodata)" -> RvDnsAction.Reject
+    ACCEPT -> RvDnsAction.Accept
+    ASIS -> RvDnsAction.AsIs
+    else -> stageTarget(stage)?.let { RvDnsAction.Upstream }
+}
 
 /** A request's `asis` action is 原伺服器; a response's `upstream` or `requery` asks the server named again. */
 internal fun rvDnsRow(rule: HonkDnsRule, list: RvDnsList): RvDnsRow {
@@ -136,10 +168,17 @@ internal fun rvDnsRow(rule: HonkDnsRule, list: RvDnsList): RvDnsRow {
 
 /**
  * DNS 規則 in the app, always editable as its approved samples are: a statement opens its page ([onOpen] with whether
- * it is a query's and honk's id; a fallback opens nothing), 新增規則 a new statement's ([onAdd]). Coming back reads again.
+ * it is a query's and honk's id; a fallback opens nothing), 新增規則 a new statement's ([onAdd]). A flat table's rule opens its line of its file
+ * ([onOpenSource]). Coming back reads again.
  */
 @Composable
-internal fun DnsRulesRoute(api: NativeApi, onBack: () -> Unit, onOpen: (Boolean, String) -> Unit = { _, _ -> }, onAdd: (Boolean) -> Unit = {}) {
+internal fun DnsRulesRoute(
+    api: NativeApi,
+    onBack: () -> Unit,
+    onOpen: (Boolean, String) -> Unit = { _, _ -> },
+    onAdd: (Boolean) -> Unit = {},
+    onOpenSource: (String, Int) -> Unit = { _, _ -> },
+) {
     val viewModel: DnsRulesViewModel = viewModel(factory = DnsRulesViewModel.factory(api))
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     RvReadOnReturn(viewModel::retry)
@@ -157,6 +196,7 @@ internal fun DnsRulesRoute(api: NativeApi, onBack: () -> Unit, onOpen: (Boolean,
         onBack,
         onOpen = { list, i -> viewModel.id(list, i)?.let { onOpen(list == RvDnsList.Query, it) } },
         onAdd = { onAdd(it == RvDnsList.Query) },
+        onOpenSource = onOpenSource,
         edit = RvListEdit({}, viewModel::remove),
         banner = state.readFailure?.let { readBanner(it, viewModel::retry) } ?: removed,
     )

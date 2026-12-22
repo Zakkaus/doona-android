@@ -52,6 +52,7 @@
     <string name="rv_dns_server_new">Add server</string>
     <string name="rv_dns_server_address">Address</string>
     <string name="rv_dns_server_delete_body">The server is removed from the configuration.</string>
+    <string name="rv_dns_server_maybe_used">Other DNS settings may still use it, so nothing changed. Change them in the source first.</string>
     <string name="rv_dns_server_name_taken">A server already has this name.</string>
     <string name="rv_dns_server_name_bad">Use lowercase letters, digits, - and _, and not reject, accept or asis.</string>
     <string name="rv_dns_server_address_bad">Enter an IP address such as 8.8.8.8 or [2606:4700:4700::1111]:53, or a URL that starts with udp://, tcp://, tcp+udp://, tls://, https://, h3:// or quic://.</string>

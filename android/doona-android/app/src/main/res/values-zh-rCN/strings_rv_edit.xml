@@ -50,6 +50,7 @@
     <string name="rv_dns_server_new">添加服务器</string>
     <string name="rv_dns_server_address">地址</string>
     <string name="rv_dns_server_delete_body">这个服务器会从配置文件移除。</string>
+    <string name="rv_dns_server_maybe_used">其他 DNS 设置可能仍使用它，未作任何变更。请先在源码中修改。</string>
     <string name="rv_dns_server_name_taken">已有同名的服务器。</string>
     <string name="rv_dns_server_name_bad">名称仅可使用小写字母、数字、- 与 _，不可为 reject、accept、asis。</string>
     <string name="rv_dns_server_address_bad">请输入 IP 地址，例如 8.8.8.8 或 [2606:4700:4700::1111]:53，或以 udp://、tcp://、tcp+udp://、tls://、https://、h3:// 或 quic:// 开头的网址。</string>

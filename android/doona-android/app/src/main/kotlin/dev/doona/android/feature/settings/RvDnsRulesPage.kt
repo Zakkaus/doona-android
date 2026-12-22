@@ -15,11 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
+import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvEditPart
+import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvGlassButton
 import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvItems
@@ -56,9 +58,37 @@ internal enum class RvDnsAction { Reject, AsIs, Accept, Upstream }
 @Immutable
 internal data class RvDnsRow(val source: String?, val action: RvDnsAction, val upstream: String? = null, val enabled: Boolean = true)
 
-/** The two DNS lists of the config, query and response, each in file order and ending with its fallback. */
+/** honk's flat DNS tables: `routing` (查詢), `node_host` (節點網域) and a named resolver's `response` (回應). */
+internal enum class RvDnsTableKind(val list: RvDnsList) {
+    Routing(RvDnsList.Query),
+    NodeHost(RvDnsList.Query),
+    Resolver(RvDnsList.Response),
+}
+
+/** A flat table's rules in honk's order, those of the [resolver] named for its own. */
 @Immutable
-internal data class RvDnsLists(val query: List<RvDnsRow>, val response: List<RvDnsRow>)
+internal data class RvDnsTable(val kind: RvDnsTableKind, val rows: List<RvDnsTableRow>, val resolver: String? = null)
+
+/**
+ * A flat table's rule: its match in honk text ([source], null for the fallback), the file and line it is [at] (null when
+ * honk could not place it, and then nothing else is known), its [action] and server when 動作 has a word for it, and its
+ * other [stages] in honk text.
+ */
+@Immutable
+internal data class RvDnsTableRow(
+    val source: String?,
+    val at: Pair<String, Int>?,
+    val action: RvDnsAction? = null,
+    val upstream: String? = null,
+    val stages: List<String> = emptyList(),
+)
+
+/**
+ * The two DNS lists of the config, query and response, each in file order and ending with its fallback, and its flat
+ * [tables]; a routing table runs in place of the two lists.
+ */
+@Immutable
+internal data class RvDnsLists(val query: List<RvDnsRow>, val response: List<RvDnsRow>, val tables: List<RvDnsTable> = emptyList())
 
 /**
  * DNS 規則 (config plan row 17; no prototype, sample only): the config's DNS query and response statements, each list
@@ -67,7 +97,8 @@ internal data class RvDnsLists(val query: List<RvDnsRow>, val response: List<RvD
  * is the list's fallback (其餘查詢, 其餘回應), which stays. A tap opens the statement's page (the DNS rule page). With
  * [edit] each statement ends with the remove control (the fallback keeps its place empty) and 新增規則 ends each card.
  * A [banner] (a removal the phone could not stage, a failed read) heads the sections. Before the first read ([lists]
- * null) each section's card is a skeleton of nav rows under its title, and the statements fade in over it.
+ * null) each section's card is a skeleton of nav rows under its title, and the statements fade in over it. The flat
+ * tables are read-only, each its own section: a tap opens the rule's line ([onOpenSource]), as the footnote says.
  */
 @Composable
 internal fun RvDnsRulesPage(
@@ -75,6 +106,7 @@ internal fun RvDnsRulesPage(
     onBack: () -> Unit,
     onOpen: (RvDnsList, Int) -> Unit = { _, _ -> },
     onAdd: (RvDnsList) -> Unit = {},
+    onOpenSource: (String, Int) -> Unit = { _, _ -> },
     edit: RvListEdit? = null,
     banner: RvNotice? = null,
 ) {
@@ -88,8 +120,14 @@ internal fun RvDnsRulesPage(
     ) { titleBlock ->
         RvPageHeader(title, titleBlock, insets, caption = { RvCaption(stringResource(R.string.rv_policy_rules_order)) })
         RvBannerSlot(banner, RvSpace.none)
-        DnsSection(RvDnsList.Query, lists?.query, first = banner == null, edit, onOpen, { onAdd(RvDnsList.Query) }) { deleting = RvDnsList.Query to it }
-        DnsSection(RvDnsList.Response, lists?.response, first = false, edit, onOpen, { onAdd(RvDnsList.Response) }) { deleting = RvDnsList.Response to it }
+        val tables = lists?.tables.orEmpty()
+        val flat = tables.any { it.kind == RvDnsTableKind.Routing }
+        if (!flat) {
+            DnsSection(RvDnsList.Query, lists?.query, first = banner == null, edit, onOpen, { onAdd(RvDnsList.Query) }) { deleting = RvDnsList.Query to it }
+            DnsSection(RvDnsList.Response, lists?.response, first = false, edit, onOpen, { onAdd(RvDnsList.Response) }) { deleting = RvDnsList.Response to it }
+        }
+        tables.forEachIndexed { i, table -> TableSection(table, first = flat && i == 0 && banner == null, onOpenSource) }
+        if (tables.isNotEmpty()) RvFootnote(stringResource(R.string.rv_dns_rules_source_only))
     }
     val target = deleting?.let { (list, i) -> (if (list == RvDnsList.Query) lists?.query else lists?.response)?.getOrNull(i) }
     RvConfirmSheet(
@@ -129,6 +167,38 @@ private fun DnsSection(
             if (rows != null) Statements(list, rows, editing, onOpen, onAdd, onRemove)
         }
     }
+}
+
+/** One flat table under its title. */
+@Composable
+private fun TableSection(table: RvDnsTable, first: Boolean, onOpenSource: (String, Int) -> Unit) {
+    val title = when (table.kind) {
+        RvDnsTableKind.Routing -> stringResource(R.string.rv_config_dns_queries)
+        RvDnsTableKind.NodeHost -> stringResource(R.string.rv_dns_node_host_rules)
+        RvDnsTableKind.Resolver -> stringResource(R.string.rv_dns_resolver_rules, table.resolver.orEmpty())
+    }
+    RvSectionTitle(title, Modifier.padding(horizontal = RvSpace.gutter), first = first, identifier = table.resolver != null)
+    RvGutter {
+        RvCard { table.rows.forEachIndexed { i, row -> TableRow(table, i, row, onOpenSource) } }
+    }
+}
+
+@Composable
+private fun TableRow(table: RvDnsTable, index: Int, row: RvDnsTableRow, onOpenSource: (String, Int) -> Unit) {
+    val icon = row.action?.glyph ?: if (row.stages.any { it.startsWith("reject(") }) R.drawable.rv_sym_block else R.drawable.rv_sym_dns
+    val at = row.at ?: return RvSettingsRow(stringResource(R.string.rv_rule_edit_position_line, index + 1, table.rows.size), icon = icon)
+    val rest = if (table.kind.list == RvDnsList.Query) R.string.rv_dns_rest_query else R.string.rv_dns_rest_response
+    val source = row.source
+    RvSettingsNavRow(
+        source ?: stringResource(rest),
+        icon,
+        { onOpenSource(at.first, at.second) },
+        subtitle = (listOfNotNull(row.action?.let { stringResource(rvDnsActionLabel(table.kind.list, it)) }, row.upstream) + row.stages).joinToString(SEPARATOR),
+        code = source != null,
+        titleLines = if (source != null) Int.MAX_VALUE else RV_ROW_TITLE_LINES,
+        titleKeepWords = source == null,
+        titleWhole = RvWhole.HonkText.takeIf { source != null },
+    )
 }
 
 /** A read DNS list's card. */

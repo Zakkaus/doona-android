@@ -23,6 +23,7 @@ import dev.doona.android.feature.policies.dnsRulesNaming
 import dev.doona.android.feature.policies.hasImplicitDefaultUpstream
 import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.upstreamAdded
+import dev.doona.android.feature.policies.upstreamMentioned
 import dev.doona.android.feature.policies.upstreamNameValid
 import dev.doona.android.feature.policies.upstreamRemoved
 import dev.doona.android.feature.readMessageRes
@@ -40,9 +41,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Why the last change to the DNS servers did not land: rules still name the server, or honk refused it. */
+/**
+ * Why the last change to the DNS servers did not land: [Refused], as [Refused.rules] rules still name the server, or null
+ * when other DNS settings may; or honk refused it.
+ */
 internal sealed interface DnsServersFailure {
-    data class Refused(val name: String, val rules: Int) : DnsServersFailure
+    data class Refused(val name: String, val rules: Int?) : DnsServersFailure
 
     data class Remove(val name: String, val code: ErrorCode) : DnsServersFailure
 
@@ -64,7 +68,7 @@ internal data class DnsServersUiState(
 /**
  * DNS 伺服器: the `dns.upstream` servers of honk's config, read on [io] at start, after each change and on 重試. 新增
  * adds a line to the file that declares the servers; a removal deletes the server's line, unless a running DNS rule
- * still names it. honk checks each file before it takes it.
+ * still names it, or a flat table or named resolver may ([upstreamMentioned]). honk checks each file before it takes it.
  */
 internal class DnsServersViewModel(private val api: NativeApi, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
     private val state = MutableStateFlow(DnsServersUiState())
@@ -92,9 +96,11 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
     fun remove(name: String) = change(DnsServersFailure.Remove(name, ErrorCode.Internal)) {
         val config = NativeConfig(api).config()
         val upstream = readUpstreams(api, config).firstOrNull { it.name == name } ?: return@change
-        val rules = dnsRulesNaming(NativeRouting(api).dnsRules(), name)
-        if (rules > 0) {
-            state.update { it.copy(failure = DnsServersFailure.Refused(name, rules)) }
+        val dns = NativeRouting(api).dnsRules()
+        val rules = dnsRulesNaming(dns, name)
+        val named = if (dns.namesElsewhere) upstreamMentioned(config, upstream) else rules > 0
+        if (named) {
+            state.update { it.copy(failure = DnsServersFailure.Refused(name, rules.takeUnless { dns.namesElsewhere })) }
             return@change
         }
         NativeConfig(api).replace(upstream.source, upstreamRemoved(upstream))

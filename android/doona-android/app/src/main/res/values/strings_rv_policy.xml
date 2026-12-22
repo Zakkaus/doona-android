@@ -235,6 +235,9 @@
     <string name="rv_dns_rules_title">DNS rules</string>
     <string name="rv_dns_rest_query">Other queries</string>
     <string name="rv_dns_rest_response">Other responses</string>
+    <string name="rv_dns_node_host_rules">Node hostname request rules</string>
+    <string name="rv_dns_resolver_rules">Response rules of %1$s</string>
+    <string name="rv_dns_rules_source_only">These rules can only be changed in the source. Tap a rule to open it there.</string>
     <string name="rv_trace_title">Trace simulation</string>
     <string name="rv_trace_target">Destination</string>
     <string name="rv_trace_host">Domain or IP</string>

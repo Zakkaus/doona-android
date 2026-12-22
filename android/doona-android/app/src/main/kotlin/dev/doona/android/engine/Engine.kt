@@ -68,6 +68,7 @@ interface Engine {
  * for honk to send at all; [ReadFailed], a read honk could not take now, with no change in progress. [Offline]: doona's
  * own, for an action that needs the network while Android reports none. [TunSetting]: a configuration with a TUN option
  * honk cannot run inside Android's VPN. [Refused]: a change honk forbids (403) for a reason with no code of its own.
+ * [FlatDns]: doona's own, for a DNS rule it would write where the configuration has honk's flat DNS form.
  */
 enum class ErrorCode {
     Unsupported,
@@ -103,6 +104,7 @@ enum class ErrorCode {
     TunSetting,
     Refused,
     RateLimited,
+    FlatDns,
 }
 
 /**

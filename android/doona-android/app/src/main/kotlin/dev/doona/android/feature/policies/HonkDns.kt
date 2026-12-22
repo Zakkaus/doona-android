@@ -4,6 +4,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsTableRule
 import dev.doona.android.honk.HonkDnsUpstreams
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
@@ -53,8 +54,22 @@ internal fun honkUpstreams(config: HonkConfig, read: HonkDnsUpstreams): List<Hon
 }.sortedWith(compareBy<HonkUpstream> { config.sources.indexOf(it.source) }.thenBy { it.start })
 
 /** The server most queries go to: the one the running request fallback names. */
-internal fun fallbackUpstream(upstreams: List<HonkUpstream>, dns: HonkDnsRules): HonkUpstream? =
-    dns.request.lastOrNull { it.isFallback }?.upstream?.let { name -> upstreams.firstOrNull { it.name == name } }
+internal fun fallbackUpstream(upstreams: List<HonkUpstream>, dns: HonkDnsRules): HonkUpstream? {
+    val flat = dns.routing.lastOrNull { it.isFallback }
+    val name = if (flat != null) flat.stages.firstNotNullOfOrNull(::stageTarget) else dns.request.lastOrNull { it.isFallback }?.upstream
+    return upstreams.firstOrNull { it.name == name }
+}
+
+/** What the rule does as its file writes it: the stages after its condition, or after `fallback:`. */
+internal val HonkDnsTableRule.stages: List<String>
+    get() {
+        val parts = topLevel(expression, "->").flatMap { topLevel(it, "|>") }
+        return if (isFallback) listOf(parts.first().substringAfter(':').trim()) + parts.drop(1) else parts.drop(1)
+    }
+
+/** The server or resolver [stage] sends to, lower-cased as honk names it; null for any other stage. */
+internal fun stageTarget(stage: String): String? =
+    STAGE_TARGET.matchEntire(stage)?.groupValues?.get(1)?.lowercase()?.takeUnless { it in DNS_ACTIONS || it in STAGE_WORDS }
 
 /** A server's address as the pages show it: its URI's host and port, else the address as written. */
 internal fun dnsShown(address: String): String = runCatching { URI(address).authority }.getOrNull() ?: address
@@ -64,6 +79,18 @@ internal fun dnsRulesNaming(dns: HonkDnsRules, name: String): Int = (dns.request
 
 /** [upstream]'s file with the server at [address] instead, its name, route and comment kept. */
 internal fun upstreamReaddressed(upstream: HonkUpstream, address: String): String = redeclared(upstream, upstream.name, address)
+
+/**
+ * Whether [config]'s files hold [upstream]'s name anywhere but in its declaration, in any case as honk reads names. A flat
+ * table without a fallback goes to `default` unwritten, so that name always counts.
+ */
+internal fun upstreamMentioned(config: HonkConfig, upstream: HonkUpstream): Boolean {
+    val name = Regex("""(?<![\w.-])${Regex.escape(upstream.name)}(?![\w.-])""", RegexOption.IGNORE_CASE)
+    return upstream.name == DEFAULT_UPSTREAM || upstreamFiles(config).any { file ->
+        val text = if (file.id == upstream.source.id) file.content.removeRange(upstream.start, upstream.end) else file.content
+        text.lineSequence().any { name.containsMatchIn(daeCode(it)) }
+    }
+}
 
 private fun redeclared(upstream: HonkUpstream, name: String, address: String) =
     upstream.source.content.replaceRange(upstream.start, upstream.end, upstreamLine(name, address, upstream.via))
@@ -171,6 +198,10 @@ private val DNS_FALLBACK = Regex("""^(?:fallback|default):\s*\S""")
 private val DEFAULT_KEY = Regex("""^$DEFAULT_UPSTREAM\s*:""", RegexOption.IGNORE_CASE)
 private val DEFAULT_NAME = Regex("""(?<![\w-])$DEFAULT_UPSTREAM(?![\w-])""", RegexOption.IGNORE_CASE)
 private val INLINE_UPSTREAM = Regex("""upstream\s*\{.*}""")
+
+/** `name` or `forward(name)`, quoted or not, and the bare words that are stages of their own. */
+private val STAGE_TARGET = Regex("""(?:forward\(\s*)?['"]?([\w.-]+)['"]?\s*\)?""")
+private val STAGE_WORDS = setOf("hosts", "response")
 
 private val UPSTREAM_NAME = Regex("[a-z0-9_-]+")
 

@@ -14,7 +14,7 @@ fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.NotFound -> R.string.error_not_found
     ErrorCode.Unsupported, ErrorCode.DuplicateProviderName, ErrorCode.DuplicateProviderUrl, ErrorCode.FileExists, ErrorCode.RequestTooLarge, ErrorCode.ProbeIncomplete -> reasonRes()
     ErrorCode.Unconfirmed, ErrorCode.PublicationDegraded, ErrorCode.PublicationRejected -> reasonRes()
-    ErrorCode.InUse, ErrorCode.SecretInContent, ErrorCode.ListTooLarge, ErrorCode.ReadFailed, ErrorCode.Offline, ErrorCode.Refused, ErrorCode.RateLimited -> reasonRes()
+    ErrorCode.InUse, ErrorCode.SecretInContent, ErrorCode.ListTooLarge, ErrorCode.ReadFailed, ErrorCode.Offline, ErrorCode.Refused, ErrorCode.RateLimited, ErrorCode.FlatDns -> reasonRes()
     ErrorCode.FetchFailed -> R.string.error_fetch_failed
     ErrorCode.TooLarge -> R.string.error_too_large
     ErrorCode.ParseFailed -> R.string.error_parse_failed
@@ -72,6 +72,7 @@ fun ErrorCode.reasonRes(): Int = when (this) {
     ErrorCode.TunSetting -> R.string.rv_reason_tun_setting
     ErrorCode.Refused -> R.string.rv_reason_refused
     ErrorCode.RateLimited -> R.string.rv_reason_rate_limited
+    ErrorCode.FlatDns -> R.string.rv_reason_flat_dns
 }
 
 /** Whether a write that failed with this code may have met a change, its own or another's: read before writing again. */

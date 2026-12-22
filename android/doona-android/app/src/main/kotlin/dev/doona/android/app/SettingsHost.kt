@@ -267,6 +267,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
             onBack = { backStack.pop(key) },
             onOpen = { query, id -> backStack.push(DnsRuleEditKey(dnsList(query), id)) },
             onAdd = { backStack.push(DnsRuleEditKey(dnsList(it), null)) },
+            onOpenSource = { path, line -> backStack.push(ConfigSourceKey(path, line)) },
         )
     }
     entry<DnsRuleEditKey> { key ->

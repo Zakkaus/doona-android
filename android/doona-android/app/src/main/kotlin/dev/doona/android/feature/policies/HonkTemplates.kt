@@ -89,14 +89,15 @@ internal fun withoutBlockQuic(config: HonkConfig, rules: HonkRules): Pair<HonkSo
 }
 
 /** Whether 封鎖廣告's DNS rule is among honk's running request rules. */
-internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expression == ADS }
+internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expression == ADS } || dns.routing.any { it.expression == ADS }
 
 /**
  * The file and new text for 封鎖廣告: on takes up the paused rule, or puts one first in the running DNS requests, or in
  * the main file when the request fallback is implicit and no request rules are written. Off removes the rule from its source file.
- * Null when there is nothing to change.
+ * Null when there is nothing to change. A flat configuration takes no request rule ([ErrorCode.FlatDns]).
  */
 internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<HonkSource, String>? {
+    if (dns.flat) return if (on == blocksAds(dns)) null else throw EngineException(ErrorCode.FlatDns)
     if (!on) {
         val at = dns.request.firstOrNull { it.expression == ADS }?.source ?: return null
         val source = config.sources.firstOrNull { it.id == at.sourceId } ?: throw EngineException(ErrorCode.Busy)
@@ -119,8 +120,8 @@ internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<H
     return source to (lines.take(body.first) + "$indent$ADS" + lines.drop(body.first)).joinToString("\n")
 }
 
-/** Empty request blocks and an implicit fallback do not provide rules to keep. */
-internal fun hasDnsRequests(dns: HonkDnsRules): Boolean = dns.request.any { !it.isFallback || it.source != null }
+/** Empty request blocks and an implicit fallback do not provide rules to keep; a flat table does. */
+internal fun hasDnsRequests(dns: HonkDnsRules): Boolean = dns.flat || dns.request.any { !it.isFallback || it.source != null }
 
 /** The template's request rules and missing upstreams. */
 internal fun templateDns(config: HonkConfig, template: String, upstreams: HonkDnsUpstreams, ads: Boolean): String {

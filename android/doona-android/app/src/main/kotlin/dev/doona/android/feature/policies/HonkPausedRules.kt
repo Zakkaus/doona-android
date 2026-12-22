@@ -106,7 +106,7 @@ internal val HonkDnsRule.isPaused: Boolean get() = id.startsWith(PAUSED_DNS_ID)
  */
 internal fun HonkDnsRules.withPaused(config: HonkConfig): HonkDnsRules {
     val (request, response) = DNS_LISTS.map { list -> pausedDnsRules(config, list) }
-    return HonkDnsRules(generationId, pausedDnsPlaced(this.request, request), pausedDnsPlaced(this.response, response), requestFallbackAnchor, responseFallbackAnchor)
+    return HonkDnsRules(generationId, pausedDnsPlaced(this.request, request), pausedDnsPlaced(this.response, response), requestFallbackAnchor, responseFallbackAnchor, routing, nodeHost, resolvers)
 }
 
 private fun pausedDnsPlaced(rules: List<HonkDnsRule>, paused: List<HonkDnsRule>): List<HonkDnsRule> {

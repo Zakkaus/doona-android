@@ -94,4 +94,23 @@ class DnsServersViewModelTest {
         assertEquals(DnsServersFailure.Create(RvDnsServer("google", "tls://dns.google:853"), ErrorCode.InvalidArgument), vm.uiState.value.failure)
         assertEquals(2, vm.uiState.value.servers?.size)
     }
+
+    @Test
+    fun `a server a flat table names stays in any case, and one nothing names goes`() = runTest {
+        val honk = PolicyHonkFixtures.flatDns()
+        val vm = DnsServersViewModel(honk, io)
+        // A rule writes AliDNS, the node-host table local, and only a resolver's own line cloudflare.
+        for (name in listOf("alidns", "local", "cloudflare")) {
+            vm.remove(name)
+            advanceUntilIdle()
+            assertEquals(DnsServersFailure.Refused(name, null), vm.uiState.value.failure)
+        }
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
+
+        vm.remove("spare")
+
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.failure)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
 }

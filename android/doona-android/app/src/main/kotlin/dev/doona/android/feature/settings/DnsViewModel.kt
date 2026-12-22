@@ -102,11 +102,14 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         }
     }
 
-    /** Writes [address] as the fallback's server; a preset's [name] renames it, kept when another file's rules name it. */
+    /**
+     * Writes [address] as the fallback's server; a preset's [name] renames it, kept when another file's rules name it or
+     * something but the request and response rules can.
+     */
     private suspend fun save(upstream: HonkUpstream, address: String, name: String? = null) {
         withContext(io) {
             val config = NativeConfig(api)
-            val text = name?.let {
+            val text = name?.takeUnless { NativeRouting(api).dnsRules().namesElsewhere }?.let {
                 val current = async { config.config() }
                 val names = NativeRouting(api).dnsUpstreams().upstreams.mapTo(HashSet()) { server -> server.name }
                 upstreamRenamed(current.await(), names, upstream, it, address)

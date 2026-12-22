@@ -103,6 +103,7 @@ internal class DnsRuleEditViewModel(
     fun apply() {
         val draft = state.value.draft ?: return
         write(::apply) { config, dns ->
+            if (dns.flat) throw EngineException(ErrorCode.FlatDns)
             val rule = rule(dns)
             if (rule == null) {
                 val anchor = if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor

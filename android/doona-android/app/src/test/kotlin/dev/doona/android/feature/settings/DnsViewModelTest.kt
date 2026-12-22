@@ -64,6 +64,23 @@ class DnsViewModelTest {
     }
 
     @Test
+    fun `under a flat table a preset changes the fallback server's address and keeps its name`() = runTest {
+        val flat = PolicyHonkFixtures.flatDns()
+        for ((path, body) in listOf("/api/v1/config" to "config/flat-dns", "/api/v1/dns/rules" to "dns-rules/flat-dns")) {
+            flat.on("GET", path, 200, HonkFixtures.body(body).replace("fallback: checked", "fallback: AliDNS"))
+        }
+        val vm = DnsViewModel(flat, io).apply { refresh() }
+        assertEquals("alidns", vm.state.upstream?.name)
+
+        vm.select(RvDnsUpstream.Quad9)
+
+        advanceUntilIdle()
+        val text = Json.parseToJsonElement(checkNotNull(flat.calls.single { it.method == "PUT" }.body)).jsonObject.getValue("content").jsonPrimitive.content
+        assertTrue("alidns: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy" in text)
+        assertTrue("fallback: AliDNS -> prefer(ipv4)" in text)
+    }
+
+    @Test
     fun `a preset whose name another server has takes a number, and that server's rules stay`() = runTest {
         val vm = page()
 

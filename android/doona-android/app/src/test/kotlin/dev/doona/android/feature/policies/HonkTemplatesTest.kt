@@ -1,9 +1,11 @@
 package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsTableRule
 import dev.doona.android.honk.HonkDnsUpstreams
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
@@ -174,6 +176,20 @@ class HonkTemplatesTest {
         assertTrue(written.contains("cf: \"https://example.com/a'b\""))
         assertTrue(written.contains("fallback: cf"))
         assertFalse(written.contains("fallback: default"))
+    }
+
+    /** A flat table keeps its own rules: a template adds no DNS to it, and 封鎖廣告 is shown from it but not switched. */
+    @Test
+    fun aFlatConfigurationTakesNoRequestRules() {
+        val config = config("dns {\n    routing {\n        fallback: alidns\n    }\n}")
+        fun flat(vararg rules: String) = HonkDnsRules("g", emptyList(), emptyList(), routing = rules.map { HonkDnsTableRule(it, null, "rule") })
+        val ads = flat("qname(geosite:category-ads-all) -> reject")
+        assertTrue(hasDnsRequests(ads))
+        assertTrue(blocksAds(ads))
+        assertNull(adsEdit(config, ads, on = true))
+        for ((dns, on) in listOf(ads to false, flat("qtype(aaaa) -> reject") to true)) {
+            assertEquals(ErrorCode.FlatDns, assertThrows(EngineException::class.java) { adsEdit(config, dns, on) }.code)
+        }
     }
 
     private fun config(text: String) = HonkConfig(listOf(source("main", text)), "g")

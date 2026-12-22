@@ -24,6 +24,14 @@ internal object PolicyHonkFixtures {
         on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample"))
     }
 
+    /** [rvSample] with honk's flat DNS form: a routing and a node-host table, and the resolver `checked` with response rules. */
+    fun flatDns(): FakeHonk = rvSample().apply {
+        on("GET", "/api/v1/config", 200, HonkFixtures.body("config/flat-dns"))
+        on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/flat-dns"))
+        on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+        on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+    }
+
     /**
      * `GET /config` of [rvSample] with its file's groups named as its `GET /groups` names them (proxy as Proxy, media as
      * Streaming, …; sg and kr, which honk does not list, keep their names), then [edit]ed; with [include], a second file,

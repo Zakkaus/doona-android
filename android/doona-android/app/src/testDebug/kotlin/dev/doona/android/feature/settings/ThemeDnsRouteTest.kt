@@ -161,6 +161,18 @@ class ThemeDnsRouteTest {
         assertEquals(1, honk.calls.count { it.method == "PUT" })
     }
 
+    /** A flat table's rule offers no change; a tap opens its line. */
+    @Test
+    fun aFlatTablesRulesOnlyOpenTheirSource() {
+        val opened = mutableListOf<Pair<String, Int>>()
+        compose.rvContent(dark = false) { DnsRulesRoute(PolicyHonkFixtures.flatDns(), onBack = {}, onOpenSource = { path, line -> opened += path to line }) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("qname(geosite:cn)").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("新增規則").assertDoesNotExist()
+        compose.onNodeWithContentDescription("刪除", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("qname(geosite:cn)").performScrollTo().performClick()
+        assertEquals(listOf("config.dae" to 92), opened)
+    }
+
     @Test
     fun aPresetAndATypedServerReachHonk() {
         val honk = honk()
