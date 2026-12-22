@@ -63,7 +63,7 @@
     <string name="rv_diag_traffic_path">Traffic path</string>
     <string name="rv_diag_observation_coverage">Observation coverage</string>
     <string name="rv_diag_recording_settings">Recording settings</string>
-    <string name="rv_diag_recording_help">Automatic: starts when a record page opens, and stops about a minute after the last read.\nOn: also keeps recording in the background when you are not viewing.\nReloading the configuration or restarting the app resets these settings to their defaults.</string>
+    <string name="rv_diag_recording_help">Automatic: starts when a record page opens, and stops about a minute after the last read.\nOn: also keeps recording in the background when you are not viewing.\nReloading the configuration or force stopping the app resets these settings to their defaults.</string>
     <string name="rv_diag_recording_active">Recording</string>
     <string name="rv_diag_recording_idle">Not recording</string>
     <string name="rv_diag_recording_records">Records kept</string>

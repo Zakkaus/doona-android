@@ -63,7 +63,7 @@
     <string name="rv_diag_traffic_path">流量路径</string>
     <string name="rv_diag_observation_coverage">观测覆盖范围</string>
     <string name="rv_diag_recording_settings">记录设置</string>
-    <string name="rv_diag_recording_help">自动：打开记录页面时开始，最后一次读取约一分钟后停止。\n开启：没有查看时，也在后台持续记录。\n重新加载配置或重新启动 App 后，恢复默认值。</string>
+    <string name="rv_diag_recording_help">自动：打开记录页面时开始，最后一次读取约一分钟后停止。\n开启：没有查看时，也在后台持续记录。\n重新加载配置或强行停止 App 后，恢复默认值。</string>
     <string name="rv_diag_recording_active">记录中</string>
     <string name="rv_diag_recording_idle">未记录</string>
     <string name="rv_diag_recording_records">保留条数</string>
