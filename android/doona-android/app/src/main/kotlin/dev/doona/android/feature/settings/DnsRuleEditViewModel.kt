@@ -39,6 +39,7 @@ import dev.doona.android.feature.policies.matchText
 import dev.doona.android.feature.policies.paused
 import dev.doona.android.feature.policies.place
 import dev.doona.android.feature.policies.readUpstreams
+import dev.doona.android.feature.policies.reloadedRule
 import dev.doona.android.feature.policies.ruleCondition
 import dev.doona.android.feature.policies.statementAt
 import dev.doona.android.feature.policies.withPaused
@@ -86,6 +87,7 @@ internal class DnsRuleEditViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(DnsRuleEditUiState())
     private var read: HonkDnsRules? = null
+    private var original: RvDnsRuleDraft? = null
     private var movedTo: Int? = null
 
     val uiState: StateFlow<DnsRuleEditUiState> = state.asStateFlow()
@@ -130,19 +132,23 @@ internal class DnsRuleEditViewModel(
         val other = read?.let(::statements)?.filterNot { it.isFallback }?.getOrNull(index - 1) ?: return
         write({ move(index) }, moveTo = index) { config, dns ->
             val rule = rule(dns) ?: throw EngineException(ErrorCode.NotFound)
-            statementAt(config, rule.source).swapped(statementAt(config, other.source))
+            val moved = statementAt(config, rule.source)
+            val rules = statements(dns).mapNotNull { it.source?.takeIf { at -> at.sourceId == moved.source.id }?.line }.toSet()
+            moved.movedPast(statementAt(config, other.source), rules)
         }
     }
 
-    private fun write(retry: () -> Unit, moveTo: Int? = null, edit: (HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>) {
-        val dns = read ?: return
+    private fun write(retry: () -> Unit, moveTo: Int? = null, snapshot: HonkDnsRules? = read, prepared: Pair<HonkSource, String>? = null, edit: (HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>) {
+        val dns = snapshot ?: return
         state.update { it.copy(writeFailure = null) }
         viewModelScope.launch {
+            var candidate = prepared
             try {
                 val current = withContext(io) {
                     val config = NativeConfig(api).config()
+                    if (prepared != null && config.sources.firstOrNull { it.id == prepared.first.id }?.content == prepared.second) return@withContext true
                     if (config.generationId != dns.generationId) return@withContext false
-                    val (source, text) = edit(config, dns)
+                    val (source, text) = candidate ?: edit(config, dns).also { candidate = it }
                     NativeConfig(api).replace(source, text)
                     true
                 }
@@ -159,7 +165,14 @@ internal class DnsRuleEditViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                state.update { it.copy(writeFailure = error.errorCode() to retry) }
+                val code = error.errorCode()
+                // A refusal retries the current draft. A lost answer may already have written the prepared file.
+                val action = if (code == ErrorCode.Unconfirmed || prepared != null) {
+                    { write(retry, moveTo, dns, candidate, edit) }
+                } else {
+                    retry
+                }
+                state.update { it.copy(writeFailure = code to action) }
             }
         }
     }
@@ -174,14 +187,20 @@ internal class DnsRuleEditViewModel(
                 honk.withPaused(config) to declared.ifEmpty { if (hasImplicitDefaultUpstream(config)) listOf(RvDnsServer("default", "")) else emptyList() }
             }
             val rules = statements(dns).filterNot { it.isFallback }
-            // honk's ids belong to one reading of its config, so a rule moved is found again by its place.
-            val rule = ruleId?.let { (movedTo?.let { rules.getOrNull(it - 1) } ?: rule(dns)) ?: throw EngineException(ErrorCode.NotFound) }
+            val rule = ruleId?.let { id ->
+                val previous = read?.let(::rule)
+                rules.reloadedRule(movedTo, state.value.at) {
+                    if (previous == null) it.id == id else it.expression == previous.expression
+                }
+            }
             ruleId = rule?.id
             movedTo = null
             read = dns
+            val edited = state.value.draft?.takeUnless { it == original }
+            original = rule?.let(::draft) ?: RvDnsRuleDraft(list, RvRuleDraft(RvMatchKind.Suffix, "", ""), list.actions.first())
             state.update {
                 it.copy(
-                    draft = rule?.let(::draft) ?: it.draft ?: RvDnsRuleDraft(list, RvRuleDraft(RvMatchKind.Suffix, "", ""), list.actions.first()),
+                    draft = edited ?: original,
                     at = rule?.let { r -> RvNativeRuleAt(rules.indexOf(r) + 1, rules.size, statement(r)) },
                     upstreams = upstreams,
                     writeFailure = null,
