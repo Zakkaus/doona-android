@@ -44,6 +44,8 @@ A page, call, or download stalls after the phone changes networks.
 2. Retry the page, call, or download once the new network is up. The app tries to update the DNS servers it uses to look up proxy server names when the network changes. That update does not move an existing connection to the new network.
 3. If new connections still fail, reconnect from **Activity** in doona and try again.
 
+On a network change doona replaces its VPN interface. Until the new one is in place, a new connection can go out directly, without the VPN. In tests on a Pixel 7 Pro this took 6 to 44 milliseconds. To prevent it, turn on **Always-on VPN** and [**Block connections without VPN**][lockdown] as in [step 2 here](#vpn-does-not-reconnect-automatically); no connection got past the VPN in the same tests with both on.
+
 ## Public Wi-Fi asks you to sign in
 
 The phone joins public Wi-Fi but cannot get online until you sign in or accept terms on a page called a captive portal.
