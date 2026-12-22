@@ -95,7 +95,7 @@ private fun DiagPage(kind: RvDiagPageKind, nav: DiagNav, pop: () -> Unit) {
     when (kind) {
         RvDiagPageKind.Flows -> {
             val flows = RvDiagData.flows
-            RvFlowsScreen(flows, RvDiagData.map, RvDiagData.coverage, RvLabel.Text(sampleText("自動", "Auto")), pop, onMap = nav::flowMap, onFlow = { nav.flow(flows.indexOf(it)) })
+            RvFlowsScreen(flows, RvDiagData.map, RvDiagData.coverage, RvLabel.Text(sampleText("自動", "Auto")), pop, onMap = nav::flowMap, onFlow = { nav.flow(flows.indexOf(it)) }, onRecording = {})
         }
 
         RvDiagPageKind.DnsQuery -> DnsQueryPage(nav, pop)
@@ -114,7 +114,7 @@ private fun DiagPage(kind: RvDiagPageKind, nav: DiagNav, pop: () -> Unit) {
             RvDnsStatsScreen(log, log.size, usage, byDomain, { byDomain = it }, pop, nav::dnsConfig, onViewCache = { nav.page(RvDiagPageKind.DnsCache) }, totals = RvDiagData.dnsTotals)
         }
 
-        RvDiagPageKind.Logs -> RvLogsScreen(null, pop)
+        RvDiagPageKind.Logs -> RvLogsScreen(null, pop, onRecording = {})
 
         RvDiagPageKind.Events -> RvEventsScreen(null, connected = false, onBack = pop)
     }

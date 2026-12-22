@@ -54,8 +54,8 @@ import dev.doona.android.feature.nodes.rememberRowsComposed
  * the web's map tab as a page of its own. Each flow is its app (honk's uid), its target, the outbound it
  * went to, its state over its start; a tap opens the flow. Under the list a footnote counts the retained flows,
  * 觀測涵蓋範圍 says what honk can
- * see (the web's coverage badge spelt out), and 記錄設定 shows the recorder's mode (`recording.flows`); doona has no page
- * to change it yet.
+ * see (the web's coverage badge spelt out), and 記錄設定 shows the recorder's mode (`recording.flows`) and opens the page
+ * that changes it.
  */
 @Composable
 internal fun RvFlowsScreen(
@@ -66,6 +66,7 @@ internal fun RvFlowsScreen(
     onBack: () -> Unit,
     onMap: () -> Unit,
     onFlow: (RvFlow) -> Unit,
+    onRecording: () -> Unit,
 ) {
     var udp by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var state by rememberSaveable { mutableStateOf<RvFlowState?>(null) }
@@ -104,7 +105,7 @@ internal fun RvFlowsScreen(
         RvDiagSection(stringResource(R.string.rv_diag_observation_coverage))
         RvGutter {
             RvCard { coverage.forEach { RvStatRow(it.scope.text(), it.value.text()) } }
-            RvCard { RvDiagNavRow(R.drawable.rv_sym_settings, stringResource(R.string.rv_diag_recording_settings), recording?.text() ?: RV_NO_VALUE, onClick = null) }
+            RvCard { RvDiagNavRow(R.drawable.rv_sym_settings, stringResource(R.string.rv_diag_recording_settings), recording?.text() ?: RV_NO_VALUE, onClick = onRecording) }
         }
     }
 }

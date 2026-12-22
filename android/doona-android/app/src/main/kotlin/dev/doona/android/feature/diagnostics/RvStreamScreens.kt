@@ -34,7 +34,7 @@ import dev.doona.android.feature.model.text
  * the stream is not connected and a caption says so; [banner] says why.
  */
 @Composable
-internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banner: RvNotice? = null, level: RvLevel = RvLevel.Info) {
+internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRecording: () -> Unit, banner: RvNotice? = null, level: RvLevel = RvLevel.Info) {
     val format = rememberRvFormat()
     val levelName = stringResource(level.label)
     var lowest by rememberSaveable { mutableStateOf<RvLevel?>(null) }
@@ -56,7 +56,7 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
         if (records == null) {
             RvGutter {
                 RvStreamOff()
-                LogActions()
+                LogActions(onRecording)
             }
             return@RvDiagPage
         }
@@ -104,18 +104,18 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, banne
                     }
                 }
             }
-            LogActions()
+            LogActions(onRecording)
         }
     }
 }
 
-/** 日誌's actions, which doona cannot run yet. */
+/** 日誌's actions: those on the records, which doona cannot run yet, and 記錄設定. */
 @Composable
-private fun LogActions() = RvSettingsCard {
+private fun LogActions(onRecording: () -> Unit) = RvSettingsCard {
     RvSwitchRow(R.drawable.rv_sym_schedule, stringResource(R.string.rv_diag_pause), false, onChange = null)
     RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_config_export_confirm), onClick = null)
     RvDiagNavRow(R.drawable.rv_sym_delete, stringResource(R.string.rv_diag_clear), onClick = null)
-    RvDiagNavRow(R.drawable.rv_sym_settings, stringResource(R.string.rv_diag_recording_settings), RV_NO_VALUE, onClick = null)
+    RvDiagNavRow(R.drawable.rv_sym_settings, stringResource(R.string.rv_diag_recording_settings), onClick = onRecording)
 }
 
 /**

@@ -65,7 +65,7 @@ class DiagStepTest {
     private lateinit var back: OnBackPressedDispatcher
 
     private fun start(vararg keys: NavKey, api: NativeApi = honk) {
-        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onDnsRecord = { stack.push(DnsRecordKey(it)) }, onDnsCacheEntry = { domain, type -> stack.push(DnsCacheEntryKey(domain, type)) }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
+        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onRecording = {}, onDnsRecord = { stack.push(DnsRecordKey(it)) }, onDnsCacheEntry = { domain, type -> stack.push(DnsCacheEntryKey(domain, type)) }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
         compose.setContent {
             RvTheme(rvSystemScheme(false), false) {
                 val backStack = rememberNavBackStack(*keys)
@@ -304,7 +304,7 @@ class DiagStepTest {
     fun aPickedUpstreamNoLongerListedIsStillShownAndAsked() {
         honk.on("GET", UPSTREAMS, 200, upstreams("alidns"))
         honk.on("POST", QUERY, 200, """{"results":[]}""")
-        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onDnsRecord = {}, onDnsCacheEntry = { _, _ -> }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
+        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onRecording = {}, onDnsRecord = {}, onDnsCacheEntry = { _, _ -> }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             RvTheme(rvSystemScheme(false), false) { DiagPageRoute(honk, RvDiagPageKind.DnsQuery, nav, onBack = {}) }

@@ -29,7 +29,7 @@ import dev.doona.android.prototype.rv.samples.sampleText
 /** The diagnostic pages as release draws them, from [RvDiagData] and with callbacks that do nothing. */
 @Composable
 internal fun RvFlowsSample(flows: List<RvFlow> = RvDiagData.flows) =
-    RvFlowsScreen(flows, RvDiagData.map, RvDiagData.coverage, RvLabel.Text(sampleText("自動", "Auto")), onBack = {}, onMap = {}, onFlow = {})
+    RvFlowsScreen(flows, RvDiagData.map, RvDiagData.coverage, RvLabel.Text(sampleText("自動", "Auto")), onBack = {}, onMap = {}, onFlow = {}, onRecording = {})
 
 @Composable
 internal fun RvFlowDetailSample(flow: RvFlow = RvDiagData.flows.first()) = RvFlowDetailScreen(flow, onBack = {}, onConnection = {}, onAddRule = {})
@@ -94,7 +94,7 @@ internal fun RvDnsStatsSample(
 )
 
 @Composable
-internal fun RvLogsSample(records: List<RvLogRecord> = RvDiagData.logs) = RvLogsScreen(records, onBack = {})
+internal fun RvLogsSample(records: List<RvLogRecord> = RvDiagData.logs) = RvLogsScreen(records, onBack = {}, onRecording = {})
 
 @Composable
 internal fun RvEventsSample(events: List<RvEvent> = RvDiagData.events) = RvEventsScreen(events, connected = true, onBack = {})

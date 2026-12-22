@@ -323,7 +323,7 @@ class RvDiagSampleShotTest {
     @Test
     fun logsAndEventsSayTheSameWithoutTheirStream() {
         var logs by mutableStateOf(true)
-        compose.rvContent(dark = false) { if (logs) RvLogsScreen(null, onBack = {}) else RvEventsScreen(null, connected = false, onBack = {}) }
+        compose.rvContent(dark = false) { if (logs) RvLogsScreen(null, onBack = {}, onRecording = {}) else RvEventsScreen(null, connected = false, onBack = {}) }
         compose.onNodeWithText("即時串流尚未連線", useUnmergedTree = true).assertExists()
         logs = false
         compose.onNodeWithText("即時串流尚未連線", useUnmergedTree = true).assertExists()

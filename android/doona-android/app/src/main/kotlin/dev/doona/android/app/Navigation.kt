@@ -205,6 +205,10 @@ data object DiagFlowMapKey : StepKey {
     override val parent: AppKey get() = DiagPageKey(RvDiagPageKind.Flows.name)
 }
 
+/** 記錄設定, from 流量記錄 and 日誌; back returns to the one that opened it. */
+@Serializable
+data object RecordingKey : AppKey
+
 /** A record of DNS 記錄, a step of that page, by its [index] in the pages it holds. */
 @Serializable
 data class DnsRecordKey(val index: Int) : StepKey {

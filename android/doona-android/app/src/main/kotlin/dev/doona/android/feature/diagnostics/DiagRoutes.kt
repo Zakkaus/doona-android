@@ -49,12 +49,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * Where the diagnostic pages lead: another page, a flow, 流量路徑, a DNS record and a cache entry (steps of their pages),
- * a connection, a new rule for a destination (null: none), and DNS 組態.
+ * a connection, a new rule for a destination (null: none), DNS 組態 and 記錄設定.
  */
 internal class DiagNav(
     val onPage: (RvDiagPageKind) -> Unit,
     val onFlow: (String) -> Unit,
     val onFlowMap: () -> Unit,
+    val onRecording: () -> Unit,
     val onDnsRecord: (Int) -> Unit,
     val onDnsCacheEntry: (domain: String, type: String) -> Unit,
     val onConnection: (String) -> Unit,
@@ -92,7 +93,7 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
             val streams = diagStreams()
             val (records, banner) = diagStream(streams.logs)
             val level by streams.logLevel.collectAsStateWithLifecycle()
-            RvLogsScreen(records, onBack, banner, level.asRvLevel())
+            RvLogsScreen(records, onBack, nav.onRecording, banner, level.asRvLevel())
         }
 
         RvDiagPageKind.Events -> {
@@ -136,7 +137,7 @@ internal fun DiagFlowRoute(api: NativeApi, apps: InstalledApps, id: String, nav:
 @Composable
 private fun FlowsRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     DiagRead(stringResource(R.string.rv_diag_flows), onBack, flowsRead(api)) { (f, recording), _, _ ->
-        RvFlowsScreen(f.flows, f.map, f.coverage, recording, onBack, onMap = nav.onFlowMap, onFlow = { nav.onFlow(it.id) })
+        RvFlowsScreen(f.flows, f.map, f.coverage, recording, onBack, onMap = nav.onFlowMap, onFlow = { nav.onFlow(it.id) }, onRecording = nav.onRecording)
     }
 }
 
