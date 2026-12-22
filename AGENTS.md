@@ -1,6 +1,7 @@
 # Agent guide
 
-doona-android holds honk's Android VpnService integration crate (`crates/honk-android`), the
+doona-android holds the doona Android VPN app (`android/doona-android`) and its Rust core
+(`crates/doona-core`), honk's Android VpnService integration crate (`crates/honk-android`), the
 TunBench benchmark app (`android/tunbench`), the bench scripts and plans (`android/scripts`,
 `android/plans`) and the harness design (`doc/{en,zh}/design/android-bench.md`). Start with
 [`README.md`](README.md) and [`android/scripts/README.md`](android/scripts/README.md).
@@ -9,6 +10,8 @@ TunBench benchmark app (`android/tunbench`), the bench scripts and plans (`andro
 
 ```
 .
+├── android/doona-android/ # the app: Gradle project, Kotlin UI and VPN service
+├── crates/doona-core/     # the app's Rust core (JNI); standalone, own Cargo.lock and toolchain file
 ├── crates/honk-android/   # Rust crate -> libhonkengine.so; standalone, own Cargo.lock, toolchain file, release profile
 ├── android/tunbench/      # Gradle app dev.tunbench; hev-socks5-tunnel submodule under app/src/main/jni/
 ├── android/scripts/       # run.sh, analyze.py (uv project), check_limits.py, build-netstack-bench.sh, android-env.sh, README
@@ -39,6 +42,17 @@ cargo test --locked --release --test relay
 cargo ndk -t arm64-v8a --platform 29 clippy --locked --all-targets --features bench -- -D warnings
 ```
 
+In `crates/doona-core`: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and
+`cargo test --locked`. From the root: `python3 crates/doona-core/tools/check_honk_pin.py`,
+`android/doona-android/tools/check-no-netstack.sh crates/doona-core` and
+`android/doona-android/tools/test-check-no-netstack.sh`.
+
+In `android/doona-android`: `tools/check-tokens.sh`, `tools/check-components.sh --base-rev origin/main`,
+`tools/test-check-components.sh`, `tools/check-layers.sh`, `tools/check-samples.sh`, `tools/check-motion.sh`,
+`python3 tools/check-honk-gaps.py` and
+`./gradlew -Pdoona.skipCore=true spotlessCheck :build-logic:test :app:lintDebug :icons:lintDebug :flags:lintDebug :app:testDebugUnitTest :flags:testDebugUnitTest :app:verifyRoborazziDebug`.
+CI's `doona-release` job also builds the release APK and checks its hooks, size, notices and alignment.
+
 In `android/tunbench`: `./gradlew spotlessCheck assembleDebug lint testDebugUnitTest`, then
 `zipalign -c -P 16 4` on `app/build/outputs/apk/debug/app-debug.apk` and `llvm-readelf -lW` on
 both `.so` files: every `LOAD` segment must be aligned to `0x4000`. The `Java_dev_tunbench_*`
@@ -51,7 +65,7 @@ In `android/scripts`: `uv run ruff check`, `uv run ruff format --check`, `uv run
 `uv run python check_limits.py --base-rev origin/main`, `shellcheck run.sh` and `shfmt -d run.sh`.
 
 `check_limits.py` limits a file to 600 lines and a function to 80 lines (NLOC) and a cyclomatic
-complexity of 15, in the app and in `crates/honk-android`, tests included. App source directories
+complexity of 15, in both apps and both crates, tests included. App source directories
 must not be named `util`, `common`, `helper` or `misc`. `limits-ratchet.txt` lists the existing
 violations by name, each with exactly its measured value: a change that shrinks the code lowers
 the value to the new measurement, or deletes the line once the item is within the limit. CI

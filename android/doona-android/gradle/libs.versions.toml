@@ -14,7 +14,7 @@ datastore = "1.3.0"
 tracing = "2.0.5"
 # https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18.1
 robolectric = "4.18.1"
-# https://github.com/takahirom/roborazzi/releases/tag/1.79.0
+# https://github.com/takahirom/roborazzi/releases/tag/1.82.0
 roborazzi = "1.82.0"
 junit = "4.13.2"
 # Tests only: reads honk's OpenAPI document (YAML) to check the honk fixtures against it.
@@ -30,8 +30,8 @@ ktlint = "1.8.0"
 androidx-test-ext-junit = "1.3.0"
 # compose ui-test 1.12.1 brings Espresso 3.5.1, which calls InputManager.getInstance(); SDK 37 removed it.
 androidx-test-espresso = "3.7.0"
-# https://developer.android.com/jetpack/androidx/releases/benchmark: 1.5.0 stable; 1.6 is alpha. The baselineprofile
-# Gradle plugin is released with it.
+# https://developer.android.com/jetpack/androidx/releases/benchmark: 1.5.0 stable; the version here is a 1.6 alpha. The
+# baselineprofile Gradle plugin is released with it.
 benchmark = "1.6.0-alpha03"
 # https://developer.android.com/jetpack/androidx/releases/profileinstaller: 1.4.1 stable.
 profileinstaller = "1.4.1"

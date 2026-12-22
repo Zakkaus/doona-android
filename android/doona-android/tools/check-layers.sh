@@ -24,6 +24,7 @@ fail=0
 
 # rule <description> <regex> <directory or file filter: grep -v pattern of allowed paths> <search dir>
 rule() {
+    [ -d "$4" ] || { echo "check-layers: missing input $4" >&2; exit 1; }
     hits=$(grep -rnE "$2" --include='*.kt' --include='*.java' "$4" 2>/dev/null | grep -vE "$3" || true)
     if [ -n "$hits" ]; then
         printf 'check-layers: %s\n%s\n' "$1" "$hits" >&2

@@ -9,6 +9,7 @@
 # as `motion.tween(RvMotion.X)`). A line that must stay carries `// motion: <reason>`.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
+[ -d "$root/app/src" ] || { echo "check-motion: missing input $root/app/src" >&2; exit 1; }
 pattern='[Tt]ransitionSpec|\b(slideIn|slideOut|scaleIn|scaleOut)[A-Za-z]*\(|\b(EnterTransition|ExitTransition|ContentTransform)\b|\bAnimatedContent\(|\bNavDisplay\(|(^|[^A-Za-z_.])(tween|spring|keyframes)(<[^>]*>)?\('
 hits=$(
     grep -rnE "$pattern" --include='*.kt' "$root/app/src" 2>/dev/null \

@@ -5,6 +5,10 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 files="$root/app/src/main/kotlin/dev/doona/android/designsystem/rv/RvTokens.kt $root/app/src/main/kotlin/dev/doona/android/designsystem/rv/RvSettingsTokens.kt"
+for f in $files; do
+    [ -f "$f" ] || { echo "check-scale: missing input $f" >&2; exit 1; }
+    grep -qE '^internal object Rv(Settings)?Space[ {]' "$f" || { echo "check-scale: no spacing object in $f" >&2; exit 1; }
+done
 scale=" 0 4 8 12 16 24 "
 # Exceptions from LAYOUT-RULES.md, in dp.
 exceptions=" subGap:6 titleToSubtitle:2 noteGap:10 barGap:14 headerTop:152 actionColumn:96 titleToActions:40 themeTop:64 themeCardGap:31 themeActionsTop:48 "
