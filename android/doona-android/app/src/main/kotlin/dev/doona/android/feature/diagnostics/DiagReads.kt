@@ -376,20 +376,10 @@ private class FlowDto(
             revision = revision,
             missing = trace?.missing.orEmpty().map(RvLabel::Text),
             connectionId = connectionId,
-            steps = trace?.steps.orEmpty().map { step(it, names) },
+            steps = trace?.steps.orEmpty().map { flowStep(it, udp = network == "udp", dst, names) },
             rest = rule?.let(::isFallbackRule) == true,
         )
     }
-}
-
-/** A trace step: its stage, time and elapsed microseconds, and the fields of its `data` as honk names them. */
-private fun step(o: JsonObject, names: Map<String, String>): RvFlowStep {
-    fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
-    val facts = (o["data"] as? JsonObject).orEmpty().map { (k, v) ->
-        val value = (v as? JsonPrimitive)?.content ?: v.toString()
-        RvFact(RvLabel.Text(k), if (isFallbackRule(value)) RvLabel.Res(R.string.rv_policy_rest) else RvLabel.Text(names[value] ?: value))
-    }
-    return RvFlowStep(RvLabel.Text(text("stage").orEmpty()), text("observed_at")?.let(::epochMs), text("elapsed_us")?.toLongOrNull(), facts)
 }
 
 @Serializable

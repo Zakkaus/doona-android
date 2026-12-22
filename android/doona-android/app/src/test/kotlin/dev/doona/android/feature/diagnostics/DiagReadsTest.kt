@@ -114,7 +114,7 @@ class DiagReadsTest {
         assertEquals(RV_DNS_COMMON_TYPES to emptyList<String>(), none.types to none.upstreams)
     }
 
-    /** 流量記錄 follows honk's cursor to the last page; a trace step lists the fields of its `data`, and a null time is none. */
+    /** 流量記錄 follows honk's cursor to the last page; a trace step lists its facts, and a null time is none. */
     @Test
     fun theFlowsReadEveryPageAndListTheirStepsData() {
         val api = FakeHonk().apply {
@@ -124,7 +124,7 @@ class DiagReadsTest {
         val flows = api.flows().flows
         assertEquals(listOf("f1", "f2"), flows.map { it.id })
         val step = flows.first().steps.single()
-        assertEquals(listOf(RvLabel.Text("outbound") to RvLabel.Text("proxy")), step.facts.map { it.label to it.value })
+        assertEquals(listOf(RvLabel.Res(R.string.rv_service_outbound) to RvLabel.Text("proxy")), step.facts.map { it.label to it.value })
         assertEquals(null, step.atEpochMs)
         assertEquals(100L, step.elapsedUs)
     }
