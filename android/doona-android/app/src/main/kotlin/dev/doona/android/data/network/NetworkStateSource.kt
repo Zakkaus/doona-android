@@ -24,6 +24,13 @@ import kotlinx.coroutines.flow.stateIn
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.NetworkInterface
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicReference
 
 class NetworkStateSource internal constructor(
@@ -189,11 +196,35 @@ internal class UnderlyingNetworkHolder(private val currentNetwork: () -> Network
 
     fun resolveHost(host: String): Array<ByteArray>? {
         val net = currentNetwork() ?: return null
-        return try {
-            net.getAllByName(host).map { it.address }.toTypedArray().takeIf { it.isNotEmpty() }
-        } catch (_: Exception) {
-            null
-        }
+        return boundedHostLookup { net.getAllByName(host) }
+    }
+}
+
+// honk's 3 s includes waiting for a slot. JNI passes no deadline, so leave 500 ms for that wait and the return trip.
+private const val HOST_LOOKUP_MS = 2_500L
+
+// getAllByName can ignore interrupts. Allow one pinned honk batch (16) plus 8 stragglers, with no queue.
+private val hostLookups = ThreadPoolExecutor(0, 24, 30, TimeUnit.SECONDS, SynchronousQueue()) { task ->
+    Thread(task, "doona-dns").apply { isDaemon = true }
+}
+
+internal fun boundedHostLookup(lookup: () -> Array<InetAddress>): Array<ByteArray>? {
+    val task = FutureTask { lookup().map { it.address }.toTypedArray().takeIf { it.isNotEmpty() } }
+    val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(HOST_LOOKUP_MS)
+    return try {
+        hostLookups.execute(task)
+        task.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        null
+    } catch (_: TimeoutException) {
+        null
+    } catch (_: RejectedExecutionException) {
+        null
+    } catch (_: ExecutionException) {
+        null
+    } finally {
+        task.cancel(true)
     }
 }
 
