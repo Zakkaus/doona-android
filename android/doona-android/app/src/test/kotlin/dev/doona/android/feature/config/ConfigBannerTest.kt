@@ -3,6 +3,7 @@ package dev.doona.android.feature.config
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,7 +19,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
@@ -338,7 +342,13 @@ class ConfigBannerTest {
         private val restoration = StateRestorationTester(compose)
 
         init {
-            restoration.setContent { RvTheme(rvSystemScheme(false), false) { ConfigSourceRoute(vm, {}, {}, {}, onTop) } }
+            restoration.setContent {
+                // The host stops the lifecycle of a page under another.
+                val owner = rememberLifecycleOwner(if (onTop) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    RvTheme(rvSystemScheme(false), false) { ConfigSourceRoute(vm, {}, {}, {}, onTop) }
+                }
+            }
         }
 
         fun edit(text: String) {

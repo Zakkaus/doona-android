@@ -214,10 +214,11 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     val failureTitle = if (draft != null && ui.commandFailed) R.string.rv_config_apply_failed else R.string.rv_config_read_failed
     val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review, ui.failureMessage, failureTitle)
     var held by rememberSaveable { mutableStateOf(false) }
-    // Under another page a restored editor keeps what was saved until it shows.
-    LaunchedEffect(viewModel, ui.edited, onTop) {
+    // Under another page a restored editor keeps what was saved until it shows. Read past the page's lifecycle, which
+    // stops there: a save may end while the editor is under another page.
+    LaunchedEffect(viewModel, onTop) {
         if (onTop) viewModel.onShown(held)
-        if (viewModel.shown) held = ui.edited
+        viewModel.uiState.collect { if (viewModel.shown) held = it.edited }
     }
     val lost = if (draft != null && ui.lost) {
         RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_config_lost_title), stringResource(R.string.rv_config_lost_body), stringResource(R.string.rv_done), viewModel::lostSeen)
