@@ -148,6 +148,6 @@ class RvConfigOverviewShotTest {
 
     private companion object {
         const val WHOLE_OVERVIEW = "+h1939dp"
-        const val WHOLE_UNSUPPORTED_FS200 = "+h1092dp"
+        const val WHOLE_UNSUPPORTED_FS200 = "+h1173dp"
     }
 }
