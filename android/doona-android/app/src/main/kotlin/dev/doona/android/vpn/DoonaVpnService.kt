@@ -356,7 +356,7 @@ internal class DoonaVpnService :
     override fun establish(ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun? {
         if (!foreground) return null
         val tun = tunBuilder(ipv6Off, mtu, nat64).establish() ?: return null
-        // AOSP answers the policy getters only for the established owner. Sample before honk can open sockets.
+        // AOSP answers the policy getters only for the established owner. Read them before honk can open sockets.
         try {
             synchronized(policyLock) { sessionPolicy = vpnPolicy() }
         } catch (e: RuntimeException) {
