@@ -176,6 +176,24 @@ class HonkTemplatesTest {
     }
 
     @Test
+    fun aServerNamedWhereTheRenameCannotFollowKeepsItsName() {
+        val declared = "google: 'udp://8.8.8.8:53'"
+        fun renamed(routing: String): String? {
+            val cfg = config("dns {\n    upstream {\n        $declared\n    }\n    $routing\n}\n")
+            val source = cfg.sources.single()
+            val start = source.content.indexOf(declared)
+            val google = HonkUpstream("google", "udp://8.8.8.8:53", null, source, start, start + declared.length)
+            return upstreamRenamed(cfg, setOf("google"), google, "quad9", "udp://9.9.9.9:53")
+        }
+
+        assertNull(renamed("routing { request { default: 'GOOGLE' } }"))
+        assertNull(renamed("routing { request { fallback: other } response { upstream(google) -> accept } }"))
+        assertNull(renamed("routing {\n        request {\n            qname(regex: 'upstream(google)') -> other\n        }\n    }"))
+        val kept = renamed("routing {\n        request {\n            qname(geosite:google) -> google\n        }\n    }")
+        assertTrue(checkNotNull(kept).contains("qname(geosite:google) -> quad9"))
+    }
+
+    @Test
     fun aRuleOverTwoLinesIsEditedWhole() {
         val text = "routing {\n    domain(a.example) && # both\n        dport(443) -> proxy # web\n    fallback: direct\n}\n"
         val rule = statementAt(config(text), HonkSourceAt("main.dae", "main", 2, 5, HonkSpan(2, 5, 3, 28), "0".repeat(64)))

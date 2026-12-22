@@ -98,7 +98,7 @@ private fun redeclared(upstream: HonkUpstream, name: String, address: String) =
 /**
  * [upstream]'s file with the server at [address] under [name] (or [name] and a number when another server of [names] has
  * it), and the DNS rules of that file that send to it or test it following; null when another file's DNS rules name it,
- * since one write changes one file.
+ * since one write changes one file, or when a rule written another way, such as a block on one line, still would.
  */
 internal fun upstreamRenamed(config: HonkConfig, names: Set<String>, upstream: HonkUpstream, name: String, address: String): String? {
     val old = upstream.name
@@ -109,7 +109,14 @@ internal fun upstreamRenamed(config: HonkConfig, names: Set<String>, upstream: H
     val renamed = redeclared(upstream, unique, address)
     val lines = renamed.lines().toMutableList()
     dnsRoutingLines(renamed).forEach { (index, line) -> lines[index] = renamedReference(line, old, unique) }
-    return lines.joinToString("\n")
+    val written = lines.joinToString("\n")
+    return written.takeUnless { text -> namesServer(text, old) || elsewhere.any { namesServer(it.content, old) } }
+}
+
+/** Whether a line of [text] sends to a server [name] or tests it, in whatever block; a policy group of that name counts too. */
+private fun namesServer(text: String, name: String): Boolean {
+    val reference = Regex("""(?:->|\b(?:fallback|default)\s*:|\bupstream\s*\((?:[^)]*[,\s])?)\s*['"]?(?i:${Regex.escape(name)})(?![\w.-])""")
+    return text.lineSequence().any { reference.containsMatchIn(daeCode(it)) }
 }
 
 /** The lines of [text]'s `dns.routing` block, with their 0-based indices. */
@@ -128,10 +135,12 @@ private fun renamedReference(line: String, old: String, new: String): String {
     // The opening quote, or nothing, then the name; the pattern closes it with the same.
     val name = """(['"]?)(?i:${Regex.escape(old)})"""
     val renamed = code
-        .replace(Regex("""(->\s*)$name\2$"""), "$1$2$new$2")
-        .replace(Regex("""^((?:fallback|default)\s*:\s*)$name\2$"""), "$1$2$new$2")
-        .replace(Regex("""\bupstream\s*\(([^)]*)\)""")) { call ->
-            call.value.replace(Regex("""(?<=[(,\s])$name\1(?=\s*[,)])"""), "$1$new$1")
+        .replace(Regex("""(->\s*)$name\2$""")) { "${it.groupValues[1]}${it.groupValues[2]}$new${it.groupValues[2]}" }
+        .replace(Regex("""^((?:fallback|default)\s*:\s*)$name\2$""")) { "${it.groupValues[1]}${it.groupValues[2]}$new${it.groupValues[2]}" }
+        // A quoted value is matched first and kept: a pattern in it may hold the same words.
+        .replace(Regex("""'[^']*'|"[^"]*"|\bupstream\s*\([^)]*\)""")) { call ->
+            if (call.value.first() in "'\"") return@replace call.value
+            call.value.replace(Regex("""(?<=[(,\s])$name\1(?=\s*[,)])""")) { "${it.groupValues[1]}$new${it.groupValues[1]}" }
         }
     return line.replaceRange(at, at + code.length, renamed)
 }

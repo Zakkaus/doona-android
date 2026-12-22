@@ -485,6 +485,27 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun aReadStartedBeforeATapDoesNotUndoTheAutoUpdateSwitch() = runTest {
+        val queued = ArrayDeque<Runnable>()
+        val io = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                queued.addLast(block)
+            }
+        }
+        val path = "/api/v1/runtime/settings"
+        val honk = SettingsHonk.running().now("GET", path, 200, """{"subscriptions":{"auto_update":false}}""").now("PATCH", path, 200, "{}")
+        val vm = collected(SettingsViewModel(FakeEngine(), NativeSettings(honk), FakeSettingsStore(), io = io))
+        while (queued.isNotEmpty()) queued.removeFirst().run()
+
+        vm.onResume()
+        val drawn = vm.settings
+        vm.onChange(drawn, drawn.copy(subscriptionAutoUpdate = true))
+        while (queued.isNotEmpty()) queued.removeFirst().run()
+
+        assertEquals(true, vm.settings.subscriptionAutoUpdate)
+    }
+
+    @Test
     fun `自動更新 shows no choice and 未連線 while honk does not answer`() = runTest {
         val vm = GeoIntervalViewModel(NativeSettings(SettingsHonk()), UnconfinedTestDispatcher(testScheduler))
         assertEquals(GeoIntervalState(null), vm.state.value)

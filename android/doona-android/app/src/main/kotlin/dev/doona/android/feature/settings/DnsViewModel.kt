@@ -62,7 +62,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         viewModelScope.launch {
             try {
                 save(upstream, preset.endpoint, preset.name.lowercase())
-                reload()
+                reload(written = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -92,7 +92,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
             try {
                 save(upstream, honkAddress(typed.trim()) ?: throw EngineException(ErrorCode.InvalidArgument))
                 state.update { it?.copy(customOpen = false, presetFailure = null) }
-                reload()
+                reload(written = true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -121,7 +121,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         }
     }
 
-    private suspend fun reload() {
+    /** A read that fails for a passing reason keeps the server shown, unless its file was just [written]. */
+    private suspend fun reload(written: Boolean = false) {
         try {
             val upstream = withContext(io) { readDns(api) }
             state.update { last ->
@@ -131,7 +132,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
             throw cancelled
         } catch (e: Exception) {
             val code = e.errorCode()
-            state.update { last -> last?.takeIf { code.passing }?.copy(readFailure = code) ?: DnsUiState(null, readFailure = code) }
+            state.update { last -> last?.takeIf { code.passing && !written }?.copy(readFailure = code) ?: DnsUiState(null, readFailure = code) }
         }
     }
 

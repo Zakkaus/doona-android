@@ -177,6 +177,24 @@ class DnsViewModelTest {
     }
 
     @Test
+    fun `a saved address whose read back fails leaves no older server to write over`() = runTest {
+        val vm = page()
+        vm.openCustom()
+        vm.editCustom("9.9.9.9")
+        honk.on("GET", "/api/v1/config", 503, "{}")
+        vm.saveCustom()
+        advanceUntilIdle()
+        assertFalse(vm.state.customOpen)
+        assertEquals(ErrorCode.Busy, vm.state.readFailure)
+        assertNull(vm.state.upstream)
+
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("1.1.1.1", "9.9.9.9"))
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("udp://9.9.9.9:53", vm.state.upstream?.address)
+    }
+
+    @Test
     fun `what is not one address keeps the sheet open with why, and typing clears it`() = runTest {
         val vm = page()
         vm.openCustom()

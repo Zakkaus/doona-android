@@ -218,10 +218,19 @@ internal class SettingsViewModel(
             local.update { it.copy(geo = geo.orKept(it.geo), geoAsked = null) }
         }
         viewModelScope.launch {
+            val write = subscriptionAutoUpdateWrite
+            val writing = write?.isActive == true
             val read = runCatching { withContext(io) { honk.settings() } }
             if (read.exceptionOrNull()?.errorCode()?.passing == true) return@launch
             val settings = read.getOrNull()
-            local.update { it.copy(geoInterval = honk.geoInterval(settings?.geodata?.autoUpdate), subscriptionAutoUpdate = settings?.subscriptions?.autoUpdate) }
+            // A read that ran beside a write of the switch may hold the value from before it.
+            val current = !writing && subscriptionAutoUpdateWrite === write
+            local.update {
+                it.copy(
+                    geoInterval = honk.geoInterval(settings?.geodata?.autoUpdate),
+                    subscriptionAutoUpdate = if (current) settings?.subscriptions?.autoUpdate else it.subscriptionAutoUpdate,
+                )
+            }
         }
     }
 
