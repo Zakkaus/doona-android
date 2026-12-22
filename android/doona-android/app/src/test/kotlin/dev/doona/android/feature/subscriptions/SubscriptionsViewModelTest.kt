@@ -1,6 +1,8 @@
 package dev.doona.android.feature.subscriptions
 
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
+import dev.doona.android.engine.SubscriptionFetchStage
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.ProviderList
@@ -228,6 +230,19 @@ class SubscriptionsViewModelTest {
         assertEquals(1_795_327_200_000L, mapped.updatedAtEpochMs)
         assertEquals("honk/0.1.0", mapped.userAgent)
         assertEquals(RvSubFormat.Clash, mapped.format)
+    }
+
+    @Test
+    fun `the last failure keeps honk's HTTP status and stage`() {
+        for ((details, expected) in listOf(
+            """{"stage":"http_status_rejected","http_status":404}""" to SubscriptionFetchDetails(SubscriptionFetchStage.HttpStatusRejected, 404),
+            """{"stage":"tls_failed"}""" to SubscriptionFetchDetails(SubscriptionFetchStage.TlsFailed, null),
+        )) {
+            val error = """{"code":"fetch_failed","message":"private","details":$details}"""
+            val json = HonkFixtures.body("providers/rv-sample").replaceFirst("\"last_error\": null", "\"last_error\": $error")
+            val provider = nativeJson.decodeFromString(ProviderList.serializer(), json).providers.single { it.id == "s1" }
+            assertEquals(expected, rvSubscription(provider).lastFetchDetails)
+        }
     }
 
     @Test

@@ -56,6 +56,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -159,6 +160,16 @@ class SubscriptionFlowsTest {
         compose.onNodeWithText("other.invalid").assertExists()
         compose.onNodeWithText("example.invalid").assertExists()
         compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(ErrorCode.FetchFailed.reasonRes()))).assertExists()
+    }
+
+    @Test
+    fun `a subscription never fetched says in its row the HTTP status honk gave`() {
+        val honk = ProvidersHonk()
+        val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
+        val error = Json.parseToJsonElement("""{"code":"fetch_failed","message":"private","details":{"stage":"http_status_rejected","http_status":404}}""")
+        honk.providers["p1"] = JsonObject(created + mapOf("id" to JsonPrimitive("p1"), "updated_at" to JsonNull, "last_error" to error))
+        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(R.string.rv_add_http_status, 404))).assertExists()
     }
 
     @Test

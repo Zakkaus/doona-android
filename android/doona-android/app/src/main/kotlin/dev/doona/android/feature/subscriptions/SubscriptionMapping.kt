@@ -9,6 +9,7 @@ import dev.doona.android.feature.model.protocolName
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.errorCode
+import dev.doona.android.honk.fetchDetails
 
 /**
  * Used is known only when honk received both upload and download in the `subscription-userinfo` header. The format is
@@ -27,6 +28,7 @@ internal fun rvSubscription(provider: Provider): RvSubscription = RvSubscription
     format = rvSubFormat(provider.format),
     userAgent = provider.userAgent,
     lastFetchError = provider.lastError?.errorCode(),
+    lastFetchDetails = provider.lastError?.fetchDetails(),
 )
 
 /** honk's `format`: null for a subscription never fetched, and for a format this build does not know. */

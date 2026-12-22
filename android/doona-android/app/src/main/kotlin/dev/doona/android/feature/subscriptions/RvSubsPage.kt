@@ -198,7 +198,7 @@ internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, fetch: Subscri
         specific -> stringResource(R.string.rv_sentences, subscriptionFailureReason(fetchFailure), kept)
 
         code == ErrorCode.FetchFailed && sub.lastFetchError != null ->
-            stringResource(R.string.rv_sentences, stringResource(R.string.rv_recent_fetch_error, stringResource(sub.lastFetchError.reasonRes())), kept)
+            stringResource(R.string.rv_sentences, rvRecentFetchError(sub, sub.lastFetchError), kept)
 
         code in KEEPS_NODES -> rvReasonLine(code, kept)
 
@@ -213,6 +213,18 @@ internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, fetch: Subscri
         titleKeepWords = false,
         reasonMaxLines = Int.MAX_VALUE.takeUnless { code == ErrorCode.PublicationDegraded },
     )
+}
+
+/** [sub]'s last failure [code], in the words of adding a subscription when honk's details say more than [code]. */
+@Composable
+private fun rvRecentFetchError(sub: RvSubscription, code: ErrorCode): String {
+    val failure = sub.lastFetchDetails?.let { rvAddFailure(code, it) }
+    val reason = if (failure == null || failure is RvAddFailure.NotSaved || failure == RvAddFailure.Unreachable) {
+        stringResource(code.reasonRes())
+    } else {
+        subscriptionFailureReason(failure)
+    }
+    return stringResource(R.string.rv_recent_fetch_error, reason)
 }
 
 /** The banner of a subscription the core would not delete, an error: why ([code]), nothing changed, and 重試 deletes it again. */
@@ -252,7 +264,7 @@ private fun SubscriptionCard(sub: RvSubscription, actions: RvSubsActions, nowEpo
                 // Entering or leaving 編輯, the chevron gives way to the remove control, or comes back, beside it.
                 val end = rvRemoveTrailing(remove, removeLabel) { SubscriptionEnd(updating) }
                 val error = sub.lastFetchError?.takeIf { !updating && sub.updatedAtEpochMs == null }
-                val subtitle = error?.let { stringResource(R.string.rv_recent_fetch_error, stringResource(it.reasonRes())) } ?: rvNodesUpdated(sub)
+                val subtitle = error?.let { rvRecentFetchError(sub, it) } ?: rvNodesUpdated(sub)
                 RvRow({ RvIconDisc(R.drawable.rv_sym_rss_feed) }, sub.name, subtitle, titleKeepWords = false, subtitleError = error != null) {
                     if (remove == null) {
                         end?.invoke()

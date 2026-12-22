@@ -2,6 +2,7 @@ package dev.doona.android.feature.model
 
 import androidx.compose.runtime.Immutable
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.SubscriptionFetchDetails
 import java.math.BigInteger
 
 /**
@@ -22,6 +23,7 @@ internal data class RvSubscription(
     val format: RvSubFormat? = RvSubFormat.Links,
     val userAgent: String? = null,
     val lastFetchError: ErrorCode? = null,
+    val lastFetchDetails: SubscriptionFetchDetails? = null,
 ) {
     /** What is left, never below nothing when a subscription has gone over its quota. */
     val leftBytes: BigInteger? = if (totalBytes != null && usedBytes != null) (totalBytes - usedBytes).max(BigInteger.ZERO) else null
