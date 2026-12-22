@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 honk-netstack = { git = "https://github.com/Glassyiris/honk", rev = "92211429afea6abb6ee834350d6ff9a5d8d331d2" }
-jni = { version = "=0.22.4", default-features = false }
+jni = { version = "=0.22.5", default-features = false }
 libc = "0.2"
 procfs = { version = "0.18", default-features = false }
 serde = { version = "1", features = ["derive"], optional = true }

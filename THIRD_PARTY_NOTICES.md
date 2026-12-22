@@ -444,12 +444,6 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L1738) Upstream wording does not match a complete declared SPDX body.
 
-### combine 4.6.9
-
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) · [Source](https://crates.io/crates/combine/4.6.9)
-
-    Copyright (c) 2015 Markus Westerlind
-
 ### const-oid 0.10.3
 
 cargo · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) OR [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) · [Source](https://crates.io/crates/const-oid/0.10.3)
@@ -1051,9 +1045,9 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2968) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### jni 0.22.4
+### jni 0.22.5
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/jni/0.22.4)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/jni/0.22.5)
 
     Copyright (c) 2016 Prevoty, Inc. and jni-rs contributors
 
@@ -1440,23 +1434,23 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
     Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
-### serde 1.0.229
+### serde 1.0.230
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/serde/1.0.229)
-
-
-- [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2968) Upstream omits the end of the SPDX Apache-2.0 text.
-
-### serde_core 1.0.229
-
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/serde_core/1.0.229)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/serde/1.0.230)
 
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2968) Upstream omits the end of the SPDX Apache-2.0 text.
 
-### serde_json 1.0.156
+### serde_core 1.0.230
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/serde_json/1.0.156)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/serde_core/1.0.230)
+
+
+- [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2968) Upstream omits the end of the SPDX Apache-2.0 text.
+
+### serde_json 1.0.157
+
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/serde_json/1.0.157)
 
 
 - [LICENSE-APACHE](android/doona-android/app/src/main/assets/licenses/notices.txt#L2968) Upstream omits the end of the SPDX Apache-2.0 text.
@@ -1734,9 +1728,9 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
     Copyright (c) 2019 Tower Contributors
 
-### tracing 0.1.44
+### tracing 0.1.45
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) · [Source](https://crates.io/crates/tracing/0.1.44)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) · [Source](https://crates.io/crates/tracing/0.1.45)
 
     Copyright (c) 2019 Tokio Contributors
 
@@ -1758,9 +1752,9 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
     Copyright (c) 2019 Tokio Contributors
 
-### tracing-subscriber 0.3.23
+### tracing-subscriber 0.3.24
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) · [Source](https://crates.io/crates/tracing-subscriber/0.3.23)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) · [Source](https://crates.io/crates/tracing-subscriber/0.3.24)
 
     Copyright (c) 2019 Tokio Contributors
 

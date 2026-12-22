@@ -1025,21 +1025,6 @@
     },
     {
       "kind": "cargo",
-      "name": "combine",
-      "version": "4.6.9",
-      "license": "MIT",
-      "bodies": [
-        "MIT"
-      ],
-      "source": "https://crates.io/crates/combine/4.6.9",
-      "attribution": [
-        "Copyright (c) 2015 Markus Westerlind"
-      ],
-      "notice": "",
-      "extras": []
-    },
-    {
-      "kind": "cargo",
       "name": "const-oid",
       "version": "0.10.3",
       "license": "Apache-2.0 OR MIT",
@@ -2600,13 +2585,13 @@
     {
       "kind": "cargo",
       "name": "jni",
-      "version": "0.22.4",
+      "version": "0.22.5",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/jni/0.22.4",
+      "source": "https://crates.io/crates/jni/0.22.5",
       "attribution": [
         "Copyright (c) 2016 Prevoty, Inc. and jni-rs contributors"
       ],
@@ -3593,13 +3578,13 @@
     {
       "kind": "cargo",
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/serde/1.0.229",
+      "source": "https://crates.io/crates/serde/1.0.230",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -3613,13 +3598,13 @@
     {
       "kind": "cargo",
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/serde_core/1.0.229",
+      "source": "https://crates.io/crates/serde_core/1.0.230",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -3633,13 +3618,13 @@
     {
       "kind": "cargo",
       "name": "serde_json",
-      "version": "1.0.156",
+      "version": "1.0.157",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/serde_json/1.0.156",
+      "source": "https://crates.io/crates/serde_json/1.0.157",
       "attribution": [],
       "notice": "",
       "extras": [
@@ -4337,12 +4322,12 @@
     {
       "kind": "cargo",
       "name": "tracing",
-      "version": "0.1.44",
+      "version": "0.1.45",
       "license": "MIT",
       "bodies": [
         "MIT"
       ],
-      "source": "https://crates.io/crates/tracing/0.1.44",
+      "source": "https://crates.io/crates/tracing/0.1.45",
       "attribution": [
         "Copyright (c) 2019 Tokio Contributors"
       ],
@@ -4397,12 +4382,12 @@
     {
       "kind": "cargo",
       "name": "tracing-subscriber",
-      "version": "0.3.23",
+      "version": "0.3.24",
       "license": "MIT",
       "bodies": [
         "MIT"
       ],
-      "source": "https://crates.io/crates/tracing-subscriber/0.3.23",
+      "source": "https://crates.io/crates/tracing-subscriber/0.3.24",
       "attribution": [
         "Copyright (c) 2019 Tokio Contributors"
       ],
