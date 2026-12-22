@@ -28,8 +28,9 @@ use tower::ServiceExt as _;
 const MAX_API_BODY: usize = 16 << 20;
 /// Maximum buffered bytes for a single SSE event before closing the stream.
 const MAX_SSE_EVENT: usize = 4 << 20;
-/// Bare TUN memory budget (paired with `honk-core` `live_cap = budget / 4 = 8 MiB` at MTU 65535).
-pub(crate) const TUN_MEMORY_BUDGET_BYTES: usize = 32 << 20;
+/// Bare TUN memory budget (paired with `honk-core` `live_cap = budget / 4 = 32 MiB` at MTU 65535).
+/// With 32 MiB, 400 connections at once leave most unanswered and stall the tunnel for 12 to 18 s.
+pub(crate) const TUN_MEMORY_BUDGET_BYTES: usize = 128 << 20;
 
 const APP_ROUTING_NONE: i32 = 0;
 const APP_ROUTING_BYPASS_LISTED: i32 = 1;

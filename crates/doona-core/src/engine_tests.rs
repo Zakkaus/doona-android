@@ -149,7 +149,7 @@ fn embed_options_uses_32_mib_budget() {
         hooks: Default::default(),
         network_resolver: None,
     });
-    assert_eq!(embed.tun_memory_budget_bytes, 32 << 20);
+    assert_eq!(embed.tun_memory_budget_bytes, 128 << 20);
 }
 
 #[test]
