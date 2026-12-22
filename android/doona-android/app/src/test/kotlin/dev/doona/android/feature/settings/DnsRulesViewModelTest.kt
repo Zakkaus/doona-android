@@ -75,7 +75,7 @@ class DnsRulesViewModelTest {
         val before = sources[0].jsonObject.getValue("content").jsonPrimitive.content
         assertEquals(before.lines().filterIndexed { i, _ -> i != 79 }, text.lines())
 
-        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("\"content_sha256\": \"6", "\"content_sha256\": \"7"))
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("\"content_sha256\": \"0", "\"content_sha256\": \"1"))
         vm.retry()
         advanceUntilIdle()
         vm.remove("Query:1")

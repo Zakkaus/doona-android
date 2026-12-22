@@ -403,7 +403,7 @@ class RuleEditViewModelTest {
     @Test
     fun movingUpTakesTheCommentAboveTheRuleButNotAPausedRule() = runTest {
         val paused = "    # doona:paused domain(suffix: paused.example) -> direct"
-        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace(before[61], paused))
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace("${before[61]}\\n${before[62]}", "$paused\\n${before[62]}"))
         honk.on("GET", "/api/v1/rules", 200, rules(42))
         RuleEditViewModel(honk, "instance:42:rule:2", io = io).move(2)
         advanceUntilIdle()
