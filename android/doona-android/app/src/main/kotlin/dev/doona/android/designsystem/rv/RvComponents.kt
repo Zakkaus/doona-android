@@ -396,7 +396,11 @@ internal fun RvAppDisc(packageName: String, label: String? = null, size: Dp = Rv
     val context = LocalContext.current.applicationContext
     val px = with(LocalDensity.current) { size.roundToPx() }
     // Read off the main thread and kept in AppIcons' cache; until it is there, and for a package that cannot be read, the placeholder.
-    val icon by produceState(AppIcons.cached(packageName, px), packageName, px) { value = AppIcons.load(context, packageName, px) }
+    val icon by produceState(AppIcons.cached(packageName, px), packageName, px) {
+        // A slot reused for another app shows that app's kept icon while load() asks whether it is current.
+        AppIcons.cached(packageName, px)?.let { value = it }
+        value = AppIcons.load(context, packageName, px)
+    }
     val named = label?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
     // A cached icon is there from the first frame; one read now fades in over the placeholder, once.
     RvFadeThrough(icon, "app icon") { loaded ->

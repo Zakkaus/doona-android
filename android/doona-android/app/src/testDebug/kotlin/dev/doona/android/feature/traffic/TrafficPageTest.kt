@@ -215,6 +215,37 @@ class TrafficPageTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rTW-w412dp-h600dp-notnight-xhdpi")
+    fun aVerticalDragFromTheChartScrollsThePageAndEndsTheReadout() {
+        compose.rvContent(dark = false) { RvTrafficScreen(state, onRange = {}, onBack = {}) }
+        val plot = compose.onNodeWithTag(RV_CHART)
+        val top = plot.fetchSemanticsNode().positionInRoot.y
+        plot.performTouchInput { down(center) }
+        compose.onAllNodesWithText(rvText(R.string.rv_now), useUnmergedTree = true).assertCountIs(0, "scrubbed on the press")
+        plot.performTouchInput { repeat(4) { moveBy(Offset(0f, -viewConfiguration.touchSlop * 2)) } }
+        compose.onAllNodesWithText(rvText(R.string.rv_now), useUnmergedTree = true).assertCountIs(1, "the readout ended")
+        assertTrue("the page scrolled", plot.fetchSemanticsNode().positionInRoot.y < top)
+        plot.performTouchInput { up() }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w412dp-h600dp-notnight-xhdpi")
+    fun aHorizontalDragScrubsAndKeepsTheGestureFromThePage() {
+        compose.rvContent(dark = false) { RvTrafficScreen(state, onRange = {}, onBack = {}) }
+        val plot = compose.onNodeWithTag(RV_CHART)
+        val top = plot.fetchSemanticsNode().positionInRoot.y
+        plot.performTouchInput {
+            down(center)
+            moveTo(Offset(0f, centerY))
+            repeat(4) { moveBy(Offset(0f, -viewConfiguration.touchSlop * 2)) }
+        }
+        assertTrue("the first sample's time", shows(format.clock(END - (RV_TRAFFIC_POINTS - 1) * 1_000L)))
+        assertEquals("the page stayed", top, plot.fetchSemanticsNode().positionInRoot.y)
+        plot.performTouchInput { up() }
+        assertTrue(shows(rvText(R.string.rv_now)))
+    }
+
+    @Test
     fun aChartWithDataSaysNothingOnIt() {
         compose.rvContent(dark = false) { RvTrafficScreen(state, onRange = {}, onBack = {}) }
         compose.onAllNodesWithText(rvText(R.string.rv_stats_no_data), useUnmergedTree = true).assertCountIs(0, "a drawn chart")

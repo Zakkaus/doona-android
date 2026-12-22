@@ -6,13 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 
 /**
  * The detail chart's press and drag: [onHold] is true while a finger is down, and [onScrub] gets the measured second under
- * it as it moves, read where the series is drawn ([shift]), and null when it lifts. With fewer than two known [values],
- * nothing.
+ * it as it moves, read where the series is drawn ([shift]), and null when it lifts. A drag that goes vertical first is the
+ * page's scroll, and ends the scrub as a lift does. With fewer than two known [values], nothing.
  */
 @Composable
 internal fun Modifier.scrubbing(values: List<Float>, shift: () -> Float, onHold: (Boolean) -> Unit, onScrub: (Int?) -> Unit): Modifier {
@@ -26,15 +27,25 @@ internal fun Modifier.scrubbing(values: List<Float>, shift: () -> Float, onHold:
         fun right() = size.width - RvChartSize.detailEnd.toPx()
         awaitEachGesture {
             val down = awaitFirstDown()
-            down.consume()
             RvFrames.begin(SCRUB)
             hold(true)
             report(sampleAt(down.position.x, right(), samples, shifted()))
             try {
+                var sideways = false
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    change.consume()
+                    if (!change.pressed || change.isConsumed) break
+                    if (!sideways) {
+                        val moved = change.position - down.position
+                        if (abs(moved.y) > viewConfiguration.touchSlop && abs(moved.y) > abs(moved.x)) break
+                        sideways = abs(moved.x) > viewConfiguration.touchSlop
+                    }
+                    // Consumed only once the drag is sideways: until then the page may still take it.
+                    if (sideways) {
+                        change.consume()
+                    } else if (awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) {
+                        break
+                    }
                     report(sampleAt(change.position.x, right(), samples, shifted()))
                 }
             } finally {
