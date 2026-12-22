@@ -63,7 +63,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * What a DNS rule's page shows: the [draft] (null until read), the rule's place in its list and, for a match the form
- * cannot hold, its line ([at]), the config's DNS servers; why a write or the read failed; [done] once a write landed.
+ * cannot hold, its line ([at]), the config's DNS servers; why a write or the read failed; [writing] while
+ * a write runs, [done] once one landed.
  */
 @Immutable
 internal data class DnsRuleEditUiState(
@@ -72,6 +73,7 @@ internal data class DnsRuleEditUiState(
     val upstreams: List<RvDnsServer> = emptyList(),
     val writeFailure: Pair<ErrorCode, () -> Unit>? = null,
     val readFailure: ErrorCode? = null,
+    val writing: Boolean = false,
     val done: Boolean = false,
 )
 
@@ -137,7 +139,8 @@ internal class DnsRuleEditViewModel(
 
     private fun write(retry: () -> Unit, moveTo: Int? = null, snapshot: HonkDnsRules? = read, prepared: Pair<HonkSource, String>? = null, inserting: RvDnsRuleDraft? = null, edit: ((HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>)? = null) {
         val dns = snapshot ?: return
-        state.update { it.copy(writeFailure = null) }
+        if (state.value.writing) return
+        state.update { it.copy(writeFailure = null, writing = true) }
         viewModelScope.launch {
             var candidate = prepared
             try {
@@ -174,6 +177,8 @@ internal class DnsRuleEditViewModel(
                     retry
                 }
                 state.update { it.copy(writeFailure = code to action) }
+            } finally {
+                state.update { it.copy(writing = false) }
             }
         }
     }
@@ -296,6 +301,7 @@ internal fun DnsRuleEditRoute(api: NativeApi, query: Boolean, ruleId: String?, o
             RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_config_apply_failed), stringResource(code.messageRes()), stringResource(label), action)
         } ?: ui.readFailure?.let { readBanner(it, viewModel::retry) },
         list = list,
+        busy = ui.writing,
     )
 }
 

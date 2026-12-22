@@ -345,6 +345,21 @@ class DnsRuleEditViewModelTest {
         .getValue("content").jsonPrimitive.content.lines()
 
     @Test
+    fun theApplyButtonIsBusyWhileTheRuleIsWritten() = runTest {
+        val queue = StandardTestDispatcher(testScheduler)
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, "dns_request:1", queue)
+        advanceUntilIdle()
+        assertEquals(false, vm.uiState.value.writing)
+        vm.apply()
+        assertEquals(true, vm.uiState.value.writing)
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(false, vm.uiState.value.writing)
+        assertTrue(vm.uiState.value.done)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
     fun `a flat configuration gets no request or response rule`() = runTest {
         val flat = PolicyHonkFixtures.flatDns()
         val vm = DnsRuleEditViewModel(flat, RvDnsList.Query, null, io)

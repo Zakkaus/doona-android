@@ -36,7 +36,7 @@ internal data class RvDnsRuleDraft(val list: RvDnsList, val match: RvRuleDraft, 
  * A DNS rule's page, in the rule page's grammar ([RvRuleFormPage]): 依據 as there (a query matches its name, a response
  * its addresses; a match the form cannot represent opens as its source lines), then 動作 as a slider over the list's
  * three actions with one line on what the chosen one does, and for an upstream the config's DNS servers to pick from
- * ([upstreams]); the card of 啟用 and 刪除規則, then 位置. A [banner] heads the page as on the rule page. Before the
+ * ([upstreams]); the card of 啟用 and 刪除規則, then 位置. A [banner] heads the page and [busy] shows a running write as on the rule page. Before the
  * first read ([draft] null) the page is the [list]'s title, a failed read's banner alone under it, and the form fades
  * in under the same title once read.
  */
@@ -53,12 +53,13 @@ internal fun RvDnsRuleEditPage(
     onOpenSource: (RvDiffAt) -> Unit = {},
     banner: RvNotice? = null,
     list: RvDnsList = draft?.list ?: RvDnsList.Query,
+    busy: Boolean = false,
 ) {
     val title = stringResource(if (list == RvDnsList.Query) R.string.rv_dns_query_title else R.string.rv_dns_response_title)
     val form = draft?.let { shown ->
         RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0)
     }
-    RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title) { toggles ->
+    RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy) { toggles ->
         // The page places this only once the rule is read.
         if (draft != null && form != null) DnsAction(draft, form, onChange, upstreams, at, toggles)
     }
