@@ -37,8 +37,8 @@ internal fun Modifier.scrubbing(values: List<Float>, shift: () -> Float, onHold:
                     if (!change.pressed || change.isConsumed) break
                     if (!sideways) {
                         val moved = change.position - down.position
-                        if (abs(moved.y) > viewConfiguration.touchSlop && abs(moved.y) > abs(moved.x)) break
-                        sideways = abs(moved.x) > viewConfiguration.touchSlop
+                        if (abs(moved.y) >= viewConfiguration.touchSlop && abs(moved.y) > abs(moved.x)) break
+                        sideways = abs(moved.x) >= viewConfiguration.touchSlop
                     }
                     // Consumed only once the drag is sideways: until then the page may still take it.
                     if (sideways) {

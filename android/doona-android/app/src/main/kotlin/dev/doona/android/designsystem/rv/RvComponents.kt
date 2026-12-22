@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -395,19 +396,15 @@ internal fun RvIconDisc(
 internal fun RvAppDisc(packageName: String, label: String? = null, size: Dp = RvSize.rowDisc) {
     val context = LocalContext.current.applicationContext
     val px = with(LocalDensity.current) { size.roundToPx() }
-    // Read off the main thread and kept in AppIcons' cache; until it is there, and for a package that cannot be read, the placeholder.
-    val icon by produceState(AppIcons.cached(packageName, px), packageName, px) {
-        // A slot reused for another app shows that app's kept icon while load() asks whether it is current.
-        AppIcons.cached(packageName, px)?.let { value = it }
-        value = AppIcons.load(context, packageName, px)
-    }
-    val named = label?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
-    // A cached icon is there from the first frame; one read now fades in over the placeholder, once.
-    RvFadeThrough(icon, "app icon") { loaded ->
-        if (loaded == null) {
-            Box(named.testTag(RvRowPart.APP_DISC)) { RvIconDisc(R.drawable.rv_sym_apps, size = size) }
-        } else {
-            Image(loaded, contentDescription = label, Modifier.size(size).testTag(RvRowPart.APP_DISC).clip(CircleShape).background(Rv.colors.discOnCard))
+    key(packageName, px) {
+        val icon by produceState(AppIcons.cached(packageName, px)) { value = AppIcons.load(context, packageName, px) }
+        val named = label?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
+        RvFadeThrough(icon, "app icon") { loaded ->
+            if (loaded == null) {
+                Box(named.testTag(RvRowPart.APP_DISC)) { RvIconDisc(R.drawable.rv_sym_apps, size = size) }
+            } else {
+                Image(loaded, contentDescription = label, Modifier.size(size).testTag(RvRowPart.APP_DISC).clip(CircleShape).background(Rv.colors.discOnCard))
+            }
         }
     }
 }
