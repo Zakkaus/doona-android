@@ -223,7 +223,7 @@ internal fun RvDnsCacheScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf<String?>(null) }
     var withExpired by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val types = entries.filter { withExpired == true || !it.expired }.map { it.type }.distinct().sorted().map { it to it }
+    val types = (entries.filter { withExpired == true || !it.expired }.map { it.type } + listOfNotNull(type)).distinct().sorted().map { it to it }
     val composed = rememberRowsComposed(entries.size)
     RvDiagPage(
         stringResource(R.string.rv_diag_dns_cache),
@@ -427,8 +427,8 @@ private fun dnsLogFilter(records: List<RvDnsLogRecord>): DnsLogFilter {
     var type by rememberSaveable { mutableStateOf<String?>(null) }
     var device by rememberSaveable { mutableStateOf<String?>(null) }
     val self = stringResource(R.string.rv_diag_the_resolver_itself)
-    val types = records.map { it.type }.distinct().sorted().map { it to it }
-    val devices = records.map { it.device() }.distinct().sorted().map { it to it.ifEmpty { self } }
+    val types = (records.map { it.type } + listOfNotNull(type)).distinct().sorted().map { it to it }
+    val devices = (records.map { it.device() } + listOfNotNull(device)).distinct().sorted().map { it to it.ifEmpty { self } }
     return DnsLogFilter(
         rvDiagChips(
             rvDiagPick(stringResource(R.string.rv_diag_all_types), types, type, R.drawable.rv_sym_dns) { type = it },

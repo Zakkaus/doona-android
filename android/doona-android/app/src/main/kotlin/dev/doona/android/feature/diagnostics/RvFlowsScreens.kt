@@ -71,8 +71,8 @@ internal fun RvFlowsScreen(
 ) {
     var udp by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var state by rememberSaveable { mutableStateOf<RvFlowState?>(null) }
-    val protocols = flows.map { it.udp }.distinct().sorted().map { it to stringResource(if (it) R.string.ui_udp else R.string.ui_tcp) }
-    val states = flows.map { it.state }.distinct().sorted().map { it to stringResource(it.label) }
+    val protocols = (flows.map { it.udp } + listOfNotNull(udp)).distinct().sorted().map { it to stringResource(if (it) R.string.ui_udp else R.string.ui_tcp) }
+    val states = (flows.map { it.state } + listOfNotNull(state)).distinct().sorted().map { it to stringResource(it.label) }
     val shown = flows.filter { (udp == null || it.udp == udp) && (state == null || it.state == state) }
     RvDiagPage(
         stringResource(R.string.rv_diag_flows),

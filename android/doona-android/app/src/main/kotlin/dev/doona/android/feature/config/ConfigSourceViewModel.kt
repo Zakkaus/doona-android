@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * The source editor and its diff: [draft] is the text honk last checked (with its diagnostic), [value] the
  * editor's buffer, [edited] while that differs from the file as read, [diff] the check's diff once it passed (the diff
  * page shows while it is set), [applied] once 套用 made a new head, [working] while 檢視變更 or 套用 runs, [failure] why
- * the last command failed.
+ * the last command failed, [commandFailed] when it was 檢視變更 or 套用 and not a read of the file.
  */
 @Immutable
 internal data class ConfigSourceUiState(
@@ -42,6 +42,7 @@ internal data class ConfigSourceUiState(
     val paths: List<String> = emptyList(),
     val edited: Boolean = false,
     val working: Boolean = false,
+    val commandFailed: Boolean = false,
 )
 
 /**
@@ -155,7 +156,7 @@ internal class ConfigSourceViewModel(
     /** [launchRead], the page's button busy meanwhile. */
     private fun launchWork(shown: (ConfigSourceUiState) -> Boolean, block: suspend () -> Unit) {
         state.update { it.copy(working = true) }
-        launchRead(shown) {
+        launchRead(shown, command = true) {
             try {
                 block()
             } finally {
@@ -165,7 +166,7 @@ internal class ConfigSourceViewModel(
     }
 
     /** Runs [block]; its failure shows while [shown] still holds of the page. */
-    private fun launchRead(shown: (ConfigSourceUiState) -> Boolean = { true }, block: suspend () -> Unit) {
+    private fun launchRead(shown: (ConfigSourceUiState) -> Boolean = { true }, command: Boolean = false, block: suspend () -> Unit) {
         viewModelScope.launch(reads) {
             try {
                 block()
@@ -173,7 +174,7 @@ internal class ConfigSourceViewModel(
                 throw error
             } catch (error: Exception) {
                 val engineError = error as? EngineException
-                state.update { if (shown(it)) it.copy(failure = error.errorCode(), failureMessage = engineError?.nativeMessage, restart = engineError?.restartSetting) else it }
+                state.update { if (shown(it)) it.copy(failure = error.errorCode(), failureMessage = engineError?.nativeMessage, restart = engineError?.restartSetting, commandFailed = command) else it }
             }
         }
     }

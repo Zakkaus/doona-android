@@ -12,6 +12,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkPolicyRead
+import dev.doona.android.feature.rereads
 import dev.doona.android.feature.subscriptions.needsHttpConsent
 import dev.doona.android.honk.HonkImportLimits
 import dev.doona.android.honk.HonkValidation
@@ -176,8 +177,18 @@ internal class ConfigOverviewViewModel(
 
     private val _writeFailure = MutableStateFlow<ErrorCode?>(null)
 
-    /** Why the last removal did not land. */
+    /** Why the last removal or 新增檔案 did not land. */
     val writeFailure: StateFlow<ErrorCode?> = _writeFailure.asStateFlow()
+
+    /** The write [writeFailure] is of, for 重試. */
+    private var rewrite: () -> Unit = {}
+
+    /** 重試 of [writeFailure]: makes the write again, or only reads where it may have met a change. */
+    fun retryWrite() {
+        val code = _writeFailure.value ?: return
+        _writeFailure.value = null
+        if (code.rereads) retry() else rewrite()
+    }
 
     fun removeFile(path: String) {
         val parent = state.value.value?.files?.firstOrNull { it.path == path }?.parent ?: return
@@ -192,6 +203,7 @@ internal class ConfigOverviewViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                rewrite = { removeFile(path) }
                 _writeFailure.value = error.errorCode()
             }
         }
@@ -224,7 +236,10 @@ internal class ConfigOverviewViewModel(
                 when {
                     !includes && code == ErrorCode.InvalidArgument -> _notIncluded.value = path
                     includes && code == ErrorCode.Unconfirmed -> unconfirmedCreate(native, path)
-                    else -> _writeFailure.value = code
+                    else -> {
+                        rewrite = { createFile(path) }
+                        _writeFailure.value = code
+                    }
                 }
             }
         }

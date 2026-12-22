@@ -41,8 +41,9 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRec
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     val held = records.orEmpty().filter { !it.gap && it.level <= level }
     val present = held.map { it.level }.distinct().sorted()
-    val levels = present.filter { it != level }.map { it to stringResource(R.string.rv_diag_level_and_above, stringResource(it.label)) }
-    val targets = held.mapNotNull { it.target }.distinct().sorted().map { it to it }
+    // A picked value stays listed once no record has it, so its chip keeps its name.
+    val levels = (present + listOfNotNull(lowest)).distinct().sorted().filter { it != level }.map { it to stringResource(R.string.rv_diag_level_and_above, stringResource(it.label)) }
+    val targets = (held.mapNotNull { it.target } + listOfNotNull(target)).distinct().sorted().map { it to it }
     val threshold = minOf(lowest ?: level, level)
     RvDiagPage(
         stringResource(R.string.rv_diag_logs),
@@ -131,7 +132,7 @@ private fun LogActions(onRecording: () -> Unit) = RvSettingsCard {
 internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: () -> Unit, banner: RvNotice? = null, off: Int = R.string.status_stopped) {
     val format = rememberRvFormat()
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
-    val kinds = events.orEmpty().mapNotNull { (it.kind as? RvLabel.Res)?.id }.distinct().map { it to stringResource(it) }
+    val kinds = (events.orEmpty().mapNotNull { (it.kind as? RvLabel.Res)?.id } + listOfNotNull(picked)).distinct().map { it to stringResource(it) }
     RvDiagPage(
         stringResource(R.string.rv_diag_events),
         onBack,

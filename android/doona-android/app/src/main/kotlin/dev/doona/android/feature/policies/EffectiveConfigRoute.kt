@@ -22,6 +22,7 @@ import dev.doona.android.engine.Engine
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.nodes.copySensitive
+import dev.doona.android.feature.opened
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.settings.changeBanner
 
@@ -55,8 +56,8 @@ internal fun EffectiveConfigRoute(viewModel: EffectiveConfigViewModel, onBack: (
     }
     LaunchedEffect(exported) {
         if (exported != null && !pickerOpen) {
-            pickerOpen = true
-            picker.launch(EXPORT_NAME)
+            pickerOpen = picker.opened(EXPORT_NAME)
+            if (!pickerOpen) viewModel.exportHandled(null)
         }
     }
     val copy = {

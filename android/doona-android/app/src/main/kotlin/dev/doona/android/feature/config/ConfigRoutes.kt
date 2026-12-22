@@ -39,6 +39,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
+import dev.doona.android.feature.opened
 import dev.doona.android.feature.policies.RvReadOnReturn
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
@@ -58,8 +59,8 @@ internal class ConfigRoutes(
 
 /** A read that failed, with 重試; over what the page read before when it failed for a passing reason. */
 @Composable
-internal fun readFailed(failure: ErrorCode?, retry: () -> Unit, message: String? = null): RvNotice? = failure?.let {
-    RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_config_read_failed), message ?: stringResource(it.readMessageRes()), stringResource(R.string.rv_retry), retry)
+internal fun readFailed(failure: ErrorCode?, retry: () -> Unit, message: String? = null, title: Int = R.string.rv_config_read_failed): RvNotice? = failure?.let {
+    RvNotice(RvNoticeKind.Error, stringResource(title), message ?: stringResource(it.readMessageRes()), stringResource(R.string.rv_retry), retry)
 }
 
 @Composable
@@ -103,11 +104,11 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
         routes.skipped,
         routes.effective,
         routes.history,
-        onImport = { picker.launch(arrayOf("*/*")) },
+        onImport = { picker.opened(arrayOf("*/*")) },
         onTemplate = routes.template,
         edit = RvListEdit(onAdd = { newPath = "" }, onRemove = viewModel::removeFile),
         addFile = newPath?.takeIf { config != null }?.let { RvConfigAddFile(it, { path -> newPath = path }, viewModel::createFile.takeIf { config?.canCreate == true }) },
-        banner = readFailed(ui.failure, viewModel::retry) ?: imported?.let { importBanner(it, { viewModel.importSeen(it) }) { picker.launch(arrayOf("*/*")) } }
+        banner = readFailed(ui.failure, viewModel::retry) ?: imported?.let { importBanner(it, { viewModel.importSeen(it) }) { picker.opened(arrayOf("*/*")) } }
             ?: notIncluded?.let { path ->
                 val entry = config?.files?.firstOrNull { it.parent == null }?.path.orEmpty()
                 notIncludedBanner(path, entry) {
@@ -115,7 +116,7 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
                     routes.file(entry)
                 }
             }
-            ?: writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retry) },
+            ?: writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retryWrite) },
     )
     val pending = imported as? RvConfigImport.AwaitingHttpConsent
     SubscriptionHttpWarning(pending != null, { pending?.let(viewModel::confirmHttpImport) }, { pending?.let(viewModel::importSeen) })
@@ -204,7 +205,8 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     var query by remember(path) { mutableStateOf("") }
     var searchRequest by remember(path) { mutableIntStateOf(0) }
     // One page from the first wait on: before the read it is the title over the read's failure.
-    val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review, ui.failureMessage)
+    val failureTitle = if (draft != null && ui.commandFailed) R.string.rv_config_apply_failed else R.string.rv_config_read_failed
+    val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review, ui.failureMessage, failureTitle)
     val leave = discardBack(ui.edited && ui.diff == null, onBack)
     RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working, edited = ui.edited)
     if (draft == null) return
@@ -260,20 +262,24 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
 private fun discardBack(edited: Boolean, onBack: () -> Unit): () -> Unit {
     var asking by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = edited && !asking) { asking = true }
-    RvConfirmSheet(
-        visible = asking,
-        title = stringResource(R.string.rv_config_discard_title),
-        body = stringResource(R.string.rv_config_discard_body),
-        confirm = stringResource(R.string.rv_config_discard),
-        dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = {
-            asking = false
-            onBack()
-        },
-        onDismiss = { asking = false },
-    )
+    DiscardSheet(asking, {
+        asking = false
+        onBack()
+    }) { asking = false }
     return { if (edited) asking = true else onBack() }
 }
+
+/** 捨棄變更？ over the editor's draft: [onDiscard] on 捨棄. */
+@Composable
+private fun DiscardSheet(visible: Boolean, onDiscard: () -> Unit, onDismiss: () -> Unit) = RvConfirmSheet(
+    visible = visible,
+    title = stringResource(R.string.rv_config_discard_title),
+    body = stringResource(R.string.rv_config_discard_body),
+    confirm = stringResource(R.string.rv_config_discard),
+    dismiss = stringResource(R.string.rv_cancel),
+    onConfirm = onDiscard,
+    onDismiss = onDismiss,
+)
 
 /**
  * 檢視變更's diff over the source editor's draft ([viewModel], the editor's): Back returns to the editor with the draft
@@ -295,9 +301,16 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
     val failure = ui.failure?.let { code ->
         val title = stringResource(R.string.rv_config_apply_failed)
         ui.restart?.let { RvNotice(RvNoticeKind.Error, title, stringResource(R.string.rv_config_restart_setting, it), stringResource(R.string.rv_config_edit_source), onBack) }
-            ?: RvNotice(RvNoticeKind.Error, title, ui.failureMessage ?: stringResource(code.messageRes()), stringResource(R.string.rv_config_reload), viewModel::reload)
+            ?: RvNotice(RvNoticeKind.Error, title, ui.failureMessage ?: stringResource(code.messageRes()), stringResource(R.string.rv_retry), viewModel::apply)
     }
-    RvConfigDiffPage(diff, onBack, viewModel::apply, viewModel::reload, onOpen = { path, at ->
+    // 重新載入 over a stale diff drops the draft, so it asks as Back from the editor does.
+    var askingReload by rememberSaveable { mutableStateOf(false) }
+    DiscardSheet(askingReload, {
+        askingReload = false
+        viewModel.reload()
+    }) { askingReload = false }
+    val reload = { if (ui.edited) askingReload = true else viewModel.reload() }
+    RvConfigDiffPage(diff, onBack, viewModel::apply, reload, onOpen = { path, at ->
         val line = if (!at.base) {
             at.line
         } else {
@@ -346,8 +359,8 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
     }
     LaunchedEffect(exported) {
         if (exported != null && !pickerOpen) {
-            pickerOpen = true
-            picker.launch("honk.dae")
+            pickerOpen = picker.opened("honk.dae")
+            if (!pickerOpen) viewModel.exportHandled(null)
         }
     }
     val renameFailure by viewModel.renameFailure.collectAsStateWithLifecycle()
