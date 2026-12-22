@@ -127,8 +127,11 @@ class EngineException(
 class RebuildFailedException(val failure: Status.Failed) : Exception(failure.reason.name)
 
 sealed interface Status {
-    /** No capture or teardown remains for the caller to disconnect. */
-    val ended: Boolean get() = this is Stopped || (this is Failed && !trafficHeld)
+    /** No capture, retry or teardown remains for the caller to disconnect. */
+    val ended: Boolean get() = this is Stopped || (this is Failed && !trafficHeld && !retryPending)
+
+    /** Keep the failure for notices, but offer Disconnect while waiting for another start. */
+    val forControls: Status get() = if (this is Failed && retryPending) Starting else this
 
     data object Stopped : Status
 
@@ -150,6 +153,7 @@ sealed interface Status {
         val routesCovered: Boolean = true,
         val captureRequest: Long = 0,
         val tunnelExit: TunnelExit? = null,
+        internal val retryPending: Boolean = false,
     ) : Status
 }
 

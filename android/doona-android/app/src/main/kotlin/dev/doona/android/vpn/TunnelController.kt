@@ -140,8 +140,16 @@ internal class TunnelController(
 
     fun sessionAction(action: (Status) -> Unit): Runnable = synchronized(lock) {
         val observed = _session.value
+        val atTap = _status.value
         val requested = request
-        Runnable { synchronized(lock) { if (_session.value === observed && request == requested) action(observed.status) } }
+        Runnable {
+            synchronized(lock) {
+                val current = _session.value
+                // The timer may have started this request's retry between the tap and its dispatch.
+                val stillRetrying = atTap is Status.Failed && atTap.retryPending && current.recovering && _status.value.forControls == Status.Starting
+                if (request == requested && (current === observed || stillRetrying)) action(atTap.forControls)
+            }
+        }
     }
 
     /** Retries the failed start [requested] after a restore, unless a stop or a newer start replaced it. */
@@ -376,7 +384,8 @@ internal class TunnelController(
         if (status.ended && !_status.value.ended) endDebugCapture()
         // Publish the session first: a status collector can read session.value as soon as it wakes.
         _session.value = Session(g, status, startBlock, recovering, startError, request)
-        _status.value = status
+        // Only status readers need the retry marker. The service keeps the original failure in Session.
+        _status.value = if (recovering && status is Status.Failed && !status.trafficHeld) status.copy(retryPending = true) else status
     }
 
     private suspend fun open(command: TunnelCommand.Open) {

@@ -151,7 +151,7 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         // The separate capture banner owns Retry; ignore stale tunnel notices that could offer Connect.
         failure != null -> rvActivityFailureBanner(failure) { onAction(ActivityAction.Retry) }
 
-        ui.notice != null && (ui.notice == RvActivityNotice.Crash || ui.state.status == status) ->
+        ui.notice != null && (ui.notice == RvActivityNotice.Crash || ui.noticeStatus == status) ->
             rvActivityBanner(ui.notice, status, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
 
         readError != null -> RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_failed_read_profile), stringResource(readError.readMessageRes()), stringResource(R.string.rv_retry), viewModel::load)
@@ -159,7 +159,7 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         else -> null
     }
     RvActivityScreen(
-        state = if (ui.state.status == status) ui.state else ui.state.steady().copy(status = status),
+        state = if (ui.state.status == status.forControls) ui.state else ui.state.steady().copy(status = status.forControls),
         onAction = onAction,
         onConnect = onConnect,
         routes = page,

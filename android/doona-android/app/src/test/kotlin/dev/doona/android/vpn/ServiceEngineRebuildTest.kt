@@ -8,6 +8,12 @@ import dev.doona.android.engine.NetworkState
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.RebuildFailedException
 import dev.doona.android.engine.Status
+import dev.doona.android.feature.activity.ActivityData
+import dev.doona.android.feature.activity.ActivityNodes
+import dev.doona.android.feature.activity.ActivityTraffic
+import dev.doona.android.feature.activity.RvActivityNotice
+import dev.doona.android.feature.activity.activityCatalog
+import dev.doona.android.feature.activity.activityModel
 import dev.doona.android.honk.FakeHonk
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -102,6 +109,54 @@ class ServiceEngineRebuildTest {
             listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start", "replaceAppRoutingPolicy", "start"),
             core.events,
         )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun onlyTheSystemStartKeepsConnectingAfterTheSameFailureAndDisconnectCancelsItsRetry() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        engine.launch(io)
+        val catalog = activityCatalog(ActivityData(null, null, null, 0, 0f), ActivityNodes(emptyList(), false))
+        fun screen() = activityModel(catalog, engine.status.value, ActivityTraffic(), false, ready = true, failure = null)
+        core.startError = """{"kind":"tunnel_io"}"""
+        engine.connect()
+        assertTrue(engine.controller.start(fakeHost(), requested.single()))
+        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        assertEquals(Status.Failed(FailureReason.StartFailed), screen().state.status)
+        assertEquals(RvActivityNotice.StartFailed, screen().notice)
+        assertTrue(engine.status.value.ended)
+        assertFalse(engine.controller.session.value.recovering)
+
+        engine.controller.startSystem(fakeHost())
+        runCurrent()
+        assertTrue(engine.controller.session.value.recovering)
+        assertEquals(Status.Starting, screen().state.status)
+        assertEquals(RvActivityNotice.StartFailed, screen().notice)
+        assertFalse(engine.status.value.ended)
+        engine.disconnect()
+        runCurrent()
+        assertEquals(Status.Stopped, engine.status.value)
+        testScheduler.advanceTimeBy(RecoveryBackoff.FIRST_RECOVERY_DELAY_MS + 1)
+        assertEquals(2, core.starts.size)
+        assertEquals(Status.Stopped, engine.status.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aTileDisconnectStillStopsTheRetryThatStartedAfterTheTap() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        engine.launch(io)
+        val host = fakeHost()
+        core.startError = """{"kind":"tunnel_io"}"""
+        engine.controller.startSystem(host)
+        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        val tap = engine.controller.sessionAction { if (it.active) engine.disconnect() }
+        host.beforeEstablish = { tap.run() }
+        testScheduler.advanceTimeBy(RecoveryBackoff.FIRST_RECOVERY_DELAY_MS + 1)
+        assertEquals(Status.Stopped, engine.status.value)
+        assertEquals(1, core.starts.size)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

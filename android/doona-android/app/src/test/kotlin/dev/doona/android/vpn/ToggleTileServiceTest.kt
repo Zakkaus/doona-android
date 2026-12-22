@@ -75,6 +75,26 @@ class ToggleTileServiceTest {
 
     @Test
     @Config(application = TestVpnApplication::class, shadows = [NeverPrepareVpn::class])
+    fun waitingForASystemRetryShowsConnectingAndATapDisconnects() {
+        val app = service.application as TestVpnApplication
+        val engine = app.container.engine as ServiceEngine
+        try {
+            app.core.startError = """{"kind":"tunnel_io"}"""
+            engine.controller.startSystem(FakeHost())
+            runBlocking { withTimeout(5_000) { engine.status.first { it is Status.Failed } } }
+            withListening {
+                assertSubtitle(service.getString(R.string.vpn_status_starting))
+                assertEquals(Tile.STATE_ACTIVE, service.qsTile.state)
+                service.onClick()
+                runBlocking { withTimeout(5_000) { engine.status.first { it == Status.Stopped } } }
+            }
+        } finally {
+            runBlocking { app.scope.coroutineContext.job.cancelAndJoin() }
+        }
+    }
+
+    @Test
+    @Config(application = TestVpnApplication::class, shadows = [NeverPrepareVpn::class])
     fun tappingDuringRevocationDoesNotPrepareVpnAndTheTileIsUnavailable() {
         val app = service.application as TestVpnApplication
         val controller = (app.container.engine as ServiceEngine).controller

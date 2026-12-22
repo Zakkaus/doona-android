@@ -39,7 +39,7 @@ internal fun restartApp(context: Context) {
 
 /** Disconnects [engine] if active (bounded by [timeoutMs]), clears the session mark, and returns whether it was active. */
 internal suspend fun prepareRestart(engine: Engine, clearMark: suspend () -> Unit, timeoutMs: Long = RESTART_STOP_TIMEOUT_MS): Boolean {
-    val connected = engine.status.value.active
+    val connected = engine.status.value.forControls.active
     if (connected) {
         engine.disconnect()
         withTimeoutOrNull(timeoutMs) { engine.status.first { it.ended } }

@@ -158,6 +158,7 @@ internal enum class RvActivityAttempt { SwitchMode, TestLatency }
 @Immutable
 internal data class RvActivityUi(
     val state: RvActivityState,
+    val noticeStatus: Status,
     val nodes: List<RvNode>,
     val subscriptions: List<RvSubscription>,
     val rules: List<RvActivityRule>?,

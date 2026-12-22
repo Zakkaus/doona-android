@@ -43,7 +43,7 @@ class ToggleTileService : TileService() {
             val engine = engine
             LanguageSettings.contexts(this@ToggleTileService).collectLatest { context ->
                 engine.status.collectLatest { status ->
-                    render(context, status, null)
+                    render(context, status.forControls, null)
                     // The node 活動's outbound card names, read as the panel opens.
                     if (status is Status.Running) (application as DoonaApplication).mainOutbound()?.node?.let { render(context, status, it) }
                 }

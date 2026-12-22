@@ -197,7 +197,7 @@ internal fun activityModel(
     val loading = !ready || !catalog.mapped
     val query = (status as? Status.Running)?.let { running -> catalog.wayOut?.let { ExitQuery(running.sinceEpochMs, it) } }
     val state = RvActivityState(
-        status = status,
+        status = status.forControls,
         mode = catalog.mode,
         node = catalog.node,
         stranded = catalog.stranded,
@@ -211,6 +211,7 @@ internal fun activityModel(
     )
     return RvActivityUi(
         state = state,
+        noticeStatus = status,
         nodes = catalog.nodes,
         subscriptions = catalog.subscriptions,
         rules = catalog.rules,
