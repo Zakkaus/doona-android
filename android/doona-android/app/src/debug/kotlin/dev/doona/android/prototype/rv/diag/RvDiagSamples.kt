@@ -20,8 +20,10 @@ import dev.doona.android.feature.diagnostics.RvFlowMapScreen
 import dev.doona.android.feature.diagnostics.RvFlowsScreen
 import dev.doona.android.feature.diagnostics.RvLogRecord
 import dev.doona.android.feature.diagnostics.RvLogsScreen
+import dev.doona.android.feature.diagnostics.RvOverview
 import dev.doona.android.feature.diagnostics.RvOverviewScreen
 import dev.doona.android.feature.model.RvLabel
+import dev.doona.android.prototype.rv.data.RV_NOW
 import dev.doona.android.prototype.rv.samples.sampleText
 
 /** The diagnostic pages as release draws them, from [RvDiagData] and with callbacks that do nothing. */
@@ -98,4 +100,4 @@ internal fun RvLogsSample(records: List<RvLogRecord> = RvDiagData.logs) = RvLogs
 internal fun RvEventsSample(events: List<RvEvent> = RvDiagData.events) = RvEventsScreen(events, connected = true, onBack = {})
 
 @Composable
-internal fun RvOverviewSample() = RvOverviewScreen(RvDiagData.overview, onBack = {}, onPage = {}, onHistory = {})
+internal fun RvOverviewSample(o: RvOverview = RvDiagData.overview) = RvOverviewScreen(o, onBack = {}, onPage = {}, onHistory = {}, nowEpochMs = RV_NOW)

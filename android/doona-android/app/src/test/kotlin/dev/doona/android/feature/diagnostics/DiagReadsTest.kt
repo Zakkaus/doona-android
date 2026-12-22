@@ -195,6 +195,33 @@ class DiagReadsTest {
         assertEquals(listOf<Long?>(null, null, null), listOf(overview.preAcceptCapacityDrops, overview.postAcceptBudgetAborts, overview.tunWritePressureDrops))
     }
 
+    /** 功能受限: honk's order, doona's words for the codes it knows, honk's message else; no time without a readable `since`. */
+    @Test
+    fun theOverviewReadsTheDegradations() {
+        val runtime = HonkFixtures.body("runtime/runtime-example")
+        val api = FakeHonk().apply {
+            on("GET", "/api/v1/runtime", 200, runtime)
+            on("GET", "/api/v1/version", 200, HonkFixtures.body("version/build"))
+            on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/available"))
+        }
+        assertEquals(emptyList<RvDegradation>(), api.overview().notices)
+
+        val entries = listOf(
+            """{"code":"quic_probe_disabled","message":"m","component":"probe","since":"2026-08-15T10:00:00Z","details":{"reason":"r"}}""",
+            """{"code":"state_cache_unavailable","message":"m","component":"cache","since":"soon"}""",
+            """{"code":"new_code","message":"The watcher polls.","component":"watcher"}""",
+        )
+        api.on("GET", "/api/v1/runtime", 200, runtime.trimEnd().removeSuffix("}") + ""","degradations":[${entries.joinToString(",")}]}""")
+        assertEquals(
+            listOf(
+                RvLabel.Res(R.string.rv_diag_degraded_quic_probe) to 1_786_788_000_000L,
+                RvLabel.Res(R.string.rv_diag_degraded_state_cache) to null,
+                RvLabel.Text("The watcher polls.") to null,
+            ),
+            api.overview().notices.map { it.title to it.sinceMs },
+        )
+    }
+
     /** 總覽 decodes `GET /api/v1/datapath` `x-honk.tcp_admission` and `tun_write_pressure_drops` as decimal `UInt64` strings. */
     @Test
     fun theOverviewDecodesDatapathAdmissionAndTunPressureDrops() {

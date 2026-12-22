@@ -316,4 +316,8 @@
     <string name="rv_diag_step_forced_outbound">Outbound was fixed</string>
     <string name="rv_diag_step_relay_finished">Transfer finished</string>
     <string name="rv_diag_step_reason">Reason</string>
+    <string name="rv_diag_degraded">Reduced features</string>
+    <string name="rv_diag_degraded_state_cache">Restarts lose selections and delay history</string>
+    <string name="rv_diag_degraded_quic_probe">Node scores do not use QUIC tests</string>
+    <string name="rv_diag_degraded_since">Since %1$s</string>
 </resources>

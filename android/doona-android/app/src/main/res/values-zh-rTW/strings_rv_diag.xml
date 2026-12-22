@@ -303,4 +303,8 @@
     <string name="rv_diag_step_forced_outbound">指定出站</string>
     <string name="rv_diag_step_relay_finished">傳輸完成</string>
     <string name="rv_diag_step_reason">原因</string>
+    <string name="rv_diag_degraded">功能受限</string>
+    <string name="rv_diag_degraded_state_cache">重啟後不保留選擇和延遲歷史</string>
+    <string name="rv_diag_degraded_quic_probe">節點評分未使用 QUIC 測試</string>
+    <string name="rv_diag_degraded_since">自 %1$s 起</string>
 </resources>

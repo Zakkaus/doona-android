@@ -283,12 +283,20 @@ internal fun NativeApi.overview(): RvOverview {
         preAcceptCapacityDrops = datapath?.tcpAdmission?.preAcceptCapacityDrops.toCount(),
         postAcceptBudgetAborts = datapath?.tcpAdmission?.postAcceptBudgetAborts.toCount(),
         tunWritePressureDrops = datapath?.tunWritePressureDrops.toCount(),
+        notices = rt.degradations.map { RvDegradation(degradationTitle(it.code, it.message), it.since?.let { since -> runCatching { epochMs(since) }.getOrNull() }) },
         features = caps.resources.flatMap { (name, value) ->
             // honk's own resources come as one object of them under `x-honk`.
             if (name == "x-honk") (value as? JsonObject).orEmpty().map { (sub, v) -> "$name/$sub" to v } else listOf(name to value)
         }.map { (name, value) -> RvLabel.Text(name) to ((value as? JsonObject)?.get("available") as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() },
     )
 }
+
+/** What a degradation costs in doona's words when it knows the [code], else honk's [message] as it came. */
+private fun degradationTitle(code: String, message: String): RvLabel = token(
+    code,
+    "state_cache_unavailable" to R.string.rv_diag_degraded_state_cache,
+    "quic_probe_disabled" to R.string.rv_diag_degraded_quic_probe,
+).let { if (it is RvLabel.Res) it else RvLabel.Text(message) }
 
 /** What `GET /flows` gives 流量記錄: the flows, their map and honk's coverage. */
 internal class RvFlows(val flows: List<RvFlow>, val map: RvFlowMap, val coverage: List<RvCoverage>)
@@ -473,7 +481,11 @@ private class RuntimeDto(
     val traffic: TrafficDto,
     val process: ProcessDto? = null,
     @SerialName("last_reload") val lastReload: ReloadDto? = null,
+    val degradations: List<DegradationDto> = emptyList(),
 )
+
+@Serializable
+private class DegradationDto(val code: String, val message: String, val since: String? = null)
 
 @Serializable
 private class LifecycleDto(val state: String, @SerialName("started_at") val startedAt: String? = null, @SerialName("uptime_seconds") val uptimeSeconds: String? = null)

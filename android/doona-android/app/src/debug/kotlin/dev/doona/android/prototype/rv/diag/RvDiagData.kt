@@ -5,6 +5,7 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.feature.diagnostics.RvApiVersion
 import dev.doona.android.feature.diagnostics.RvCoverage
+import dev.doona.android.feature.diagnostics.RvDegradation
 import dev.doona.android.feature.diagnostics.RvDnsAnswer
 import dev.doona.android.feature.diagnostics.RvDnsCacheEntry
 import dev.doona.android.feature.diagnostics.RvDnsLogRecord
@@ -255,53 +256,64 @@ internal object RvDiagData {
     private const val UPTIME_S = 8_035L
     private const val RELOADED_AT = RV_NOW - 1_309_000L
     val overview: RvOverview
-        @Composable get() = RvOverview(
-            state = RvLabel.Res(R.string.rv_diag_running),
-            engine = "honk 0.9.3",
-            configRevision = 4,
-            uptimeS = UPTIME_S,
-            cpuPercent = 3.2,
-            reloadAtMs = RELOADED_AT,
-            reloadOk = true,
-            profile = RvLabel.Res(R.string.rv_diag_full_observability),
-            api = RvApiVersion("native", 1, "stable"),
-            build = "a348c47",
-            target = "aarch64-linux-android",
-            instance = "3f9e2c41",
-            startedAtMs = RV_NOW - UPTIME_S * SECOND,
-            activatedAtMs = RELOADED_AT,
-            tcp = 23,
-            udp = 4,
-            total = 27,
-            up = 48_204_117,
-            down = 1_312_884_906,
-            rateWindow = "1",
-            counterSinceMs = RV_NOW - UPTIME_S * SECOND,
-            scope = RvLabel.Res(R.string.rv_diag_visible_traffic),
-            rss = 86_412_288,
-            cgroupUsed = 112_197_632,
-            cgroupLimitRead = true,
-            cgroupScope = RvLabel.Res(R.string.rv_diag_this_service),
-            high = 0,
-            oom = 0,
-            oomKill = 0,
-            datapathKind = RvLabel.Res(R.string.rv_diag_userspace),
-            datapathState = RvLabel.Text("active"),
-            visibility = RvLabel.Res(R.string.rv_diag_partial_2),
-            features = listOf(
-                w("DNS 查詢", "DNS query"),
-                w("DNS 快取", "DNS cache"),
-                w("DNS 記錄", "DNS log"),
-                w("DNS 規則", "DNS rules"),
-                w("路由追蹤", "Routing trace"),
-                w("延遲探測", "Latency probes"),
-                w("出站計數", "Outbound counters"),
-                w("流量歷史", "Traffic history"),
-                w("記憶體歷史", "Memory history"),
-                w("組態驗證", "Configuration check"),
-                w("重新載入", "Reload"),
-            ).map { it to true },
-        )
+        @Composable get() = overviewWith(emptyList())
+
+    /** honk running reduced: two degradations doona names and one it does not know. */
+    val degradations = listOf(
+        RvDegradation(RvLabel.Res(R.string.rv_diag_degraded_state_cache), RV_NOW - 133 * 60 * SECOND),
+        RvDegradation(RvLabel.Res(R.string.rv_diag_degraded_quic_probe), RV_NOW - 132 * 60 * SECOND),
+        RvDegradation(RvLabel.Text("The interface watcher reconciles every 60 seconds without event notifications."), RV_NOW - 12 * 60 * SECOND),
+    )
+
+    @Composable
+    fun overviewWith(notices: List<RvDegradation>) = RvOverview(
+        state = RvLabel.Res(R.string.rv_diag_running),
+        engine = "honk 0.9.3",
+        configRevision = 4,
+        uptimeS = UPTIME_S,
+        cpuPercent = 3.2,
+        reloadAtMs = RELOADED_AT,
+        reloadOk = true,
+        profile = RvLabel.Res(R.string.rv_diag_full_observability),
+        api = RvApiVersion("native", 1, "stable"),
+        build = "a348c47",
+        target = "aarch64-linux-android",
+        instance = "3f9e2c41",
+        startedAtMs = RV_NOW - UPTIME_S * SECOND,
+        activatedAtMs = RELOADED_AT,
+        tcp = 23,
+        udp = 4,
+        total = 27,
+        up = 48_204_117,
+        down = 1_312_884_906,
+        rateWindow = "1",
+        counterSinceMs = RV_NOW - UPTIME_S * SECOND,
+        scope = RvLabel.Res(R.string.rv_diag_visible_traffic),
+        rss = 86_412_288,
+        cgroupUsed = 112_197_632,
+        cgroupLimitRead = true,
+        cgroupScope = RvLabel.Res(R.string.rv_diag_this_service),
+        high = 0,
+        oom = 0,
+        oomKill = 0,
+        datapathKind = RvLabel.Res(R.string.rv_diag_userspace),
+        datapathState = RvLabel.Text("active"),
+        visibility = RvLabel.Res(R.string.rv_diag_partial_2),
+        features = listOf(
+            w("DNS 查詢", "DNS query"),
+            w("DNS 快取", "DNS cache"),
+            w("DNS 記錄", "DNS log"),
+            w("DNS 規則", "DNS rules"),
+            w("路由追蹤", "Routing trace"),
+            w("延遲探測", "Latency probes"),
+            w("出站計數", "Outbound counters"),
+            w("流量歷史", "Traffic history"),
+            w("記憶體歷史", "Memory history"),
+            w("組態驗證", "Configuration check"),
+            w("重新載入", "Reload"),
+        ).map { it to true },
+        notices = notices,
+    )
 }
 
 /** A sample word in zh-TW and English, or one both write alike. */

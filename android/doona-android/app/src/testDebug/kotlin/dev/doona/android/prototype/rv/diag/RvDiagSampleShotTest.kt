@@ -393,4 +393,26 @@ class RvDiagSampleShotTest {
     @Test
     @Config(qualifiers = "+h4606dp")
     fun overviewFs200() = compose.rvShot("diag-overview", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvOverviewSample() }
+
+    /** 總覽 with 功能受限 first (`diag-overview-notices`). */
+    @Test
+    @Config(qualifiers = "+h4154dp")
+    fun overviewNoticesLight() = overviewNotices(dark = false)
+
+    @Test
+    @Config(qualifiers = "+h4154dp")
+    fun overviewNoticesDark() = overviewNotices(dark = true)
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h4221dp-notnight-xhdpi")
+    fun overviewNoticesEn() = overviewNotices(dark = false, english = true)
+
+    @Test
+    @Config(qualifiers = "+h5235dp")
+    fun overviewNoticesFs200() = overviewNotices(dark = false, fontScale = RV_FS200)
+
+    private fun overviewNotices(dark: Boolean, english: Boolean = false, fontScale: Float = 1f) =
+        compose.rvShot("diag-overview-notices", dark, before = { assertWhole() }, english = english, fontScale = fontScale) {
+            RvOverviewSample(RvDiagData.overviewWith(RvDiagData.degradations))
+        }
 }

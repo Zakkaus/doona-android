@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RV_ROW_TITLE_LINES
 import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvCardHeader
@@ -26,9 +27,11 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvSettingsRow
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvStatRow
+import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rvRowPress
+import dev.doona.android.feature.config.rvConfigWhen
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.nodes.rememberRowsComposed
@@ -44,6 +47,8 @@ import java.util.Locale
  * [onReload] (null while honk offers none), shows a busy bar while [reloading], and its failure is [banner]. The web's
  * 未開啟的功能 card shows only when honk reports one; on a phone doona turns every feature on. The web's 暫停 and 恢復
  * are the VPN switch on a phone.
+ *
+ * 功能受限 comes first while honk reports degradations: what it runs reduced, each since when ([nowEpochMs] tells today).
  */
 @Composable
 internal fun RvOverviewScreen(
@@ -54,12 +59,14 @@ internal fun RvOverviewScreen(
     onReload: (() -> Unit)? = null,
     reloading: Boolean = false,
     banner: RvNotice? = null,
+    nowEpochMs: Long = System.currentTimeMillis(),
 ) {
     val cards = statusFacts(o, onHistory) + countFacts(o) + systemFacts(o)
     // What fills the window first, the rest, out of sight, a row a frame after; a card's header counts as a row.
     val composed = rememberPageRows(RvDiagPageKind.entries.size + cards.sumOf { it.lines } + END_ROWS)
     RvDiagPage(stringResource(R.string.rv_diag_title), onBack) {
         RvGutter(banner = banner) {
+            if (o.notices.isNotEmpty()) NoticeCard(o.notices, nowEpochMs)
             RvCard {
                 RvDiagPageKind.entries.forEach { RvDiagNavRow(it.icon, stringResource(it.title), onClick = { onPage(it) }) }
             }
@@ -75,6 +82,24 @@ internal fun RvOverviewScreen(
                     ReloadRow(onReload, reloading)
                 }
             }
+        }
+    }
+}
+
+/** 功能受限: no row opens anything. honk's own message is shown whole (LAYOUT-RULES rev-pc-10). */
+@Composable
+private fun NoticeCard(notices: List<RvDegradation>, nowEpochMs: Long) {
+    RvCard {
+        RvCardHeader(stringResource(R.string.rv_diag_degraded))
+        notices.forEach {
+            val asCame = it.title is RvLabel.Text
+            RvSettingsRow(
+                it.title.text(),
+                icon = R.drawable.rv_nodes_ic_warning,
+                subtitle = it.sinceMs?.let { since -> stringResource(R.string.rv_diag_degraded_since, rvConfigWhen(since, nowEpochMs)) },
+                titleLines = if (asCame) Int.MAX_VALUE else RV_ROW_TITLE_LINES,
+                titleWhole = RvWhole.HonkText.takeIf { _ -> asCame },
+            )
         }
     }
 }
@@ -201,6 +226,9 @@ private fun joined(vararg parts: String?): String? = parts.filterNotNull().joinT
 /** honk's `api` of `GET /version`: its name, major version and status, as honk names them. */
 internal class RvApiVersion(val name: String, val major: Int, val status: String)
 
+/** One of honk's `degradations`: its [title] as the page shows it, and since when, null when honk gives no readable time. */
+internal class RvDegradation(val title: RvLabel, val sinceMs: Long?)
+
 /**
  * 總覽's facts from `GET /runtime`, `/version`, `/runtime/memory`, `/datapath` and `/capabilities`; each is null when honk has none,
  * and the page shows 「—」. [cgroupLimitRead] says honk read the cgroup's limit, so a null [cgroupLimit] is 未設上限.
@@ -246,6 +274,7 @@ internal class RvOverview(
     val postAcceptBudgetAborts: Long? = null,
     val tunWritePressureDrops: Long? = null,
     val features: List<Pair<RvLabel, Boolean?>> = emptyList(),
+    val notices: List<RvDegradation> = emptyList(),
 )
 
 /** The pages 總覽 opens, in its order. */
