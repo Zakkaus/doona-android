@@ -79,14 +79,13 @@ The ZIP records each group's TCP and UDP choices and pins using scrubbed node an
 
 The ZIP omits node endpoints and local IP addresses by default. With either option enabled, it
 reads endpoints only for listed nodes or IPs from Android's active link. For structured event
-records, the ZIP and GitHub draft omit visited domains by default and include app package names
-by default. Neither output extracts these fields from log text or collects new traffic data.
+records, the ZIP omits visited domains by default and includes app package names by default.
+It does not extract these fields from log text or collect new traffic data.
 Subscription links, tokens, credentials and raw payloads are not export options.
 
-A report can also include a GitHub link that fills in the bug form with failure context, device details,
-and at most 50 recent actions. The ZIP and link use the same scrubber and event snapshot. The link drops
-the oldest actions first to keep the encoded URL below 8,000 characters. No network request is made;
-the reporter completes the remaining fields and attaches the ZIP on GitHub.
+A report can also include a GitHub link that fills in the bug form with the doona version, the Android
+version and the phone's maker and model. It carries no events or failure context. No network request is
+made; the reporter completes the remaining fields and attaches the ZIP on GitHub.
 
 ## Icons and flags
 

@@ -14,11 +14,14 @@ doona connects to these places:
   mainland China domains are resolved directly with AliDNS over HTTPS (`223.5.5.5`); other queries go through the
   proxy to Cloudflare over HTTPS (`1.1.1.1`). Change the resolvers in Settings › DNS. Bootstrap lookups for proxy
   hostnames can use the underlying network’s DNS servers directly.
-- **Latency tests.** A latency test fetches `https://www.gstatic.com/generate_204` through each node it tests.
+- **Latency tests.** A latency test fetches `https://www.gstatic.com/generate_204` through each node it tests. While connected,
+  honk also tests nodes automatically, every 5 minutes with the initial configuration: through the selected nodes and
+  the nodes of automatic groups used in the last 30 minutes, it requests the same address, sends a DNS query to
+  `8.8.8.8` and, for **Score** groups, opens a QUIC connection to `www.gstatic.com`.
 - **GeoIP and GeoSite data.** Updates fetch the configured data sources using the asset route. By default these are
   the `release` files of [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat), fetched from
   `raw.githubusercontent.com` with `fastly.jsdelivr.net` as a mirror.
-  You can tap Update or schedule checks for 03:00 daily or once a week. Off disables scheduled checks. No automatic
+  You can tap Update or schedule checks once a day or once a week. Off disables scheduled checks. No automatic
   GeoIP or GeoSite request is made while disconnected.
 - **Check for updates.** Only when you tap it, doona asks GitHub's API for this repository's latest release
   (`GET https://api.github.com/repos/Zakkaus/doona-android/releases/latest`). A newer release is shown in Settings;
@@ -35,8 +38,7 @@ it also contains app names, and leaves out proxy addresses, the phone's own IP a
 you choose these before you share it. It never contains subscription links or tokens.
 
 Report a problem also offers a GitHub issue. Its page opens in your browser with doona's version, the Android version
-and the phone's maker and model filled in; after a failure it also lists recent events, under the same choices as the
-report.
+and the phone's maker and model filled in.
 
 ## Settings and data on the phone
 
@@ -55,8 +57,8 @@ doona 會連到下列位置：
 
 - **你的訂閱。** doona 會下載你新增的訂閱。初始設定檔的 `assets { route: direct }` 讓訂閱與 GeoIP、GeoSite 資料預設直連下載；也可在訂閱詳情的「下載路由」改為依路由規則或經由指定群組下載。訂閱自動更新預設開啟，間隔為 24 小時，只在連線期間執行。待命時不會自動連網；手動新增或更新訂閱仍會連到訂閱來源。
 - **你的代理與 DNS。** 連線時，App 的流量依規則直連或經由代理。中國大陸網域預設直連 AliDNS（`223.5.5.5`），其他 DNS 查詢預設經由代理送到 Cloudflare（`1.1.1.1`），兩者皆使用 DNS over HTTPS。可在「設定 › DNS」更改。解析代理主機名稱時，也可能直接使用手機網路的 DNS 伺服器。
-- **延遲測試。** 延遲測試會經由每個受測節點讀取 `https://www.gstatic.com/generate_204`。
-- **GeoIP 與 GeoSite 資料。** 更新時依設定的下載路由取得資料。預設來源是 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 的 `release` 檔案，先從 `raw.githubusercontent.com` 下載，備用來源為 `fastly.jsdelivr.net`。你可以點「更新」，或在「自動更新」選擇關閉、每天 03:00 或每週。排程只在連線期間執行，待命時不會自動連網。
+- **延遲測試。** 延遲測試會經由每個受測節點讀取 `https://www.gstatic.com/generate_204`。連線期間，honk 也會自動測試節點，使用初始設定檔時每 5 分鐘一次：經由目前選用的節點，以及最近 30 分鐘用過的自動群組中的節點，請求同一網址、向 `8.8.8.8` 傳送 DNS 查詢；「綜合評分」群組另會與 `www.gstatic.com` 建立 QUIC 連線。
+- **GeoIP 與 GeoSite 資料。** 更新時依設定的下載路由取得資料。預設來源是 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 的 `release` 檔案，先從 `raw.githubusercontent.com` 下載，備用來源為 `fastly.jsdelivr.net`。你可以點「更新」，或在「自動更新」選擇關閉、每天或每週。排程只在連線期間執行，待命時不會自動連網。
 - **檢查更新。** 只有你點「檢查更新」時，doona 才向 GitHub API 查詢本專案的最新版本
   （`GET https://api.github.com/repos/Zakkaus/doona-android/releases/latest`）。有新版時會顯示在設定頁，點擊後才用瀏覽器開啟版本頁。
   doona 本身不下載任何檔案。
@@ -68,8 +70,7 @@ doona 會連到下列位置：
 「回報問題」只在手機上產生檔案。只有你分享時它才會離開手機，而且只送到你選擇的 App。回報一律包含 doona 版本、Android 版本、手機廠牌與型號。
 預設也包含 App 名稱，不包含代理位址、手機本身的 IP 位址與你造訪的網域；分享前可以更改這些選項。回報一律不含訂閱網址與 Token。
 
-「回報問題」也可以建立 GitHub issue。它會用瀏覽器開啟頁面，並預先填入 doona 版本、Android 版本、手機廠牌與型號；發生錯誤後還會列出最近的事件，
-遮蔽選項與回報相同。
+「回報問題」也可以建立 GitHub issue。它會用瀏覽器開啟頁面，並預先填入 doona 版本、Android 版本、手機廠牌與型號。
 
 ## 手機上的設定與資料
 
@@ -87,8 +88,8 @@ doona 会连接下列位置：
 
 - **你的订阅。** doona 会下载你添加的订阅。初始配置文件的 `assets { route: direct }` 让订阅与 GeoIP、GeoSite 数据默认直连下载；也可在订阅详情的「下载路由」改为按路由规则或经由指定组下载。订阅自动更新默认开启，间隔为 24 小时，只在连接期间执行。待机时不会自动联网；手动添加或更新订阅仍会连接订阅来源。
 - **你的代理与 DNS。** 连接时，应用的流量按规则直连或经由代理。中国大陆域名默认直连 AliDNS（`223.5.5.5`），其他 DNS 查询默认经由代理发往 Cloudflare（`1.1.1.1`），两者均使用 DNS over HTTPS。可在「设置 › DNS」更改。解析代理主机名时，也可能直接使用手机网络的 DNS 服务器。
-- **延迟测试。** 延迟测试会经由每个受测节点读取 `https://www.gstatic.com/generate_204`。
-- **GeoIP 与 GeoSite 数据。** 更新时按配置的下载路由获取数据。默认来源是 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 的 `release` 文件，先从 `raw.githubusercontent.com` 下载，备用来源为 `fastly.jsdelivr.net`。你可以点「更新」，或在「自动更新」选择关闭、每天 03:00 或每周。计划更新只在连接期间执行，待机时不会自动联网。
+- **延迟测试。** 延迟测试会经由每个受测节点读取 `https://www.gstatic.com/generate_204`。连接期间，honk 也会自动测试节点，使用初始配置文件时每 5 分钟一次：经由当前选用的节点，以及最近 30 分钟用过的自动组中的节点，请求同一网址、向 `8.8.8.8` 发送 DNS 查询；「综合评分」组另会与 `www.gstatic.com` 建立 QUIC 连接。
+- **GeoIP 与 GeoSite 数据。** 更新时按配置的下载路由获取数据。默认来源是 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 的 `release` 文件，先从 `raw.githubusercontent.com` 下载，备用来源为 `fastly.jsdelivr.net`。你可以点「更新」，或在「自动更新」选择关闭、每天或每周。计划更新只在连接期间执行，待机时不会自动联网。
 - **检查更新。** 只有你点「检查更新」时，doona 才向 GitHub API 查询本项目的最新版本
   （`GET https://api.github.com/repos/Zakkaus/doona-android/releases/latest`）。有新版时会显示在设置页，点击后才用浏览器打开版本页。
   doona 本身不下载任何文件。
@@ -100,8 +101,7 @@ doona 会连接下列位置：
 「报告问题」只在手机上生成文件。只有你分享时它才会离开手机，而且只发送到你选择的 App。报告始终包含 doona 版本、Android 版本、手机厂商与型号。
 默认也包含 App 名称，不包含代理地址、手机本身的 IP 地址和你访问的域名；分享前可以更改这些选项。报告始终不含订阅地址和 Token。
 
-「报告问题」也可以创建 GitHub issue。它会用浏览器打开页面，并预先填入 doona 版本、Android 版本、手机厂商与型号；发生错误后还会列出最近的事件，
-遮蔽选项与报告相同。
+「报告问题」也可以创建 GitHub issue。它会用浏览器打开页面，并预先填入 doona 版本、Android 版本、手机厂商与型号。
 
 ## 手机上的设置与数据
 
