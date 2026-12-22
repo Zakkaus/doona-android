@@ -5,12 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,8 +28,7 @@ import dev.doona.android.designsystem.rv.rvRowPress
 import dev.doona.android.feature.config.rvConfigWhen
 import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.feature.model.text
-import dev.doona.android.feature.nodes.rememberRowsComposed
-import kotlinx.coroutines.flow.first
+import dev.doona.android.feature.nodes.rememberPageRows
 import java.util.Locale
 
 /**
@@ -63,7 +56,7 @@ internal fun RvOverviewScreen(
 ) {
     val cards = statusFacts(o, onHistory) + countFacts(o) + systemFacts(o)
     // What fills the window first, the rest, out of sight, a row a frame after; a card's header counts as a row.
-    val composed = rememberPageRows(RvDiagPageKind.entries.size + cards.sumOf { it.lines } + END_ROWS)
+    val composed = rememberPageRows(RvDiagPageKind.entries.size + cards.sumOf { it.lines } + END_ROWS, RvSize.rowOneLine)
     RvDiagPage(stringResource(R.string.rv_diag_title), onBack) {
         RvGutter(banner = banner) {
             if (o.notices.isNotEmpty()) NoticeCard(o.notices, nowEpochMs)
@@ -114,21 +107,6 @@ private fun ReloadRow(onReload: (() -> Unit)?, reloading: Boolean) {
         enabled = onReload != null,
         trailing = { RvFadeThrough(reloading, "busy", alignment = Alignment.CenterEnd) { if (it) RvBusy(Modifier.width(RvSize.busy)) } },
     )
-}
-
-/**
- * How many of the page's [total] rows are composed. Once all are in, that is saved: the page made anew (a rotation) has
- * them from its first frame, so it comes back to the scroll it was left at.
- */
-@Composable
-private fun rememberPageRows(total: Int): () -> Int {
-    val composed = rememberRowsComposed(total, RvSize.rowOneLine)
-    var saved by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(total) {
-        snapshotFlow(composed).first { it >= total }
-        saved = total
-    }
-    return { maxOf(saved, composed()) }
 }
 
 /** The rows of the page's last card. */

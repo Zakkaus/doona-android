@@ -28,7 +28,7 @@ import dev.doona.android.designsystem.rv.RvSettingsNavRow
 import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
-import dev.doona.android.feature.nodes.rememberRowsComposed
+import dev.doona.android.feature.nodes.rememberPageRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -190,7 +190,7 @@ internal fun RvLicensesScreen(onOpen: (Int) -> Unit, onBack: () -> Unit, onOther
                 RvSettingsNavRow(name, null, { onOpen(i) }, entry.license, titleKeepWords = false, subtitleKeepWords = false)
             }
             // 其他元件 holds 188 rows: those that fill the window first, the rest one a frame after.
-            val composed = rememberRowsComposed(if (others) entries.size - brand - 1 else 0)
+            val composed = rememberPageRows(if (others) entries.size - brand - 1 else 0)
             RvSettingsCard {
                 if (others) {
                     for (i in brand + 1 until minOf(entries.size, brand + 1 + composed())) row(i)
@@ -220,7 +220,7 @@ internal fun RvLicenseText(license: RvLicense, onBack: () -> Unit) {
         remember(notice) { rvParagraphs(notice) }
     }
     // honk's text is 228 paragraphs: those that fill the window come in the page's first frame, the rest one a frame after.
-    val composed = rememberRowsComposed(paragraphs.size)
+    val composed = rememberPageRows(paragraphs.size)
     RvScrollPage(license.name, insets, onBack = onBack) { titleBlock ->
         RvLargeTitle(license.name, titleBlock, insets)
         Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter), verticalArrangement = Arrangement.spacedBy(RvSpace.controlStack)) {

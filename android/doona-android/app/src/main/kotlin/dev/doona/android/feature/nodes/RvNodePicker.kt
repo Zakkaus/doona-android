@@ -309,6 +309,21 @@ internal fun rememberRowsComposed(total: Int, row: Dp = RvSize.rowTwoLine): () -
 }
 
 /**
+ * [rememberRowsComposed] of a page that keeps its place: how many of its [total] rows are composed. Once all are in, that is saved: the page made anew (a rotation) has
+ * them from its first frame, so it comes back to the scroll it was left at.
+ */
+@Composable
+internal fun rememberPageRows(total: Int, row: Dp = RvSize.rowTwoLine): () -> Int {
+    val composed = rememberRowsComposed(total, row)
+    var saved by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(total) {
+        snapshotFlow(composed).first { it >= total }
+        saved = total
+    }
+    return { maxOf(saved, composed()) }
+}
+
+/**
  * A row is about 3 ms to compose, apply and measure on the phone (profile build, 120 Hz): one a frame keeps a frame
  * within its budget while the page or the sheet moves; four made each of those frames 13 to 20 ms.
  */

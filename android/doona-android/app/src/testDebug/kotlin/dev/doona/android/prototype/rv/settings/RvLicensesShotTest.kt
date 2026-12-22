@@ -1,12 +1,20 @@
 package dev.doona.android.prototype.rv.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvTheme
@@ -148,6 +156,30 @@ class RvLicensesShotTest {
         assertEquals(names - covered, RvLicenses.rest(assets).map { it.name }.toSet())
     }
 
+    /** 其他元件 and a licence's text, far down when the page is made anew (a rotation), come back where they were. */
+    @Test
+    fun theLongPagesComeBackWhereTheyWere() {
+        val restoration = StateRestorationTester(compose)
+        var others by mutableStateOf(true)
+        restoration.setContent {
+            RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) {
+                if (others) RvLicensesScreen(onOpen = {}, onBack = {}, others = true) else Longest()
+            }
+        }
+        for (page in listOf(true, false)) {
+            others = page
+            if (page) compose.waitForRows() else compose.waitUntil(5_000) { compose.scrolled().maxValue() > FAR_PX }
+            val scroll = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR_PX) }
+            compose.waitForIdle()
+            val before = compose.scrolled().value()
+            assertTrue("$before", before >= FAR_PX / 2)
+            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+            assertEquals(before, compose.scrolled().value(), 1f)
+        }
+    }
+
     /** The brand marks are the page's last entry; their text is the trademark notice, then each source with its licence. */
     @Test
     @Config(qualifiers = LONG_PAGE)
@@ -197,10 +229,21 @@ class RvLicensesShotTest {
         RvLicenseText(license, onBack = {})
     }
 
+    private fun ComposeContentTestRule.scrolled() = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+
+    /** honk's licence, the longest text. */
+    @Composable
+    private fun Longest() {
+        val license = rvLicenseEntries()?.first { it.name == "honk" } ?: return
+        RvLicenseText(license, onBack = {})
+    }
+
     @Composable
     private fun BrandMarks() = RvLicenseText(rvBrandMarks(), onBack = {})
 
     private companion object {
+        const val FAR_PX = 8_000f
+
         /** As tall as the whole 授權條款 page at each font size, so its last row shows as the phone shows it. */
         const val LONG_PAGE = "+h1590dp"
         const val LONG_PAGE_FS115 = "+h1608dp"
