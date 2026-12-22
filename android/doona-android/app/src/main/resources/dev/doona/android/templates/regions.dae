@@ -117,6 +117,8 @@ dns {
         request {
             # Block ads: answer ad domains with an empty reply.
             # doona:paused qname(geosite:category-ads-all) -> reject
+            # NetEase and Bilibili go direct, so their names come from the mainland resolver.
+            qname(geosite:netease, geosite:bilibili) -> alidns
             # Names of foreign sites and companies from the resolver behind the proxy; geosite:cn also lists some of them.
             qname(geosite:microsoft, geosite:apple, geosite:geolocation-!cn) -> cloudflare
             # Mainland names from a mainland resolver.
