@@ -51,9 +51,7 @@ private fun readShared(resolver: ContentResolver, uri: Uri): IncomingImport? {
         input.use(::readSharedText)
     } catch (_: IOException) {
         return null
-    } catch (_: SecurityException) {
-        return null
-    } catch (_: IllegalArgumentException) {
+    } catch (_: RuntimeException) {
         return null
     } ?: return IncomingImport.SharedFileTooLarge(SHARED_FILE_LIMIT_KIB)
     return classifyIncoming(text)

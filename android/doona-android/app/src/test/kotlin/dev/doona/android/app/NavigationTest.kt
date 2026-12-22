@@ -310,6 +310,15 @@ class NavigationTest {
     }
 
     @Test
+    fun `a shared URI whose resolver throws IllegalStateException is unreadable`() {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        val uri = Uri.parse("content://share.example/closed")
+        val intent = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uri)
+        shadowOf(resolver).registerInputStreamSupplier(uri) { throw IllegalStateException() }
+        assertNull(incomingImport(intent, resolver))
+    }
+
+    @Test
     fun `a traffic tile on 活動 opens 流量詳情`() {
         val download = ApplicationProvider.getApplicationContext<Context>().getString(R.string.ui_download)
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}) } }

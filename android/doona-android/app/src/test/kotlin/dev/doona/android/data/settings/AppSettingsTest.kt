@@ -18,6 +18,21 @@ class AppSettingsTest {
     val folder = TemporaryFolder()
 
     @Test
+    fun aCorruptFileGivesDefaults() = runBlocking {
+        val file = folder.root.resolve("app_settings.preferences_pb")
+        file.writeBytes(ByteArray(8) { -1 })
+        val reader = SupervisorJob()
+        try {
+            val settings = AppSettings(AppSettings.store(CoroutineScope(reader + Dispatchers.IO)) { file })
+            assertTrue(settings.notifyOnDrop.first())
+            assertFalse(settings.welcomeDismissed.first())
+            assertEquals(ThemeAppearance(ThemeMode.System, ThemeAccent.System), settings.appearance.first())
+        } finally {
+            reader.cancelAndJoin()
+        }
+    }
+
+    @Test
     fun editsSurviveReopeningTheStore() = runBlocking {
         val file = folder.root.resolve("app_settings.preferences_pb")
         val writer = SupervisorJob()
