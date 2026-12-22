@@ -293,13 +293,16 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
  * carries only some nodes, the hint also says the faded ones are outside it.
  */
 @Composable
-private fun mainCaption(ui: NodesUi): String = stringResource(
-    when {
-        ui.loaded && ui.state.main == null -> R.string.rv_main_node_none
-        ui.state.nodes.any { it.id !in ui.state.carried } -> R.string.rv_main_node_hint_some
-        else -> R.string.rv_main_node_hint
-    },
-)
+private fun mainCaption(ui: NodesUi): String {
+    val carried = ui.state.carried
+    return stringResource(
+        when {
+            ui.loaded && ui.state.main == null -> R.string.rv_main_node_none
+            ui.state.nodes.any { it.id !in carried } -> R.string.rv_main_node_hint_some
+            else -> R.string.rv_main_node_hint
+        },
+    )
+}
 
 /**
  * The banner of a failed action: what failed over the engine's reason, and 重試 on [viewModel], as the group page's (pv-d

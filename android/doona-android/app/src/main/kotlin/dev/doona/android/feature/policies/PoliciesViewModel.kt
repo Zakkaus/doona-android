@@ -120,30 +120,35 @@ internal class PoliciesViewModel(
         val shown = uiState.value
         // honk-gap:node-order
         local.update { it.copy(nodeSort = next.nodeSort) }
-        val read = read.value ?: return
+        val shownRead = read.value ?: return
         val pinned = next.globalTarget.takeIf { it != shown.state.globalTarget }
         val mode = next.mode
         if (PolicyAction.Mode !in running.value && shown.state.modeWritable && mode != null && (mode != shown.state.mode || pinned != null)) {
-            val kind = if (read.policies.groups.any { it.id == pinned }) "group" else "node"
+            val kind = if (shownRead.policies.groups.any { it.id == pinned }) "group" else "node"
             local.update { it.copy(mode = mode, globalTarget = next.globalTarget) }
             perform(PolicyAction.Mode, reread = false) {
                 after.switch(RouteSwitch.Mode) { switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) }) }
             }
         }
         if (next.blockAds != shown.state.blockAds) {
-            perform(PolicyAction.Ads) { adsEdit(read.config, read.dns, next.blockAds)?.let { (source, text) -> NativeConfig(api).replace(source, text) } }
+            perform(PolicyAction.Ads) {
+                val latest = read.value ?: return@perform
+                adsEdit(latest.config, latest.dns, next.blockAds)?.let { (source, text) -> NativeConfig(api).replace(source, text) }
+            }
         }
-        val routing = read.routing
-        if (next.blockQuic != shown.state.blockQuic && routing.template != null) {
+        if (next.blockQuic != shown.state.blockQuic && shownRead.routing.template != null) {
             perform(PolicyAction.Quic) {
-                val (source, text) = if (next.blockQuic) routing.source to routing.withBlockQuic() else withoutBlockQuic(read.config, read.policies.rules)
+                val latest = read.value ?: return@perform
+                val routing = latest.routing
+                if (routing.blockQuic == next.blockQuic || routing.template == null) return@perform
+                val (source, text) = if (next.blockQuic) routing.source to routing.withBlockQuic() else withoutBlockQuic(latest.config, latest.policies.rules)
                 NativeConfig(api).replace(source, text)
             }
         }
         val main = shown.profile?.main ?: return
         val picked = next.choices[main.id]
         if (PolicyAction.MainNode !in running.value && picked != null && picked != main.selectedId) {
-            val groups = read.policies.groups.associateBy { it.id }
+            val groups = shownRead.policies.groups.associateBy { it.id }
             val member = groups[main.id]?.let { memberFor(it, picked, groups) } ?: picked
             local.update { it.copy(choices = mapOf(main.id to member)) }
             perform(PolicyAction.MainNode) {

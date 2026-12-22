@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,6 +50,8 @@ import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
+import dev.doona.android.designsystem.rv.rememberRvRowWindow
+import dev.doona.android.designsystem.rv.rvRowsTop
 import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
@@ -186,9 +189,10 @@ private fun NameSection(name: String, onName: ((String) -> Unit)?, nameError: St
 /** 成員: each member, removable through [onMembers] where honk takes them, then 新增成員 while any is left to add. */
 @Composable
 private fun MembersCard(members: List<RvGroupMember>, available: List<RvGroupMember>, onMembers: ((List<String>) -> Unit)?, onAddMember: () -> Unit) {
-    RvCard {
+    val window = rememberRvRowWindow()
+    RvCard(Modifier.rvRowsTop(window)) {
         // A member added or removed grows in or shrinks out where it stands, as a list's row does.
-        RvItems(members, { it.id }) { member -> MemberRow(member, onMembers?.let { change -> { change(members.filterNot { it.id == member.id }.map { it.id }) } }) }
+        RvItems(members, { it.id }, window = window) { member -> MemberRow(member, onMembers?.let { change -> { change(members.filterNot { it.id == member.id }.map { it.id }) } }) }
         RvAddRow(stringResource(R.string.rv_group_edit_add_member), onAddMember.takeIf { onMembers != null && members.size < available.size })
     }
 }
@@ -206,13 +210,16 @@ internal fun RvGroupMembersPage(available: List<RvGroupMember>?, members: List<R
         RvPageHeader(add, block, insets, control = { RvSearchField(null, query, { query = it }, Modifier.fillMaxWidth()) })
         RvSkeletonFade(available == null || members == null, {}) {
             if (available != null && members != null) {
-                val found = available.filter { it !in members && it.name.contains(query.trim(), ignoreCase = true) }
+                val memberIds = remember(members) { members.mapTo(HashSet()) { it.id } }
+                val search = query.trim()
+                val found = available.filter { it.id !in memberIds && it.name.contains(search, ignoreCase = true) }
                 RvGutter {
                     if (found.isEmpty()) {
                         RvEmptyCaption(stringResource(R.string.rv_group_no_match), stringResource(R.string.rv_conn_none_line))
                     } else {
-                        RvCard {
-                            found.forEach { member ->
+                        val window = rememberRvRowWindow()
+                        RvCard(Modifier.rvRowsTop(window)) {
+                            RvItems(found, { it.id }, window = window, folds = emptySet()) { member ->
                                 RvRow({ MemberMark(member) }, member.title(), null, onClick = {
                                     onMembers(members.map { it.id } + member.id)
                                     onBack()
@@ -263,14 +270,24 @@ private fun OptionChoices(option: RvGroupOption, members: List<RvGroupMember>, d
         RvGroupOption.Exit -> draft.config.exit
     }
     // 預設 names a member by id, 全部不可用時 and 出口節點 an outbound by name.
-    val choices: List<Pair<String?, String>> = listOf(null to stringResource(R.string.rv_group_edit_unset)) + when (option) {
-        RvGroupOption.Default -> members.map { it.id to it.title() }
-        RvGroupOption.Final -> (listOf(RV_DIRECT to stringResource(R.string.mode_direct), RV_BLOCK to stringResource(R.string.rv_policy_reject)) + outbounds.map { it to it }).distinctBy { it.first }
-        RvGroupOption.Exit -> outbounds.distinct().map { it to it }
+    val choices: List<Pair<String?, RvGroupMember?>> = remember(option, members, outbounds) {
+        listOf(null to null) + when (option) {
+            RvGroupOption.Default -> members.map { it.id to it }
+            RvGroupOption.Final -> (listOf(RV_DIRECT, RV_BLOCK) + outbounds).distinct().map { it to null }
+            RvGroupOption.Exit -> outbounds.distinct().map { it to null }
+        }
     }
+    val window = rememberRvRowWindow()
     RvGutter {
-        RvSettingsRadioCard {
-            choices.forEach { (value, label) ->
+        RvSettingsRadioCard(Modifier.rvRowsTop(window)) {
+            RvItems(choices, { it.first ?: Unit }, window = window, folds = emptySet()) { (value, member) ->
+                val label = when {
+                    value == null -> stringResource(R.string.rv_group_edit_unset)
+                    member != null -> member.title()
+                    option == RvGroupOption.Final && value == RV_DIRECT -> stringResource(R.string.mode_direct)
+                    option == RvGroupOption.Final && value == RV_BLOCK -> stringResource(R.string.rv_policy_reject)
+                    else -> value
+                }
                 val pick = {
                     onChange(
                         when (option) {

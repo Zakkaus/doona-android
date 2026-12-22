@@ -1,5 +1,6 @@
 package dev.doona.android.feature.nodes
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,8 +73,10 @@ import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvWorldMap
 import dev.doona.android.designsystem.rv.latencyColor
 import dev.doona.android.designsystem.rv.latencyText
+import dev.doona.android.designsystem.rv.rememberRvRowWindow
 import dev.doona.android.designsystem.rv.rvMoves
 import dev.doona.android.designsystem.rv.rvPress
+import dev.doona.android.designsystem.rv.rvRowsTop
 import dev.doona.android.designsystem.rv.rvSegmentHeight
 import dev.doona.android.designsystem.rv.rvSharedFlag
 import dev.doona.android.designsystem.rv.rvYields
@@ -319,11 +322,14 @@ private fun MapCard(state: RvNodesPageState) {
 @Composable
 private fun RegionCard(region: RvRegion, nodes: List<RvNode>, current: Set<String>, onOpen: (String) -> Unit, score: RvScoreMarks?) {
     var all by rememberSaveable(region) { mutableStateOf(false) }
+    val window = rememberRvRowWindow(whole = !all)
     // 查看全部 opens the rest in place, each row growing in; a new test re-sorts the rows, each moving to its new place.
     RvCard {
         RvCardHeader(stringResource(region.label))
         val shown = if (all) nodes else nodes.take(REGION_ROWS)
-        RvItems(shown.withIndex().toList(), { it.value.id }) { (order, node) -> RegionRow(node, node.id in current, order, onOpen, score) }
+        Box(Modifier.rvRowsTop(window)) {
+            RvItems(shown.withIndex().toList(), { it.value.id }, window = window) { (order, node) -> RegionRow(node, node.id in current, order, onOpen, score) }
+        }
         RvSeeAll(pluralStringResource(R.plurals.rv_nodes_see_all, nodes.size, nodes.size), shown = !all && nodes.size > REGION_ROWS) { all = true }
     }
 }

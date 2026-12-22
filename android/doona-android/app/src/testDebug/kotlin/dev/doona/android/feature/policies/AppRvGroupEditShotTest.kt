@@ -9,10 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
@@ -27,6 +31,7 @@ import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.testing.drawFully
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +90,25 @@ class AppRvGroupEditShotTest {
         compose.onNode(hint).assertIsDisplayed()
         members = listOf(RvGroupMember("g-Proxy", "Proxy", group = true))
         compose.onNode(hint).assertDoesNotExist()
+    }
+
+    @Test
+    fun addMemberSearchWindowsRowsAndExcludesAnExistingIdAfterARename() {
+        val available = List(1_000) { i ->
+            val id = "n-0001${(0x938e + i).toString(16)}00000000"
+            RvGroupMember(id, "Harbor HK $i", group = false, flag = "HK")
+        }
+        val member = available.first().copy(name = "Harbor HK before rename")
+        var picked = emptyList<String>()
+        compose.rvContent(dark = false) { RvGroupMembersPage(available, listOf(member), { picked = it }, onBack = {}) }
+        val composed = compose.onAllNodesWithText("Harbor HK ", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size
+        assertTrue("only the rows near the viewport are composed: $composed", composed in 1 until available.size / 2)
+        compose.onNodeWithText(available.first().name).assertDoesNotExist()
+
+        val last = available.last()
+        compose.onNode(hasSetTextAction()).performTextInput(last.name)
+        compose.onNodeWithText(last.name).performClick()
+        assertEquals(listOf(member.id, last.id), picked)
     }
 
     /** Source editing stays available when the group name cannot be changed inline. */

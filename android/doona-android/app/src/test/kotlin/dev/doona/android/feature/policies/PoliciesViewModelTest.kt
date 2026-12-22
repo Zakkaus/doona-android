@@ -5,11 +5,14 @@ package dev.doona.android.feature.policies
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.feature.model.RvNodeSort
+import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.HonkRuntimeMode
+import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,6 +39,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.security.MessageDigest
 
 /** 策略 on honk serving the RV sample ([PolicyHonkFixtures.rvSample]), its mode included. */
 class PoliciesViewModelTest {
@@ -54,8 +58,8 @@ class PoliciesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** `WhileSubscribed` only follows honk's mode while someone collects, as the screen does. */
-    private fun TestScope.collected(onMode: (HonkRuntimeMode) -> Unit = {}) =
-        PoliciesViewModel(honk, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler), onMode = onMode).also { vm ->
+    private fun TestScope.collected(api: NativeApi = honk, onMode: (HonkRuntimeMode) -> Unit = {}) =
+        PoliciesViewModel(api, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler), onMode = onMode).also { vm ->
             vm.load()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
             advanceUntilIdle()
@@ -189,23 +193,57 @@ class PoliciesViewModelTest {
     }
 
     @Test
-    fun `封鎖廣告 off takes its DNS rule out of the file, and a failed write shows in the banner`() = runTest {
-        val vm = collected()
-        honk.on("PUT", "/api/v1/config/sources/source-main", 412, HonkFixtures.body("errors/stale-revision"))
+    fun retryingAdsKeepsAConcurrentSourceEdit() = runTest {
+        val text = retryAfterConcurrentWrite(PolicyAction.Ads) { it.copy(blockAds = false) }
+        assertFalse(text.contains("qname(geosite:category-ads-all) -> reject"))
+    }
 
-        vm.onChange(vm.uiState.value.state.copy(blockAds = false))
+    @Test
+    fun retryingQuicKeepsAConcurrentSourceEdit() = runTest {
+        val text = retryAfterConcurrentWrite(PolicyAction.Quic) { it.copy(blockQuic = true) }
+        val routing = text.lines().dropWhile { it.trim() != "routing {" }
+        assertEquals("l4proto(udp) && dport(443) -> block", routing[1].trim())
+    }
+
+    private fun TestScope.retryAfterConcurrentWrite(action: PolicyAction, toggle: (RvPolicyState) -> RvPolicyState): String {
+        val profile = Json.parseToJsonElement(HonkFixtures.body("config/rv-sample")).jsonObject
+        val main = profile.getValue("sources").jsonArray.single().jsonObject
+        val oldSha = main.getValue("content_sha256").jsonPrimitive.content
+        val concurrentEdit = "# Updated by another editor\n"
+        val text = main.getValue("content").jsonPrimitive.content + concurrentEdit
+        val bytes = text.encodeToByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
+        val source = JsonObject(main + mapOf("content" to JsonPrimitive(text), "content_sha256" to JsonPrimitive(sha), "bytes" to JsonPrimitive(bytes.size)))
+        val revised = JsonObject(profile + mapOf("sources" to JsonArray(listOf(source)), "revision" to JsonPrimitive("18")))
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (method == "PUT" && path == "/api/v1/config/sources/source-main") {
+                    if (headers["If-Match"] == "\"$sha\"") {
+                        honk.on(method, path, 202, HonkFixtures.body("config-replace/queued"))
+                    } else {
+                        honk.on(method, path, 412, HonkFixtures.body("errors/stale-revision"))
+                    }
+                }
+                return honk.call(method, path, body, headers)
+            }
+        }
+        val vm = collected(api)
+        val before = vm.uiState.value.state
+        honk.on("GET", "/api/v1/config", 200, revised.toString())
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace(oldSha, sha))
+        honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample").replace(oldSha, sha))
+
+        vm.onChange(toggle(before))
         advanceUntilIdle()
+        assertEquals(PolicyFailure(action, ErrorCode.Busy), vm.uiState.value.failure)
+        assertEquals(before, vm.uiState.value.state)
+        assertEquals("\"$oldSha\"", honk.calls.single { it.method == "PUT" }.headers["If-Match"])
 
-        assertEquals(PolicyFailure(PolicyAction.Ads, ErrorCode.Busy), vm.uiState.value.failure)
-        assertTrue("honk still runs the rule", vm.uiState.value.state.blockAds)
-        assertFalse(replaced().contains("qname(geosite:category-ads-all) -> reject"))
-
-        honk.on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
         vm.retry()
         advanceUntilIdle()
-
+        assertEquals(listOf("\"$oldSha\"", "\"$sha\""), honk.calls.filter { it.method == "PUT" }.map { it.headers["If-Match"] })
         assertNull(vm.uiState.value.failure)
-        assertEquals(2, writes().size)
+        return replaced().also { assertTrue(it.endsWith(concurrentEdit)) }
     }
 
     @Test
