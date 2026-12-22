@@ -17,15 +17,15 @@ group {
     }
     # Regions, by node name.
     hk {
-        filter: name(regex: '(?i)香港|深港|Hong Kong|HongKong|🇭🇰|(?:^|[^A-Za-z])(?:HK|HKG)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)香港|[沪滬广廣京深]港|^港 *[0-9]|Hong Kong|HongKong|🇭🇰|(?:^|[^A-Za-z])(?:HK|HKG|HKT|HKBN)(?:[^A-Za-z]|$)')
         policy: score
     }
     tw {
-        filter: name(regex: '(?i)台湾|台灣|臺灣|台北|臺北|Taiwan|🇹🇼|(?:^|[^A-Za-z])TW(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)台湾|台灣|臺灣|台北|臺北|[沪滬深][台臺]|^[台臺] *[0-9]|Taiwan|🇹🇼|(?:^|[^A-Za-z])(?:TW|TWN)(?:[^A-Za-z]|$)')
         policy: score
     }
     jp {
-        filter: name(regex: '(?i)日本|東京|东京|沪日|滬日|Japan|Tokyo|🇯🇵|(?:^|[^A-Za-z])(?:JP|JPN)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)日本|東京|东京|[沪滬广廣深]日|^日 *[0-9]|Japan|Tokyo|🇯🇵|(?:^|[^A-Za-z])(?:JP|JPN)(?:[^A-Za-z]|$)')
         policy: score
     }
     sg {
@@ -33,7 +33,7 @@ group {
         policy: score
     }
     us {
-        filter: name(regex: '(?i)美国|美國|美西|美东|美東|United States|America|🇺🇸|(?:^|[^A-Za-z])(?:US|USA)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)美国|美國|美西|美东|美東|[沪滬广廣]美|^美 *[0-9]|United States|America|🇺🇸|(?:^|[^A-Za-z])(?:(?:(?-i:US)|USA)(?:[^A-Za-z]|$)|US[ _-]*[0-9])')
         policy: score
     }
     kr {
