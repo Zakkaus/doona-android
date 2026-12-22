@@ -663,12 +663,11 @@ fn hev_threads_are_found_by_name() {
         ..StubHost::default()
     };
     let (tun, _peer) = UnixDatagram::pair().unwrap();
-    let upstream = "127.0.0.1:9".parse().unwrap();
     let running = engine::start(
         Engine::Hev,
         tun.as_raw_fd(),
         1500,
-        upstream,
+        "127.0.0.1:9".parse().unwrap(),
         &pin().engine,
         &host,
     )
@@ -680,6 +679,7 @@ fn hev_threads_are_found_by_name() {
     assert_eq!(at_start.len(), 2, "{names:?}");
     // hev's first thread starts another, which the next window counts.
     host.hev.lock().unwrap()[0].go();
+    assert_eq!(settled(&running, 3).len(), 3);
     let (m, sink) = measure_direct(Case::Idle { seconds: 1 }, 0, &host, &Stop::new());
     let engine = &m.window.as_ref().unwrap().roles.engine;
     assert_eq!(engine.threads.len(), 3, "{:?}", engine.threads);

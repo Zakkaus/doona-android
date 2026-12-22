@@ -245,13 +245,14 @@ pub fn reasons(m: &Measured) -> Vec<&str> {
         .collect()
 }
 
-/// The engine's threads once at most `n` are listed, or after a few seconds: an engine start's
-/// starter outlives its join briefly (the runner lists them after the warmup).
+/// The engine's threads once `n` are listed, or after a few seconds: an engine start's starter
+/// outlives its join briefly, and a thread told to start another needs a moment for it (the
+/// runner lists them after the warmup).
 pub fn settled(running: &Running, n: usize) -> Vec<i32> {
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
         let tids = running.threads().unwrap();
-        if tids.len() <= n || Instant::now() > deadline {
+        if tids.len() == n || Instant::now() > deadline {
             return tids;
         }
         thread::sleep(Duration::from_millis(1));
