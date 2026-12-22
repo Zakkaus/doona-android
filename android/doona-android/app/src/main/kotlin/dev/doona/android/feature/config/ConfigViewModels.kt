@@ -163,7 +163,9 @@ internal class ConfigOverviewViewModel(
 
     private fun importOutcome(check: HonkValidation): RvConfigImport {
         if (!check.valid) {
-            return RvConfigImport.Rejected(check.diagnostics.firstOrNull { it.level == "error" }?.message ?: check.diagnostics.firstOrNull()?.message)
+            val error = check.diagnostics.firstOrNull { it.level == "error" } ?: check.diagnostics.firstOrNull()
+            // A line in another file is not a line of the picked one; only candidate-0 is that.
+            return RvConfigImport.Rejected(error?.message, error?.takeIf { it.sourceId == "candidate-0" }?.line)
         }
         return RvConfigImport.Done
     }
@@ -306,7 +308,8 @@ internal sealed interface RvConfigImport {
 
     data object Done : RvConfigImport
 
-    data class Rejected(val message: String?) : RvConfigImport
+    /** [line] counts in the picked text, null when honk does not place the error there. */
+    data class Rejected(val message: String?, val line: Long? = null) : RvConfigImport
 
     data class Failed(val code: ErrorCode?) : RvConfigImport
 }

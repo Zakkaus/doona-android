@@ -311,6 +311,22 @@ class ConfigHistoryViewModelTest {
     }
 
     @Test
+    fun aRefusedImportKeepsTheLineOfAnErrorInThePickedText() {
+        val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined, httpOrigins = { emptyList() })
+        for ((source, line, kept) in listOf(Triple("candidate-0", "12", 12L), Triple("source-other", "12", null), Triple("candidate-0", "null", null))) {
+            honk.on(
+                "POST",
+                "/api/v1/config/validate",
+                200,
+                """{"valid":false,"diagnostics":[{"level":"warning","source_id":"candidate-0","line":3,"code":"w","message":"first"},""" +
+                    """{"level":"error","source_id":"$source","line":$line,"code":"e","message":"broken"}]}""",
+            )
+            vm.import { "global {}".byteInputStream() }
+            assertEquals(RvConfigImport.Rejected("broken", kept), vm.imported.value)
+        }
+    }
+
+    @Test
     fun malformedUtf8IsUnreadableAndNeverSentToHonk() {
         val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined, httpOrigins = { emptyList() })
         honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))

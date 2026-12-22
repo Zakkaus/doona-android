@@ -34,6 +34,7 @@ import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
 import dev.doona.android.designsystem.rv.RvSheetBody
 import dev.doona.android.designsystem.rv.RvSheetHead
+import dev.doona.android.designsystem.rv.rvConfigPhrase
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
@@ -145,14 +146,17 @@ private fun importBanner(imported: RvConfigImport, onSeen: () -> Unit, onPick: (
         onSeen,
     )
 
-    is RvConfigImport.Rejected -> RvNotice(
-        RvNoticeKind.Error,
-        stringResource(R.string.rv_config_import_refused),
-        imported.message ?: stringResource(R.string.rv_config_import_rejected_reason),
-        stringResource(R.string.rv_config_pick_again),
-        onPick,
-        reasonKeepWords = false,
-    )
+    is RvConfigImport.Rejected -> {
+        val reason = imported.message ?: stringResource(R.string.rv_config_import_rejected_reason)
+        RvNotice(
+            RvNoticeKind.Error,
+            stringResource(R.string.rv_config_import_refused),
+            imported.line?.let { rvConfigPhrase(listOf(stringResource(R.string.rv_config_line, it), reason)) } ?: reason,
+            stringResource(R.string.rv_config_pick_again),
+            onPick,
+            reasonKeepWords = false,
+        )
+    }
 
     is RvConfigImport.Failed -> RvNotice(
         RvNoticeKind.Error,
