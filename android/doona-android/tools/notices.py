@@ -326,9 +326,10 @@ def first_comment(path):
 
 def assets():
     main = APP / 'app/src/main'
-    # doona's own artwork: the launcher icon, the shortcut discs around its glyphs, and the analytics bars.
+    # doona's own artwork: the launcher icon, its disguises, the shortcut discs around its glyphs, and the analytics bars.
     owned = {'ic_duck.xml', 'ic_launcher_foreground.xml', 'ic_launcher_monochrome.xml', 'ic_launcher.xml',
              'rv_ic_analytics.xml', 'rv_shortcut_nodes.xml', 'rv_shortcut_power.xml'}
+    owned |= {p.name for p in (main / 'res').glob('*/ic_disguise_*.xml')}
     paths = {p for module in ('app', 'icons', 'flags') for variant in ('main', 'release')
              for p in (APP / module / 'src' / variant / 'res').glob('*/*')
              if p.parent.name.split('-')[0] in {'drawable', 'font', 'mipmap', 'raw'}}
