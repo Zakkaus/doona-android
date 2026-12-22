@@ -1,5 +1,6 @@
 package dev.doona.android.app
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -8,10 +9,13 @@ import androidx.test.core.app.ApplicationProvider
 import dev.doona.android.R
 import dev.doona.android.feature.model.RvDisguise
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAppTask
 
 /** The launcher entries of the manifest, and the switch between them. */
 @RunWith(RobolectricTestRunner::class)
@@ -42,20 +46,31 @@ class LauncherIconTest {
         }
     }
 
-    /** Between the two steps both are on, and the app's task moves to the new one, so Android has no reason to remove it. */
+    /** Between the two steps both are on, and the app moves to a new task under the new one, so Android has none to remove. */
     @Test
-    fun `the new entry is on and has the task before the old one goes off`() {
-        val started = mutableListOf<String?>()
+    fun `the new entry is on and has a new task on the disguise page before the old one goes off`() {
+        val started = mutableListOf<Intent>()
         var during = emptyList<String>()
+        val task = ShadowAppTask.newInstance()
+        shadowOf(app.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(task))
         val context = object : ContextWrapper(app) {
             override fun startActivity(intent: Intent) {
-                started += intent.component?.className
+                started += intent
                 during = launcherEntries()
+                assertTrue("the old task would take the start", shadowOf(task).isFinishedAndRemoved)
             }
         }
         LauncherIcon.set(context, RvDisguise.Notes)
-        assertEquals(listOf<String?>(entry(RvDisguise.Notes)), started)
+        val intent = started.single()
+        assertEquals(entry(RvDisguise.Notes), intent.component?.className)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, intent.flags)
+        assertEquals(listOf(ActivityKey, SettingsKey, DisguiseKey), startPages(intent))
         assertEquals(setOf(entry(RvDisguise.Doona), entry(RvDisguise.Notes)), during.toSet())
+    }
+
+    @Test
+    fun `a start from the launcher opens on the first page`() {
+        assertEquals(listOf(ActivityKey), startPages(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)))
     }
 
     private fun entry(disguise: RvDisguise) = LauncherIcon.entry(app, disguise).className

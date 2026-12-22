@@ -23,6 +23,10 @@ internal fun requestedPage(intent: Intent): AppKey? = when (intent.action) {
     else -> null
 }
 
+/** The pages a new activity starts with: 活動, or 偽裝圖示 over 設定 when [LauncherIcon] started it for a new icon. */
+internal fun startPages(intent: Intent): List<AppKey> =
+    if (intent.getBooleanExtra(LauncherIcon.EXTRA_REOPEN, false)) listOf(ActivityKey, SettingsKey, DisguiseKey) else listOf(ActivityKey)
+
 /** Classifies a link or shared text. Reads only granted `content://` streams, off the main thread. */
 internal fun incomingImport(intent: Intent, resolver: ContentResolver): IncomingImport? = when (intent.action) {
     Intent.ACTION_VIEW -> intent.dataString?.let(::classifyIncoming)

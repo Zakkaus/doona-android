@@ -129,6 +129,9 @@ class MainActivity : ComponentActivity() {
                 dismissBackgroundPrompt(settings)
             },
         )
+        // A recreated activity or one reopened from recents must not repeat the request that first launched it.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val start = if (fromHistory) listOf(ActivityKey) else startPages(intent)
         setContent {
             AppTheme(settings) {
                 // Every layer that moves, the pages and the sheets over them, votes for the display's high rate while it
@@ -140,6 +143,7 @@ class MainActivity : ComponentActivity() {
                         container.engine,
                         container.installedApps,
                         onConnect = ::connect,
+                        start = start,
                         imports = container.imports,
                         version = version,
                         crashOffer = container.crashOffer,
@@ -156,8 +160,6 @@ class MainActivity : ComponentActivity() {
         askNotifyOnceConnected()
         tellRefusals()
         container.checkCrashes()
-        // A recreated activity or one reopened from recents must not repeat the request that first launched it.
-        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromHistory) handle(intent)
     }
 
