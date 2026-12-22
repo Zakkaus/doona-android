@@ -59,11 +59,11 @@ import dev.doona.android.feature.subscriptions.RvDeleteSubscriptionSheet
 import kotlinx.coroutines.flow.first
 
 /**
- * One subscription, or with no [sub] the nodes added by hand (組態內): its 訂閱 row, then its nodes. The row opens and closes the group (always open while searching); the
+ * One subscription, or with no [sub] the nodes added by hand (設定檔內): its 訂閱 row, then its nodes. The row opens and closes the group (always open while searching); the
  * group folds away when none of its nodes match. The pieces of the node picker and of a policy group's page, which lists
  * its nodes the same way: the group starts open unless [initiallyOpen] is false. A page that marks its rows its own way
  * (a name's emoji drawn as our icons, the network a node is chosen on) draws them with [row] in place of [RvNodePickRow].
- * A null [sub] is the section of the nodes of no subscription, 組態內, headed by [RvInlineFold]. Besides [currentId], the
+ * A null [sub] is the section of the nodes of no subscription, 設定檔內, headed by [RvInlineFold]. Besides [currentId], the
  * nodes in [alsoCurrent] are checked too (the main group's UDP node while its networks are apart). [before] rows stand
  * over the group on its page: one that starts below the window comes in after those above it, one a frame.
  */
@@ -115,7 +115,7 @@ internal fun RvNodeSection(
 }
 
 /**
- * The 組態內 section's head row: the link disc, 組態內 over how many nodes it holds, and the chevron; no menu, as there is
+ * The 設定檔內 section's head row: the link disc, 設定檔內 over how many nodes it holds, and the chevron; no menu, as there is
  * no feed to update or delete.
  */
 @Composable
@@ -179,7 +179,7 @@ internal fun RvNodeSectionSkeleton() {
  * menu (設為主節點, 測試延遲, 詳情, 複製分享連結), or its page where the sample offers no menus. A page may show the node
  * under another [title] (a name without its emoji), put [lead] before the line under it (the network a node is chosen on,
  * its Score mark) and draw its leading disc itself with [mark], told whether the node is chosen. With [pickInMenu] false
- * the menu leaves 設為主節點 out: a page where a tap opens the node rather than picking it (訂閱's 組態內 card). The menu
+ * the menu leaves 設為主節點 out: a page where a tap opens the node rather than picking it (訂閱's 設定檔內 card). The menu
  * offers 設為主節點 unless the node is already the main one on both networks ([mainForBoth]): one chosen for TCP or UDP
  * alone can still be made the main node of both.
  */
@@ -239,7 +239,7 @@ internal fun rememberRvPlaceLabels(nodes: List<RvNode>): Map<String, String> {
     return remember(nodes, resources, configuration) { nodes.associate { it.id to resources.getString(it.place.label) } }
 }
 
-/** [source]'s nodes of [nodes] (a subscription's, or 組態內's) in [order], kept while they stay: a search does not sort them again. */
+/** [source]'s nodes of [nodes] (a subscription's, or 設定檔內's) in [order], kept while they stay: a search does not sort them again. */
 @Composable
 internal fun rememberRvSectionNodes(nodes: List<RvNode>, source: String, order: RvNodeSort, titles: (RvNode) -> String): List<RvNode> =
     remember(nodes, source, order, titles) { rvSectionOrder(nodes.filter { it.subscriptionId == source }, order, titles) }

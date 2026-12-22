@@ -193,7 +193,7 @@ class AppRvConfigShotTest {
     fun theVersionRowOpensHistory() = openHistory(ConfigKey, "版本", "/api/v1/config", "config/rv-config")
 
     @Test
-    fun theDiagnosticsRevisionRowOpensHistory() = openHistory(DiagnosticsKey, "組態版本", "/api/v1/version", "version/build")
+    fun theDiagnosticsRevisionRowOpensHistory() = openHistory(DiagnosticsKey, "設定檔版本", "/api/v1/version", "version/build")
 
     private fun openHistory(start: NavKey, label: String, path: String, fixture: String) {
         val container = ApplicationProvider.getApplicationContext<DoonaApplication>().container

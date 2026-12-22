@@ -109,7 +109,7 @@ internal const val RV_PICKER = "rv-picker"
  * them. A group's picker passes its own [caption]; null leaves the line out. A
  * subscription's end date reads as of [nowEpochMs].
  * Under the caption, 節點's 訂閱 and 排序 chips ([rvNodeChips], decision 2026-11-25 19:25) pick one subscription's
- * section (or 組態內's) and order every section's rows; the nodes of no subscription close the list under 組態內, in
+ * section (or 設定檔內's) and order every section's rows; the nodes of no subscription close the list under 設定檔內, in
  * every order. While the main group's networks are apart ([apply] not null) 套用到 stands over the list (14:37) and a
  * pick goes to its network; the node of each network is checked ([currentId], [alsoCurrent]). The main group's member
  * groups ([memberGroups], the group page's card) stand over the sections, as on the group's page; a search keeps those
@@ -169,7 +169,7 @@ internal fun RvNodePicker(
     // 節點's 隱藏測試失敗的節點: a hidden node's row folds away as one the search leaves out does.
     val hidden = if (hideFailed) scoped.filter { it.timedOut }.mapTo(mutableSetOf()) { it.id } else emptySet<String>()
     val matching = found - hidden
-    // Every subscription that gave nodes, then 組態內 (a null subscription) when it has nodes: one the 訂閱 chip leaves
+    // Every subscription that gave nodes, then 設定檔內 (a null subscription) when it has nodes: one the 訂閱 chip leaves
     // out folds away, as one no search matches does.
     val given = nodes.mapTo(HashSet()) { it.subscriptionId }
     val sections: List<RvSubscription?> = subscriptions.filter { it.id in given } + if (RV_INLINE in given) listOf(null) else emptyList()

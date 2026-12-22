@@ -146,7 +146,7 @@ class NodesViewModelTest {
     }
 
     @Test
-    fun aNodeOfTheInlineProviderIsListedUnder組態內() = runTest {
+    fun aNodeOfTheInlineProviderIsListedUnder設定檔內() = runTest {
         val state = collected(honk(nodes = listOf(node("n-1", "Home", provider = "inline")))).ui.value.state
         assertTrue(state.node("n-1")!!.inline)
         assertEquals("", state.node("n-1")!!.subscription)

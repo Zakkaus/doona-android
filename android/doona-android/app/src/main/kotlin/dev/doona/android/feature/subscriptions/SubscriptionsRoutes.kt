@@ -47,9 +47,9 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * 訂閱: the subscriptions, which open their page ([onOpen], also the menu's 編輯) and lead to 新增訂閱 ([onAdd]); under
- * them the 組態內 card, whose nodes open their page ([onOpenNode]) and whose 新增節點 opens its sheet. After an add the
+ * them the 設定檔內 card, whose nodes open their page ([onOpenNode]) and whose 新增節點 opens its sheet. After an add the
  * banner's 查看策略群組 runs [onViewGroups]. End dates count from [clock]. The subscriptions are honk's, read through the
- * app's [nativeApi] unless a caller (a test) gives its own [viewModel]; so are the 組態內 card's nodes, unless it gives
+ * app's [nativeApi] unless a caller (a test) gives its own [viewModel]; so are the 設定檔內 card's nodes, unless it gives
  * its own [nodes]. [openNodeSheet] opens 新增節點 on arrival, its field holding [nodeText]. Share links its 掃描 reads go
  * into the field; any other code closes the sheet and goes to [onScanned], as a link another app sent does.
  */
@@ -140,7 +140,7 @@ internal fun SubscriptionsRoute(
     }
 }
 
-/** What 新增節點's sheet and the 組態內 card ask of [nodes] and the page. */
+/** What 新增節點's sheet and the 設定檔內 card ask of [nodes] and the page. */
 @Composable
 private fun rememberInlineActions(nodes: AddNodeViewModel, onOpenNode: (String) -> Unit, onViewGroups: () -> Unit): RvInlineActions {
     val context = LocalContext.current

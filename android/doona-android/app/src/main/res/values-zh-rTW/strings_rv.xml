@@ -50,7 +50,7 @@
     <string name="rv_main_node_no_node">所選群組尚無節點</string>
     <string name="rv_hero_all_traffic">全部流量</string>
     <string name="rv_hero_show">顯示 %1$s</string>
-    <string name="rv_direct_note">所有流量直接連線，不經代理</string>
+    <string name="rv_direct_note">直接連線，封鎖規則和所有模式都生效的規則除外</string>
     <string name="rv_rule_streaming">串流</string>
     <string name="rv_rule_domestic">國內與區域網路</string>
     <string name="rv_rule_ai">AI</string>
@@ -69,5 +69,5 @@
     <string name="rv_legend_value">%1$s %2$s</string>
     <string name="rv_menu_show_qr">顯示 QR 碼</string>
     <string name="rv_qr_show_body">用另一台裝置掃描，即可新增這個節點。</string>
-    <string name="rv_qr_too_long">這個分享連結太長，無法畫成 QR 碼，請改用複製。</string>
+    <string name="rv_qr_too_long">這個分享連結太長，無法建立 QR 碼，請改用複製。</string>
 </resources>

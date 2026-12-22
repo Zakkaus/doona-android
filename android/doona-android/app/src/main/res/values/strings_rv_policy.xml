@@ -2,8 +2,8 @@
 <resources>
     <string name="rv_policy_test_all">Test all groups</string>
     <string name="rv_policy_update_subscriptions">Update subscriptions</string>
-    <string name="rv_policy_mode_direct">All traffic connects directly, without a proxy</string>
-    <string name="rv_policy_mode_global">All traffic goes through the main node</string>
+    <string name="rv_policy_mode_direct">Direct, except Block rules and rules that apply in every mode</string>
+    <string name="rv_policy_mode_global">Through the main node, except Block rules and rules that apply in every mode</string>
     <string name="rv_policy_mode_rule">Rules route traffic; the rest goes through the main node</string>
     <string name="rv_policy_groups">Groups</string>
     <string name="rv_policy_group_auto">Auto</string>

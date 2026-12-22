@@ -27,7 +27,7 @@
     <string name="rv_geodata_origin_config">配置文件</string>
     <string name="rv_geodata_origin_custom">自定义</string>
     <string name="rv_geodata_route">下载路由</string>
-    <string name="rv_geodata_route_routing">依路由规则</string>
+    <string name="rv_geodata_route_routing">按路由规则</string>
     <string name="rv_geodata_route_group">经由策略组</string>
     <string name="rv_geodata_route_direct">直连</string>
     <string name="rv_geodata_reset">恢复默认</string>

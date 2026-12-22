@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The group page's approved features (s1125d) one by one, on the sample's data: the chips under the search field, the
  * subscription chip's filter, the sections folded above two subscriptions, the 分開選擇 row, the 套用到 row and the
- * emoji display rule, the order 依名稱, and the 組態內 section of the nodes added by hand.
+ * emoji display rule, the order 依名稱, and the 設定檔內 section of the nodes added by hand.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -176,12 +176,12 @@ class RvGroupPageTest {
     }
 
     @Test
-    fun `nodes added by hand list under 組態內`() {
+    fun `nodes added by hand list under 設定檔內`() {
         val base = RvGroupFullSample.two
         val byHand = base.group.members.last().copy(id = "static-1", name = "Home Relay", subscription = "", subscriptionId = RV_INLINE)
         val group = RvPolicyGroup(base.group.id, base.group.name, base.group.kind, base.group.members + byHand, base.group.selectedId)
         page(RvGroupFullSample.Sample(group, base.subscriptions, base.tcpId, base.udpId), apart = false, filter = RvGroupFilter(source = RV_INLINE))
-        assertEquals("its section's row and the chip", 2, shown("組態內"))
+        assertEquals("its section's row and the chip", 2, shown("設定檔內"))
         assertEquals(1, shown("Home Relay"))
         assertEquals(0, shown(node(base, PLAIN_TWO)))
     }

@@ -108,7 +108,7 @@
          naming its networks (TCP, UDP, or TCP/UDP on the node's page). -->
     <string name="rv_score_mark">Score</string>
     <string name="rv_score_pick">Score %1$s</string>
-    <!-- The 排序 chip's labels and 套用到, as the group page's sample s1125d and nbtap have them; 組態內 names the nodes of no
+    <!-- The 排序 chip's labels and 套用到, as the group page's sample s1125d and nbtap have them; 設定檔內 names the nodes of no
          subscription (decision 2026-11-25 23:52, the text of the add-node sample). -->
     <string name="rv_nodes_by_stability">By stability</string>
     <string name="rv_nodes_by_name">By name</string>

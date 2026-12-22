@@ -261,7 +261,7 @@ class AppRvAddNodeShotTest {
     @Config(qualifiers = EN)
     fun errorEn() = sheet("addnode-error", { failAdd() }, english = true) { failing() }
 
-    // One link added: the banner naming the groups that took it, the 組態內 card listing it.
+    // One link added: the banner naming the groups that took it, the 設定檔內 card listing it.
     @Test
     @Config(qualifiers = ADDED)
     fun addedLight() = page("addnode-added", { add(TOKYO) }) { Subs() }

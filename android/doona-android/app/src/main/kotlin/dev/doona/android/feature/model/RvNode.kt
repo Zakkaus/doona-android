@@ -42,7 +42,7 @@ internal data class RvNode(
     val hops: List<String>? = null,
     val stability: ProbeStability? = null,
 ) {
-    /** A node the profile lists itself, of no subscription (組態內): its [subscriptionId] is [RV_INLINE]. */
+    /** A node the profile lists itself, of no subscription (設定檔內): its [subscriptionId] is [RV_INLINE]. */
     val inline: Boolean get() = subscriptionId == RV_INLINE
 
     /** Where the maps mark the node: its city when its name gives one, else its country's centroid; none for 其他. */
@@ -94,5 +94,5 @@ internal fun rvMedian(values: List<Int>): Int? = values.sorted().takeIf { it.isN
 /** How many latency tests each node keeps. */
 internal const val RV_TESTS = 8
 
-/** The [RvNode.subscriptionId] of a node of no subscription (組態內), and the 訂閱 chip's pick of those nodes. */
+/** The [RvNode.subscriptionId] of a node of no subscription (設定檔內), and the 訂閱 chip's pick of those nodes. */
 internal const val RV_INLINE = ""

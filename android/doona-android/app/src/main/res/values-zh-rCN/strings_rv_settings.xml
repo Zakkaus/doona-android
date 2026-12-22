@@ -39,7 +39,7 @@
     <string name="rv_disguise_compass">指南针</string>
     <string name="rv_disguise_files">文件</string>
     <string name="rv_disguise_flashlight">手电筒</string>
-    <string name="rv_disguise_footnote">系统的应用列表、VPN 对话框和通知仍显示 doona 的名称与图标，无法更改。</string>
+    <string name="rv_disguise_footnote">系统的应用列表、VPN 对话框、通知和快捷设置图块仍显示 doona 的名称与图标，无法更改。</string>
     <string name="rv_disguise_confirm_title">将图标换成“%1$s”？</string>
     <string name="rv_disguise_confirm_body">主屏幕可能需要几秒才会更新。若图标从主屏幕消失，请重新添加。</string>
     <string name="rv_disguise_confirm">更换</string>

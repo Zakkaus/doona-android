@@ -2,8 +2,8 @@
 <resources>
     <string name="rv_policy_test_all">测试全部策略组</string>
     <string name="rv_policy_update_subscriptions">更新订阅</string>
-    <string name="rv_policy_mode_direct">所有流量直接连接，不经代理</string>
-    <string name="rv_policy_mode_global">所有流量经由主节点</string>
+    <string name="rv_policy_mode_direct">直接连接，屏蔽规则和所有模式都生效的规则除外</string>
+    <string name="rv_policy_mode_global">经由主节点，屏蔽规则和所有模式都生效的规则除外</string>
     <string name="rv_policy_mode_rule">按规则分流，其余流量经由主节点</string>
     <string name="rv_policy_groups">策略组</string>
     <string name="rv_policy_group_auto">自动</string>
@@ -178,7 +178,7 @@
     <string name="rv_score_switch_dial">依连接时间改选</string>
     <string name="rv_score_switch_slow">换到表现更优的节点</string>
     <string name="rv_score_switch_rollback">新节点试用未通过，已改回</string>
-    <string name="rv_score_switch_reload">重新载入后节点已移除</string>
+    <string name="rv_score_switch_reload">重新加载后节点已移除</string>
     <string name="rv_network_both">TCP/UDP</string>
     <string name="rv_template_apply_failed">无法应用模板</string>
     <string name="rv_template_read_failed">无法读取模板</string>

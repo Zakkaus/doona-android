@@ -113,7 +113,7 @@ internal class RvGroupContent(
 
 /**
  * What the group page's search field and two chips hold when it opens: [source] is the picked subscription's id, or
- * [RV_INLINE] for 組態內, null for every source.
+ * [RV_INLINE] for 設定檔內, null for every source.
  */
 internal class RvGroupFilter(val query: String = "", val source: String? = null, val order: RvNodeSort = RvNodeSort.Latency)
 
@@ -121,7 +121,7 @@ internal class RvGroupFilter(val query: String = "", val source: String? = null,
  * A selector group's page, the approved s1125d sample: the title and caption; 使用中 with the switch 分開選擇 TCP/UDP and
  * the node of each network; while the switch is on, the 套用到 control (TCP/UDP｜TCP｜UDP) that says which network the
  * next tap on a node is for; the search field; then the nodes in a card per subscription, as the node picker has them,
- * and the nodes added by hand under 組態內 last, a section folded from [RV_SECTIONS_OPEN_UP_TO] + 1 sections on, except
+ * and the nodes added by hand under 設定檔內 last, a section folded from [RV_SECTIONS_OPEN_UP_TO] + 1 sections on, except
  * the sections that hold a chosen node. Names carry emoji drawn as our icons (emoji1). A row chosen on a network begins its line with it.
  *
  * In a Score group ([RvGroupContent.score]) Score picks each network's node itself, so a tap on a node opens its detail
@@ -269,7 +269,7 @@ private fun GroupCards(content: RvGroupContent, actions: RvGroupActions) {
 }
 
 /**
- * The nodes: a card per subscription, then 組態內, then the built-in nodes. Every section stays listed, keyed by its
+ * The nodes: a card per subscription, then 設定檔內, then the built-in nodes. Every section stays listed, keyed by its
  * source: one the 訂閱 chip or the search leaves out folds away, and a picked subscription's section opens afresh, the
  * last pick's open state not kept (DECISIONS 2026-11-30). A search that matches nothing says so, coming and going as a row does.
  */

@@ -85,7 +85,7 @@
     <string name="rv_addnode_preview_line">第 %1$d 行：%2$s</string>
     <string name="rv_addnode_link">節點連結</string>
     <string name="rv_addnode_invalid">節點連結須為 協定://… 格式，例如 ss://、vmess://、vless://、trojan://、hysteria2://</string>
-    <string name="rv_inline_source">組態內</string>
+    <string name="rv_inline_source">設定檔內</string>
     <!-- new (copy batch 4) -->
     <string name="rv_addnode_paste">貼上</string>
     <string name="rv_addnode_scan">掃描</string>

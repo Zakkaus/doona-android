@@ -100,13 +100,13 @@
     <string name="rv_node_hops">躍點（入口至出口）</string>
     <string name="rv_nodes_probe_failed">測試失敗</string>
     <string name="rv_membership_unknown">無法確認哪些群組包含新增的節點。</string>
-    <!-- The 排序 chip's labels and 套用到, as the group page's sample s1125d and nbtap have them; 組態內 names the nodes of no
+    <!-- The 排序 chip's labels and 套用到, as the group page's sample s1125d and nbtap have them; 設定檔內 names the nodes of no
          subscription (decision 2026-11-25 23:52, the text of the add-node sample). -->
     <string name="rv_nodes_by_stability">依穩定性</string>
     <string name="rv_nodes_by_name">依名稱</string>
     <string name="rv_nodes_by_region">依地區</string>
     <string name="rv_nodes_apply_to">套用到</string>
-    <string name="rv_nodes_inline">組態內</string>
+    <string name="rv_nodes_inline">設定檔內</string>
     <string name="rv_nodes_hide_failed">隱藏測試失敗的節點</string>
     <plurals name="rv_nodes_hidden">
         <item quantity="other">顯示已隱藏的 %1$d 個節點</item>

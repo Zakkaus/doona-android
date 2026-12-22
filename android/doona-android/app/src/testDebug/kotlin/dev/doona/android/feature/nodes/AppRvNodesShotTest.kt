@@ -114,7 +114,7 @@ class AppRvNodesShotTest {
     /** The main group's networks apart: 套用到 over the list, and each network's node checked. */
     @Test fun pickerSplitLight() = shot("node-picker-split", dark = false, honk = ::splitHonk) { Picker(it) }
 
-    /** A node the profile lists itself, in no subscription: the list ends with its 組態內 section. */
+    /** A node the profile lists itself, in no subscription: the list ends with its 設定檔內 section. */
     @Test
     @Config(qualifiers = WHOLE_PICKER)
     fun pickerInlineLight() = shot("node-picker-inline", dark = false, whole = true, honk = ::inlineHonk) { Picker(it) }
@@ -129,7 +129,7 @@ class AppRvNodesShotTest {
     @Config(qualifiers = WHOLE_DETAIL_BANNER)
     fun detailNoReadLight() = shot("node-detail-noread", dark = false, whole = true, act = ::failReads) { Detail(it) }
 
-    /** A node the profile lists itself: its page names 組態內 as its source. */
+    /** A node the profile lists itself: its page names 設定檔內 as its source. */
     @Test
     @Config(qualifiers = WHOLE_DETAIL_OUTSIDE)
     fun detailInlineLight() = shot("node-detail-inline", dark = false, whole = true, honk = ::inlineHonk) { NodeRoute(it, INLINE_ID, onBack = {}) }

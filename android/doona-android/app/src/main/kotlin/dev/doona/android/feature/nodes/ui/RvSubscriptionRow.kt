@@ -45,7 +45,7 @@ internal fun rvSubscriptionUsage(sub: RvSubscription, nowEpochMs: Long): String?
     }
 }
 
-/** The 組態內 card's head row, laid out as a subscription's: the link disc, 組態內, and how many nodes were added by hand. */
+/** The 設定檔內 card's head row, laid out as a subscription's: the link disc, 設定檔內, and how many nodes were added by hand. */
 @Composable
 internal fun RvInlineRow(count: Int) {
     RvRow({ RvIconDisc(R.drawable.rv_sym_link) }, stringResource(R.string.rv_nodes_inline), pluralStringResource(R.plurals.rv_nodes_nodes, count, count))

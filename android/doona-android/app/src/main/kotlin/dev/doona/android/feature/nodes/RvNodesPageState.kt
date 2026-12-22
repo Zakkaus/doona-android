@@ -23,7 +23,7 @@ internal class RvNodesPageState(
     val current: Set<String>,
     val subscriptions: List<RvSubscription> = emptyList(),
 ) {
-    /** The page for the 訂閱 chip's [subscription] (an id, [RV_INLINE] for 組態內): its nodes only, or every node for null. */
+    /** The page for the 訂閱 chip's [subscription] (an id, [RV_INLINE] for 設定檔內): its nodes only, or every node for null. */
     fun scoped(subscription: String?): RvNodesPageState =
         if (subscription == null) this else RvNodesPageState(nodes.filter { inPicked(it, subscription) }, current, subscriptions)
 

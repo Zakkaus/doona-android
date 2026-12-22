@@ -5,7 +5,7 @@
     <string name="rv_connect_bare_title">尚未添加节点</string>
     <string name="rv_connect_bare_body">需要代理的网站将无法打开。</string>
     <string name="rv_connect_anyway">仍要连接</string>
-    <string name="rv_welcome_dismiss">稍后再说</string>
+    <string name="rv_welcome_dismiss">暂不</string>
     <string name="rv_paste_share_links">粘贴分享链接</string>
     <string name="rv_no_nodes_yet">尚无节点</string>
     <string name="rv_welcome_core">自研内核</string>

@@ -451,7 +451,7 @@ class AppRvSubsShotTest {
         ) { Add(answer) }
     }
 
-    /** 訂閱 on [honk], the 組態內 card under the subscriptions too. */
+    /** 訂閱 on [honk], the 設定檔內 card under the subscriptions too. */
     @Composable
     private fun Subs(honk: () -> FakeHonk = ::sampleHonk) {
         val api = remember { honk() }

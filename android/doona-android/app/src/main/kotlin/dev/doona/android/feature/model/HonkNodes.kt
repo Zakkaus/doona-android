@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
  * chain (its hops) have no share link. Its trend is the probe's latency less
  * the average of its last ten that the same observation gives (owner, q-latency-trend 2026-11-26); none before ten, and
  * none for [tested], which carries no average. [providers] names the subscription
- * by id; a node added by its link ([isInline]) is 組態內. A page that has just tested the node passes that test's result as
+ * by id; a node added by its link ([isInline]) is 設定檔內. A page that has just tested the node passes that test's result as
  * [tested], which stands for the last probe. [inGroups], by node, stands in for a stability of fewer
  * rounds.
  */
@@ -84,7 +84,7 @@ private const val DETAIL_TESTS = 10
 internal fun List<ProbeResultItem>.byNode(): Map<String, HealthObservation> =
     ColdSamples.best(filter { it.memberId == it.leafNodeId })
 
-/** Whether [this] was written into the configuration (組態內): honk's inline provider. A built-in has no provider. */
+/** Whether [this] was written into the configuration (設定檔內): honk's inline provider. A built-in has no provider. */
 internal fun Node.isInline(): Boolean = providerId == "inline"
 
 /** A transport as the pages name it (gRPC, WebSocket), from honk's lower-case id; an id not listed is shown as sent. */

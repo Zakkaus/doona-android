@@ -73,7 +73,7 @@ private fun byPlace(nodes: List<RvNode>): List<Pair<RvPlace, List<RvNode>>> =
     nodes.sortedWith(rvByLatency).groupBy { it.place }.toList().sortedBy { it.first == RvPlace.Other }
 
 /**
- * One card of a node list: a subscription's nodes, a country's, or the nodes the profile lists itself ([Inline], 組態內,
+ * One card of a node list: a subscription's nodes, a country's, or the nodes the profile lists itself ([Inline], 設定檔內,
  * decision 2026-11-25 23:52), in the list's order.
  */
 @Immutable
@@ -88,7 +88,7 @@ internal sealed class RvNodeGroup(val key: String, val nodes: List<RvNode>) {
 /**
  * [nodes] as a list shows them under [sort]: by subscription in [subscriptions]' order (by [RvNode.subscriptionId], so two
  * subscriptions of one name stay apart; a subscription with no node has no card), then the nodes of no subscription
- * ([RvNode.inline]) in one 組態內 card, or by country for 地區. Every order shows every node.
+ * ([RvNode.inline]) in one 設定檔內 card, or by country for 地區. Every order shows every node.
  */
 internal fun rvNodeGroups(nodes: List<RvNode>, subscriptions: List<RvSubscription>, sort: RvNodeSort, title: (RvNode) -> String): List<RvNodeGroup> = when (sort) {
     RvNodeSort.Region -> byPlace(nodes).map { (place, members) -> RvNodeGroup.Place(place, members) }

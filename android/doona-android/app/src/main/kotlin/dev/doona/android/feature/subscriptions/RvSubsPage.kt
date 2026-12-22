@@ -98,7 +98,7 @@ internal class RvSubsActions(
  * the confirm sheet. 新增 floats at the bottom, a menu of 新增訂閱 and, with [addNode], 新增節點 (owner, 2026-11-26 21:58).
  * With no subscription there is nothing to update: the bar's 更新全部訂閱 gives way, and the empty state shows. While [loading]
  * (before the engine is ready) the cards are skeletons of subscription cards ([SubsSkeleton]), and the cards fade in
- * over them in place; the title and the bar's actions are there from the start. [extra] (the 組態內 card) follows the
+ * over them in place; the title and the bar's actions are there from the start. [extra] (the 設定檔內 card) follows the
  * subscription cards once they are loaded, as the list's last row while [extraShown] (leaving, it draws what it last
  * showed); [extraKeepsPage] keeps the page for it when there is no subscription (nodes
  * added by hand), with nothing to update. [banner] (what the last add or node delete did) takes the banner's place first.
@@ -139,7 +139,7 @@ internal fun RvSubsPage(
     }
     RvScrollPage(title, insets, onBack = actions.back, actions = updateAll, bottomAction = add) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
-        // The 組態內 card is the list's last row, so it comes and goes with its gap as a card does.
+        // The 設定檔內 card is the list's last row, so it comes and goes with its gap as a card does.
         val rows: List<Any> = state.subscriptions + listOfNotNull(EXTRA.takeIf { extra != null && extraShown })
         val empty = !loading && rows.isEmpty() && !extraKeepsPage
         RvGutter(banner = rvFirstNotice(banner.takeUnless { loading }, failed)) {

@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Where the diagnostic pages lead: another page, a flow, 流量路徑, a DNS record and a cache entry (steps of their pages),
- * a connection, a new rule for a destination (null: none), DNS 組態 and 記錄設定.
+ * a connection, a new rule for a destination (null: none), DNS 設定檔 and 記錄設定.
  */
 internal class DiagNav(
     val onPage: (RvDiagPageKind) -> Unit,

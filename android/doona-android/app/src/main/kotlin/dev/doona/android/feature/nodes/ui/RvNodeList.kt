@@ -88,7 +88,7 @@ internal fun RvNodePickerControls(subscription: RvChipPick, order: RvChipPick, o
  * The node list (the picker under 全域 and the main node's page, rv-final's pull-down picker): one card per group, its
  * head row over its nodes in 節點's rows, the [currentId] node's flag checked. By default a group is a subscription,
  * headed by its 訂閱 row (use against quota, end date, what is left); under 地區 it is a country, headed by the same row
- * with the country's flag, its name and how many nodes it has; the nodes of no subscription close the list in one 組態內
+ * with the country's flag, its name and how many nodes it has; the nodes of no subscription close the list in one 設定檔內
  * card. Each card shows its first [ROWS] and the current nodes ([currentId], and [alsoCurrent] for UDP's while apart)
  * wherever they fall, then 查看全部 opens the rest in place. A tap on a node picks it ([onPick]), and the check moves; a
  * long press opens the node's menu, as on 節點 ([rvNodeMenu], its 詳情 through [onDetail]), and picks nothing. Without

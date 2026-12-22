@@ -14,7 +14,7 @@ import dev.doona.android.feature.model.RvSubscription
  * The 訂閱 and 排序 chips of every node list (節點, the pull-down picker and search, a group's page; decision 2026-11-25
  * 19:25): the subscription at the start, the order at the end, each opening a menu of its choices. [subscription] is the
  * picked subscription's id ([rvPicked]), null for all of them, and [RV_INLINE] for the nodes of no subscription. The
- * menu offers the subscriptions that gave [nodes] a node, and 組態內 when the profile lists any itself: one whose fetch
+ * menu offers the subscriptions that gave [nodes] a node, and 設定檔內 when the profile lists any itself: one whose fetch
  * gave none would show an empty page. The menus' glyphs are the library's nearest (it has no sort glyphs, s1125d:
  * 排序選單圖示暫代).
  */
@@ -51,7 +51,7 @@ internal fun rvShownOrder(chosen: RvNodeSort, comparable: Boolean): RvNodeSort =
 
 /**
  * The chips' pick as it stands with [nodes]: [picked] while one of [nodes] is in it, else null (every subscription), so a
- * subscription that lost its nodes, or 組態內 with none left, never leaves an empty list behind.
+ * subscription that lost its nodes, or 設定檔內 with none left, never leaves an empty list behind.
  */
 internal fun rvPicked(picked: String?, nodes: List<RvNode>): String? = picked?.takeIf { id -> nodes.any { it.subscriptionId == id } }
 

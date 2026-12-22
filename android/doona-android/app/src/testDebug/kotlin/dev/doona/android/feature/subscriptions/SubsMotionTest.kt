@@ -43,7 +43,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 訂閱's transitions on a clock the test drives (motion lane mo-misc-b): 新增節點's sheet keeps either form while it falls
- * (m-13); the 組態內 card keeps its last node while it leaves (m-30); 新增訂閱 is busy while it imports and keeps one
+ * (m-13); the 設定檔內 card keeps its last node while it leaves (m-30); 新增訂閱 is busy while it imports and keeps one
  * download card whatever it has reached (m-32); 立即更新 is busy while it updates (m-33). And 連結, which copies the
  * link where the page has one to copy, and takes no press where it has none.
  */
@@ -206,7 +206,7 @@ class SubsMotionTest {
         const val CHAIN = "跳板鏈"
         const val LINK = "vless://example@203.0.113.9:443#hop"
         const val LINK_LABEL = "節點連結"
-        const val INLINE = "組態內"
+        const val INLINE = "設定檔內"
         const val URL = "https://sub.example.com/a"
         const val BYTES = 2_048L
         const val IMPORT = "新增"

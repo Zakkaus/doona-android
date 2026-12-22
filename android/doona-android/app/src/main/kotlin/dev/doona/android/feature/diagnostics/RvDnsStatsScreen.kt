@@ -54,7 +54,7 @@ import kotlin.math.ceil
  * cards in the library's parts: its fact strip as key-stats rows (中位數, P95, 快取命中率, 失敗率 of the uncached);
  * 上游查詢的延遲, the web's beeswarm as the library's latency dots ([RvLatencySpread]) on the web's log axis, each lookup
  * that reached an upstream in its outcome's colour, the outcomes' key,
- * a row per upstream with its count and median, and 開啟 DNS 組態; 回應結果, 統計's 分流比例 card
+ * a row per upstream with its count and median, and 開啟 DNS 設定檔; 回應結果, 統計's 分流比例 card
  * body under a section title, over the four outcomes ([RvMeter]); 查詢排行 by device or by domain, the [TOP] most asked, a row each with its count
  * and the web's bar under it ([RvMeterTrack], against the most asked), the rest counted under the card; and 快取狀態, the entries against the
  * capacity as the progress bar, what the cache keeps, and 檢視快取.

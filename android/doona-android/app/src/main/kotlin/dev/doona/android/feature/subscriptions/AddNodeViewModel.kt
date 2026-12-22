@@ -44,7 +44,7 @@ private data class InlineLocal(
 )
 
 /**
- * 訂閱's 組態內 source (decisions 2026-11-25 23:52 and 2026-11-26 01:03): honk's nodes added by their link, read on [io]
+ * 訂閱's 設定檔內 source (decisions 2026-11-25 23:52 and 2026-11-26 01:03): honk's nodes added by their link, read on [io]
  * at start and after each add or delete, as honk pushes nothing; 新增節點's sheet, which adds each share link it holds
  * with honk's POST /nodes and says which groups took the new nodes; and 刪除節點, which asks first. Under the field it
  * says which lines are no share link and which names are in use, and at its end what honk's preview reads in the links,
@@ -307,7 +307,7 @@ internal class AddNodeViewModel(
         }
     }
 
-    /** Reads 組態內's nodes again; a failed read keeps the list last read. */
+    /** Reads 設定檔內's nodes again; a failed read keeps the list last read. */
     fun load() {
         reading?.cancel()
         reading = viewModelScope.launch {

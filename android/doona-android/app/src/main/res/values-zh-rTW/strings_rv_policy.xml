@@ -2,8 +2,8 @@
 <resources>
     <string name="rv_policy_test_all">測試全部策略群組</string>
     <string name="rv_policy_update_subscriptions">更新訂閱</string>
-    <string name="rv_policy_mode_direct">所有流量直接連線，不經代理</string>
-    <string name="rv_policy_mode_global">所有流量經由主節點</string>
+    <string name="rv_policy_mode_direct">直接連線，封鎖規則和所有模式都生效的規則除外</string>
+    <string name="rv_policy_mode_global">經由主節點，封鎖規則和所有模式都生效的規則除外</string>
     <string name="rv_policy_mode_rule">依規則分流，其餘流量經由主節點</string>
     <string name="rv_policy_groups">策略群組</string>
     <string name="rv_policy_group_auto">自動</string>

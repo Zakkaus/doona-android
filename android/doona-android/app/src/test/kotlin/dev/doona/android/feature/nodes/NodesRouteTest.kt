@@ -266,7 +266,7 @@ class NodesRouteTest {
     }
 
     @Test
-    fun `a node of no subscription is listed under 組態內 in the picker, and the 訂閱 chip can pick it`() {
+    fun `a node of no subscription is listed under 設定檔內 in the picker, and the 訂閱 chip can pick it`() {
         val vm = viewModel(Honk(SAMPLE + N("n-mine", "Home 01", provider = "inline", protocol = null)))
         compose.setContent { RvTheme(rvSystemScheme(false), false) { NodeSearchRoute(vm, onClose = {}, onDetail = {}, onAdd = {}, onAddNode = {}) } }
         compose.waitForIdle()
@@ -432,7 +432,7 @@ class NodesRouteTest {
     }
 
     @Test
-    fun `a node of no subscription names 組態內 as its source on its page`() {
+    fun `a node of no subscription names 設定檔內 as its source on its page`() {
         val vm = viewModel(Honk(SAMPLE + N("n-mine", "Home 01", provider = "inline", protocol = null)))
         compose.setContent { RvTheme(rvSystemScheme(false), false) { NodeRoute(vm, "n-mine", onBack = {}) } }
         compose.waitForIdle()

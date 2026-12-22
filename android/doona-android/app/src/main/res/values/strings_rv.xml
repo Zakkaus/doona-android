@@ -53,7 +53,7 @@
     <string name="rv_main_node_no_node">The chosen group has no nodes</string>
     <string name="rv_hero_all_traffic">All traffic</string>
     <string name="rv_hero_show">Show %1$s</string>
-    <string name="rv_direct_note">All traffic connects directly, without a proxy</string>
+    <string name="rv_direct_note">Direct, except Block rules and rules that apply in every mode</string>
     <string name="rv_rule_streaming">Streaming</string>
     <string name="rv_rule_domestic">Domestic and LAN</string>
     <string name="rv_rule_ai">AI</string>

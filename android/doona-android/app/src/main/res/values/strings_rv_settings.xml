@@ -41,7 +41,7 @@
     <string name="rv_disguise_compass">Compass</string>
     <string name="rv_disguise_files">Files</string>
     <string name="rv_disguise_flashlight">Flashlight</string>
-    <string name="rv_disguise_footnote">The system app list, the VPN dialog, and notifications still show doona\'s name and icon. This cannot be changed.</string>
+    <string name="rv_disguise_footnote">The system app list, the VPN dialog, notifications, and the Quick Settings tile still show doona\'s name and icon. This cannot be changed.</string>
     <string name="rv_disguise_confirm_title">Change the icon to “%1$s”?</string>
     <string name="rv_disguise_confirm_body">The home screen may take a few seconds to update. If the icon disappears from it, add it again.</string>
     <string name="rv_disguise_confirm">Change</string>

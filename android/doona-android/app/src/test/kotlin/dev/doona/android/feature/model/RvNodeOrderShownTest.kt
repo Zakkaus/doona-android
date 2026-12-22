@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The lists' orders over the names as the rows draw them, and over the nodes of no subscription (組態內). */
+/** The lists' orders over the names as the rows draw them, and over the nodes of no subscription (設定檔內). */
 class RvNodeOrderShownTest {
     private fun node(id: String, name: String, ms: Int?, subscriptionId: String = "s-1", place: RvPlace = RvPlace.HK) =
         RvNode(id, name, "", place, null, "VLESS", "$id.example.net", 443, "TCP", true, if (subscriptionId.isEmpty()) "" else "Harbor", subscriptionId, listOf(ms), shareable = false)
@@ -54,7 +54,7 @@ class RvNodeOrderShownTest {
     }
 
     @Test
-    fun everyOrderListsTheNodesOfNoSubscriptionUnder組態內() {
+    fun everyOrderListsTheNodesOfNoSubscriptionUnder設定檔內() {
         val nodes = listOf(node("hk", "HK 01", 30), node("mine", "Home 01", 20, subscriptionId = "", place = RvPlace.JP))
         for (sort in RvNodeSort.entries) {
             val groups = rvNodeGroups(nodes, listOf(harbor), sort, title)

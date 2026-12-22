@@ -24,7 +24,7 @@ import dev.doona.android.honk.memberStability
  * catalog's order ([nodes]), the subscriptions in theirs, the node the main group uses for TCP ([currentId], empty with
  * none) and for UDP ([udpId], the same node unless the choices differ), when each node's kept tests ran ([testedAt],
  * oldest first, as long as its history), and whether the main group's TCP and UDP choices differ ([split]). A static node
- * has no subscription: its [RvNode.subscriptionId] is empty, and the lists show it under 組態內. [main] is the main group
+ * has no subscription: its [RvNode.subscriptionId] is empty, and the lists show it under 設定檔內. [main] is the main group
  * as the group page maps it (its member groups, the nodes its members carry), and [udpMemberId] the member UDP selects.
  */
 @Immutable
@@ -102,7 +102,7 @@ internal fun nodesState(
     val rows = nodes.map { rvNode(it, byId, places, tested[it.id], inGroups) }
     return NodesState(
         nodes = rows,
-        // honk always lists its inline provider; its nodes are 組態內, not a subscription.
+        // honk always lists its inline provider; its nodes are 設定檔內, not a subscription.
         subscriptions = providers.filter { it.kind != ProviderKind.Inline }.map { rvSubscription(it) },
         currentId = tcpId,
         testedAt = nodes.zip(rows).associate { (node, row) -> node.id to if (row.history.isEmpty()) emptyList() else listOfNotNull((tested[node.id] ?: node.latestProbe)?.observedAt?.let(::epochMs)) },

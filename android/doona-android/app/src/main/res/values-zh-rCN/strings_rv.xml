@@ -50,7 +50,7 @@
     <string name="rv_main_node_no_node">所选策略组尚无节点</string>
     <string name="rv_hero_all_traffic">全部流量</string>
     <string name="rv_hero_show">显示 %1$s</string>
-    <string name="rv_direct_note">所有流量直接连接，不经代理</string>
+    <string name="rv_direct_note">直接连接，屏蔽规则和所有模式都生效的规则除外</string>
     <string name="rv_rule_streaming">流媒体</string>
     <string name="rv_rule_domestic">国内和局域网</string>
     <string name="rv_rule_ai">AI</string>

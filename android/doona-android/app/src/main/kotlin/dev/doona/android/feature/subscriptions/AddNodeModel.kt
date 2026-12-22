@@ -144,7 +144,7 @@ internal fun addNodeRows(lines: List<AddNodeLine>, names: Set<String>): Pair<Lis
     return sent to RvSkipped(notLink, duplicate)
 }
 
-/** The check of [lines], [names] being 組態內's: one line sent is that node; otherwise the count and the lines skipped. */
+/** The check of [lines], [names] being 設定檔內's: one line sent is that node; otherwise the count and the lines skipped. */
 internal fun addNodeCheck(lines: List<AddNodeLine>, names: Set<String>, unread: Int = 0): RvAddNodeCheck {
     if (lines.isEmpty()) return RvAddNodeCheck.None
     val (sent, rows) = addNodeRows(lines, names)
@@ -190,7 +190,7 @@ internal fun rvLinkPreview(preview: HonkNodeLinkPreview): RvLinkPreview {
 internal fun joinedGroups(groups: List<Group>, ids: Set<String>): List<String> =
     groups.filter { group -> group.members.any { it.id in ids } }.map { it.name }
 
-/** honk's [nodes] that no subscription or file brought: the ones added by their link, the 組態內 source. */
+/** honk's [nodes] that no subscription or file brought: the ones added by their link, the 設定檔內 source. */
 internal fun inlineNodes(nodes: List<Node>): List<Node> = nodes.filter(Node::isInline)
 
 /**
@@ -221,7 +221,7 @@ internal fun groupPicks(groups: List<Group>, config: HonkConfig): List<RvGroupPi
 internal data class RvNodeDeleteFailed(val id: String, val name: String, val code: ErrorCode, val users: List<String> = emptyList())
 
 /**
- * The 組態內 source on 訂閱: its [nodes]; the nodes a chain can take as hops ([hopNodes]: every node of a provider, no
+ * The 設定檔內 source on 訂閱: its [nodes]; the nodes a chain can take as hops ([hopNodes]: every node of a provider, no
  * chain); the add sheet while it is open ([sheet]); what the last add did ([added]); the node asked to delete
  * ([deletingId]) and the last delete honk refused ([deleteFailed]); whether honk lets nodes be deleted ([canManage]);
  * and why the last share link could not be copied ([copyFailed]).

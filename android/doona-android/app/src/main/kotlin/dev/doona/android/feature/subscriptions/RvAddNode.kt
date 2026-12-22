@@ -58,7 +58,7 @@ import dev.doona.android.feature.nodes.ui.RvNodeRow
 import dev.doona.android.feature.nodes.ui.RvRowActions
 import dev.doona.android.feature.readMessageRes
 
-/** What 訂閱's 組態內 card and 新增節點's sheet ask for. */
+/** What 訂閱's 設定檔內 card and 新增節點's sheet ask for. */
 internal class RvInlineActions(
     val add: () -> Unit = {},
     val close: () -> Unit = {},
@@ -81,7 +81,7 @@ internal class RvInlineActions(
 
 /**
  * The card under the subscriptions (decision 2026-11-25 23:52, panel s1125f-addnode-pages), once a node is added: the
- * 組態內 source, the link disc over its node count, then its nodes (a tap, the info mark or the menu's 詳情 opens the
+ * 設定檔內 source, the link disc over its node count, then its nodes (a tap, the info mark or the menu's 詳情 opens the
  * node's page, 節點's `NodeKey` route, which reads the same catalog; a long press opens the node menu, with 刪除節點).
  * Nodes are added from the page's 新增 (owner, 2026-11-26 21:58), so the card has no 新增節點 row and no card stands
  * before the first node.
