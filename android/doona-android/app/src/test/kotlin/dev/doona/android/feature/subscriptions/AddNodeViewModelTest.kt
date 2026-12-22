@@ -452,6 +452,15 @@ class AddNodeViewModelTest {
     }
 
     @Test
+    fun theQuerysRemarkNamesALinkWithoutAFragment() {
+        val link = "trojan://a@edge.example:443?sni=a.example&remark=Tokyo+%30%31"
+        assertEquals("Tokyo 01", AddNodeLine(1, link).name)
+        assertEquals("Tokyo 01", AddNodeLine(1, "$link#").name)
+        assertEquals("Osaka", AddNodeLine(1, "$link#Osaka").name)
+        assertEquals("edge.example", AddNodeLine(1, "trojan://a@edge.example:443?remark=").name)
+    }
+
+    @Test
     fun encodedCredentialsNeverBecomeThePreviewOrStoredNodeName() = runTest {
         val honk = honk()
         honk.add("node-1", TOKYO)

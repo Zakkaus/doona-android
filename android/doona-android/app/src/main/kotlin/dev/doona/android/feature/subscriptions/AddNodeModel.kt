@@ -26,7 +26,7 @@ internal data class AddNodeLine(val line: Int, val link: String) {
     val linkLike: Boolean get() = isNodeLink(link)
 
     /**
-     * A display name from the fragment, VMess remark or host. A bare authority can be encoded credentials.
+     * A display name from the fragment, the remark (VMess's own or the query's) or the host. A bare authority can be encoded credentials.
      */
     val name: String?
         get() {
@@ -35,7 +35,7 @@ internal data class AddNodeLine(val line: Int, val link: String) {
             val fragment = PERCENT_ENCODED.replace(raw) { URLDecoder.decode(it.value, "UTF-8") }.trim()
             return fragment.ifEmpty {
                 val scheme = first.substringBefore(':').lowercase()
-                val remark = if (scheme == "vmess") vmessName(first.substringAfter("://", "")) else null
+                val remark = (if (scheme == "vmess") vmessName(first.substringAfter("://", "")) else null) ?: queryRemark(first)
                 remark ?: when (scheme) {
                     "ss", "vmess", "vless" -> runCatching { URI(first) }.getOrNull()?.takeIf { it.rawUserInfo != null || it.port != -1 }?.host.orEmpty()
                     "trojan", "socks", "socks5", "http", "https", "hysteria2", "hy2", "tuic" -> subscriptionHost(first)
@@ -58,6 +58,11 @@ private fun vmessName(payload: String): String? = runCatching {
     val json = vmessJson.parseToJsonElement(decoder.decode(payload).decodeToString(throwOnInvalidSequence = true)) as? JsonObject
     (json?.get("ps") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
 }.getOrNull()
+
+private fun queryRemark(link: String): String? = link.substringBefore('#').substringAfter('?', "").split('&')
+    .lastOrNull { it.startsWith("remark=") }
+    ?.let { value -> PERCENT_ENCODED.replace(value.substringAfter('=').replace('+', ' ')) { URLDecoder.decode(it.value, "UTF-8") }.trim() }
+    ?.ifEmpty { null }
 
 internal fun isNodeLink(link: String): Boolean = SCHEME.containsMatchIn(link)
 
