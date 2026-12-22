@@ -186,6 +186,17 @@ class SubscriptionFlowsTest {
     }
 
     @Test
+    fun `a subscription whose new nodes honk applied while degraded is not called failed in its row`() {
+        val honk = ProvidersHonk()
+        val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
+        val error = Json.parseToJsonElement("""{"code":"publication_degraded","message":"private"}""")
+        honk.providers["p1"] = JsonObject(created + mapOf("id" to JsonPrimitive("p1"), "updated_at" to JsonPrimitive("2026-11-22T06:00:00Z"), "last_error" to error))
+        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        compose.onNodeWithText(string(ErrorCode.PublicationDegraded.reasonRes())).assertExists()
+        compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(ErrorCode.PublicationDegraded.reasonRes()))).assertDoesNotExist()
+    }
+
+    @Test
     fun `a link with an upper-case scheme can be added, as honk reads it`() {
         val honk = ProvidersHonk()
         show(FakeEngine(), ActivityKey, SubAddKey, honk = honk)

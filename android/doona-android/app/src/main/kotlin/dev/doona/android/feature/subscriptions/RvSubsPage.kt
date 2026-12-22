@@ -265,7 +265,8 @@ private fun SubscriptionCard(sub: RvSubscription, actions: RvSubsActions, nowEpo
                 val removeLabel = stringResource(R.string.rv_list_remove, sub.name)
                 // Entering or leaving 編輯, the chevron gives way to the remove control, or comes back, beside it.
                 val end = rvRemoveTrailing(remove, removeLabel) { SubscriptionEnd(updating) }
-                val error = sub.lastFetchError?.takeIf { !updating }
+                // A degraded publication did apply the new nodes; the banner tells it.
+                val error = sub.lastFetchError?.takeIf { !updating && it != ErrorCode.PublicationDegraded }
                 val subtitle = error?.let { rvRecentFetchError(sub, it) } ?: rvNodesUpdated(sub)
                 RvRow({ RvIconDisc(R.drawable.rv_sym_rss_feed) }, sub.name, subtitle, titleKeepWords = false, subtitleError = error != null) {
                     if (remove == null) {
