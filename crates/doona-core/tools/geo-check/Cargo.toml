@@ -7,8 +7,8 @@ publish = false
 
 [dependencies]
 anyhow = "1"
-honk-config = { git = "https://github.com/daeuniverse/honk", rev = "706d4d992ca882ab359dff770552dd3e35c2e6d6" }
-honk-core = { git = "https://github.com/daeuniverse/honk", rev = "706d4d992ca882ab359dff770552dd3e35c2e6d6", default-features = false }
+honk-config = { git = "https://github.com/daeuniverse/honk", rev = "c8fe93f9bba7957132ce99c69161a501791afd46" }
+honk-core = { git = "https://github.com/daeuniverse/honk", rev = "c8fe93f9bba7957132ce99c69161a501791afd46", default-features = false }
 tracing = "0.1"
 tracing-subscriber = "0.3"
 
