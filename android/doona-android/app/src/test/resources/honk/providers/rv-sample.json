@@ -25,7 +25,7 @@
       "update_interval": 86400,
       "refreshing": false,
       "refresh_operation_id": null,
-      "source": {"source_id":"source-main","content_sha256":"6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51","span":{"start_line":87,"start_column":5,"end_line":87,"end_column":59},"ua_span":null}
+      "source": {"source_id":"source-main","content_sha256":"0687cf819679701f0c003f173b73383d00bb921669d89af768b91a45357f67db","span":{"start_line":87,"start_column":5,"end_line":87,"end_column":59},"ua_span":null}
     },
     {
       "id": "s2",
@@ -51,7 +51,7 @@
       "update_interval": 86400,
       "refreshing": false,
       "refresh_operation_id": null,
-      "source": {"source_id":"source-main","content_sha256":"6db0636afaa076205e061ed7214bda08231daf565e604fc0e123092123786c51","span":{"start_line":88,"start_column":5,"end_line":88,"end_column":53},"ua_span":null}
+      "source": {"source_id":"source-main","content_sha256":"0687cf819679701f0c003f173b73383d00bb921669d89af768b91a45357f67db","span":{"start_line":88,"start_column":5,"end_line":88,"end_column":53},"ua_span":null}
     }
   ],
   "next_cursor": null

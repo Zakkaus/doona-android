@@ -48,8 +48,8 @@ routing {
     dip(geoip:telegram) -> telegram
     # Streaming services.
     domain(geosite:youtube, geosite:netflix, geosite:disney, geosite:hbo, geosite:primevideo, geosite:twitch, geosite:spotify) -> media
-    # Sites blocked in mainland China.
-    domain(geosite:gfw) -> proxy
+    # Sites blocked in mainland China, and foreign sites and companies; geosite:cn also lists some of their domains.
+    domain(geosite:gfw, geosite:geolocation-!cn) -> proxy
     # Mainland China.
     domain(geosite:cn) -> direct
     dip(geoip:cn) -> direct
@@ -65,6 +65,8 @@ dns {
         request {
             # Block ads: answer ad domains with an empty reply.
 # paused r-5fbbaffc75615770:             qname(geosite:category-ads-all) -> reject
+            # Names of foreign sites and companies from the resolver behind the proxy; geosite:cn also lists some of them.
+            qname(geosite:microsoft, geosite:apple, geosite:geolocation-!cn) -> cloudflare
             # Mainland names from a mainland resolver.
             qname(geosite:cn) -> alidns
             fallback: cloudflare
