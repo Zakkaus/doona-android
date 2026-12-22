@@ -166,10 +166,23 @@ class SubscriptionFlowsTest {
     fun `a subscription never fetched says in its row the HTTP status honk gave`() {
         val honk = ProvidersHonk()
         val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
-        val error = Json.parseToJsonElement("""{"code":"fetch_failed","message":"private","details":{"stage":"http_status_rejected","http_status":404}}""")
+        val error = Json.parseToJsonElement("""{"code":"fetch_failed","message":"private","details":{"stage":"http_not_found","http_status":404}}""")
         honk.providers["p1"] = JsonObject(created + mapOf("id" to JsonPrimitive("p1"), "updated_at" to JsonNull, "last_error" to error))
         show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
         compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(R.string.rv_add_http_status, 404))).assertExists()
+    }
+
+    @Test
+    fun `every subscription that updated before and now fails says why in its row`() {
+        val honk = ProvidersHonk()
+        val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
+        for ((id, details) in listOf("p1" to """{"stage":"http_status_rejected","http_status":401}""", "p2" to """{"stage":"parse_failed"}""")) {
+            val error = Json.parseToJsonElement("""{"code":"fetch_failed","message":"private","details":$details}""")
+            honk.providers[id] = JsonObject(created + mapOf("id" to JsonPrimitive(id), "updated_at" to JsonPrimitive("2026-11-22T06:00:00Z"), "last_error" to error))
+        }
+        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(R.string.rv_add_http_status, 401))).assertExists()
+        compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(ErrorCode.ParseFailed.reasonRes()))).assertExists()
     }
 
     @Test

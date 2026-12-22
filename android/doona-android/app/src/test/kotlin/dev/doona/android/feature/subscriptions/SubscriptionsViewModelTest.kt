@@ -235,7 +235,7 @@ class SubscriptionsViewModelTest {
     @Test
     fun `the last failure keeps honk's HTTP status and stage`() {
         for ((details, expected) in listOf(
-            """{"stage":"http_status_rejected","http_status":404}""" to SubscriptionFetchDetails(SubscriptionFetchStage.HttpStatusRejected, 404),
+            """{"stage":"http_not_found","http_status":404}""" to SubscriptionFetchDetails(SubscriptionFetchStage.HttpNotFound, 404),
             """{"stage":"tls_failed"}""" to SubscriptionFetchDetails(SubscriptionFetchStage.TlsFailed, null),
         )) {
             val error = """{"code":"fetch_failed","message":"private","details":$details}"""

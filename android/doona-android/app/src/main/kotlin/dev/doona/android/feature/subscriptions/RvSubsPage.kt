@@ -215,14 +215,16 @@ internal fun rvFailedBanner(sub: RvSubscription, code: ErrorCode, fetch: Subscri
     )
 }
 
-/** [sub]'s last failure [code], in the words of adding a subscription when honk's details say more than [code]. */
+/** [sub]'s last failure [code], in the words of adding a subscription when honk's details give an HTTP status or say more than [code]. */
 @Composable
 private fun rvRecentFetchError(sub: RvSubscription, code: ErrorCode): String {
     val failure = sub.lastFetchDetails?.let { rvAddFailure(code, it) }
-    val reason = if (failure == null || failure is RvAddFailure.NotSaved || failure == RvAddFailure.Unreachable) {
-        stringResource(code.reasonRes())
-    } else {
-        subscriptionFailureReason(failure)
+    // A refused status reads as any other: the add flow advises another User-Agent for it.
+    val status = (failure as? RvAddFailure.Refused)?.status ?: (failure as? RvAddFailure.HttpStatus)?.status
+    val reason = when {
+        status != null -> stringResource(R.string.rv_add_http_status, status)
+        failure == RvAddFailure.Timeout || failure == RvAddFailure.Tls || failure == RvAddFailure.Compression || failure == RvAddFailure.Redirect -> subscriptionFailureReason(failure)
+        else -> stringResource(code.reasonRes())
     }
     return stringResource(R.string.rv_recent_fetch_error, reason)
 }
@@ -263,7 +265,7 @@ private fun SubscriptionCard(sub: RvSubscription, actions: RvSubsActions, nowEpo
                 val removeLabel = stringResource(R.string.rv_list_remove, sub.name)
                 // Entering or leaving 編輯, the chevron gives way to the remove control, or comes back, beside it.
                 val end = rvRemoveTrailing(remove, removeLabel) { SubscriptionEnd(updating) }
-                val error = sub.lastFetchError?.takeIf { !updating && sub.updatedAtEpochMs == null }
+                val error = sub.lastFetchError?.takeIf { !updating }
                 val subtitle = error?.let { rvRecentFetchError(sub, it) } ?: rvNodesUpdated(sub)
                 RvRow({ RvIconDisc(R.drawable.rv_sym_rss_feed) }, sub.name, subtitle, titleKeepWords = false, subtitleError = error != null) {
                     if (remove == null) {
