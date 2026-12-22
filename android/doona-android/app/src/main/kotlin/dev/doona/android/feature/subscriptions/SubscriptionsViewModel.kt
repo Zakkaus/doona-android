@@ -49,6 +49,8 @@ internal data class SubsLocal(
     val failed: RvSubFailure? = null,
     val deletingId: String? = null,
     val deleteFailed: RvSubFailure? = null,
+    /** [failed]'s provider as first read after it. */
+    val failedSeen: Provider? = null,
     val readError: ErrorCode? = null,
 )
 
@@ -102,7 +104,10 @@ internal class SubscriptionsViewModel(
         reading?.cancel()
         reading = viewModelScope.launch {
             val read = withCatalog { providers() }
-            read.onSuccess { providers.value = it }
+            read.onSuccess { list ->
+                providers.value = list
+                local.update { it.seen(list) }
+            }
             local.update { it.copy(readError = read.exceptionOrNull()?.errorCode()) }
             if (read.getOrNull()?.any { it.refreshing } == true) {
                 delay(REFRESH_POLL_MS)
@@ -112,7 +117,8 @@ internal class SubscriptionsViewModel(
     }
 
     /**
-     * Updates [id]; a second tap while it runs does nothing. A failure shows the banner until the next update starts.
+     * Updates [id]; a second tap while it runs does nothing. A failure shows the banner until the next update starts, or
+     * a read finds honk has fetched it again.
      * [answered] hears whether honk took it, which the page's state cannot tell apart from a failure honk reported before.
      */
     fun update(id: String, answered: (Boolean) -> Unit = {}) {
@@ -220,7 +226,19 @@ private suspend fun NativeCatalog.followRefreshing(id: String, busy: EngineExcep
 private fun SubsLocal.failed(id: String, failure: Throwable?) = copy(
     updating = updating - id,
     failed = failure?.let { RvSubFailure(id, it.errorCode(), (it as? EngineException)?.subscriptionFetch) } ?: failed,
+    failedSeen = failedSeen.takeIf { failure == null },
 )
+
+/**
+ * Drops the update's failure once honk's `updated_at` or `last_error` of that subscription changed since the first read
+ * after it: honk fetched it again, and the banner follows honk.
+ */
+private fun SubsLocal.seen(read: List<Provider>): SubsLocal {
+    val now = read.firstOrNull { it.id == failed?.id } ?: return this
+    val then = failedSeen ?: return copy(failedSeen = now)
+    val same = now.updatedAt == then.updatedAt && now.lastError?.code == then.lastError?.code && now.lastError?.details == then.lastError?.details
+    return if (same) this else copy(failed = null)
+}
 
 /** How long a page's state keeps flowing after its last collector stops: a rotation does not restart it. */
 internal const val STOP_MS = 5_000L

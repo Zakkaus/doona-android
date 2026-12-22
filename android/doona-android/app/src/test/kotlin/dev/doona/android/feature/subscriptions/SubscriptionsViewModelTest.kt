@@ -131,6 +131,40 @@ class SubscriptionsViewModelTest {
     }
 
     @Test
+    fun `honk's own later fetch takes over the banner of a failed update`() = runTest {
+        val failed = HonkFixtures.body("providers/rv-sample-failed")
+        refreshes("s1", "provider-refresh-failed")
+        honk.on("GET", "/api/v1/providers", 200, failed)
+        val vm = list()
+        vm.update("s1")
+        advanceUntilIdle()
+        honk.on("GET", "/api/v1/providers", 200, failed.replace("connection_failed", "tls_failed"))
+        vm.load()
+        assertEquals("tls_failed", vm.uiState.value.page.failed?.fetch?.stage?.wire)
+
+        honk.on("GET", "/api/v1/providers", 200, failed)
+        vm.update("s1")
+        advanceUntilIdle()
+        honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample"))
+        vm.load()
+        assertNull(vm.uiState.value.page.failed)
+    }
+
+    @Test
+    fun `a failure honk does not record stays until honk fetches again`() = runTest {
+        honk.on("POST", "/api/v1/providers/s1/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
+        val vm = list()
+        vm.update("s1")
+        advanceUntilIdle()
+        vm.load()
+        assertEquals(RvSubFailure("s1", ErrorCode.Busy), vm.uiState.value.page.failed)
+        val sample = nativeProviders("providers/rv-sample").first { it.id == "s1" }
+        honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample").replace(sample.updatedAt!!, "2027-01-01T00:00:00Z"))
+        vm.load()
+        assertNull(vm.uiState.value.page.failed)
+    }
+
+    @Test
     fun `a failed update's banner says why`() = runTest {
         for ((status, code) in listOf(409 to ErrorCode.Busy, 503 to ErrorCode.Busy, 404 to ErrorCode.NotFound)) {
             honk.on("POST", "/api/v1/providers/s1/refresh", status, HonkFixtures.body(if (status == 404) "errors/group-not-found" else "errors/temporarily-unavailable"))
