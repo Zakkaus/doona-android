@@ -14,6 +14,8 @@
     <string name="rv_group_edit_final">When none is available</string>
     <string name="rv_group_edit_exit">Exit node</string>
     <string name="rv_group_edit_unset">Not set</string>
+    <string name="rv_group_edit_udp_affinity">UDP follows TCP</string>
+    <string name="rv_group_edit_udp_affinity_sub">UDP prefers the node TCP selected</string>
     <string name="rv_group_member_node">Node</string>
     <string name="rv_group_edit_member_group">Group</string>
     <string name="rv_group_edit_in_source">Use Edit source to change the group name or members.</string>

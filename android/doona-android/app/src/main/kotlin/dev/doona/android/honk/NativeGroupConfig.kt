@@ -45,6 +45,7 @@ internal class NativeGroupConfig(private val api: NativeApi) {
             change("/config/default_member_id", text(before.config.defaultMemberId), text(after.config.defaultMemberId))
             change("/config/final_outbound", text(before.config.finalOutbound), text(after.config.finalOutbound))
             change("/config/exit", text(before.config.exit), text(after.config.exit))
+            change("/config/tcp_udp_affinity", flag(before.config.tcpUdpAffinity), flag(after.config.tcpUdpAffinity))
         }
         if (patch.isEmpty()) return id
         val headers = mapOf("Content-Type" to "application/json-patch+json", "If-Match" to "\"${checkNotNull(before.revision)}\"")
@@ -71,6 +72,8 @@ internal class NativeGroupConfig(private val api: NativeApi) {
     }
 
     private fun text(value: String?): JsonElement = value?.let(::JsonPrimitive) ?: JsonNull
+
+    private fun flag(value: Boolean?): JsonElement = value?.let(::JsonPrimitive) ?: JsonNull
 }
 
 /**
@@ -110,7 +113,8 @@ internal data class HonkGroupPolicy(val kind: String, val native: String)
 
 /**
  * [defaultMemberId] is a direct member's id; [finalOutbound] an outbound's name; null leaves dae's default. [memberIds]
- * are the direct node and subgroup ids in runtime order; [exit] the name of the configured exit node.
+ * are the direct node and subgroup ids in runtime order; [exit] the name of the configured exit node; [tcpUdpAffinity]
+ * whether UDP prefers the TCP choice, null for honk's default (it does).
  */
 @Serializable
 internal data class HonkGroupOptions(
@@ -118,4 +122,5 @@ internal data class HonkGroupOptions(
     @SerialName("final_outbound") val finalOutbound: String?,
     @SerialName("member_ids") val memberIds: List<String> = emptyList(),
     val exit: String? = null,
+    @SerialName("tcp_udp_affinity") val tcpUdpAffinity: Boolean? = null,
 )

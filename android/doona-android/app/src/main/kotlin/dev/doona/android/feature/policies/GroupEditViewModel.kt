@@ -169,6 +169,12 @@ private fun kept(fresh: HonkGroupConfig, before: HonkGroupConfig, draft: HonkGro
     return fresh.copy(
         name = pick { it.name },
         policy = pick { it.policy },
-        config = HonkGroupOptions(pick { it.config.defaultMemberId }, pick { it.config.finalOutbound }, pick { it.config.memberIds }, pick { it.config.exit }),
+        config = HonkGroupOptions(
+            pick { it.config.defaultMemberId },
+            pick { it.config.finalOutbound },
+            pick { it.config.memberIds },
+            pick { it.config.exit },
+            pick { it.config.tcpUdpAffinity },
+        ),
     )
 }

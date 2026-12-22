@@ -47,6 +47,7 @@ import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSpace
+import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
 import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
@@ -70,7 +71,7 @@ internal enum class RvGroupOption { Default, Final, Exit }
  * The group editor, in the rule editor's grammar: the large title; 名稱 and 成員, edited in place through [onName] and
  * [onMembers] where honk takes them, else opened in the file that writes them ([onOpenSource]); 策略, honk's five
  * policies as radio rows, 新增成員 opening its page ([onAddMember]); 選項 with 預設, 全部不可用時 and 出口節點, each opening its
- * picker ([onPick]); and 套用 at the
+ * picker ([onPick]), and UDP 跟隨 TCP's switch; and 套用 at the
  * bottom, on once something changed, asking first when the members change. A [banner] (a write honk did not take, a
  * failed read) heads the page. A [read] with no revision is a group not yet written: 新增群組, whose 建立 is on with a name
  * and a member while [canCreate]. While [busy], honk is taking the change. Before the first read ([read] and [draft] null; [creating] says which title) the page
@@ -119,7 +120,7 @@ internal fun RvGroupEditPage(
                     RvGutter { MembersCard(members, available, onMembers, onAddMember) }
                     if (onName == null || onMembers == null) RvFootnote(stringResource(R.string.rv_group_edit_in_source))
                     RvSectionTitle(stringResource(R.string.rv_group_edit_options), Modifier.padding(horizontal = RvSpace.gutter))
-                    RvGutter { OptionsCard(members, read, draft, onPick) }
+                    RvGutter { OptionsCard(members, read, draft, onChange, onPick) }
                 }
             }
         }
@@ -286,9 +287,15 @@ private fun OptionChoices(option: RvGroupOption, members: List<RvGroupMember>, d
     }
 }
 
-/** 預設, 全部不可用時 and 出口節點, each opening its picker ([onPick]); 出口節點 only where honk takes it. */
+/** The policies `tcp_udp_affinity` has an effect on: honk's selector and loadbalance ignore it. */
+private val UDP_AFFINITY_KINDS = setOf(RvGroupPolicyKind.UrlTest, RvGroupPolicyKind.Fallback, RvGroupPolicyKind.Score).map { it.kind }
+
+/**
+ * 預設, 全部不可用時 and 出口節點, each opening its picker ([onPick]); 出口節點 only where honk takes it. Then UDP 跟隨 TCP,
+ * where honk takes it and the policy heeds it; on again, it is what [read] had unless that was off.
+ */
 @Composable
-private fun OptionsCard(members: List<RvGroupMember>, read: HonkGroupConfig, draft: HonkGroupConfig, onPick: (RvGroupOption) -> Unit) {
+private fun OptionsCard(members: List<RvGroupMember>, read: HonkGroupConfig, draft: HonkGroupConfig, onChange: (HonkGroupConfig) -> Unit, onPick: (RvGroupOption) -> Unit) {
     RvCard {
         val default = members.firstOrNull { it.id == draft.config.defaultMemberId }?.name
         RvRow({ RvIconDisc(R.drawable.rv_sym_check) }, stringResource(R.string.rv_group_edit_default), default ?: stringResource(R.string.rv_group_edit_unset), onClick = { onPick(RvGroupOption.Default) }) { RvChevron() }
@@ -297,6 +304,12 @@ private fun OptionsCard(members: List<RvGroupMember>, read: HonkGroupConfig, dra
         // A group not yet written (no revision) has no exit to show until honk takes one.
         val exit = if (read.revision == null && pickExit == null) RV_NO_VALUE else draft.config.exit ?: stringResource(R.string.rv_group_edit_unset)
         RvRow({ RvIconDisc(R.drawable.rv_sym_vpn_lock) }, stringResource(R.string.rv_group_edit_exit), exit, onClick = pickExit) { if (pickExit != null) RvChevron() }
+        if (read.writes("tcp_udp_affinity") && draft.policy.kind in UDP_AFFINITY_KINDS) {
+            val restored = if (read.config.tcpUdpAffinity == false) true else read.config.tcpUdpAffinity
+            RvSwitchRow(R.drawable.rv_sym_link, stringResource(R.string.rv_group_edit_udp_affinity), draft.config.tcpUdpAffinity != false, stringResource(R.string.rv_group_edit_udp_affinity_sub)) { on ->
+                onChange(draft.copy(config = draft.config.copy(tcpUdpAffinity = if (on) restored else false)))
+            }
+        }
     }
 }
 

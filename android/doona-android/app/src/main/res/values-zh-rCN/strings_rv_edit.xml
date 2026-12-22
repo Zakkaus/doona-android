@@ -14,6 +14,8 @@
     <string name="rv_group_edit_final">全部不可用时</string>
     <string name="rv_group_edit_exit">出口节点</string>
     <string name="rv_group_edit_unset">未设置</string>
+    <string name="rv_group_edit_udp_affinity">UDP 跟随 TCP</string>
+    <string name="rv_group_edit_udp_affinity_sub">UDP 优先使用 TCP 选定的节点</string>
     <string name="rv_group_member_node">节点</string>
     <string name="rv_group_edit_member_group">组</string>
     <string name="rv_group_edit_in_source">请用“编辑源码”修改组名或成员。</string>
