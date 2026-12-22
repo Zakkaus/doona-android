@@ -11,7 +11,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-private const val HONK_GIT = "https://github.com/Glassyiris/honk"
+private const val HONK_GIT = "https://github.com/daeuniverse/honk"
 private val inlineDependency = Regex("""^(honk-[a-z0-9-]+)\s*=\s*\{(.*)}$""")
 private val gitKey = Regex("""\bgit\s*=\s*"([^"]*)"""")
 private val revKey = Regex("""\brev\s*=\s*"([^"]*)"""")
@@ -19,7 +19,7 @@ private val fullRevision = Regex("[0-9a-f]{40}")
 
 /**
  * Generates `dev.doona.android.engine.BuildInfo` from what the build pins, so the app never carries a hand-copied
- * copy: the Glassyiris/honk revision of doona-core's Cargo.toml and geo-pins.json's `release_date`.
+ * copy: the daeuniverse/honk revision of doona-core's Cargo.toml and geo-pins.json's `release_date`.
  */
 @CacheableTask
 abstract class GenerateBuildInfo : DefaultTask() {
@@ -50,7 +50,7 @@ abstract class GenerateBuildInfo : DefaultTask() {
             |
             |/** What this build pins. */
             |object BuildInfo {
-            |    /** The full Glassyiris/honk commit doona-core builds honk-core, honk-config and honk-outbound from. */
+            |    /** The full daeuniverse/honk commit doona-core builds honk-core, honk-config and honk-outbound from. */
             |    const val HONK_REVISION: String = "$honk"
             |
             |    /** The release date (yyyy-MM-dd) of the GeoIP and GeoSite data the APK carries: geo-pins.json's `release_date`. */
@@ -63,7 +63,7 @@ abstract class GenerateBuildInfo : DefaultTask() {
 }
 
 /**
- * The one revision every inline `honk-x = { git = "…", rev = "…" }` dependency on Glassyiris/honk in the Cargo.toml
+ * The one revision every inline `honk-x = { git = "…", rev = "…" }` dependency on daeuniverse/honk in the Cargo.toml
  * [text] (named [source] in errors) pins. No `honk-core` dependency, one without a full 40-hex `rev`, or two different
  * revisions fail the build.
  */

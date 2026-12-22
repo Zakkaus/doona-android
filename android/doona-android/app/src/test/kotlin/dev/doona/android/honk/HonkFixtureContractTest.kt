@@ -33,7 +33,7 @@ import kotlin.time.Duration
 
 /**
  * Every fixture under `src/test/resources/honk/` is a body honk's native API can send: it validates against the response
- * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk f0b53535f).
+ * schema of its operation in honk's OpenAPI document (`native_api_openapi.yaml`, copied from honk 580c011b0).
  * [FIXTURES] names the operation of each file; a file it does not name fails, so a new fixture comes with its operation.
  * Every body the app's writers send validates against its operation's request schema.
  */
@@ -272,9 +272,8 @@ class HonkFixtureContractTest {
         assertEquals(listOf("203.0.113.7", null), listOf(exit.ipv4?.ip, exit.ipv6?.ip))
     }
 
-    /** The fields and replies honk f0b53535f added decode from the fixtures. */
     @Test
-    fun theFieldsHonkF0b53535fAddedDecode() {
+    fun skippedNodeFieldsAndDatapathCountersDecode() {
         val skipped = nativeJson.decodeFromString(
             HonkNodeLinkPreview.serializer(),
             """{"importable":[],"skipped":[{"line":2,"code":"invalid-config-value","field":"nodes.tls"}],"importable_count":0,"skipped_count":1,"warnings_truncated":false}""",

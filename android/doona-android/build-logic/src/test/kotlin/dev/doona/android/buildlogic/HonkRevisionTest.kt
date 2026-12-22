@@ -9,7 +9,7 @@ import org.junit.Test
 class HonkRevisionTest {
     private val a = "31d1d37406c6c6dfd0e69aec4d1693ff5aa26b3e"
     private val b = "92211429afea6abb6ee834350d6ff9a5d8d331d2"
-    private val honk = "https://github.com/Glassyiris/honk"
+    private val honk = "https://github.com/daeuniverse/honk"
 
     private fun failure(toml: String): String =
         assertThrows(GradleException::class.java) { honkRevision(toml, "Cargo.toml") }.message.orEmpty()
@@ -22,7 +22,7 @@ class HonkRevisionTest {
             honk-core = { git = "$honk", rev = "$a", default-features = false, features = ["embedded", "rprx"] }
             honk-config = { git = "$honk", rev = "$a" }
             honk-outbound = { git = "$honk", rev = "$a", features = ["rprx"] }
-            honk-other = { git = "https://github.com/daeuniverse/honk", rev = "$b" }
+            honk-other = { git = "https://github.com/example/honk", rev = "$b" }
         """.trimIndent()
         assertEquals(a, honkRevision(toml, "Cargo.toml"))
     }
@@ -30,7 +30,7 @@ class HonkRevisionTest {
     @Test
     fun noHonkCoreDependencyFails() {
         val message = failure("[dependencies]\nhonk-config = { git = \"$honk\", rev = \"$a\" }\n" +
-            "honk-core = { git = \"https://github.com/daeuniverse/honk\", rev = \"$a\" }")
+            "honk-core = { git = \"https://github.com/example/honk\", rev = \"$a\" }")
         assertTrue(message, "no honk-core dependency on $honk" in message)
     }
 

@@ -12,7 +12,7 @@ class BuildPinsTest {
 
     @Test
     fun `the About page's honk revision is the one Cargo_toml pins`() {
-        val pins = Regex("""^(honk-(?:core|config|outbound)) = \{ git = "https://github.com/Glassyiris/honk", rev = "([0-9a-f]{40})"""", RegexOption.MULTILINE)
+        val pins = Regex("""^(honk-(?:core|config|outbound)) = \{ git = "https://github.com/daeuniverse/honk", rev = "([0-9a-f]{40})"""", RegexOption.MULTILINE)
             .findAll(core.resolve("Cargo.toml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
         assertEquals(setOf("honk-core", "honk-config", "honk-outbound"), pins.keys)
         val revs = pins.values.toSet()
