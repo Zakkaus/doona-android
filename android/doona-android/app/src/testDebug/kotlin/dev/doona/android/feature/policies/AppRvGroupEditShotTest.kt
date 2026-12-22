@@ -107,7 +107,7 @@ class AppRvGroupEditShotTest {
 
         val last = available.last()
         compose.onNode(hasSetTextAction()).performTextInput(last.name)
-        compose.onNodeWithText(last.name).performClick()
+        compose.onNode(hasText(last.name) and !hasSetTextAction()).performClick()
         assertEquals(listOf(member.id, last.id), picked)
     }
 
