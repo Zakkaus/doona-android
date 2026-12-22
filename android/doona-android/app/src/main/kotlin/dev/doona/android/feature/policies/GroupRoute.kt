@@ -134,7 +134,7 @@ private fun GroupUnread(title: String, onBack: () -> Unit, banner: RvNotice) {
 private fun groupBanner(failure: GroupFailure, onRetry: () -> Unit) = RvNotice(
     RvNoticeKind.Error,
     stringResource(failure.action.title),
-    stringResource(failure.code.messageRes()),
+    failure.group?.let { stringResource(R.string.rv_reason_group_too_large, it) } ?: stringResource(failure.code.messageRes()),
     stringResource(R.string.rv_retry),
     onRetry,
 )

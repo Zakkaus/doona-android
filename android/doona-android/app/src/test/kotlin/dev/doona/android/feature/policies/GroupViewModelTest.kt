@@ -2,6 +2,7 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.nodes.ui.RvApplyTo
+import dev.doona.android.honk.ColdSamples
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
@@ -36,7 +37,10 @@ class GroupViewModelTest {
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        Dispatchers.resetMain()
+        ColdSamples.clear()
+    }
 
     /** `WhileSubscribed` only maps while someone collects, as the screen does; honk is read in the test. */
     private fun TestScope.collected(honk: Honk, groupId: String = SELECTOR, io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) =
@@ -50,11 +54,15 @@ class GroupViewModelTest {
      * pin chose it; [calls] records the selections, clears and probes, which fail with [status] when it is set.
      */
     private class Honk(udpId: String = "n1", groups: List<G>? = null) : NativeApi {
-        class G(val id: String, val name: String, var kind: String, val members: List<String>, var tcp: String?, var udp: String?, var pinned: Boolean)
+        class G(val id: String, val name: String, var kind: String, val members: List<String>, var tcp: String?, var udp: String?, var pinned: Boolean, val checkUrl: String? = null)
 
         val groups = (groups ?: listOf(G(SELECTOR, "Streaming", "selector", NODES, "n1", udpId, false), G(SCORE, "Score", "score", NODES, "n1", "n2", false)))
             .associateBy { it.id }
         val calls = mutableListOf<String>()
+
+        /** A probe of group [tooLarge] is refused, naming the group it goes through; one of any other measures [measured]. */
+        var tooLarge: String? = null
+        var measured = "[]"
         var status: Int? = null
         var failNodes = false
 
@@ -78,7 +86,7 @@ class GroupViewModelTest {
             "/api/v1/nodes" -> if (failNodes) NativeResponse(500, ERROR) else ok(NODE_LIST).also { onNodes?.invoke() }
             "/api/v1/providers" -> ok(PROVIDERS)
             "/api/v1/groups/$id" -> groups[id]?.let { ok(json(it)) } ?: NativeResponse(404, MISSING)
-            "/api/v1/operations/op-1" -> ok("""{"operation_id":"op-1","kind":"probe","status":"${if (probing-- > 0) "running" else "succeeded"}","result":{"results":[]},"error":null}""")
+            "/api/v1/operations/op-1" -> ok("""{"operation_id":"op-1","kind":"probe","status":"${if (probing-- > 0) "running" else "succeeded"}","result":{"results":$measured},"error":null}""")
             else -> NativeResponse(404, MISSING)
         }
 
@@ -101,6 +109,7 @@ class GroupViewModelTest {
             val to = sent.getValue("target").jsonObject
             probed += "${JsonObject(to - "type")} ${sent["members"]}"
             val target = (to["group_id"] ?: to["node_id"])?.jsonPrimitive?.content ?: to.getValue("node_ids").jsonArray.joinToString(",") { it.jsonPrimitive.content }
+            if (target == tooLarge) return NativeResponse(413, """{"error":{"code":"request_too_large","message":"Probe fan-out exceeds its bounded limits.","details":{"group_id":"g-big","group_name":"Big","max_results":256}}}""")
             return change("test $target") {}.let { if (it.status == 200) NativeResponse(202, ACCEPTED) else it }
         }
 
@@ -117,7 +126,7 @@ class GroupViewModelTest {
                 """{"member_id":"$m","resolved_leaf_node_id":"${groups[m]?.let(leaf) ?: m}","source":"${if (g.pinned) "override" else "runtime"}"}"""
             } ?: "null"
             return """{"id":"${g.id}","name":"${g.name}","icon":null,"policy":{"kind":"${g.kind}","native":"${g.kind}"},"members":[$members],""" +
-                """"runtime":{"selection":{"tcp":${sel(g.tcp) { it.tcp }},"udp":${sel(g.udp) { it.udp }}},"health":[]},"capabilities":{"can_select":true,"can_override":true}}"""
+                """"runtime":{"selection":{"tcp":${sel(g.tcp) { it.tcp }},"udp":${sel(g.udp) { it.udp }}},"health":[]},"capabilities":{"can_select":true,"can_override":true},"config":{"check_url":${g.checkUrl?.let { "\"$it\"" }}}}"""
         }
 
         private fun field(body: String?, name: String) = Json.parseToJsonElement(body!!).jsonObject.getValue(name).jsonPrimitive.content
@@ -325,6 +334,33 @@ class GroupViewModelTest {
     }
 
     @Test
+    fun `a member group with its own check URL is tested through the group it goes through, and its row shows that`() = runTest {
+        val honk = Honk(groups = nested()).apply {
+            measured = """[{"member_id":"g-sub","resolved_leaf_node_id":"n3","kind":"http","transport":"tcp","ip_version":"ipv4","state":"healthy","latency_ms":77,"error":null,"observed_at":"2026-11-23T10:00:00Z"}]"""
+        }
+        val vm = collected(honk)
+        assertNull(vm.uiState.value.group!!.groups.single().latencyMs)
+        vm.onTest()
+        advanceUntilIdle()
+        assertEquals(listOf("""{"group_id":"$SELECTOR"} ["n1"]""", """{"group_id":"g-deep"} ["g-sub"]"""), honk.probed.sorted())
+        assertEquals(77, vm.uiState.value.group!!.groups.single().latencyMs)
+    }
+
+    @Test
+    fun `a member group too large to test is named, and the nodes measured beside it show`() = runTest {
+        val honk = Honk(groups = nested()).apply {
+            tooLarge = "g-deep"
+            measured = """[{"member_id":"n1","resolved_leaf_node_id":"n1","kind":"http","transport":"tcp","ip_version":"ipv4","state":"healthy","latency_ms":77,"error":null,"observed_at":"2026-11-23T10:00:00Z"}]"""
+        }
+        val vm = collected(honk)
+        vm.onTest()
+        advanceUntilIdle()
+        assertEquals(GroupFailure(GroupAction.Test, ErrorCode.RequestTooLarge, "Big"), vm.uiState.value.failure)
+        assertEquals(77, vm.uiState.value.group!!.members.single().latencyMs)
+        assertFalse(vm.uiState.value.testing)
+    }
+
+    @Test
     fun `a failure shows until the next action succeeds`() = runTest {
         val honk = Honk()
         val vm = collected(honk, io = StandardTestDispatcher(testScheduler))
@@ -428,6 +464,13 @@ class GroupViewModelTest {
         const val SCORE = "g-Score"
         const val NOW = 1_764_000_000_000L
         val NODES = listOf("n1", "n2", "n3")
+
+        /** A group of a node and a member group with its own check URL, which goes through a member group of its own. */
+        fun nested() = listOf(
+            Honk.G(SELECTOR, "Streaming", "selector", listOf("n1", "g-deep"), "n1", "n1", false),
+            Honk.G("g-deep", "Deep", "selector", listOf("n2", "g-sub"), "g-sub", "g-sub", false, checkUrl = "https://check.example"),
+            Honk.G("g-sub", "Sub", "selector", listOf("n3"), "n3", "n3", false),
+        )
         const val ERROR = """{"error":{"code":"conflict","message":"The request conflicts with the current state."},"request_id":"request-1"}"""
         const val MISSING = """{"error":{"code":"resource_not_found","message":"Group not found."},"request_id":"request-1"}"""
         const val ACCEPTED = """{"operation_id":"op-1","kind":"probe","status":"queued","href":"/api/v1/operations/op-1"}"""

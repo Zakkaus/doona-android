@@ -9,9 +9,9 @@ import dev.doona.android.feature.nodes.ui.RvApplyTo
 /** The group page's actions that reach the engine, and its first read; a failure names the one that failed. */
 internal enum class GroupAction { Read, Select, Apart, Test }
 
-/** A failed [action] and its [code], shown in the banner until the next attempt of any action succeeds (plan 8). */
+/** A failed [action], its [code] and the [group] honk found too large to test, if it named one, shown in the banner until the next attempt of any action succeeds (plan 8). */
 @Immutable
-internal data class GroupFailure(val action: GroupAction, val code: ErrorCode)
+internal data class GroupFailure(val action: GroupAction, val code: ErrorCode, val group: String? = null)
 
 /**
  * What a group's page shows: the group with its nodes ([group], null once the engine is ready and has no such group), the

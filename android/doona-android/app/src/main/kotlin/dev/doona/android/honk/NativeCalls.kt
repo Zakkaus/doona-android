@@ -46,6 +46,8 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     // A node a group or proxy chain still uses: honk names them, and only removing them there lets it go.
     val users = listOf("groups", "chains").flatMap { key -> (details?.get(key) as? JsonArray).orEmpty().map { it.jsonPrimitive.content } }
     if (response.status == 409 && users.isNotEmpty()) throw EngineException(ErrorCode.InUse, users)
+    // A probe too large for honk's limits: honk names the group, when one is.
+    if (response.status == 413) details.str("group_name")?.let { throw EngineException(ErrorCode.RequestTooLarge, listOf(it), nativeCode = nativeCode) }
     val reason = details.str("reason")
     if (response.status == 409 && reason == "already_exists") throw EngineException(ErrorCode.FileExists)
     // Text that holds honk's listener secret: sending it again cannot help.

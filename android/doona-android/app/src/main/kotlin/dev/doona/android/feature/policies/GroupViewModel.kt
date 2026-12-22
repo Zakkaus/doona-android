@@ -153,9 +153,9 @@ internal class GroupViewModel(
     fun onApply(to: RvApplyTo) = local.update { it.copy(apply = to) }
 
     /**
-     * Probes the nodes of this group and, of each member group, the one it goes through now; the page shows the test
-     * running until honk has recorded the results, and other changes do not wait for it. Nodes Android's local network
-     * refusal failed are tested again once access is allowed ([retested]).
+     * Probes the nodes of this group and, of each member group, only the one it goes through now ([probedIds]), the one
+     * its row shows; the page shows the test running until honk has recorded the results, and other changes do not wait
+     * for it. Nodes Android's local network refusal failed are tested again once access is allowed ([retested]).
      */
     fun onTest() {
         val shown = read.value ?: return
@@ -163,12 +163,13 @@ internal class GroupViewModel(
         testing.value = true
         viewModelScope.launch {
             val test = attempt {
-                val results = withContext(io) { probes.groups(shown.groups.values, shown.leaves) { if (it.id == groupId) it.nodeIds() else it.nodeIds().filter { id -> id == it.leafNodeId() } } }
+                val results = withContext(io) { probes.groups(shown.groups.values, shown.leaves) { if (it.id == groupId) it.nodeIds() else it.probedIds() } }
                 localNetwork.retested(results, catalog, probes, io)
             }
             perform(GroupAction.Test, again = ::onTest) {
                 testing.value = false
-                val probed = test.getOrThrow()
+                // What was measured before the failure still shows, under its banner.
+                val probed = test.onFailure { load() }.getOrThrow()
                 tested = probed.results.byNode()
                 if (probed.refused) {
                     // The results still show, under the refusal's banner.
@@ -191,7 +192,7 @@ internal class GroupViewModel(
             changes.withLock {
                 val error = attempt { call() }.exceptionOrNull()
                 retry = error?.let { again ?: { perform(action, choice, again, call) } }
-                failure.value = error?.let { GroupFailure(action, it.errorCode()) }
+                failure.value = error?.let { GroupFailure(action, it.errorCode(), it.tooLargeGroup()) }
                 if (error == null && action != GroupAction.Apart) load()
                 if (choice != null) local.update { if (it.pending === choice) it.copy(pending = null) else it }
             }
@@ -219,7 +220,7 @@ internal class GroupViewModel(
         val groups = (group.members.filter { it.kind == MemberKind.Group }.mapNotNull { groupOrNull(it.id) } + group).associateBy { it.id }
         val nodes = nodeList.await()
         val providers = providerList.await()
-        val leaves = groups.values.mapNotNullTo(HashSet()) { it.leafNodeId() }
+        val leaves = groups.values.filter { it.config?.checkUrl == null }.mapNotNullTo(HashSet()) { it.leafNodeId() }
         val byProvider = providers.associateBy { it.id }
         val inGroups = groups.values.memberStability()
         val mapped = rvPolicyGroup(group, groups, nodes.associate { it.id to rvNode(it, byProvider, places, tested[it.id], inGroups) })
@@ -263,7 +264,7 @@ internal class GroupViewModel(
 
     /**
      * One read: [source] is honk's group, null when honk has no such group, and [groups] it and its member groups by id,
-     * [leaves] the nodes those go through now.
+     * [leaves] the nodes those without a check URL of their own go through now.
      * [tcpId] and [udpId] name the member each network uses, a node or a group.
      */
     private data class Read(
@@ -302,6 +303,18 @@ internal class GroupViewModel(
         }
     }
 }
+
+/**
+ * What a test of this member group probes: the node it goes through now. Where that is a member group's node and this
+ * group has its own check URL, that member group, as honk asks this group's URL only through its own members.
+ */
+private fun Group.probedIds(): List<String> {
+    val member = runtime.selection.tcp?.memberId ?: return emptyList()
+    return listOf(member).filter { it in nodeIds() || config?.checkUrl != null }
+}
+
+/** The group honk named as too large to probe; null for any other failure. */
+private fun Throwable.tooLargeGroup(): String? = (this as? EngineException)?.takeIf { it.code == ErrorCode.RequestTooLarge }?.users?.firstOrNull()
 
 /** Whether TCP and UDP use different members. */
 private val Group.networksDiffer: Boolean get() = runtime.selection.tcp?.memberId != runtime.selection.udp?.memberId

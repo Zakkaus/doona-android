@@ -245,6 +245,7 @@ class NativeProbesTest {
         api.on("POST", "/api/v1/probes", 413, payload)
         val error = runCatching { NativeProbes(api).groups(listOf(group("big", listOf("n1")))) }.exceptionOrNull() as? EngineException
         assertEquals(ErrorCode.RequestTooLarge, error?.code)
+        assertEquals(listOf("big"), error?.users)
     }
 
     @Test

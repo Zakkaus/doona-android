@@ -9,6 +9,7 @@
     <string name="rv_reason_duplicate_provider_url">這個連結已經加過。</string>
     <string name="rv_reason_file_exists">已有同名的檔案。</string>
     <string name="rv_reason_request_too_large">請求內容太大。</string>
+    <string name="rv_reason_group_too_large">群組 %1$s 的成員太多。</string>
     <string name="rv_add_conflict">無法新增訂閱。請確認名稱未被使用後重試。</string>
     <string name="rv_delete_unknown">honk 無法確認訂閱是否已刪除。</string>
     <string name="rv_recent_fetch_error">最近一次取得失敗：%1$s</string>
