@@ -10,7 +10,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.app.nativeApi
+import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvHideFromRecents
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvSourceDiff
@@ -75,6 +77,7 @@ internal fun TemplateImpactRoute(templateId: String, options: TemplateOptions, o
 /** The template review on a given [viewModel], for a caller (a test) that makes its own. */
 @Composable
 internal fun TemplateImpactRoute(viewModel: TemplateImpactViewModel, onBack: () -> Unit, onApplied: () -> Unit) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val impact = ui.impact
     // 套用 is felt once honk took the template; a refused one rejects.

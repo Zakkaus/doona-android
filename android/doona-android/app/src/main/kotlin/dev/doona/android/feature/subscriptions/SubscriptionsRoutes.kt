@@ -263,6 +263,7 @@ internal fun SubDetailRoute(
     onInterval: (String) -> Unit = {},
     viewModel: SubDetailViewModel = localNetwork().let { net -> nativeApi().let { api -> viewModel(factory = viewModelFactory { initializer { SubDetailViewModel(api, id, localNetwork = net) } }) } },
 ) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (state.gone) LaunchedEffect(Unit) { onBack() }
     val failure = state.readError?.let { changeBanner(stringResource(R.string.rv_sub_failed_read), it, viewModel::retryRead) }

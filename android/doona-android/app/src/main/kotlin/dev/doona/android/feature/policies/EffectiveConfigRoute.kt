@@ -15,7 +15,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.app.nativeApi
+import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvHideFromRecents
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.engine.Engine
@@ -42,6 +44,7 @@ internal fun EffectiveConfigRoute(engine: Engine, onBack: () -> Unit, onRules: (
 /** 生效設定 on a given [viewModel], for a caller (a test) that makes its own. */
 @Composable
 internal fun EffectiveConfigRoute(viewModel: EffectiveConfigViewModel, onBack: () -> Unit, onRules: () -> Unit, onTrace: () -> Unit = {}) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current

@@ -456,6 +456,7 @@ internal fun ConfigRevisionRoute(api: NativeApi, rev: Long, onBack: () -> Unit, 
 /** A revision's page; [onRestored] runs once 還原 made a new head. 重新命名 is as on 版本紀錄. */
 @Composable
 internal fun ConfigRevisionRoute(viewModel: ConfigRevisionViewModel, onBack: () -> Unit, onRestored: () -> Unit) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val restored by viewModel.restored.collectAsStateWithLifecycle()
     val restoreFailure by viewModel.restoreFailure.collectAsStateWithLifecycle()

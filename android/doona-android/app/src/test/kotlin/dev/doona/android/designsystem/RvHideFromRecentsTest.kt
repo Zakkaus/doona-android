@@ -16,15 +16,25 @@ import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.RvHideFromRecents
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.fake.RvSampleConfig
+import dev.doona.android.engine.fake.rvSampleEngine
 import dev.doona.android.feature.config.ConfigDiffRoute
+import dev.doona.android.feature.config.ConfigRevisionRoute
+import dev.doona.android.feature.config.ConfigRevisionViewModel
 import dev.doona.android.feature.config.ConfigSourceRoute
 import dev.doona.android.feature.config.ConfigSourceViewModel
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.policies.EffectiveConfigRoute
+import dev.doona.android.feature.policies.EffectiveConfigViewModel
+import dev.doona.android.feature.policies.TemplateImpactRoute
+import dev.doona.android.feature.policies.TemplateImpactViewModel
+import dev.doona.android.feature.policies.TemplateOptions
 import dev.doona.android.feature.subscriptions.HeldClipboard
 import dev.doona.android.feature.subscriptions.RvAddNodeSheet
 import dev.doona.android.feature.subscriptions.RvInlineActions
 import dev.doona.android.feature.subscriptions.SubAddRoute
 import dev.doona.android.feature.subscriptions.SubAddViewModel
+import dev.doona.android.feature.subscriptions.SubDetailRoute
+import dev.doona.android.feature.subscriptions.SubDetailViewModel
 import dev.doona.android.feature.subscriptions.SubscriptionImports
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.PolicyHonkFixtures
@@ -117,6 +127,36 @@ class RvHideFromRecentsTest {
         assertTrue(hidden())
         compose.runOnIdle { page = false }
         assertFalse(hidden())
+    }
+
+    @Test
+    fun thePagesThatMayShowAPasswordHideWhileOnScreen() {
+        val honk = PolicyHonkFixtures.configTree()
+        val io = Dispatchers.Unconfined
+        val revision = ConfigRevisionViewModel(honk, 8, reads = io)
+        val effective = EffectiveConfigViewModel(rvSampleEngine(), honk, io = io)
+        val template = TemplateImpactViewModel(honk, "cn-direct", TemplateOptions(blockAds = true, blockQuic = false), io)
+        val subscription = SubDetailViewModel(honk, "s1", io = io)
+        val pages = listOf<@Composable () -> Unit>(
+            { ConfigRevisionRoute(revision, {}, {}) },
+            { EffectiveConfigRoute(effective, {}, {}) },
+            { TemplateImpactRoute(template, {}, {}) },
+            { SubDetailRoute("s1", {}, viewModel = subscription) },
+        )
+        var page by mutableStateOf<Int?>(null)
+        var under by mutableStateOf(false)
+        show { page?.let { CompositionLocalProvider(LocalRvUnder provides { under }) { pages[it]() } } }
+        assertFalse(hidden())
+        pages.indices.forEach {
+            compose.runOnIdle { page = it }
+            assertTrue("page $it", hidden())
+            compose.runOnIdle { under = true }
+            assertFalse("page $it under another", hidden())
+            compose.runOnIdle { under = false }
+            assertTrue("page $it back", hidden())
+            compose.runOnIdle { page = null }
+            assertFalse("page $it gone", hidden())
+        }
     }
 
     /** Below API 33 the sheet's own window is secure, not the activity's. */
