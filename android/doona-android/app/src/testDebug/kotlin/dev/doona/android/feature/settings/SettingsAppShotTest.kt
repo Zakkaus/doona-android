@@ -241,11 +241,11 @@ class SettingsAppShotTest {
         onNodeWithContentDescription("藍").performClick()
     }) { Theme() }
 
-    @Test fun dnsLight() = compose.app("settings-dns", dark = false) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
+    @Test fun dnsLight() = compose.app("settings-dns", dark = false, before = { shows("DNS 規則") }) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
 
-    @Test fun dnsDark() = compose.app("settings-dns", dark = true) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
+    @Test fun dnsDark() = compose.app("settings-dns", dark = true, before = { shows("DNS 規則") }) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
 
-    @Test fun dnsFs200() = compose.app("settings-dns", fontScale = RV_FS200) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
+    @Test fun dnsFs200() = compose.app("settings-dns", fontScale = RV_FS200, before = { shows("DNS 規則") }) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
 
     /** 自訂 open on the core's two servers, over the page. */
     @Test fun dnsServersLight() = compose.app("settings-dns-servers", dark = false, before = { shows("cloudflare") }) { DnsServersRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onRules = {}) }
