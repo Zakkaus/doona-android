@@ -30,6 +30,7 @@ import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
 import dev.doona.android.honk.RestoreOffer
+import dev.doona.android.report.STALE_NOTIFICATION_STOP
 import dev.doona.android.report.VpnStopCause
 import dev.doona.android.report.connectionOwnerUid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -195,7 +196,7 @@ internal class DoonaVpnService :
         if (request != 0L && intent.identifier == stopKey(request)) {
             engine.controller.stop(VpnStopCause.Notification, request)
         } else {
-            VpnLog.warn("disconnect refused cause=Notification reason=stale")
+            VpnLog.warn(STALE_NOTIFICATION_STOP)
         }
     }
 

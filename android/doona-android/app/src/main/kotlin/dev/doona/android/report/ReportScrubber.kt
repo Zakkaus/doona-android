@@ -72,7 +72,9 @@ private val FAILURE_EVENT = Regex(
         "(?:subscription-refresh: (?:settings read|schedule write)|drop notification: settings read) failed \\($EXCEPTION_CLASS\\)|" +
         "subscription-refresh: update failed \\((?:${ErrorCode.entries.joinToString("|") { it.name }})\\)",
 )
+internal const val STALE_NOTIFICATION_STOP = "disconnect refused cause=Notification reason=stale"
 private val APP_MESSAGES = setOf(
+    STALE_NOTIFICATION_STOP,
     "health check: data path down",
     SUBSCRIPTION_READY_TIMEOUT,
     TCP_FLOW_EVENT,

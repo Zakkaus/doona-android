@@ -132,6 +132,7 @@ class DoonaVpnServiceTest {
         val current = engine.awaitSession { it.status is Status.Running }
         val currentStop = shadowOf(service).lastForegroundNotification.actions.single().actionIntent
 
+        AppEvents.clear()
         service.onStartCommand(shadowOf(firstStop).savedIntent, 0, 3)
         assertTrue(AppEvents.snapshot().any { it.text == "disconnect refused cause=Notification reason=stale" })
         assertEquals(current, engine.controller.session.value)

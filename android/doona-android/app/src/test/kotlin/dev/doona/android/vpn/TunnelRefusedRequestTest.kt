@@ -76,6 +76,8 @@ class TunnelRefusedRequestTest {
         val lines = refusals()
         assertEquals(2, lines.size)
         assertEquals(lines, lines.map(::safeAppEventText))
+        val stale = "disconnect refused cause=Notification reason=stale"
+        assertEquals(stale, safeAppEventText(stale))
         val ignored = "service start ignored requested=7"
         assertEquals(ignored, safeAppEventText(ignored))
     }
