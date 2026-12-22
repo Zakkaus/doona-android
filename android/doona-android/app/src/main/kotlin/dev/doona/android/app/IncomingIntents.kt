@@ -24,11 +24,26 @@ internal fun requestedPage(intent: Intent): AppKey? = when (intent.action) {
 }
 
 /** The pages a new activity starts with: 活動, or 偽裝圖示 over 設定 when [LauncherIcon] started it for a new icon. */
-internal fun startPages(intent: Intent): List<AppKey> =
-    if (intent.getBooleanExtra(LauncherIcon.EXTRA_REOPEN, false)) listOf(ActivityKey, SettingsKey, DisguiseKey) else listOf(ActivityKey)
+internal fun startPages(intent: Intent): List<AppKey> {
+    val reopened = try {
+        intent.getBooleanExtra(LauncherIcon.EXTRA_REOPEN, false)
+    } catch (_: RuntimeException) { // Any app can start this activity, with extras that cannot be read.
+        false
+    }
+    return if (reopened) listOf(ActivityKey, SettingsKey, DisguiseKey) else listOf(ActivityKey)
+}
 
-/** Classifies a link or shared text. Reads only granted `content://` streams, off the main thread. */
-internal fun incomingImport(intent: Intent, resolver: ContentResolver): IncomingImport? = when (intent.action) {
+/**
+ * Classifies a link or shared text. Reads only granted `content://` streams, off the main thread. Null when the other
+ * app's extras or provider fail: they can throw any [RuntimeException].
+ */
+internal fun incomingImport(intent: Intent, resolver: ContentResolver): IncomingImport? = try {
+    readIncoming(intent, resolver)
+} catch (_: RuntimeException) {
+    null
+}
+
+private fun readIncoming(intent: Intent, resolver: ContentResolver): IncomingImport? = when (intent.action) {
     Intent.ACTION_VIEW -> intent.dataString?.let(::classifyIncoming)
 
     Intent.ACTION_SEND -> {
@@ -50,8 +65,6 @@ private fun readShared(resolver: ContentResolver, uri: Uri): IncomingImport? {
         val input = resolver.openInputStream(uri) ?: return null
         input.use(::readSharedText)
     } catch (_: IOException) {
-        return null
-    } catch (_: RuntimeException) {
         return null
     } ?: return IncomingImport.SharedFileTooLarge(SHARED_FILE_LIMIT_KIB)
     return classifyIncoming(text)

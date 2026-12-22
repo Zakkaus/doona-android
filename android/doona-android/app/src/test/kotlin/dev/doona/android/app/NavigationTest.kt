@@ -3,6 +3,7 @@ package dev.doona.android.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.BadParcelableException
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -316,6 +317,17 @@ class NavigationTest {
         val intent = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uri)
         shadowOf(resolver).registerInputStreamSupplier(uri) { throw IllegalStateException() }
         assertNull(incomingImport(intent, resolver))
+    }
+
+    @Test
+    fun `extras that cannot be read bring nothing and open 活動`() {
+        val intent = object : Intent(ACTION_SEND) {
+            override fun getCharSequenceExtra(name: String?): CharSequence? = throw BadParcelableException("unknown class")
+
+            override fun getBooleanExtra(name: String?, defaultValue: Boolean): Boolean = throw BadParcelableException("unknown class")
+        }
+        assertNull(incomingImport(intent, ApplicationProvider.getApplicationContext<Context>().contentResolver))
+        assertEquals(listOf(ActivityKey), startPages(intent))
     }
 
     @Test
