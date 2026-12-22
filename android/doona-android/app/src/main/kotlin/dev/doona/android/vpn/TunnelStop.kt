@@ -2,6 +2,7 @@ package dev.doona.android.vpn
 
 import android.system.OsConstants
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.TunnelExit
 import dev.doona.android.report.TUNNEL_EXIT
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
@@ -39,8 +40,12 @@ internal suspend inline fun HonkCore.stopTunnelWithWatchdog(
 }
 
 /** Says in the report why the capture just stopped had failed; `running` when honk's side of it had not. */
-internal fun HonkCore.logTunnelExit() = try {
-    VpnLog.warn("$TUNNEL_EXIT${tunnelExit()?.let(::errnoNamed) ?: "running"}")
+internal fun HonkCore.logTunnelExit(exit: TunnelExit?) = try {
+    val stopped = tunnelExit()
+    val observed = exit?.let { it.code.tag + (it.osErrno?.let { os -> " os=$os" } ?: "") }
+    // A separate stop error (e.g. a failed flush) can mask the original exit.
+    if (observed != null && stopped != null && stopped != observed) VpnLog.warn("$TUNNEL_EXIT${errnoNamed(stopped)}")
+    VpnLog.warn("$TUNNEL_EXIT${errnoNamed(observed ?: stopped ?: "running")}")
 } catch (_: LinkageError) {
     // The core is unusable, which the session's failure says.
 }

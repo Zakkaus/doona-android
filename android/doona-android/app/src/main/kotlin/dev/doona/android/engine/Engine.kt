@@ -149,12 +149,26 @@ sealed interface Status {
         val trafficHeld: Boolean = false,
         val routesCovered: Boolean = true,
         val captureRequest: Long = 0,
+        val tunnelExit: TunnelExit? = null,
     ) : Status
 }
 
 internal val Status.trafficHeld: Boolean get() = this is Status.Failed && trafficHeld
 
 internal val Status.vpnTrafficPaused: Boolean get() = this is Status.Failed && trafficHeld && routesCovered
+
+/** Only fixed exit tags and the OS error cross into the UI and the report, never honk's message. */
+data class TunnelExit(val code: TunnelExitCode, val osErrno: Int?)
+
+enum class TunnelExitCode(val tag: String) {
+    ReadError("read_error"),
+    WriteError("write_error"),
+    Eof("eof"),
+    EndpointClosed("endpoint_closed"),
+    OwnerDropped("owner_dropped"),
+    WorkerPanic("worker_panic"),
+    WorkerError("worker_error"),
+}
 
 enum class FailureReason {
     /** `OnlyListed` resolved to no installed app; connecting would capture doona itself. */

@@ -17,6 +17,8 @@ import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.Traffic
+import dev.doona.android.engine.TunnelExit
+import dev.doona.android.engine.TunnelExitCode
 import dev.doona.android.feature.activity.MainOutbound
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.honk.RestoreOffer
@@ -157,6 +159,12 @@ class VpnDropNotificationTest {
 
         assertEquals(context.getString(R.string.vpn_status_starting), posted().extras.getString(Notification.EXTRA_TITLE))
         assertTrue(posted().flags and Notification.FLAG_ONGOING_EVENT != 0)
+
+        val held = Status.Failed(FailureReason.CoreStopped, trafficHeld = true, tunnelExit = TunnelExit(TunnelExitCode.WorkerPanic, null))
+        session.value = Session(3, held, recovering = true, request = 1)
+        testScheduler.runCurrent()
+        assertEquals(context.getString(R.string.vpn_status_starting), posted().extras.getString(Notification.EXTRA_TITLE))
+        assertNull(posted().extras.getString(Notification.EXTRA_TEXT))
     }
 
     @Test

@@ -38,5 +38,8 @@
     <string name="vpn_config_unsupported">The settings use a feature honk does not support.</string>
     <string name="vpn_config_over_memory">The settings need more memory than the VPN may use.</string>
     <string name="vpn_failure_tunnel_io">honk could not use the TUN device. Try connecting again.</string>
+    <string name="vpn_failure_tunnel_read">honk could not read from the TUN device.</string>
+    <string name="vpn_failure_tunnel_write">honk could not write to the TUN device.</string>
+    <string name="vpn_failure_worker_panic">The VPN core crashed.</string>
     <string name="vpn_failure_internal">honk had an internal error. Try connecting again.</string>
 </resources>

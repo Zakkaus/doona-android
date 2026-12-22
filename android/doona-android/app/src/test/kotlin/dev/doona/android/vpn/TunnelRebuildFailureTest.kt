@@ -7,6 +7,8 @@ import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.TunnelExit
+import dev.doona.android.engine.TunnelExitCode
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.report.AppEvents
@@ -379,6 +381,45 @@ class TunnelRebuildFailureTest {
         val replaced = await { it.generation > missed.generation && it.status.trafficHeld }
         assertEquals(Ipv6Prefix.parse("fd00:64::/96"), host.lastNat64)
         assertTrue(replaced.status.vpnTrafficPaused)
+    }
+
+    @Test
+    fun theWatcherKeepsTheEpochButNeverHonksMessage() {
+        val codes = mapOf(
+            "read_error" to TunnelExitCode.ReadError,
+            "write_error" to TunnelExitCode.WriteError,
+            "worker_error" to TunnelExitCode.WorkerError,
+            "worker_panic" to TunnelExitCode.WorkerPanic,
+            "eof" to TunnelExitCode.Eof,
+            "endpoint_closed" to TunnelExitCode.EndpointClosed,
+            "owner_dropped" to TunnelExitCode.OwnerDropped,
+            "unknown" to null,
+        )
+        for ((tag, code) in codes) {
+            val failure = captureFailure("""{"epoch":7,"code":"$tag","reason":"private","os_errno":null}""")
+            assertEquals(7L, failure.epoch)
+            assertEquals(tag, code?.let { TunnelExit(it, null) }, failure.exit)
+        }
+    }
+
+    @Test
+    fun theBreakAndASeparateStopErrorBothReachTheReportWithoutInterruptingRecovery() = runBlocking {
+        startRunning()
+        AppEvents.clear()
+        core.tunnelExit = "other"
+        core.failure.complete("""{"epoch":1,"code":"write_error","reason":"private","os_errno":105}""")
+        val held = await { it.recovering && it.status.trafficHeld }
+        assertEquals(
+            Status.Failed(FailureReason.CoreStopped, trafficHeld = true, captureRequest = held.request, tunnelExit = TunnelExit(TunnelExitCode.WriteError, 105)),
+            held.status,
+        )
+        val exits = AppEvents.snapshot().filter { it.text.startsWith(TUNNEL_EXIT) }.map { safeAppEventText(it.text) }
+        assertEquals(listOf("tunnel: ended at=other", "tunnel: ended at=write_error os=ENOBUFS"), exits)
+        val again = await { it.status is Status.Running }
+        assertFalse(again.recovering)
+        assertEquals(held.request, again.request)
+        assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
+        assertFalse(host.tuns.single().closed)
     }
 
     @Test

@@ -35,5 +35,8 @@
     <string name="vpn_config_unsupported">配置文件使用了 honk 不支持的功能。</string>
     <string name="vpn_config_over_memory">配置文件需要的内存超过 VPN 可用的上限。</string>
     <string name="vpn_failure_tunnel_io">honk 无法使用 TUN 设备。请重新连接。</string>
+    <string name="vpn_failure_tunnel_read">honk 无法读取 TUN 设备。</string>
+    <string name="vpn_failure_tunnel_write">honk 无法写入 TUN 设备。</string>
+    <string name="vpn_failure_worker_panic">VPN 内核崩溃。</string>
     <string name="vpn_failure_internal">honk 发生内部错误。请重新连接。</string>
 </resources>

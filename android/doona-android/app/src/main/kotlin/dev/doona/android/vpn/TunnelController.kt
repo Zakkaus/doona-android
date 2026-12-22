@@ -5,6 +5,7 @@ import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.TunnelExit
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.report.VpnStopCause
 import kotlinx.coroutines.CancellationException
@@ -277,8 +278,8 @@ internal class TunnelController(
     }
 
     /** Only the observed generation may fail; two generations may have the same running timestamp. */
-    fun coreStopped(observed: Session, reason: FailureReason = FailureReason.CoreStopped, cause: VpnStopCause = VpnStopCause.EngineFailure) {
-        close({ it is Status.Running && _session.value == observed }, Status.Failed(reason, trafficHeld = true), cause)
+    fun coreStopped(observed: Session, reason: FailureReason = FailureReason.CoreStopped, cause: VpnStopCause = VpnStopCause.EngineFailure, exit: TunnelExit? = null) {
+        close({ it is Status.Running && _session.value == observed }, Status.Failed(reason, trafficHeld = true, tunnelExit = exit), cause)
     }
 
     private fun close(accept: (Status) -> Boolean, terminal: Status, cause: VpnStopCause?, awaitTakeover: (suspend () -> Boolean)? = null): Boolean {
@@ -301,7 +302,7 @@ internal class TunnelController(
         if (!isCurrent(command.generation)) return
         val begun = System.nanoTime()
         val failure = (command.terminal as? Status.Failed)?.takeIf { it.trafficHeld }
-        if (failure == null) stopCapture() else stopCore().also { core.logTunnelExit() }
+        if (failure == null) stopCapture() else stopCore().also { core.logTunnelExit(failure.tunnelExit) }
         val taken = command.awaitTakeover?.let { takeoverProbe.await(TAKEOVER_WAIT_MS, { isCurrent(command.generation) }, it) }
         if (taken != null && isCurrent(command.generation)) VpnLog.stop(if (taken) VpnStopCause.OtherVpn else checkNotNull(command.cause))
         synchronized(lock) {
@@ -537,16 +538,17 @@ internal class TunnelController(
         watcherJob = scope.watchCapture(core, opener, synchronized(lock) { lastEpoch }, ::onCaptureFailure) { captureDied(FailureReason.IncompatibleCore) }
     }
 
-    private fun onCaptureFailure(epoch: Long?) = synchronized(lock) {
+    private fun onCaptureFailure(failure: CaptureFailure?) = synchronized(lock) {
+        val epoch = failure?.epoch
         if (epoch == null || epoch > lastEpoch) {
             if (epoch != null) lastEpoch = epoch
-            if (!replaceFence.fenceFailure()) captureDied()
+            if (!replaceFence.fenceFailure()) captureDied(exit = failure?.exit)
         }
     }
 
-    private fun captureDied(reason: FailureReason = FailureReason.CoreStopped) = synchronized(lock) {
+    private fun captureDied(reason: FailureReason = FailureReason.CoreStopped, exit: TunnelExit? = null) = synchronized(lock) {
         captureFailed = true
-        coreStopped(_session.value, reason)
+        coreStopped(_session.value, reason, exit = exit)
     }
 
     private fun closeTun() {

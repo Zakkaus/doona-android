@@ -1,5 +1,6 @@
 package dev.doona.android.feature.activity
 
+import android.system.OsConstants
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -7,6 +8,8 @@ import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.engine.Status
+import dev.doona.android.engine.TunnelExit
+import dev.doona.android.engine.TunnelExitCode
 import dev.doona.android.engine.vpnTrafficPaused
 import dev.doona.android.feature.messageRes
 
@@ -45,7 +48,24 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.NotifyDenied -> Words(RvNoticeKind.Info, R.string.rv_notify_denied, R.string.rv_notify_denied_reason, R.string.rv_lan_open_settings)
         RvActivityNotice.SystemStopped -> Words(RvNoticeKind.Warning, R.string.rv_bg_stopped, null, R.string.rv_bg_prompt_open)
     }
-    return RvNotice(kind, stringResource(title), reason?.let { stringResource(it) }, stringResource(action), onAction)
+    val cause = (status as? Status.Failed)?.tunnelExit?.let { exitText(notice, it) }
+    val heading = if (cause != null && status.vpnTrafficPaused) R.string.vpn_failure_traffic_held else title
+    return RvNotice(kind, stringResource(heading), cause ?: reason?.let { stringResource(it) }, stringResource(action), onAction)
+}
+
+@Composable
+private fun exitText(notice: RvActivityNotice, exit: TunnelExit): String? {
+    if (notice != RvActivityNotice.StartFailed && notice != RvActivityNotice.CoreStopped) return null
+    val reason = when (exit.code) {
+        TunnelExitCode.ReadError -> R.string.vpn_failure_tunnel_read
+        TunnelExitCode.WriteError -> R.string.vpn_failure_tunnel_write
+        TunnelExitCode.WorkerError -> R.string.vpn_failure_internal
+        TunnelExitCode.WorkerPanic -> R.string.vpn_failure_worker_panic
+        TunnelExitCode.Eof, TunnelExitCode.EndpointClosed, TunnelExitCode.OwnerDropped -> return null
+    }
+    val text = stringResource(reason)
+    val name = exit.osErrno?.let(OsConstants::errnoName) ?: return text
+    return "$text ($name)"
 }
 
 /** A tunnel that is up or coming up stays so with no network, and carries traffic again once the network returns. */

@@ -158,11 +158,11 @@ internal fun CoroutineScope.watchCapture(
     core: HonkCore,
     opener: CoreOpener,
     since: Long,
-    onFailure: (Long?) -> Unit,
+    onFailure: (CaptureFailure?) -> Unit,
     onIncompatible: () -> Unit,
 ): Job = launch {
-    val epoch = try {
-        core.awaitFailure(since).takeIf { it.isNotEmpty() }?.let(::failureEpoch) ?: return@launch
+    val failure = try {
+        core.awaitFailure(since).takeIf { it.isNotEmpty() }?.let(::captureFailure) ?: return@launch
     } catch (e: CancellationException) {
         throw e
     } catch (_: LinkageError) {
@@ -171,7 +171,7 @@ internal fun CoroutineScope.watchCapture(
     } catch (_: Exception) {
         return@launch onFailure(null)
     }
-    onFailure(epoch)
+    onFailure(failure)
 }
 
 /** Fences spurious EOF during TUN replacement and propagates real deaths if replacement fails (guarded by [lock]). */

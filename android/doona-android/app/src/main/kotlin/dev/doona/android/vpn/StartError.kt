@@ -1,7 +1,11 @@
 package dev.doona.android.vpn
 
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.TunnelExit
+import dev.doona.android.engine.TunnelExitCode
 import dev.doona.android.honk.nativeJson
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -16,8 +20,16 @@ internal fun coreStartError(error: String): String = error.takeIf { runCatching 
 
 internal fun startErrorCode(error: String): String = nativeJson.parseToJsonElement(error).jsonObject.getValue("kind").jsonPrimitive.content
 
-/** The epoch in the failure event [HonkCore.awaitFailure] returned. */
-internal fun failureEpoch(event: String): Long = nativeJson.parseToJsonElement(event).jsonObject.getValue("epoch").jsonPrimitive.long
+internal class CaptureFailure(val epoch: Long, val exit: TunnelExit?)
+
+/** Keep the epoch even when the core reports a code this version does not know. */
+internal fun captureFailure(event: String): CaptureFailure {
+    val json = nativeJson.parseToJsonElement(event).jsonObject
+    val tag = (json["code"] as? JsonPrimitive)?.content
+    val code = TunnelExitCode.entries.firstOrNull { it.tag == tag }
+    val errno = (json["os_errno"] as? JsonPrimitive)?.intOrNull
+    return CaptureFailure(json.getValue("epoch").jsonPrimitive.long, code?.let { TunnelExit(it, errno) })
+}
 
 /** honk refused the configuration itself: only another revision helps, so the start is not retried and a restore is offered. */
 internal fun isConfigError(error: String): Boolean = startErrorCode(error) in CONFIG_ERRORS
