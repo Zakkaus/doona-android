@@ -458,7 +458,7 @@ class ServiceEngineTest {
         assertTrue(engine.setPerApp(PerApp(AppPolicy.ExceptListed, setOf("a"))).isSuccess)
         assertEquals("hot per-app must not rebuild TUN", 1, host.tuns.size)
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "replaceAppRoutingPolicy"), core.events)
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10100), false), core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10100)), core.appPolicies.last())
         assertTrue(engine.status.value is Status.Running)
     }
 

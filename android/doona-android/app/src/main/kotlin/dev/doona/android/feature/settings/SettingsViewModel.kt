@@ -171,7 +171,7 @@ internal class SettingsViewModel(
         load()
     }
 
-    /** 更新 (or 重試) on the GeoIP/GeoSite row: honk downloads through the VPN, and the row follows it to the end. */
+    /** Follows a GeoIP/GeoSite update to the end. honk downloads directly unless the configuration selects another route. */
     fun updateGeo() {
         if (geoJob?.isActive == true) return
         geoJob = viewModelScope.launch {

@@ -235,7 +235,9 @@ class RvLayoutTest {
     fun perAppSaveFailed() = measure("perapp-save-failed", Top.Title) { RvPerAppScreen(rvPerAppSample("save-failed"), rvPerAppActions(), onBack = {}) }
 
     @Test
-    fun licenses() = measure("licenses", Top.Title) { RvLicensesScreen(onOpen = {}, onBack = {}) }
+    fun licenses() = measure("licenses", Top.Title, before = {
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(RvPart.CARD), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    }) { RvLicensesScreen(onOpen = {}, onBack = {}) }
 
     // Every page 設定 opens keeps the one pushed header: the title where DNS and the licences have it (owner-fix2 item 2).
     // Not 語言: its 简体中文 row is 60 dp, since Noto Sans TC has no 简 and the row falls back to a taller face.
@@ -267,8 +269,9 @@ class RvLayoutTest {
         RvReportScreen(RvReportBuild.Failed, rvSampleReport, RvRedaction(), onRedaction = {}, onBack = {}, actions = rvReportActions())
     }
 
-    private fun measure(page: String, top: Top, content: @Composable () -> Unit) {
+    private fun measure(page: String, top: Top, before: () -> Unit = {}, content: @Composable () -> Unit) {
         show(content)
+        before()
         val drift = RvMeasure(compose.rvParts(), rvBarBottom(top)).run(top)
         printHeight(page)
         assertTrue("$page drifts from the tokens:\n" + drift.joinToString("\n"), drift.isEmpty())

@@ -1,6 +1,7 @@
 package dev.doona.android.feature.connections
 
 import dev.doona.android.feature.attempt
+import dev.doona.android.honk.ConnectionListDto
 import dev.doona.android.honk.HonkConnection
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConnections
@@ -38,8 +39,8 @@ internal fun interface AfterSwitch {
 }
 
 /**
- * While [enabled], takes a snapshot before changing routes and closes only connections from that snapshot: all for a
- * mode change, or those left behind by a group switch. Cleanup runs in [scope] so leaving the page does not stop it.
+ * While [enabled], closes connections open before the change: all for a mode change, or those left behind by a group
+ * switch. Cleanup runs in [scope] so leaving the page does not stop it.
  */
 internal class CloseSwitched(
     api: NativeApi,
@@ -53,7 +54,8 @@ internal class CloseSwitched(
     private val latest = ConcurrentHashMap<Pair<String, Boolean>, RouteSwitch.Member>()
 
     override suspend fun switch(route: RouteSwitch, change: () -> Unit) {
-        val open = attempt { if (enabled.first()) connections.list().rows else emptyList() }.getOrNull()
+        val open = attempt { if (enabled.first()) connections.list() else null }.getOrNull()
+        val before = System.currentTimeMillis()
         change()
         when (route) {
             RouteSwitch.Mode -> latest.clear()
@@ -63,15 +65,24 @@ internal class CloseSwitched(
                 if (route.network != SelectionNetwork.Tcp) latest[route.groupId to true] = route
             }
         }
-        if (open.isNullOrEmpty()) return
+        if (open == null) return
         scope.launch(io) {
-            open.forEach { connection ->
-                if (route is RouteSwitch.Member &&
-                    (!leftBehind(route, connection) || latest[route.groupId to connection.udp]?.let { !leftBehind(it, connection) } == true)
-                ) {
-                    return@forEach
+            var page: ConnectionListDto = open
+            var rows = page.rows
+            while (true) {
+                var closed = false
+                for (connection in rows) {
+                    if (route is RouteSwitch.Member &&
+                        (!leftBehind(route, connection) || latest[route.groupId to connection.udp]?.let { !leftBehind(it, connection) } == true)
+                    ) {
+                        continue
+                    }
+                    if (runCatching { connections.close(connection.id) }.isSuccess) closed = true
                 }
-                val _ = runCatching { connections.close(connection.id) }
+                if (!page.truncated || !closed) break
+                page = attempt { connections.list() }.getOrNull() ?: break
+                // A relist also sees connections opened after the switch.
+                rows = page.rows.filter { it.startedAtEpochMs?.let { started -> started < before } == true }
             }
         }
     }

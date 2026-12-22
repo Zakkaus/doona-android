@@ -39,7 +39,7 @@ internal object NativeCore : HonkCore, NativeApi {
         virtualDnsIps: String,
     ): String?
 
-    external override fun replaceAppRoutingPolicy(mode: Int, uids: IntArray, unknownDirect: Boolean): Long
+    external override fun replaceAppRoutingPolicy(mode: Int, uids: IntArray): Long
 
     external override fun stopTunnel(): String
 
@@ -98,7 +98,7 @@ internal class DeferredCore(load: () -> HonkCore) : HonkCore {
         virtualDnsIps: String,
     ) = core.startTunnel(tunFd, mtu, dns, ipv6Off, protector, owners, resolver, virtualDnsIps)
 
-    override fun replaceAppRoutingPolicy(mode: Int, uids: IntArray, unknownDirect: Boolean) = core.replaceAppRoutingPolicy(mode, uids, unknownDirect)
+    override fun replaceAppRoutingPolicy(mode: Int, uids: IntArray) = core.replaceAppRoutingPolicy(mode, uids)
 
     override fun stopTunnel() = core.stopTunnel()
 

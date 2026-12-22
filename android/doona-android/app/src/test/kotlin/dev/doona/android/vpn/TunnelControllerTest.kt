@@ -87,7 +87,7 @@ class TunnelControllerTest {
     fun startLendsTheTunAndPublishesRunning() {
         startRunning()
         assertEquals(listOf("replaceAppRoutingPolicy", "start"), core.events)
-        assertEquals(listOf(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_NONE, emptyList(), false)), core.appPolicies)
+        assertEquals(listOf(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_NONE, emptyList())), core.appPolicies)
         assertEquals("bootstrap DNS read before establish", FakeCore.Start(40, TunRoutes.MTU, "192.168.8.1:53", ipv6Off = false), core.starts.single())
         assertSame(host.owners, core.owners)
         assertSame(host.hostResolver, core.tunnelResolver)
@@ -224,7 +224,7 @@ class TunnelControllerTest {
     @Test
     fun aStopThatLeavesHonkFailedEndsTheProcess() {
         startRunning()
-        core.stopState = HonkState.FAILED
+        core.stopState = "failed"
         controller.stop()
         assertTrue(killed.await(5, TimeUnit.SECONDS))
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop"), core.events)
@@ -374,7 +374,7 @@ class TunnelControllerTest {
         perApp = PerApp(AppPolicy.ExceptListed, setOf(FIREFOX))
         assertNull(checkNotNull(controller.syncAppRouting(awaitResult = true)).await())
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "replaceAppRoutingPolicy"), core.events)
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(FakeHost.FIREFOX_UID), false), core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(FakeHost.FIREFOX_UID)), core.appPolicies.last())
         assertEquals(listOf(0), host.tuns.map { it.closeCount })
     }
 

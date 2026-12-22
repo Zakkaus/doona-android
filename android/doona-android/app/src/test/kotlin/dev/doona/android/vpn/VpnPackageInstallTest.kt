@@ -71,7 +71,7 @@ class VpnPackageInstallTest {
         awaitSession { it.status is Status.Running }
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start"), app.core.events)
         assertEquals(1, app.establishCalls)
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201), false), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201)), app.core.appPolicies.last())
     }
 
     @Test
@@ -86,7 +86,7 @@ class VpnPackageInstallTest {
         }
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
         awaitSession { it.status is Status.Running }
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, 10201), false), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, 10201)), app.core.appPolicies.last())
         assertFalse(service.protector.protectFor(42, SocketProtector.PURPOSE_APP_DIRECT))
 
         policy.lockdown = false
@@ -154,7 +154,7 @@ class VpnPackageInstallTest {
         savePolicy(AppPolicy.ExceptListed, setOf(LISTED))
         val locked = engine.controller.session.value
         assertEquals(2, app.core.starts.size)
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201), false), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201)), app.core.appPolicies.last())
         notifyLockdown()
         assertEquals(locked, engine.controller.session.value)
     }
@@ -165,10 +165,10 @@ class VpnPackageInstallTest {
     }
 
     @Test
-    fun installingAListedPackageHotSwapsAllowListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.OnlyListed, ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, false)
+    fun installingAListedPackageHotSwapsAllowListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.OnlyListed, ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED)
 
     @Test
-    fun installingAListedPackageHotSwapsExcludeListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.ExceptListed, ResolvedAppPolicy.MODE_BYPASS_LISTED, false)
+    fun installingAListedPackageHotSwapsExcludeListPolicyWithoutRebuildingTun() = assertHotSyncOnInstall(AppPolicy.ExceptListed, ResolvedAppPolicy.MODE_BYPASS_LISTED)
 
     @Test
     fun installingAPreviouslyListedPackageDoesNothingInAllAppsMode() = withService { service ->
@@ -195,7 +195,7 @@ class VpnPackageInstallTest {
         assertEquals(1, app.establishCalls)
     }
 
-    private fun assertHotSyncOnInstall(policy: AppPolicy, expectedMode: Int, unknownDirect: Boolean) = withService { service ->
+    private fun assertHotSyncOnInstall(policy: AppPolicy, expectedMode: Int) = withService { service ->
         val existing = "com.example.existing"
         val existingUids = if (policy == AppPolicy.OnlyListed) listOf(1051, 1073, 10101) else listOf(10101)
         val unlisted = "com.example.unlisted"
@@ -215,14 +215,14 @@ class VpnPackageInstallTest {
         awaitPolicies(beforePolicies + 1)
         assertEquals("no TUN rebuild on package install", 1, app.establishCalls)
         assertEquals(running.generation, engine.controller.session.value.generation)
-        assertEquals(FakeCore.AppPolicyCall(expectedMode, existingUids + 10201, unknownDirect), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(expectedMode, existingUids + 10201), app.core.appPolicies.last())
 
         // Removing one of two listed packages hot-updates UIDs without rebuilding TUN.
         shadowOf(app.packageManager).removePackage(LISTED)
         packageEvent(Intent.ACTION_PACKAGE_REMOVED, LISTED)
         awaitPolicies(beforePolicies + 2)
         assertEquals(1, app.establishCalls)
-        assertEquals(FakeCore.AppPolicyCall(expectedMode, existingUids, unknownDirect), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(expectedMode, existingUids), app.core.appPolicies.last())
     }
 
     private fun install(name: String, uid: Int) {

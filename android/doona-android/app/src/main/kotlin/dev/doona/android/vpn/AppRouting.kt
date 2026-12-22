@@ -9,11 +9,11 @@ import kotlinx.coroutines.CancellationException
  * Resolved per-app routing policy passed to honk's hot `replaceAppRoutingPolicy` without rebuilding Android's TUN.
  * Self-exclusion stays permanently on `VpnService.Builder.addDisallowedApplication(packageName)`.
  */
-internal data class ResolvedAppPolicy(val mode: Int, val uids: IntArray, val unknownDirect: Boolean) {
+internal data class ResolvedAppPolicy(val mode: Int, val uids: IntArray) {
     override fun equals(other: Any?) =
-        other is ResolvedAppPolicy && mode == other.mode && unknownDirect == other.unknownDirect && uids.contentEquals(other.uids)
+        other is ResolvedAppPolicy && mode == other.mode && uids.contentEquals(other.uids)
 
-    override fun hashCode() = 31 * (31 * mode + unknownDirect.hashCode()) + uids.contentHashCode()
+    override fun hashCode() = 31 * mode + uids.contentHashCode()
 
     companion object {
         const val MODE_NONE = 0
@@ -27,22 +27,17 @@ internal data class ResolvedAppPolicy(val mode: Int, val uids: IntArray, val unk
          */
         fun resolve(perApp: PerApp, selfPackage: String, uidOf: (String) -> Int?): ResolvedAppPolicy? {
             if (perApp.policy == AppPolicy.All) {
-                return ResolvedAppPolicy(MODE_NONE, IntArray(0), unknownDirect = false)
+                return ResolvedAppPolicy(MODE_NONE, IntArray(0))
             }
             val uids = (perApp.packages - selfPackage).mapNotNullTo(sortedSetOf(), uidOf)
-            return when (perApp.policy) {
-                AppPolicy.ExceptListed -> ResolvedAppPolicy(MODE_BYPASS_LISTED, uids.toIntArray(), unknownDirect = false)
-
-                AppPolicy.OnlyListed -> {
-                    if (uids.isEmpty()) return null
-                    // Android performs both strict Private DNS steps on behalf of all apps.
-                    uids.add(1073) // AID_NETWORK_STACK: provider hostname lookup
-                    uids.add(1051) // AID_DNS: DNS over TLS
-                    ResolvedAppPolicy(MODE_PROXY_ONLY_LISTED, uids.toIntArray(), unknownDirect = false)
-                }
-
-                AppPolicy.All -> ResolvedAppPolicy(MODE_NONE, IntArray(0), unknownDirect = false)
+            if (perApp.policy == AppPolicy.ExceptListed) {
+                return ResolvedAppPolicy(MODE_BYPASS_LISTED, uids.toIntArray())
             }
+            if (uids.isEmpty()) return null
+            // Android performs both strict Private DNS steps on behalf of all apps.
+            uids.add(1073) // AID_NETWORK_STACK: provider hostname lookup
+            uids.add(1051) // AID_DNS: DNS over TLS
+            return ResolvedAppPolicy(MODE_PROXY_ONLY_LISTED, uids.toIntArray())
         }
     }
 }

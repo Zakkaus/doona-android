@@ -105,7 +105,7 @@ class TunnelRebuildFailureTest {
             assertTrue(repeated.request != 0L)
             assertNull(controller.restartAfterRestore(repeated.request))
             await { it.status is Status.Running }
-            assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, FakeHost.FIREFOX_UID), false), core.appPolicies.last())
+            assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, FakeHost.FIREFOX_UID)), core.appPolicies.last())
             assertTrue(host.ipv6Choices.last())
             assertEquals(listOf(40, 40, 41, 42), core.starts.map { it.tunFd })
             assertEquals(listOf(1, 1, 0), host.tuns.map { it.closeCount })
@@ -146,7 +146,7 @@ class TunnelRebuildFailureTest {
         assertTrue("a session the app started retries too", held.recovering)
         assertFalse(initial.closed)
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop"), core.events)
-        assertEquals(listOf(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, FakeHost.FIREFOX_UID), false)), core.appPolicies)
+        assertEquals(listOf(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, FakeHost.FIREFOX_UID))), core.appPolicies)
         assertEquals(listOf(true), host.ipv6Choices)
 
         controller.retryHeld(held.status as Status.Failed)
@@ -187,7 +187,7 @@ class TunnelRebuildFailureTest {
         await { it.generation > held.generation && it.status is Status.Running }
         assertEquals(listOf(40, 40), core.starts.map { it.tunFd })
         assertEquals(1, host.tuns.size)
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(FakeHost.FIREFOX_UID), false), core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(FakeHost.FIREFOX_UID)), core.appPolicies.last())
         controller.stop()
         await { it.status == Status.Stopped }
     }
@@ -206,7 +206,7 @@ class TunnelRebuildFailureTest {
         assertNull(checkNotNull(controller.syncAppRouting(awaitResult = true)).await())
         assertEquals(1, host.tuns.size)
         assertEquals(1, core.starts.size)
-        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, FakeHost.FIREFOX_UID + 1), false), core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, FakeHost.FIREFOX_UID + 1)), core.appPolicies.last())
     }
 
     private fun pauseWhileStopping(stop: () -> Unit, whilePaused: () -> Unit) {

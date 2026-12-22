@@ -1,15 +1,20 @@
 package dev.doona.android.prototype.rv.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.settings.RvLicenseText
 import dev.doona.android.feature.settings.RvLicenses
 import dev.doona.android.feature.settings.RvLicensesScreen
 import dev.doona.android.feature.settings.rvBrandMarks
+import dev.doona.android.feature.settings.rvLicenseEntries
 import dev.doona.android.feature.settings.rvParagraphs
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
@@ -43,29 +48,29 @@ class RvLicensesShotTest {
 
     @Test
     @Config(qualifiers = LONG_PAGE)
-    fun licensesLight() = compose.rvShot("licenses", dark = false, before = { assertWhole() }) { Licenses() }
+    fun licensesLight() = compose.rvShot("licenses", dark = false, before = { waitForWholePage() }) { Licenses() }
 
     @Test
     @Config(qualifiers = LONG_PAGE)
-    fun licensesDark() = compose.rvShot("licenses", dark = true, before = { assertWhole() }) { Licenses() }
+    fun licensesDark() = compose.rvShot("licenses", dark = true, before = { waitForWholePage() }) { Licenses() }
 
     @Test
     @Config(qualifiers = LONG_PAGE_FS115)
-    fun licensesFs115() = compose.rvShot("licenses", dark = false, before = { assertWhole() }, fontScale = RV_FS115) { Licenses() }
+    fun licensesFs115() = compose.rvShot("licenses", dark = false, before = { waitForWholePage() }, fontScale = RV_FS115) { Licenses() }
 
     @Test
     @Config(qualifiers = LONG_PAGE_FS200)
-    fun licensesFs200() = compose.rvShot("licenses", dark = false, before = { assertWhole() }, fontScale = RV_FS200) { Licenses() }
+    fun licensesFs200() = compose.rvShot("licenses", dark = false, before = { waitForWholePage() }, fontScale = RV_FS200) { Licenses() }
 
-    @Test fun othersLight() = compose.rvShot("licenses-others", dark = false) { RvLicensesScreen(onOpen = {}, onBack = {}, others = true) }
+    @Test fun othersLight() = compose.rvShot("licenses-others", dark = false, before = { waitForRows() }) { RvLicensesScreen(onOpen = {}, onBack = {}, others = true) }
 
-    @Test fun textLight() = compose.rvShot("license-text", dark = false) { Tokio() }
+    @Test fun textLight() = compose.rvShot("license-text", dark = false, before = { waitForTokioText() }) { Tokio() }
 
-    @Test fun textDark() = compose.rvShot("license-text", dark = true) { Tokio() }
+    @Test fun textDark() = compose.rvShot("license-text", dark = true, before = { waitForTokioText() }) { Tokio() }
 
-    @Test fun textFs115() = compose.rvShot("license-text", dark = false, fontScale = RV_FS115) { Tokio() }
+    @Test fun textFs115() = compose.rvShot("license-text", dark = false, before = { waitForTokioText() }, fontScale = RV_FS115) { Tokio() }
 
-    @Test fun textFs200() = compose.rvShot("license-text", dark = false, fontScale = RV_FS200) { Tokio() }
+    @Test fun textFs200() = compose.rvShot("license-text", dark = false, before = { waitForTokioText() }, fontScale = RV_FS200) { Tokio() }
 
     @Test fun brandMarksLight() = compose.rvShot("license-brand-marks", dark = false) { BrandMarks() }
 
@@ -88,6 +93,7 @@ class RvLicensesShotTest {
     fun aRowOpensItsComponentsText() {
         var opened: Int? = null
         compose.setContent { RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvLicensesScreen(onOpen = { opened = it }, onBack = {}) } }
+        compose.waitForRows()
         compose.onNodeWithText("tokio").performClick()
         assertEquals(RvLicenses.all(RuntimeEnvironment.getApplication().assets).indexOfFirst { it.name == "tokio" }, opened)
     }
@@ -132,6 +138,7 @@ class RvLicensesShotTest {
         val assets = RuntimeEnvironment.getApplication().assets
         var others = false
         compose.setContent { RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvLicensesScreen(onOpen = {}, onBack = {}, onOthers = { others = true }) } }
+        compose.waitForRows()
         compose.onNodeWithText("其他元件").performClick()
         assertTrue(others)
         val index = org.json.JSONObject(assets.open("licenses/index.json").bufferedReader().use { it.readText() }).getJSONArray("components")
@@ -147,6 +154,7 @@ class RvLicensesShotTest {
     fun theBrandMarksComeLastWithTheirNotice() {
         var opened: Int? = null
         compose.setContent { RvTheme(seedColorScheme(Seed.Cyan.argb, false), false) { RvLicensesScreen(onOpen = { opened = it }, onBack = {}) } }
+        compose.waitForRows()
         compose.onNodeWithText("品牌標誌").performClick()
         assertEquals(RvLicenses.all(RuntimeEnvironment.getApplication().assets).size, opened)
         val text = RuntimeEnvironment.getApplication().getString(R.string.rv_license_brand_marks_text)
@@ -167,11 +175,27 @@ class RvLicensesShotTest {
         assertEquals(listOf("-----------\nSIL OPEN FONT LICENSE Version 1.1\n-----------", "Permission is granted:\n* to use and study\n* to modify"), rvParagraphs(ofl))
     }
 
+    private fun ComposeContentTestRule.waitForWholePage() {
+        waitForRows()
+        assertWhole()
+    }
+
+    private fun ComposeContentTestRule.waitForRows() = waitUntil(5_000) {
+        onAllNodes(hasTestTag(RvPart.CARD), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun ComposeContentTestRule.waitForTokioText() = waitUntil(5_000) {
+        onAllNodesWithText("Copyright (c) Tokio Contributors", substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
     @Composable
     private fun Licenses() = RvLicensesScreen(onOpen = {}, onBack = {})
 
     @Composable
-    private fun Tokio() = RvLicenseText(dev.doona.android.feature.settings.rvLicenseEntries().first { it.name == "tokio" }, onBack = {})
+    private fun Tokio() {
+        val license = rvLicenseEntries()?.first { it.name == "tokio" } ?: return
+        RvLicenseText(license, onBack = {})
+    }
 
     @Composable
     private fun BrandMarks() = RvLicenseText(rvBrandMarks(), onBack = {})

@@ -220,7 +220,7 @@ internal class NativeProbes(private val api: NativeApi) {
         const val TESTED_ALONE = 10
 
         /** The failures of a list that smaller lists would not avoid. */
-        val UNSPLIT = setOf(ErrorCode.Busy, ErrorCode.ProbeIncomplete)
+        val UNSPLIT = setOf(ErrorCode.Busy, ErrorCode.ProbeIncomplete, ErrorCode.RateLimited)
 
         /** honk's error for a check whose job deadline ended, or never reached. */
         const val DEADLINE = "deadline"

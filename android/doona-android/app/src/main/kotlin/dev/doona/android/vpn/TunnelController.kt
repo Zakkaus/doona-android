@@ -505,7 +505,7 @@ internal class TunnelController(
     private fun installAppRoutingPolicy(policy: ResolvedAppPolicy) {
         val needsOwner = policy.mode != ResolvedAppPolicy.MODE_NONE
         if (needsOwner) policyNeedsOwnerLookup = true
-        core.replaceAppRoutingPolicy(policy.mode, policy.uids, policy.unknownDirect)
+        core.replaceAppRoutingPolicy(policy.mode, policy.uids)
         if (!needsOwner) policyNeedsOwnerLookup = false
     }
 

@@ -72,6 +72,7 @@ internal class StatsViewModel(
     private val profile = MutableStateFlow<HonkProfile?>(null)
     private var reading: Job? = null
     private var watching: Job? = null
+    private var started = false
     private val waiting = MutableStateFlow(true)
 
     private val range = MutableStateFlow(RvStatsRange.Today)
@@ -119,9 +120,19 @@ internal class StatsViewModel(
     /** The last tool that failed, shown as a banner until that tool next succeeds. */
     val failure: StateFlow<StatsFailure?> = failed.asStateFlow()
 
+    fun start() {
+        started = true
+        load()
+    }
+
+    fun stop() {
+        started = false
+        watching?.cancel()
+    }
+
     /**
-     * Reads honk's profile, its bytes per outbound and its bytes per hour; a failed read keeps the last one. While honk
-     * last reported a subscription refreshing, reads again each second, after a failed read too: the page has no other
+     * Reads honk's profile, its bytes per outbound and its bytes per hour; a failed read keeps the last one. While the
+     * page is started and a subscription is still refreshing, reads again each second: the page has no other
      * way to learn the refresh ended.
      */
     fun load() {
@@ -132,7 +143,7 @@ internal class StatsViewModel(
             withContext(io) { runCatching { runtime.outbounds() } }.onSuccess { outbounds.value = it }
             readUsage(usageDays())
             waiting.value = false
-            if (profile.value.refreshing()) {
+            if (started && profile.value.refreshing()) {
                 watching = viewModelScope.launch {
                     delay(REFRESH_POLL_MS)
                     load()

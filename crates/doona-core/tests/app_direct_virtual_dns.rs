@@ -218,7 +218,7 @@ fn app_direct_udp_and_tcp_virtual_dns_wire_forward_to_fallback_dns() {
     open_seed(dir.path(), &seed_config(&dir), None);
 
     // Apply hot per-app policy strictly BEFORE start_tunnel (mode 1 = BypassListed).
-    let generation = engine::replace_app_routing_policy(1, &[APP_UID], false).unwrap();
+    let generation = engine::replace_app_routing_policy(1, &[APP_UID]).unwrap();
     assert!(generation >= 1);
 
     let app_direct_calls = Arc::new(AtomicUsize::new(0));

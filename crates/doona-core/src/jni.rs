@@ -218,7 +218,7 @@ fn start_tunnel<'local>(
 #[allow(deprecated)]
 const _: NativeMethod = native_method! {
     java_type = "dev.doona.android.vpn.NativeCore",
-    fn replace_app_routing_policy(mode: jint, uids: jint[], unknown_direct: jboolean) -> jlong,
+    fn replace_app_routing_policy(mode: jint, uids: jint[]) -> jlong,
     export = "Java_dev_doona_android_vpn_NativeCore_replaceAppRoutingPolicy",
     error_policy = ThrowInternal,
 };
@@ -228,7 +228,6 @@ fn replace_app_routing_policy<'local>(
     _this: JObject<'local>,
     mode: jint,
     uids: JIntArray<'local>,
-    unknown_direct: jboolean,
 ) -> Result<jlong> {
     let parsed = if uids.is_null() {
         Vec::new()
@@ -241,7 +240,7 @@ fn replace_app_routing_policy<'local>(
             .filter_map(|uid| u32::try_from(uid).ok())
             .collect()
     };
-    match engine::replace_app_routing_policy(mode, &parsed, unknown_direct) {
+    match engine::replace_app_routing_policy(mode, &parsed) {
         Ok(generation) => Ok(generation as jlong),
         Err(_) => {
             throw_internal(env);

@@ -254,7 +254,7 @@ internal class GeoDataViewModel(
         if (confirmedByRead) local.update { if (it.readFailure == null && !it.changed) it.copy(saved = true) else it }
     }
 
-    /** 更新 (立即更新 after a save): honk downloads through the VPN, and the page follows it to the end, as 設定's row does. Not while one runs, or honk takes none. */
+    /** Starts a GeoIP/GeoSite update unless one is running. honk uses the configured download route, direct by default. */
     fun update() {
         val state = local.value
         if (state.updating || state.details?.canUpdate == false) return

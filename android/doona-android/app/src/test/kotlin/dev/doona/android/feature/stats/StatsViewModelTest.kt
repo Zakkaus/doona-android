@@ -37,7 +37,7 @@ class StatsViewModelTest {
     private fun TestScope.shown(honk: FakeHonk = ActivityHonkFixtures.sample(), io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)): StatsViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
         val vm = StatsViewModel(honk, clock = { SAMPLE_NOW }, zone = { ZoneOffset.UTC }, work = work, io = io)
-        vm.load()
+        vm.start()
         backgroundScope.launch(work) { vm.uiState.collect {} }
         return vm
     }
@@ -55,6 +55,26 @@ class StatsViewModelTest {
         advanceTimeBy(60_000 + 1)
         assertEquals(1, honk.reads("/api/v1/providers"))
         assertEquals(1 + 12, honk.reads(ActivityHonkFixtures.USAGE_TODAY_PATH))
+    }
+
+    @Test
+    fun `refresh polling stops with the page and resumes when it starts`() = runTest {
+        val path = "/api/v1/providers"
+        val honk = ActivityHonkFixtures.sample().apply {
+            on("GET", path, OK, HonkFixtures.body("providers/rv-sample").replace("\"refreshing\": false", "\"refreshing\": true"))
+        }
+        val vm = shown(honk)
+        advanceTimeBy(1_001)
+        assertEquals(2, honk.reads(path))
+
+        vm.stop()
+        advanceTimeBy(3_000)
+        assertEquals(2, honk.reads(path))
+
+        vm.start()
+        advanceTimeBy(1_001)
+        assertEquals(4, honk.reads(path))
+        vm.stop()
     }
 
     @Test

@@ -34,11 +34,16 @@ internal class NativeRevisions(private val api: NativeApi) {
     /**
      * Activates [revision] and waits for honk's reload; honk records it as a new revision whose
      * [HonkRevision.restoredFrom] is [revision]. A revision honk no longer holds fails with [ErrorCode.NotFound], one it does not accept
-     * with [ErrorCode.InvalidArgument]. With [head], honk refuses as [STALE_REVISION] unless that is still its active revision.
+     * with [ErrorCode.InvalidArgument]. With [head], honk refuses with [ErrorCode.Conflict] unless that is still its active revision.
      */
     suspend fun activate(revision: Long, head: Long? = null) {
         val headers = head?.let { mapOf("If-Match" to "\"$it\"") }.orEmpty()
-        val accepted = api.expect("POST", "/api/v1/x-honk/config/revisions/$revision/activate", "{}", headers = headers)
+        val accepted = try {
+            api.expect("POST", "/api/v1/x-honk/config/revisions/$revision/activate", "{}", headers = headers)
+        } catch (error: EngineException) {
+            if (error.nativeCode != STALE_REVISION) throw error
+            throw EngineException(ErrorCode.Conflict, nativeCode = STALE_REVISION)
+        }
         api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
     }
 

@@ -466,6 +466,21 @@ class ConfigHistoryViewModelTest {
         assertEquals(ConfigRead<RvRevisionView>(failure = ErrorCode.NotFound), revision.uiState.value)
     }
 
+    @Test
+    fun restoringAfterTheHeadChangedShowsAConflict() {
+        val path = "/api/v1/x-honk/config/revisions/8/activate"
+        val vm = ConfigRevisionViewModel(honk, 8, reads = Dispatchers.Unconfined)
+        val view = checkNotNull(vm.uiState.value.value)
+        honk.on("POST", path, 412, HonkFixtures.body("errors/stale-revision"))
+
+        vm.restore()
+
+        assertEquals("\"${RvSampleConfig.HEAD}\"", honk.calls.single { it.method == "POST" && it.path == path }.headers["If-Match"])
+        assertEquals(ErrorCode.Conflict, vm.restoreFailure.value)
+        assertEquals(false, vm.restored.value)
+        assertEquals(ConfigRead(view), vm.uiState.value)
+    }
+
     /**
      * A revision's 還原 that failed and its page's read that failed keep their own failure: the restore's for 還原失敗 and
      * its action, the read's for the note and 重試, so a read failing after 還原's 重試 is not 還原失敗.

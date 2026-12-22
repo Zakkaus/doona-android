@@ -62,13 +62,13 @@ import dev.doona.android.feature.model.fastest
 /**
  * The 活動 screen in Revolut's home structure (#11, #15): a header with the connection state, the download rate as the
  * hero figure and the upload rate under it on a dot map of the world that marks the node's country (#07, #08), four round
- * actions, then the outbound card (item 24: the mode, the main node and the rule groups that sent traffic today),
+ * actions, then the outbound card (item 24: the mode, the main node and the rule outbounds that carried traffic),
  * download and upload as two of Revolut's square home tiles (either opens the traffic page), and three more cards as
  * Revolut's home goes on: 今日用量, 訂閱 and 最快節點. Over the content sit the glass top bar (measured §4) and the
  * floating glass bottom bar (§9), which shrinks while the content scrolls up. It renders [RvActivityState] with its
- * mode, the rule groups that sent traffic today ([rules]), and the lower cards read [cards]. A [banner] heads the cards
- * ([RvGutter]'s slot); with no subscription, [noSubscription] puts the empty state with 新增訂閱 (which runs it) in their
- * place, as on 策略. While [loading] (before the engine is ready)
+ * mode and [rules] (bytes since the configuration was applied, for non-main groups and direct traffic); the lower
+ * cards read [cards]. A [banner] heads the cards ([RvGutter]'s slot); with no subscription, [noSubscription] puts the
+ * empty state with 新增訂閱 (which runs it) in their place, as on 策略. While [loading] (before the engine is ready)
  * the hero's three lines and the cards are skeletons of themselves ([RvSkeletonHero], [ActivitySkeleton]), and the
  * content fades in over them in place, as the empty state and a failed read's two cards do; the map, the actions, the bar and the nav are there from the start. [navFade] (a
  * sample for the owner, off by default) lays [RvNavFade] under the nav.

@@ -93,7 +93,7 @@ internal class FakeCore : HonkCore {
         val virtualDnsIps: String = TunRoutes.DNS,
     )
 
-    data class AppPolicyCall(val mode: Int, val uids: List<Int>, val unknownDirect: Boolean)
+    data class AppPolicyCall(val mode: Int, val uids: List<Int>)
 
     override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int, resolver: HostResolver?): String? {
         openResolver = resolver
@@ -130,9 +130,9 @@ internal class FakeCore : HonkCore {
         return startError
     }
 
-    override fun replaceAppRoutingPolicy(mode: Int, uids: IntArray, unknownDirect: Boolean): Long {
+    override fun replaceAppRoutingPolicy(mode: Int, uids: IntArray): Long {
         events += "replaceAppRoutingPolicy"
-        appPolicies += AppPolicyCall(mode, uids.toList(), unknownDirect)
+        appPolicies += AppPolicyCall(mode, uids.toList())
         replacePolicyThrows?.let { throw it }
         return policyGeneration.incrementAndGet()
     }

@@ -295,6 +295,19 @@ class NativeProbesTest {
     }
 
     @Test
+    fun aRateLimitedGroupListIsNotSplit() = runTest {
+        val bodies = mutableListOf<String>()
+        val limited = object : NativeApi by api {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) =
+                NativeResponse(429, "{}").also { bodies += checkNotNull(body) }
+        }
+        val error = runCatching { NativeProbes(limited).groups(listOf(group("g", listOf("a", "b")))) }.exceptionOrNull()
+        assertEquals(ErrorCode.RateLimited, (error as? EngineException)?.code)
+        assertEquals(7, bodies.size)
+        assertEquals(1, bodies.distinct().size)
+    }
+
+    @Test
     fun aGroupWithCustomCheckUrlIgnoresGlobalNodeColdSampleAndUnavailableHealth() {
         val custom = group("own", listOf("node-hk-01"), checkUrl = "https://check.example")
         ColdSamples.recordGroup("own", listOf(seen(HealthState.Healthy, 95.0, 1)))

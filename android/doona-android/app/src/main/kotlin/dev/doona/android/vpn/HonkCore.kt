@@ -36,7 +36,7 @@ internal interface HonkCore {
     ): String?
 
     /** Atomically replaces honk's bare-TUN per-app routing policy without rebuilding the TUN; returns the policy generation. */
-    fun replaceAppRoutingPolicy(mode: Int, uids: IntArray, unknownDirect: Boolean): Long
+    fun replaceAppRoutingPolicy(mode: Int, uids: IntArray): Long
 
     /** Stops the data path; returns the state after the stop, `standby` when it stopped cleanly. */
     fun stopTunnel(): String
@@ -56,6 +56,5 @@ internal interface HonkCore {
 /** [HonkCore.state]'s answers that the app tells apart. */
 internal object HonkState {
     const val STANDBY = "standby"
-    const val FAILED = "failed"
     const val RECOVERY = "recovery"
 }

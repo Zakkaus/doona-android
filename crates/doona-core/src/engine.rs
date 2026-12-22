@@ -173,17 +173,8 @@ fn opened() -> io::Result<&'static Engine> {
 }
 
 /// Atomically replaces honk's bare-TUN per-app routing policy without rebuilding the TUN device.
-pub fn replace_app_routing_policy(
-    mode: i32,
-    uids: &[u32],
-    unknown_direct: bool,
-) -> io::Result<u64> {
+pub fn replace_app_routing_policy(mode: i32, uids: &[u32]) -> io::Result<u64> {
     let e = opened()?;
-    let unknown_uid = if unknown_direct {
-        AppAction::Direct
-    } else {
-        AppAction::HonkPolicy
-    };
     let mode = match mode {
         APP_ROUTING_NONE => None,
         APP_ROUTING_BYPASS_LISTED => Some(AppRoutingMode::BypassListed),
@@ -198,7 +189,7 @@ pub fn replace_app_routing_policy(
     let policy = mode.map(|mode| AppRoutingPolicy {
         mode,
         uids: uids.iter().copied().collect(),
-        unknown_uid,
+        unknown_uid: AppAction::HonkPolicy,
     });
     e.runtime
         .handle()

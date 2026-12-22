@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +29,8 @@ import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.feature.nodes.rememberRowsComposed
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** A component or family in the release index, or the localized brand notice. */
@@ -147,9 +151,12 @@ internal fun rvBrandMarks(): RvLicense = RvLicense(
  * pages' `onOpen` index it.
  */
 @Composable
-internal fun rvLicenseEntries(): List<RvLicense> {
+internal fun rvLicenseEntries(): List<RvLicense>? {
     val assets = LocalContext.current.assets
-    val (curated, rest) = remember(assets) { RvLicenses.rows(assets) }
+    val rows by produceState<Pair<List<RvLicense>, List<RvLicense>>?>(null, assets) {
+        value = withContext(Dispatchers.IO) { RvLicenses.rows(assets) }
+    }
+    val (curated, rest) = rows ?: return null
     return curated + rvBrandMarks() + rest
 }
 
@@ -165,7 +172,7 @@ internal fun RvLicensesScreen(onOpen: (Int) -> Unit, onBack: () -> Unit, onOther
     val title = stringResource(if (others) R.string.rv_license_others else R.string.rv_settings_licenses)
     RvSettingsPage(title, onBack) {
         RvSettingsColumn {
-            val entries = rvLicenseEntries()
+            val entries = rvLicenseEntries() ?: return@RvSettingsColumn
             val brand = RvLicenses.curatedCount
             val row: @Composable (Int) -> Unit = { i ->
                 val entry = entries[i]
@@ -195,7 +202,14 @@ internal fun RvLicenseText(license: RvLicense, onBack: () -> Unit) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val assets = LocalContext.current.assets
     val notice = license.notice?.let { stringResource(it) }
-    val paragraphs = remember(license, notice) { rvParagraphs(notice ?: license.text(assets)) }
+    val paragraphs = if (notice == null) {
+        val loaded by produceState(emptyList<String>(), assets, license) {
+            value = withContext(Dispatchers.IO) { rvParagraphs(license.text(assets)) }
+        }
+        loaded
+    } else {
+        remember(notice) { rvParagraphs(notice) }
+    }
     // honk's text is 228 paragraphs: those that fill the window come in the page's first frame, the rest one a frame after.
     val composed = rememberRowsComposed(paragraphs.size)
     RvScrollPage(license.name, insets, onBack = onBack) { titleBlock ->

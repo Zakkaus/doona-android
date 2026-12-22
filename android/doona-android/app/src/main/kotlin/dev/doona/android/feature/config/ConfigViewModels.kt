@@ -428,10 +428,11 @@ internal class ConfigRevisionViewModel(
     /** 還原; a tap while one runs, or once it landed, does nothing. */
     fun restore() {
         if (_restoring.value || _restored.value) return
+        val view = uiState.value.value ?: return
         _restoreFailure.value = null
         _restoring.value = true
         attempt(onFailure = { _restoreFailure.value = it }) {
-            NativeRevisions(api).activate(rev)
+            NativeRevisions(api).activate(rev, view.headRev)
             _restored.value = true
         }.invokeOnCompletion { _restoring.value = false }
     }

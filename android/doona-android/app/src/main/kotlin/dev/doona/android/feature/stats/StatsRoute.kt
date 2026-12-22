@@ -17,8 +17,8 @@ import dev.doona.android.app.nativeApi
 fun StatsRoute(onBack: () -> Unit, onOpenReport: () -> Unit) {
     val viewModel = viewModel<StatsViewModel>(factory = StatsViewModel.factory(nativeApi(), localNetwork()))
     LifecycleStartEffect(viewModel) {
-        viewModel.load()
-        onStopOrDispose {}
+        viewModel.start()
+        onStopOrDispose { viewModel.stop() }
     }
     StatsRoute(viewModel, onBack, onOpenReport)
 }

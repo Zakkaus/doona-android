@@ -276,7 +276,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
     entry<DnsKey> { key ->
         DnsRoute(nativeApi(), onBack = { backStack.pop(key) }, onServers = { backStack.push(DnsServersKey) }, onRules = { backStack.push(DnsRulesKey) })
     }
-    // 查看規則 opens nothing until the DNS rules page is in the app.
     entry<DnsServersKey> { key -> DnsServersRoute(nativeApi(), onBack = { backStack.pop(key) }, onRules = { backStack.push(DnsRulesKey) }) }
     entry<DnsRulesKey> { key ->
         DnsRulesRoute(
@@ -292,7 +291,6 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
     }
     entry<LanguageKey> { key -> LanguageRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
     entry<DisguiseKey> { key -> DisguiseRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
-    // 自訂 has no page yet (plan 8: built, not hidden).
     entry<IntervalKey> { key -> IntervalRoute(rememberSettingsStore(), onBack = { backStack.pop(key) }) }
     entry<LabKey> { key ->
         val context = LocalContext.current
@@ -300,7 +298,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
     }
     entry<LicensesKey> { key -> RvLicensesScreen(onOpen = { backStack.push(LicenseTextKey(it)) }, onBack = { backStack.pop(key) }, onOthers = { backStack.push(OtherLicensesKey) }) }
     entry<OtherLicensesKey> { key -> RvLicensesScreen(onOpen = { backStack.push(LicenseTextKey(it)) }, onBack = { backStack.pop(key) }, others = true) }
-    entry<LicenseTextKey> { key -> RvLicenseText(rvLicenseEntries()[key.index], onBack = { backStack.pop(key) }) }
+    entry<LicenseTextKey> { key -> rvLicenseEntries()?.let { RvLicenseText(it[key.index], onBack = { backStack.pop(key) }) } }
 }
 
 @Composable

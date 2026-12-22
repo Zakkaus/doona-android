@@ -69,8 +69,8 @@ class JniDescriptorsTest {
                 string,
             ).returnType,
         )
-        // "(I[IZ)J"
-        assertEquals(long, core.getDeclaredMethod("replaceAppRoutingPolicy", int, IntArray::class.java, boolean).returnType)
+        // "(I[I)J"
+        assertEquals(long, core.getDeclaredMethod("replaceAppRoutingPolicy", int, IntArray::class.java).returnType)
         // "()Ljava/lang/String;"
         assertEquals(string, core.getDeclaredMethod("stopTunnel").returnType)
         assertEquals(string, core.getDeclaredMethod("tunnelExit").returnType)

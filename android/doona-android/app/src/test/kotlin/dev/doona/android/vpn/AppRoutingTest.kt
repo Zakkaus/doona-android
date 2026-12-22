@@ -21,15 +21,15 @@ class AppRoutingTest {
     @Test
     fun allUsesModeNoneAndEmptyUids() {
         assertEquals(
-            ResolvedAppPolicy(ResolvedAppPolicy.MODE_NONE, IntArray(0), unknownDirect = false),
-            resolve(AppPolicy.All, "org.mozilla.firefox"),
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_NONE, IntArray(0)),
+            ResolvedAppPolicy.resolve(PerApp(AppPolicy.All, setOf("org.mozilla.firefox")), SELF) { error("All must not look up UIDs") },
         )
     }
 
     @Test
     fun exceptListedBypassesInstalledListedUidsAndExcludesSelf() {
         assertEquals(
-            ResolvedAppPolicy(ResolvedAppPolicy.MODE_BYPASS_LISTED, intArrayOf(10101), unknownDirect = false),
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_BYPASS_LISTED, intArrayOf(10101)),
             resolve(AppPolicy.ExceptListed, "org.mozilla.firefox", SELF, "gone.app"),
         )
     }
@@ -37,7 +37,7 @@ class AppRoutingTest {
     @Test
     fun onlyListedIncludesInstalledListedAppsAndPrivateDnsUids() {
         assertEquals(
-            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(1051, 1073, 10102), unknownDirect = false),
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(1051, 1073, 10102)),
             resolve(AppPolicy.OnlyListed, "com.example.chat", SELF, "gone.app"),
         )
     }
@@ -45,7 +45,7 @@ class AppRoutingTest {
     @Test
     fun onlyListedDoesNotDuplicateAnExplicitlyListedResolverUid() {
         assertEquals(
-            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(1051, 1073), unknownDirect = false),
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(1051, 1073)),
             resolve(AppPolicy.OnlyListed, "com.android.networkstack"),
         )
     }

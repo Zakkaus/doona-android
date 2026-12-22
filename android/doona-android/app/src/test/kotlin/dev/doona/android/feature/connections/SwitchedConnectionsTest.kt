@@ -4,6 +4,7 @@ package dev.doona.android.feature.connections
 
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkConnection
+import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -83,10 +84,42 @@ class SwitchedConnectionsTest {
         }
     }
 
+    @Test
+    fun truncatedCleanupRelistsUntilNothingCloses() = runTest {
+        val listPath = "/api/v1/connections?limit=1000&detail=full"
+        val first = row("first", "tokyo")
+        val older = row("older", "tokyo", "2000-01-01T00:00:00Z")
+        val refused = row("refused", "tokyo", "2000-01-01T00:00:00Z")
+        val new = row("new", "osaka", "2100-01-01T00:00:00Z")
+        val honk = FakeHonk().apply {
+            on("GET", listPath, 200, truncated(first))
+            on("DELETE", "/api/v1/connections/first", 204, "")
+            on("DELETE", "/api/v1/connections/older", 204, "")
+            on("DELETE", "/api/v1/connections/refused", 404, "{}")
+        }
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) =
+                honk.call(method, path, body, headers).also {
+                    when (path) {
+                        "/api/v1/connections/first" -> honk.on("GET", listPath, 200, truncated(new, older))
+                        "/api/v1/connections/older" -> honk.on("GET", listPath, 200, truncated(new, refused))
+                        else -> Unit
+                    }
+                }
+        }
+        val close = CloseSwitched(api, flowOf(true), this, StandardTestDispatcher(testScheduler))
+        close.switch(RouteSwitch.Mode) {}
+        advanceUntilIdle()
+        assertEquals(listOf(listPath, "/api/v1/connections/first", listPath, "/api/v1/connections/older", listPath, "/api/v1/connections/refused"), honk.calls.map { it.path })
+    }
+
+    private fun truncated(vararg rows: String) = """{"tcp":[${rows.joinToString(",")}],"udp":[],"truncated":true,"total_tcp":1001,"total_udp":0}"""
+
     private fun chosen(member: String?, network: SelectionNetwork) =
         open.filter { leftBehind(RouteSwitch.Member("main", member, network), it) }.map { it.id }
 
-    private fun row(id: String, member: String) = """{"id":"$id","dst":"192.0.2.1:443","chain":["main","$member"],"started_at":null}"""
+    private fun row(id: String, member: String, startedAt: String? = null) =
+        """{"id":"$id","dst":"192.0.2.1:443","chain":["main","$member"],"started_at":${startedAt?.let { "\"$it\"" }}}"""
 
     private fun connection(id: String, chain: List<String>, udp: Boolean = false) =
         HonkConnection(id, udp, "example.com", 443, true, null, null, null, chain, null, null, null, null, null)
