@@ -192,16 +192,19 @@ class HonkTemplatesTest {
 
     @Test
     fun adsTakeUpThePausedRuleOfTheTemplates() {
+        for (id in HonkTemplates.ids) {
+            assertEquals(id, 1, HonkTemplates.text(id).lines().count { it == "            # doona:paused qname(geosite:category-ads-all) -> reject" })
+        }
         val text = HonkTemplates.text("cn-direct")
-        val paused = text.lines().indexOfFirst { it.startsWith("# paused r-") }
+        val paused = text.lines().indexOfFirst { it.trim().startsWith(PAUSED) }
         val fallback = text.lines().indexOfFirst { it.trim() == "fallback: cloudflare" } + 1
         val added = checkNotNull(adsEdit(config(text), dns(rule("fallback: cloudflare", fallback, "fallback")), on = true)).second
-        assertEquals(text.lines().toMutableList().also { it[paused] = "qname(geosite:category-ads-all) -> reject" }, added.lines())
+        assertEquals(text.lines().toMutableList().also { it[paused] = "            qname(geosite:category-ads-all) -> reject" }, added.lines())
     }
 
     @Test
     fun adsGoFirstIntoTheRequestsHonkRunsAndOutOfTheLineHonkReadThemFrom() {
-        val text = HonkTemplates.text("cn-direct").lines().filterNot { it.startsWith("# paused r-") }.joinToString("\n")
+        val text = HonkTemplates.text("cn-direct").lines().filterNot { it.trim().startsWith(PAUSED) }.joinToString("\n")
         val lines = text.lines()
         val fallback = lines.indexOfFirst { it.trim() == "fallback: cloudflare" } + 1
         val off = dns(rule("qname(geosite:cn) -> alidns", fallback - 1), rule("fallback: cloudflare", fallback, "fallback"))

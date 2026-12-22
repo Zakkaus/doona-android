@@ -35,7 +35,7 @@ dns {
     routing {
         request {
             # Block ads: answer ad domains with an empty reply.
-# paused r-5fbbaffc75615770:             qname(geosite:category-ads-all) -> reject
+            # doona:paused qname(geosite:category-ads-all) -> reject
             # Blocked names from a resolver reached through proxy.
             qname(geosite:telegram, geosite:gfw) -> cloudflare
             fallback: alidns

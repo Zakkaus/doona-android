@@ -49,8 +49,7 @@ class DnsRulesViewModelTest {
 
     @Test
     fun `a rule paused in its file is listed as off, in its place`() = runTest {
-        // The starting templates keep a paused rule as `# paused r-...:`.
-        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("fallback: cloudflare\\n", "# paused r-5fbbaffc75615770:             qname(suffix: x.example) -> reject # was -> cloudflare\\n            fallback: cloudflare\\n"))
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("fallback: cloudflare\\n", "# doona:paused qname(suffix: x.example) -> reject # was -> cloudflare\\n            fallback: cloudflare\\n"))
         val vm = DnsRulesViewModel(honk, io)
         val query = checkNotNull(vm.uiState.value.lists).query
         assertEquals(

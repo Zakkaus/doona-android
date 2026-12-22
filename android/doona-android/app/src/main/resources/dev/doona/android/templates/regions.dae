@@ -116,7 +116,7 @@ dns {
     routing {
         request {
             # Block ads: answer ad domains with an empty reply.
-# paused r-5fbbaffc75615770:             qname(geosite:category-ads-all) -> reject
+            # doona:paused qname(geosite:category-ads-all) -> reject
             # Names of foreign sites and companies from the resolver behind the proxy; geosite:cn also lists some of them.
             qname(geosite:microsoft, geosite:apple, geosite:geolocation-!cn) -> cloudflare
             # Mainland names from a mainland resolver.

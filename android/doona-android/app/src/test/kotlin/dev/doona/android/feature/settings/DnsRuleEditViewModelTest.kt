@@ -318,8 +318,7 @@ class DnsRuleEditViewModelTest {
         assertEquals(before.toMutableList().also { it[79] = "            # doona:paused qname(geosite:cn) -> alidns" }, written())
 
         honk.calls.clear()
-        // The starting templates keep a paused rule as `# paused r-...:`.
-        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("fallback: cloudflare\\n", "# paused r-5fbbaffc75615770:             qname(suffix: x.example) -> reject\\n            fallback: cloudflare\\n"))
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("fallback: cloudflare\\n", "# doona:paused qname(suffix: x.example) -> reject\\n            fallback: cloudflare\\n"))
         val paused = DnsRuleEditViewModel(honk, RvDnsList.Query, "paused:source-main:81", io)
         val open = checkNotNull(paused.uiState.value.draft)
         assertEquals(false, open.match.enabled)

@@ -94,8 +94,8 @@ private const val PAUSED_DNS_ID = "paused:"
 internal val DNS_ACTIONS = setOf("reject", "accept", "asis")
 private val DNS_LISTS = listOf("request", "response")
 
-/** A comment line of a DNS list that holds a paused rule: [PAUSED]'s, or the starting templates' `# paused r-...:`. */
-private val PAUSED_DNS = Regex("""^#\s*(?:doona:paused|paused\s+r-\w+:)\s+(\S.*)$""")
+/** A comment line of a DNS list that holds a paused rule ([PAUSED]). */
+private val PAUSED_DNS = Regex("""^#\s*doona:paused\s+(\S.*)$""")
 
 /** Whether this DNS rule is a [pausedDnsRules] one: a comment in its file, which honk does not run. */
 internal val HonkDnsRule.isPaused: Boolean get() = id.startsWith(PAUSED_DNS_ID)

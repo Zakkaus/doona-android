@@ -26,7 +26,7 @@ dns {
     routing {
         request {
             # Block ads: answer ad domains with an empty reply.
-# paused r-5fbbaffc75615770:             qname(geosite:category-ads-all) -> reject
+            # doona:paused qname(geosite:category-ads-all) -> reject
             # Mainland names from a mainland resolver, through a mainland node.
             qname(geosite:cn) -> alidns
             fallback: cloudflare
