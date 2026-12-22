@@ -39,13 +39,17 @@ import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
+import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSeeAll
 import dev.doona.android.designsystem.rv.RvSettingsAddRow
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsNavRow
-import dev.doona.android.designsystem.rv.RvSettingsRow
+import dev.doona.android.designsystem.rv.RvSettingsRadioCard
+import dev.doona.android.designsystem.rv.RvSheet
+import dev.doona.android.designsystem.rv.RvSheetBody
+import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
@@ -58,8 +62,9 @@ import dev.doona.android.feature.nodes.rememberRowsComposed
 
 /**
  * DNS 查詢 (doona web's DNS › 查詢, `POST /dns/query`): the name to ask, then the request's settings as settings rows
- * (類型, 上游 with 自動 leaving the pick to `dns.routing`, 略過快取), and 查詢 at the bottom. Each result follows under
- * its name and type: whether the cache answered, the status, the upstream, the route's source and rule, and the time;
+ * (類型, A and AAAA unless [type] picks one; 上游, 依規則 leaving the pick to `dns.routing` unless [upstream] picks one,
+ * absent when honk lists none; each picks in a sheet; 略過快取), and 查詢 at the bottom. Each result follows under
+ * its name and type: whether the cache answered, the status, the resolver that answered, the upstream, the route's source and rule, and the time;
  * then 回答記錄, each answer's data over its owner (when it is not the name asked, as down a CNAME chain), type and TTL.
  * 新增規則 starts a rule from the name; 檢視快取 opens DNS 快取.
  * The keyboard's search key submits as 查詢 does, and either puts the keyboard away, off the result.
@@ -78,7 +83,15 @@ internal fun RvDnsQueryScreen(
     onViewCache: () -> Unit,
     onAddRule: () -> Unit,
     querying: Boolean = false,
+    type: RvDnsPick = RvDnsPick(),
+    upstream: RvDnsPick = RvDnsPick(),
 ) {
+    var pickingType by rememberSaveable { mutableStateOf(false) }
+    var pickingUpstream by rememberSaveable { mutableStateOf(false) }
+    val typeTitle = stringResource(R.string.rv_diag_type)
+    val upstreamTitle = stringResource(R.string.rv_diag_upstream)
+    val allTypes = RV_DNS_TYPES.joinToString(SEPARATOR)
+    val byRule = stringResource(R.string.rv_diag_by_rule)
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val submit = {
@@ -104,9 +117,10 @@ internal fun RvDnsQueryScreen(
                     ),
                 )
                 RvSettingsCard {
-                    // The type and the upstream have no picker yet: doona asks honk for A and AAAA through dns.routing.
-                    RvSettingsRow(stringResource(R.string.rv_diag_type), icon = R.drawable.rv_sym_dns, subtitle = RV_DNS_TYPES.joinToString(SEPARATOR)) {}
-                    RvSettingsRow(stringResource(R.string.rv_diag_upstream), icon = R.drawable.rv_sym_link, subtitle = stringResource(R.string.rv_diag_automatic)) {}
+                    RvSettingsNavRow(typeTitle, R.drawable.rv_sym_dns, { pickingType = true }, type.picked ?: allTypes)
+                    if (upstream.options.isNotEmpty()) {
+                        RvSettingsNavRow(upstreamTitle, R.drawable.rv_sym_link, { pickingUpstream = true }, upstream.picked ?: byRule, subtitleKeepWords = upstream.picked == null)
+                    }
                     RvSwitchRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_bypass_cache), bypass, onChange = onBypass)
                 }
             }
@@ -127,6 +141,25 @@ internal fun RvDnsQueryScreen(
             }
         }
     }
+    PickSheet(pickingType, typeTitle, allTypes, type) { pickingType = false }
+    PickSheet(pickingUpstream, upstreamTitle, byRule, upstream) { pickingUpstream = false }
+}
+
+/** A setting of the query as a sheet of choices: [unpicked] first, then each of [pick]'s options; a tap picks and closes. */
+@Composable
+private fun PickSheet(visible: Boolean, title: String, unpicked: String, pick: RvDnsPick, onDismiss: () -> Unit) {
+    RvSheet(visible, onDismiss, RvSheetHead(title)) {
+        RvSheetBody(null, block = {
+            RvSettingsRadioCard {
+                (listOf(null) + pick.options).forEach { value ->
+                    RvRadioRow(null, value ?: unpicked, value == pick.picked, titleKeepWords = value == null) {
+                        pick.onPick(value)
+                        onDismiss()
+                    }
+                }
+            }
+        })
+    }
 }
 
 @Composable
@@ -136,6 +169,7 @@ private fun Result(result: RvDnsResult, after: @Composable ColumnScope.() -> Uni
         RvCard {
             RvStatRow(stringResource(R.string.rv_diag_cache), cacheText(result.cached))
             RvStatRow(stringResource(R.string.rv_diag_state), result.status)
+            RvStatRow(stringResource(R.string.rv_diag_resolver), result.resolver ?: RV_NO_VALUE, valueKeepWords = false)
             RvStatRow(stringResource(R.string.rv_diag_upstream), result.upstream ?: RV_NO_VALUE, valueKeepWords = false)
             RvStatRow(stringResource(R.string.rv_diag_route_source), result.routeSource.text())
             RvStatRow(stringResource(R.string.rv_diag_route_rule), result.routeRule ?: RV_NO_VALUE, valueKeepWords = false)
@@ -447,5 +481,11 @@ internal const val DNS_OK = "NOERROR"
 /** The key of DNS 查詢's answers as one block. */
 private const val RESULTS = "results"
 
-/** The types DNS 查詢 asks honk for. */
+/** The types DNS 查詢 asks honk for unless one is picked. */
 internal val RV_DNS_TYPES = listOf("A", "AAAA")
+
+/** The types DNS 查詢 offers when honk advertises none. */
+internal val RV_DNS_COMMON_TYPES = listOf("A", "AAAA", "CNAME", "HTTPS", "MX", "NS", "TXT")
+
+/** A setting of DNS 查詢: the value [picked], null for the default, and the [options] its sheet offers beside that. */
+internal class RvDnsPick(val picked: String? = null, val options: List<String> = emptyList(), val onPick: (String?) -> Unit = {})

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -268,6 +269,29 @@ class DiagStepTest {
         compose.waitUntil(TIMEOUT_MS) { shown("a.example") == 0 && stack.size == 2 }
         assertEquals(listOf(selector, selector), honk.calls.filter { it.method == "DELETE" }.map { it.path })
         assertEquals(emptyList<String>(), honk.calls.map { it.path }.filter { it.startsWith("/api/v1/dns/query") })
+    }
+
+    /** DNS 查詢 keeps the type and upstream picked in their sheets, and asks honk for them. */
+    @Test
+    fun theTypeAndUpstreamPickedInTheirSheetsAreAsked() {
+        val upstream = """{"name":"alidns","scheme":"udp","host":"223.5.5.5","port":53,"path_present":false,"source":null}"""
+        honk.on("GET", "/api/v1/capabilities", 200, """{"resources":{"dns_query":{"record_types":["A","MX"]}}}""")
+        honk.on("GET", "/api/v1/x-honk/dns/upstreams", 200, """{"generation_id":"g","upstreams":[$upstream]}""")
+        honk.on("POST", "/api/v1/dns/query?detail=full", 200, """{"results":[]}""")
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsQuery.name))
+        val byRule = context.getString(R.string.rv_diag_by_rule)
+        await(byRule)
+
+        compose.onNodeWithText(context.getString(R.string.rv_diag_type)).performClick()
+        compose.onNodeWithText("MX").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(byRule).performClick()
+        compose.onNodeWithText("alidns").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.rv_rule_edit_domain)).performTextInput("a.example")
+        compose.onNodeWithText(context.getString(R.string.rv_diag_query)).performClick()
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.any { it.method == "POST" } }
+        assertEquals("""{"domain":"a.example","type":["MX"],"upstream":"alidns","cache_mode":"normal"}""", honk.calls.last { it.method == "POST" }.body)
     }
 
     private fun cache(details: String) =

@@ -11,12 +11,16 @@
     <string name="rv_diag_upstream">Upstream</string>
     <string name="rv_diag_automatic">Automatic</string>
     <string name="rv_diag_bypass_cache">Bypass cache</string>
+    <string name="rv_diag_resolver">Resolver</string>
     <string name="rv_diag_view_cache">View cache</string>
     <string name="rv_diag_cache">Cache</string>
     <string name="rv_diag_state">State</string>
     <string name="rv_diag_app">App</string>
     <string name="rv_diag_route_source">Route source</string>
     <string name="rv_diag_route_rule">Route rule</string>
+    <string name="rv_diag_dns_rules">DNS routing rules</string>
+    <string name="rv_diag_picked_upstream">Picked upstream</string>
+    <string name="rv_diag_default_upstream">Default upstream</string>
     <string name="rv_diag_elapsed">Elapsed</string>
     <string name="rv_diag_answers">Answers</string>
     <string name="rv_diag_no_answers">No answers</string>

@@ -64,6 +64,39 @@ class DiagReadsTest {
         assertEquals("c2", refreshed.last().next)
     }
 
+    /** Untouched, DNS 查詢 asks as `dns.routing` picks; a picked type and upstream go in the body; honk names the resolver. */
+    @Test
+    fun theDnsQuerySendsWhatIsPickedAndReadsTheResolver() {
+        val row = """{"type":"MX","cached":true,"resolver":"alidns","upstream":null,"route":{"source":"forced","rule":null},"status":"NOERROR",""" +
+            """"elapsed_ms":1,"question":{"name":"a.example.","type":"MX"},"answers":[]}"""
+        val api = FakeHonk().apply { on("POST", DNS_QUERY, 200, """{"results":[$row]}""") }
+        api.dnsQuery("a.example", bypass = false)
+        assertEquals("""{"domain":"a.example","type":["A","AAAA"],"cache_mode":"normal"}""", api.calls.last().body)
+        val result = api.dnsQuery("a.example", bypass = true, type = "MX", upstream = "alidns").single()
+        assertEquals("""{"domain":"a.example","type":["MX"],"upstream":"alidns","cache_mode":"bypass"}""", api.calls.last().body)
+        assertEquals("alidns", result.resolver)
+
+        api.on("POST", DNS_QUERY, 422, """{"error":{"code":"unsupported_value","message":"Unknown configured DNS target"},"request_id":"r1"}""")
+        assertTrue(runCatching { api.dnsQuery("a.example", bypass = false, upstream = "gone") }.exceptionOrNull() is EngineException)
+    }
+
+    /** The choices are what honk advertises and lists; where it does neither, the common types and no upstream. */
+    @Test
+    fun theDnsQueryOffersHonksTypesAndUpstreams() {
+        val upstream = """{"name":"alidns","scheme":"udp","host":"223.5.5.5","port":53,"path_present":false,"source":null}"""
+        val api = FakeHonk().apply {
+            on("GET", "/api/v1/capabilities", 200, """{"resources":{"dns_query":{"record_types":["A","SRV"]}}}""")
+            on("GET", "/api/v1/x-honk/dns/upstreams", 200, """{"generation_id":"g","upstreams":[$upstream]}""")
+        }
+        val options = api.dnsQueryOptions()
+        assertEquals(listOf("A", "SRV") to listOf("alidns"), options.types to options.upstreams)
+
+        api.on("GET", "/api/v1/capabilities", 200, """{"resources":{}}""")
+        api.on("GET", "/api/v1/x-honk/dns/upstreams", 404, """{"error":{"code":"resource_not_found","message":"No."},"request_id":"r1"}""")
+        val none = api.dnsQueryOptions()
+        assertEquals(RV_DNS_COMMON_TYPES to emptyList<String>(), none.types to none.upstreams)
+    }
+
     /** 流量記錄 follows honk's cursor to the last page; a trace step lists the fields of its `data`, and a null time is none. */
     @Test
     fun theFlowsReadEveryPageAndListTheirStepsData() {
@@ -356,6 +389,7 @@ class DiagReadsTest {
     }
 
     private companion object {
+        const val DNS_QUERY = "/api/v1/dns/query?detail=full"
         const val RETAINED = 600
         const val FLOWS = "/api/v1/flows?limit=1000&detail=full"
         const val AT_TEXT = "2026-08-15T10:00:00.000Z"

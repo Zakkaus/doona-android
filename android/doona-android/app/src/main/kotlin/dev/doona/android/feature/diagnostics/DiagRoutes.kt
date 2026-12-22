@@ -152,12 +152,15 @@ internal fun DiagFlowMapRoute(api: NativeApi, onBack: () -> Unit) {
 @Composable
 private fun flowsRead(api: NativeApi) = diagRead { api.flows() to runCatching { api.flowRecording() }.getOrNull() }
 
-/** DNS 查詢: honk is asked only when 查詢 is pressed. */
+/** DNS 查詢: its choices are read as the page opens; the name is asked only when 查詢 is pressed. */
 @Composable
 private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var domain by rememberSaveable { mutableStateOf("") }
     var bypass by rememberSaveable { mutableStateOf(false) }
+    var type by rememberSaveable { mutableStateOf<String?>(null) }
+    var upstream by rememberSaveable { mutableStateOf<String?>(null) }
+    val options by produceState(RvDnsQueryOptions(), api) { value = withContext(Dispatchers.IO) { api.dnsQueryOptions() } }
     var results by remember { mutableStateOf(emptyList<RvDnsResult>()) }
     var failure by remember { mutableStateOf<ErrorCode?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -166,7 +169,7 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
         val name = domain.trim()
         busy = true
         scope.launch {
-            val answer = withContext(Dispatchers.IO) { runCatching { api.dnsQuery(name, bypass) } }
+            val answer = withContext(Dispatchers.IO) { runCatching { api.dnsQuery(name, bypass, type, upstream.takeIf { it in options.upstreams }) } }
             results = answer.getOrDefault(emptyList())
             failure = answer.exceptionOrNull()?.errorCode()
             busy = false
@@ -185,6 +188,8 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
         onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) },
         onAddRule = { nav.onAddRule(results.firstOrNull()?.domain?.trimEnd('.')) },
         querying = busy,
+        type = RvDnsPick(type, options.types) { type = it },
+        upstream = RvDnsPick(upstream, options.upstreams) { upstream = it },
     )
 }
 

@@ -181,6 +181,7 @@ internal object RvDiagData {
             RvDnsAnswer("youtube-ui.l.google.com.", "A", 300, "142.250.196.206"),
             RvDnsAnswer("youtube-ui.l.google.com.", "A", 300, "142.250.196.238"),
         ),
+        resolver = "googledns",
     )
     val query @Composable get() = listOf(queryA, RvDnsResult(queryA.domain, "AAAA", "TIMEOUT", false, null, byRules, null, 9_962, emptyList()))
 

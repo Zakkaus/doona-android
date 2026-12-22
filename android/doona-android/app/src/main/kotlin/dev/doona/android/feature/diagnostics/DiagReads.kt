@@ -10,6 +10,7 @@ import dev.doona.android.feature.policies.isFallbackRule
 import dev.doona.android.honk.HonkRevisions
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
+import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.OperationAccepted
 import dev.doona.android.honk.OperationStatus
@@ -81,15 +82,31 @@ internal fun NativeApi.flowTarget(id: String): String? {
     return flow.target?.plus(flow.port?.let { ":$it" }.orEmpty())
 }
 
-/** `POST /dns/query?detail=full` (honk sends answers only in full detail) for [domain] in [RV_DNS_TYPES], [bypass] skipping the cache. */
-internal fun NativeApi.dnsQuery(domain: String, bypass: Boolean): List<RvDnsResult> {
+/**
+ * What DNS 查詢 can pick: the record types honk advertises (`dns_query.record_types`; [RV_DNS_COMMON_TYPES] when it lists
+ * none) and its upstreams by name, none when it lists none.
+ */
+internal fun NativeApi.dnsQueryOptions(): RvDnsQueryOptions {
+    val types = runCatching { (capabilities().resources["dns_query"] as? JsonObject)?.get("record_types") as? JsonArray }.getOrNull()
+    return RvDnsQueryOptions(
+        types.orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.ifEmpty { RV_DNS_COMMON_TYPES },
+        runCatching { NativeRouting(this).dnsUpstreams().upstreams.map { it.name } }.getOrDefault(emptyList()),
+    )
+}
+
+/**
+ * `POST /dns/query?detail=full` (honk sends answers only in full detail) for [domain], [bypass] skipping the cache. It asks
+ * for [type], or without one for [RV_DNS_TYPES], at [upstream], or without one as `dns.routing` picks.
+ */
+internal fun NativeApi.dnsQuery(domain: String, bypass: Boolean, type: String? = null, upstream: String? = null): List<RvDnsResult> {
     val body = buildJsonObject {
         put("domain", domain)
-        put("type", buildJsonArray { RV_DNS_TYPES.forEach { add(JsonPrimitive(it)) } })
+        put("type", buildJsonArray { (type?.let(::listOf) ?: RV_DNS_TYPES).forEach { add(JsonPrimitive(it)) } })
+        upstream?.let { put("upstream", it) }
         put("cache_mode", if (bypass) "bypass" else "normal")
     }
     return read("POST", "/api/v1/dns/query?detail=full", DnsQueryDto.serializer(), Json.encodeToString(JsonObject.serializer(), body)).results.map { r ->
-        RvDnsResult(r.question.name, r.type, r.status, r.cached, r.upstream, RvLabel.Text(r.route.source), r.route.rule, r.elapsedMs, r.answers.map { it.toAnswer(r.question.name) })
+        RvDnsResult(r.question.name, r.type, r.status, r.cached, r.upstream, dnsRouteSource(r.route.source), r.route.rule, r.elapsedMs, r.answers.map { it.toAnswer(r.question.name) }, r.resolver)
     }
 }
 
@@ -281,6 +298,14 @@ internal class RvDnsLogPage(val records: List<RvDnsLogRecord>, val retained: Int
 /** What `GET /dns/cache` gives: the entries and the usage (null when honk reports none). */
 internal class RvDnsCache(val entries: List<RvDnsCacheEntry>, val usage: RvDnsCacheUsage?, val details: Boolean = false, val removable: Boolean = false)
 
+/** What picked a query's upstream, as honk's `route.source` names it. */
+private fun dnsRouteSource(source: String): RvLabel = token(
+    source,
+    "dns.routing" to R.string.rv_diag_dns_rules,
+    "forced" to R.string.rv_diag_picked_upstream,
+    "default" to R.string.rv_diag_default_upstream,
+)
+
 /** honk's [value] in doona's word when [known] names it, else as honk writes it. */
 private fun token(value: String, vararg known: Pair<String, Int>): RvLabel = known.firstOrNull { it.first == value }?.let { RvLabel.Res(it.second) } ?: RvLabel.Text(value)
 
@@ -391,6 +416,7 @@ private class DnsResultDto(
     val type: String,
     val cached: Boolean,
     val upstream: String? = null,
+    val resolver: String? = null,
     val route: DnsRouteDto,
     val status: String,
     @SerialName("elapsed_ms") val elapsedMs: Int,
@@ -415,7 +441,7 @@ private class DnsRecordDto(
     val answers: List<DnsAnswerDto> = emptyList(),
 ) {
     fun toRecord() = RvDnsLogRecord(
-        question.name, question.type, src, status, cached, upstream, RvLabel.Text(route.source), route.rule, elapsedMs, epochMs(observedAt),
+        question.name, question.type, src, status, cached, upstream, dnsRouteSource(route.source), route.rule, elapsedMs, epochMs(observedAt),
         answers.map { it.toAnswer(question.name) },
     )
 }

@@ -6,6 +6,7 @@ import dev.doona.android.feature.diagnostics.RvDnsCacheScreen
 import dev.doona.android.feature.diagnostics.RvDnsCacheUsage
 import dev.doona.android.feature.diagnostics.RvDnsLogRecord
 import dev.doona.android.feature.diagnostics.RvDnsLogScreen
+import dev.doona.android.feature.diagnostics.RvDnsPick
 import dev.doona.android.feature.diagnostics.RvDnsQueryScreen
 import dev.doona.android.feature.diagnostics.RvDnsRecordScreen
 import dev.doona.android.feature.diagnostics.RvDnsResult
@@ -36,7 +37,19 @@ internal fun RvFlowMapSample(byDevice: Boolean = false) = RvFlowMapScreen(RvDiag
 
 @Composable
 internal fun RvDnsQuerySample(results: List<RvDnsResult> = RvDiagData.query) =
-    RvDnsQueryScreen("www.youtube.com", {}, bypass = false, onBypass = {}, results, banner = null, onQuery = {}, onBack = {}, onViewCache = {}, onAddRule = {})
+    RvDnsQueryScreen(
+        "www.youtube.com",
+        {},
+        bypass = false,
+        onBypass = {},
+        results,
+        banner = null,
+        onQuery = {},
+        onBack = {},
+        onViewCache = {},
+        onAddRule = {},
+        upstream = RvDnsPick(options = listOf("alidns", "googledns")),
+    )
 
 @Composable
 internal fun RvDnsCacheSample() = RvDnsCacheScreen(RvDiagData.cache, RvDiagData.CACHE_ENTRIES.toLong(), banner = null, clearing = false, onClear = {}, onBack = {})

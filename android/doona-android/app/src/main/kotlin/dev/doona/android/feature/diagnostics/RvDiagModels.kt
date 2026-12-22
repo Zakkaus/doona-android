@@ -82,7 +82,11 @@ internal class RvCoverage(val scope: RvLabel, val value: RvLabel)
 @Immutable
 internal class RvDnsAnswer(val owner: String?, val type: String, val ttl: Long, val data: String)
 
-/** One result of `POST /dns/query`: a type's status, the cache, the upstream, the route and the answers. */
+/** What DNS 查詢 can pick: the record types, and the upstreams by name. */
+@Immutable
+internal class RvDnsQueryOptions(val types: List<String> = RV_DNS_COMMON_TYPES, val upstreams: List<String> = emptyList())
+
+/** One result of `POST /dns/query`: a type's status, the cache, the resolver, the upstream, the route and the answers. */
 @Immutable
 internal class RvDnsResult(
     val domain: String,
@@ -94,6 +98,7 @@ internal class RvDnsResult(
     val routeRule: String?,
     val elapsedMs: Int,
     val answers: List<RvDnsAnswer>,
+    val resolver: String? = null,
 )
 
 /**
