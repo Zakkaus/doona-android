@@ -40,7 +40,8 @@ internal fun interface AfterSwitch {
 
 /**
  * While [enabled], closes connections open before the change: all for a mode change, or those left behind by a group
- * switch. Cleanup runs in [scope] so leaving the page does not stop it.
+ * switch. honk lists only the newest 1,000, so older ones stay open once those listed hold none to close. Cleanup runs
+ * in [scope] so leaving the page does not stop it.
  */
 internal class CloseSwitched(
     api: NativeApi,

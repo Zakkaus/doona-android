@@ -171,7 +171,7 @@ internal class SettingsViewModel(
         load()
     }
 
-    /** Follows a GeoIP/GeoSite update to the end. honk downloads directly unless the configuration selects another route. */
+    /** Follows a GeoIP/GeoSite update to the end. honk downloads by the configuration's download route. */
     fun updateGeo() {
         if (geoJob?.isActive == true) return
         geoJob = viewModelScope.launch {

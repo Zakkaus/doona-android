@@ -254,7 +254,7 @@ internal class GeoDataViewModel(
         if (confirmedByRead) local.update { if (it.readFailure == null && !it.changed) it.copy(saved = true) else it }
     }
 
-    /** Starts a GeoIP/GeoSite update unless one is running. honk uses the configured download route, direct by default. */
+    /** Starts a GeoIP/GeoSite update unless one is running. honk downloads by the configuration's download route. */
     fun update() {
         val state = local.value
         if (state.updating || state.details?.canUpdate == false) return

@@ -104,7 +104,16 @@ internal object RvLicenses {
     fun rest(assets: AssetManager): List<RvLicense> = rows(assets).second
 
     /** The index read once a process: the licences page, 其他元件 and each text ask again for it. */
-    @Volatile private var read: Pair<List<RvLicense>, List<RvLicense>>? = null
+    @Volatile var read: Pair<List<RvLicense>, List<RvLicense>>? = null
+        private set
+
+    /** The text opened last, so a page made again after a rotation has it, and its scroll position, at once. */
+    @Volatile private var opened: Pair<RvLicense, List<String>>? = null
+
+    fun openedText(license: RvLicense): List<String>? = opened?.takeIf { it.first === license }?.second
+
+    fun paragraphs(assets: AssetManager, license: RvLicense): List<String> =
+        openedText(license) ?: rvParagraphs(license.text(assets)).also { opened = license to it }
 
     /** The curated rows ([all]) and 其他元件's ([rest]) from one read of the index. */
     fun rows(assets: AssetManager): Pair<List<RvLicense>, List<RvLicense>> = read ?: parse(assets).also { read = it }
@@ -153,7 +162,7 @@ internal fun rvBrandMarks(): RvLicense = RvLicense(
 @Composable
 internal fun rvLicenseEntries(): List<RvLicense>? {
     val assets = LocalContext.current.assets
-    val rows by produceState<Pair<List<RvLicense>, List<RvLicense>>?>(null, assets) {
+    val rows by produceState(RvLicenses.read, assets) {
         value = withContext(Dispatchers.IO) { RvLicenses.rows(assets) }
     }
     val (curated, rest) = rows ?: return null
@@ -203,8 +212,8 @@ internal fun RvLicenseText(license: RvLicense, onBack: () -> Unit) {
     val assets = LocalContext.current.assets
     val notice = license.notice?.let { stringResource(it) }
     val paragraphs = if (notice == null) {
-        val loaded by produceState(emptyList<String>(), assets, license) {
-            value = withContext(Dispatchers.IO) { rvParagraphs(license.text(assets)) }
+        val loaded by produceState(RvLicenses.openedText(license).orEmpty(), assets, license) {
+            value = withContext(Dispatchers.IO) { RvLicenses.paragraphs(assets, license) }
         }
         loaded
     } else {

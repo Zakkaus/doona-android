@@ -20,6 +20,7 @@ import dev.doona.android.data.settings.ThemeAppearance
 import dev.doona.android.data.settings.ThemeMode
 import dev.doona.android.data.settings.UpdateCheck
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.designsystem.rv.rvSystemSchemes
 import dev.doona.android.engine.BuildInfo
 import dev.doona.android.engine.Engine
@@ -298,7 +299,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
     }
     entry<LicensesKey> { key -> RvLicensesScreen(onOpen = { backStack.push(LicenseTextKey(it)) }, onBack = { backStack.pop(key) }, onOthers = { backStack.push(OtherLicensesKey) }) }
     entry<OtherLicensesKey> { key -> RvLicensesScreen(onOpen = { backStack.push(LicenseTextKey(it)) }, onBack = { backStack.pop(key) }, others = true) }
-    entry<LicenseTextKey> { key -> rvLicenseEntries()?.let { RvLicenseText(it[key.index], onBack = { backStack.pop(key) }) } }
+    entry<LicenseTextKey> { key ->
+        val back: () -> Unit = { backStack.pop(key) }
+        rvLicenseEntries()?.let { RvLicenseText(it[key.index], onBack = back) } ?: RvSettingsPage("", onBack = back) {}
+    }
 }
 
 @Composable

@@ -16,8 +16,8 @@ import dev.doona.android.feature.model.RvGeoInterval
 /**
  * GeoIP/GeoSite 自動更新, titled as its row: a page of 設定's 更新 group (owner, 2026-11-26 07:13, q-p6a-geointerval), laid out
  * as 日誌等級: the large title, one card of the three intervals as radio rows, 每天 over 預設
- * (honk's own schedule; owner, 2026-11-26, q-k4-geodefault), and a footer. Asset downloads are direct by default;
- * the configuration can select another route. [selected] is honk's schedule; a choice goes to
+ * (honk's own schedule; owner, 2026-11-26, q-k4-geodefault), and a footer. The files come by the
+ * configuration's download route, direct in the App's initial configuration. [selected] is honk's schedule; a choice goes to
  * [onSelect]. A custom schedule checks no row and says so above the footer, and a preset replaces it; an unavailable
  * one says so and draws the rows disabled. Null, honk did not answer: the rows are drawn disabled with none
  * chosen, and the footer reads [unread], 未連線 with the VPN off (owner, 2026-11-26, q-k4-geooffline).
