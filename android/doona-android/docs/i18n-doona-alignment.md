@@ -81,7 +81,7 @@ Scope: `android/doona-android` English, Traditional Chinese (zh-TW) and Simplifi
 | Geodata | Update GeoData | 地理資料 | 地理数据 | `settings.geodata` | `rv_diag_operation_geodata_update` |
 | Config section | include block | 區段 | 区段 | `config.newSourceHelp` | `rv_config_file_not_included` |
 
-74 concepts. Rows whose only Android use is an approved RV zh-TW screen are marked
+70 concepts. Rows whose only Android use is an approved RV zh-TW screen are marked
 **owner check** and were not changed. `rule set` and `reject` exist in neither product;
 `per-app` exists only in the app.
 
