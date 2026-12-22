@@ -42,7 +42,7 @@
     <string name="rv_diag_median">中位數</string>
     <string name="rv_diag_cache_hit_rate">快取命中率</string>
     <string name="rv_diag_failure_rate">失敗率</string>
-    <string name="rv_diag_open_dns_configuration">開啟 DNS 設定檔</string>
+    <string name="rv_diag_open_dns_configuration">開啟 DNS 設定</string>
     <string name="rv_diag_outcomes">回應結果</string>
     <string name="rv_diag_from_the_cache">快取命中</string>
     <string name="rv_diag_cached">快取</string>
@@ -63,7 +63,7 @@
     <string name="rv_diag_traffic_path">流量路徑</string>
     <string name="rv_diag_observation_coverage">觀測涵蓋範圍</string>
     <string name="rv_diag_recording_settings">記錄設定</string>
-    <string name="rv_diag_recording_help">自動：進入記錄頁面時開始，最後一次讀取約一分鐘後停止。\n開啟：沒有查看時，也在背景持續記錄。\n重新載入設定檔或強制停止 App 後，恢復預設值。</string>
+    <string name="rv_diag_recording_help">自動：進入記錄頁面時開始，最後一次讀取約一分鐘後停止。\n開啟：沒有檢視時，也在背景持續記錄。\n重新載入設定檔或強制停止 App 後，恢復預設值。</string>
     <string name="rv_diag_recording_active">記錄中</string>
     <string name="rv_diag_recording_idle">未記錄</string>
     <string name="rv_diag_recording_records">保留筆數</string>

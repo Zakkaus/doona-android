@@ -84,8 +84,8 @@ It does not extract these fields from log text or collect new traffic data.
 Subscription links, tokens, credentials and raw payloads are not export options.
 
 A report can also include a GitHub link that fills in the bug form with the doona version, the Android
-version and the phone's maker and model. It carries no events or failure context. No network request is
-made; the reporter completes the remaining fields and attaches the ZIP on GitHub.
+version and SDK level, and the phone's maker and model. It carries no events or failure context. Building the link
+makes no network request; tapping it opens the browser, where the reporter completes the remaining fields and attaches the ZIP on GitHub.
 
 ## Icons and flags
 
