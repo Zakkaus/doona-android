@@ -29,10 +29,18 @@ internal data class ResolvedAppPolicy(val mode: Int, val uids: IntArray, val unk
             if (perApp.policy == AppPolicy.All) {
                 return ResolvedAppPolicy(MODE_NONE, IntArray(0), unknownDirect = false)
             }
-            val uids = (perApp.packages - selfPackage).mapNotNullTo(sortedSetOf(), uidOf).toIntArray()
+            val uids = (perApp.packages - selfPackage).mapNotNullTo(sortedSetOf(), uidOf)
             return when (perApp.policy) {
-                AppPolicy.ExceptListed -> ResolvedAppPolicy(MODE_BYPASS_LISTED, uids, unknownDirect = false)
-                AppPolicy.OnlyListed -> uids.takeIf { it.isNotEmpty() }?.let { ResolvedAppPolicy(MODE_PROXY_ONLY_LISTED, it, unknownDirect = false) }
+                AppPolicy.ExceptListed -> ResolvedAppPolicy(MODE_BYPASS_LISTED, uids.toIntArray(), unknownDirect = false)
+
+                AppPolicy.OnlyListed -> {
+                    if (uids.isEmpty()) return null
+                    // Android performs both strict Private DNS steps on behalf of all apps.
+                    uids.add(1073) // AID_NETWORK_STACK: provider hostname lookup
+                    uids.add(1051) // AID_DNS: DNS over TLS
+                    ResolvedAppPolicy(MODE_PROXY_ONLY_LISTED, uids.toIntArray(), unknownDirect = false)
+                }
+
                 AppPolicy.All -> ResolvedAppPolicy(MODE_NONE, IntArray(0), unknownDirect = false)
             }
         }

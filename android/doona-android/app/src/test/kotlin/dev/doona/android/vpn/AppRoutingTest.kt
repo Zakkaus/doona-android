@@ -11,6 +11,7 @@ class AppRoutingTest {
     private val uids = mapOf(
         "org.mozilla.firefox" to 10101,
         "com.example.chat" to 10102,
+        "com.android.networkstack" to 1073,
         SELF to 10099,
     )
 
@@ -34,10 +35,18 @@ class AppRoutingTest {
     }
 
     @Test
-    fun onlyListedProxiesOnlyInstalledListedUidsAndKeepsUnknownOnHonkPolicy() {
+    fun onlyListedIncludesInstalledListedAppsAndPrivateDnsUids() {
         assertEquals(
-            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(10102), unknownDirect = false),
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(1051, 1073, 10102), unknownDirect = false),
             resolve(AppPolicy.OnlyListed, "com.example.chat", SELF, "gone.app"),
+        )
+    }
+
+    @Test
+    fun onlyListedDoesNotDuplicateAnExplicitlyListedResolverUid() {
+        assertEquals(
+            ResolvedAppPolicy(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, intArrayOf(1051, 1073), unknownDirect = false),
+            resolve(AppPolicy.OnlyListed, "com.android.networkstack"),
         )
     }
 

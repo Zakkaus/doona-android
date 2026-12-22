@@ -276,7 +276,7 @@ class ServiceEngineTest {
         engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("a"))).getOrThrow()
         connected()
         assertEquals(listOf("replaceAppRoutingPolicy", "start"), core.events)
-        assertEquals(listOf(10100), core.appPolicies.single().uids)
+        assertEquals(listOf(1051, 1073, 10100), core.appPolicies.single().uids)
     }
 
     @Test

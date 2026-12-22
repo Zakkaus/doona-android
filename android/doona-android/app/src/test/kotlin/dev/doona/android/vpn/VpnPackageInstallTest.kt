@@ -77,6 +77,8 @@ class VpnPackageInstallTest {
     @Test
     @Config(shadows = [DoonaVpnServiceGatesTest.FromFdParcelFileDescriptor::class])
     fun connectingWithLockdownAlreadyOnRefusesAppDirect() = withService { service ->
+        install(LISTED, 10201)
+        savePolicy(AppPolicy.OnlyListed, setOf(LISTED))
         app.underlyingRef.set(ShadowNetwork.newInstance(77))
         val policy = Shadow.extract<TestVpnPolicy>(service).apply {
             alwaysOn = true
@@ -84,6 +86,7 @@ class VpnPackageInstallTest {
         }
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
         awaitSession { it.status is Status.Running }
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_PROXY_ONLY_LISTED, listOf(1051, 1073, 10201), false), app.core.appPolicies.last())
         assertFalse(service.protector.protectFor(42, SocketProtector.PURPOSE_APP_DIRECT))
 
         policy.lockdown = false
@@ -194,6 +197,7 @@ class VpnPackageInstallTest {
 
     private fun assertHotSyncOnInstall(policy: AppPolicy, expectedMode: Int, unknownDirect: Boolean) = withService { service ->
         val existing = "com.example.existing"
+        val existingUids = if (policy == AppPolicy.OnlyListed) listOf(1051, 1073, 10101) else listOf(10101)
         val unlisted = "com.example.unlisted"
         install(existing, 10101)
         savePolicy(policy, setOf(existing, LISTED))
@@ -211,14 +215,14 @@ class VpnPackageInstallTest {
         awaitPolicies(beforePolicies + 1)
         assertEquals("no TUN rebuild on package install", 1, app.establishCalls)
         assertEquals(running.generation, engine.controller.session.value.generation)
-        assertEquals(FakeCore.AppPolicyCall(expectedMode, listOf(10101, 10201), unknownDirect), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(expectedMode, existingUids + 10201, unknownDirect), app.core.appPolicies.last())
 
         // Removing one of two listed packages hot-updates UIDs without rebuilding TUN.
         shadowOf(app.packageManager).removePackage(LISTED)
         packageEvent(Intent.ACTION_PACKAGE_REMOVED, LISTED)
         awaitPolicies(beforePolicies + 2)
         assertEquals(1, app.establishCalls)
-        assertEquals(FakeCore.AppPolicyCall(expectedMode, listOf(10101), unknownDirect), app.core.appPolicies.last())
+        assertEquals(FakeCore.AppPolicyCall(expectedMode, existingUids, unknownDirect), app.core.appPolicies.last())
     }
 
     private fun install(name: String, uid: Int) {
