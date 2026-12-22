@@ -80,6 +80,23 @@ class DiagReadsTest {
         assertTrue(runCatching { api.dnsQuery("a.example", bypass = false, upstream = "gone") }.exceptionOrNull() is EngineException)
     }
 
+    /** honk's `route.source` reads in doona's words, and one it has no word for stays as honk writes it. */
+    @Test
+    fun theRouteSourceOfAQueryAndARecordReadsInWords() {
+        fun row(source: String) = """{"type":"A","cached":false,"route":{"source":"$source","rule":null},"status":"NOERROR",""" +
+            """"elapsed_ms":1,"question":{"name":"a.example.","type":"A"},"answers":[]}"""
+        val rows = listOf("dns.routing", "forced", "default", "hosts").joinToString(",", transform = ::row)
+        val api = FakeHonk().apply {
+            on("POST", DNS_QUERY, 200, """{"results":[$rows]}""")
+            on("GET", "/api/v1/dns/log?limit=200", 200, page(null, "a.example."))
+        }
+        assertEquals(
+            listOf(RvLabel.Res(R.string.rv_diag_dns_rules), RvLabel.Res(R.string.rv_diag_picked_upstream), RvLabel.Res(R.string.rv_diag_default_upstream), RvLabel.Text("hosts")),
+            api.dnsQuery("a.example", bypass = false).map { it.routeSource },
+        )
+        assertEquals(RvLabel.Res(R.string.rv_diag_dns_rules), api.dnsLog().records.single().routeSource)
+    }
+
     /** The choices are what honk advertises and lists; where it does neither, the common types and no upstream. */
     @Test
     fun theDnsQueryOffersHonksTypesAndUpstreams() {
