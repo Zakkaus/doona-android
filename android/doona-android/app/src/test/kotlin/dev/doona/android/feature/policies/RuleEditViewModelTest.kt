@@ -104,6 +104,34 @@ class RuleEditViewModelTest {
         assertEquals("    domain(suffix: edited.example) -> direct", written()[66])
     }
 
+    @Test
+    fun aRefusedApplyRetriesTheDraftEditedWhileItRan() = runTest {
+        val path = "/api/v1/config/sources/source-main"
+        lateinit var vm: RuleEditViewModel
+        var edit = false
+        val api = object : NativeApi {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (method == "PUT" && edit) {
+                    edit = false
+                    vm.change(checkNotNull(vm.uiState.value.draft).copy(value = "later.example"))
+                }
+                return honk.call(method, path, body, headers)
+            }
+        }
+        honk.on("PUT", path, 503, HonkFixtures.body("errors/snapshot-unavailable"))
+        vm = RuleEditViewModel(api, "traffic:4", io = io)
+        vm.change(checkNotNull(vm.uiState.value.draft).copy(value = "first.example"))
+        edit = true
+        vm.apply()
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.writeFailure)
+
+        honk.on("PUT", path, 202, HonkFixtures.body("config-replace/queued"))
+        vm.retryWrite()
+        advanceUntilIdle()
+        assertEquals("    domain(suffix: later.example) -> direct", written()[66])
+    }
+
     private fun rules(generation: Int) = HonkFixtures.body("rules/rv-sample-hand")
         .replace("generation-42", "generation-$generation").replace("traffic:", "instance:$generation:rule:")
 

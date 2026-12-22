@@ -92,7 +92,7 @@ internal class RuleEditViewModel(
     fun apply() {
         val draft = state.value.draft?.takeUnless { state.value.at?.sourceOnly == true } ?: return
         if (ruleId == null) return write(inserting = draft)
-        write { config, read ->
+        write(applying = draft) { config, read ->
             val rule = rule(read) ?: throw EngineException(ErrorCode.NotFound)
             val line = statementAt(config, rule.source)
             val code = line.code
@@ -131,7 +131,7 @@ internal class RuleEditViewModel(
     }
 
     /** Writes [edit]'s file; once honk took it the page leaves, or reads the rule again at [moveTo]. */
-    private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, inserting: RvRuleDraft? = null, edit: ((HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>)? = null) {
+    private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, inserting: RvRuleDraft? = null, applying: RvRuleDraft? = null, edit: ((HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>)? = null) {
         snapshot ?: return
         failedWrite = null
         state.update { it.copy(writeFailure = null, writing = true) }
@@ -166,10 +166,10 @@ internal class RuleEditViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                failedWrite = if (inserting != null) {
+                failedWrite = if (inserting != null || (applying != null && state.value.draft != applying)) {
                     ::apply
                 } else {
-                    { write(moveTo, snapshot, candidate, edit = edit) }
+                    { write(moveTo, snapshot, candidate, applying = applying, edit = edit) }
                 }
                 state.update { it.copy(writeFailure = error.errorCode()) }
             } finally {
