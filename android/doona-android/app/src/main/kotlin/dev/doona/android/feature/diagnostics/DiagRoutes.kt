@@ -152,7 +152,10 @@ internal fun DiagFlowMapRoute(api: NativeApi, onBack: () -> Unit) {
 @Composable
 private fun flowsRead(api: NativeApi) = diagRead { api.flows() to runCatching { api.flowRecording() }.getOrNull() }
 
-/** DNS 查詢: its choices are read as the page opens; the name is asked only when 查詢 is pressed. */
+/**
+ * DNS 查詢: its choices are read as the page opens, and again when a query's outcome changes; the name is asked only when
+ * 查詢 is pressed.
+ */
 @Composable
 private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -160,16 +163,19 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     var bypass by rememberSaveable { mutableStateOf(false) }
     var type by rememberSaveable { mutableStateOf<String?>(null) }
     var upstream by rememberSaveable { mutableStateOf<String?>(null) }
-    val options by produceState(RvDnsQueryOptions(), api) { value = withContext(Dispatchers.IO) { api.dnsQueryOptions() } }
     var results by remember { mutableStateOf(emptyList<RvDnsResult>()) }
     var failure by remember { mutableStateOf<ErrorCode?>(null) }
+    val options by produceState(RvDnsQueryOptions(), api, failure, results.isEmpty()) {
+        val last = value
+        value = withContext(Dispatchers.IO) { api.dnsQueryOptions(last) }
+    }
     var busy by remember { mutableStateOf(false) }
     val query = query@{
         if (busy) return@query
         val name = domain.trim()
         busy = true
         scope.launch {
-            val answer = withContext(Dispatchers.IO) { runCatching { api.dnsQuery(name, bypass, type, upstream.takeIf { it in options.upstreams }) } }
+            val answer = withContext(Dispatchers.IO) { runCatching { api.dnsQuery(name, bypass, type, upstream) } }
             results = answer.getOrDefault(emptyList())
             failure = answer.exceptionOrNull()?.errorCode()
             busy = false

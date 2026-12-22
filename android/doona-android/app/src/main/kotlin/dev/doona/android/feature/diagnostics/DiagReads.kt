@@ -84,13 +84,14 @@ internal fun NativeApi.flowTarget(id: String): String? {
 
 /**
  * What DNS 查詢 can pick: the record types honk advertises (`dns_query.record_types`; [RV_DNS_COMMON_TYPES] when it lists
- * none) and its upstreams by name, none when it lists none.
+ * none) and its upstreams by name, none when it lists none. A list whose read fails stays as [last] had it.
  */
-internal fun NativeApi.dnsQueryOptions(): RvDnsQueryOptions {
-    val types = runCatching { (capabilities().resources["dns_query"] as? JsonObject)?.get("record_types") as? JsonArray }.getOrNull()
+internal fun NativeApi.dnsQueryOptions(last: RvDnsQueryOptions = RvDnsQueryOptions()): RvDnsQueryOptions {
+    val types = runCatching { (capabilities().resources["dns_query"] as? JsonObject)?.get("record_types") as? JsonArray }
+        .map { list -> list.orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.ifEmpty { RV_DNS_COMMON_TYPES } }
     return RvDnsQueryOptions(
-        types.orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.ifEmpty { RV_DNS_COMMON_TYPES },
-        runCatching { NativeRouting(this).dnsUpstreams().upstreams.map { it.name } }.getOrDefault(emptyList()),
+        types.getOrDefault(last.types),
+        runCatching { NativeRouting(this).dnsUpstreams().upstreams.map { it.name } }.getOrDefault(last.upstreams),
     )
 }
 

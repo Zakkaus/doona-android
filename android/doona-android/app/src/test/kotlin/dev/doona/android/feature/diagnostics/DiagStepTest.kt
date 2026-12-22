@@ -7,13 +7,17 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -34,6 +38,7 @@ import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeApi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -294,6 +299,81 @@ class DiagStepTest {
         assertEquals("""{"domain":"a.example","type":["MX"],"upstream":"alidns","cache_mode":"normal"}""", honk.calls.last { it.method == "POST" }.body)
     }
 
+    /** A picked upstream honk lists no more stays on its row and is still the one asked. */
+    @Test
+    fun aPickedUpstreamNoLongerListedIsStillShownAndAsked() {
+        honk.on("GET", UPSTREAMS, 200, upstreams("alidns"))
+        honk.on("POST", QUERY, 200, """{"results":[]}""")
+        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onDnsRecord = {}, onDnsCacheEntry = { _, _ -> }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            RvTheme(rvSystemScheme(false), false) { DiagPageRoute(honk, RvDiagPageKind.DnsQuery, nav, onBack = {}) }
+        }
+        val byRule = context.getString(R.string.rv_diag_by_rule)
+        await(byRule)
+        compose.onNodeWithText(byRule).performClick()
+        compose.onNodeWithText("alidns").performClick()
+        compose.waitForIdle()
+
+        // A rotation keeps the pick and reads the choices again.
+        honk.on("GET", UPSTREAMS, 200, upstreams())
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.count { it.path == UPSTREAMS } == 2 }
+        assertEquals(1, shown("alidns"))
+        ask("a.example")
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.any { it.method == "POST" } }
+        assertEquals("""{"domain":"a.example","type":["A","AAAA"],"upstream":"alidns","cache_mode":"normal"}""", honk.calls.last { it.method == "POST" }.body)
+    }
+
+    /** The choices are read again as a query's outcome changes, and a read that fails keeps the lists shown. */
+    @Test
+    fun theChoicesAreReadAgainAsTheOutcomeChangesAndAFailedReadKeepsThem() {
+        val down = """{"error":{"code":"unavailable","message":"m"}}"""
+        honk.on("GET", UPSTREAMS, 503, down)
+        honk.on("POST", QUERY, 200, answer("192.0.2.1"))
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsQuery.name))
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.any { it.path == UPSTREAMS } }
+
+        honk.on("GET", UPSTREAMS, 200, upstreams("alidns"))
+        ask("a.example")
+        await(context.getString(R.string.rv_diag_by_rule))
+
+        honk.on("GET", UPSTREAMS, 503, down)
+        honk.on("POST", QUERY, 400, """{"error":{"code":"invalid_request","message":"m"}}""")
+        val reads = honk.calls.count { it.path == UPSTREAMS }
+        compose.onNodeWithText(context.getString(R.string.rv_diag_query)).performClick()
+        await(context.getString(R.string.rv_diag_query_failed))
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.count { it.path == UPSTREAMS } > reads }
+        compose.waitForIdle()
+        assertEquals(1, shown(context.getString(R.string.rv_diag_by_rule)))
+    }
+
+    /** An answer's data, however long, is shown whole. */
+    @Test
+    fun aLongAnswerIsShownWhole() {
+        val data = "v=DKIM1; k=rsa; p=" + "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A".repeat(12)
+        honk.on("POST", QUERY, 200, answer(data))
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsQuery.name))
+        ask("a.example")
+        await(data)
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(data, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse(layouts.single().hasVisualOverflow)
+    }
+
+    private fun ask(domain: String) {
+        compose.onNodeWithText(context.getString(R.string.rv_rule_edit_domain)).performTextInput(domain)
+        compose.onNodeWithText(context.getString(R.string.rv_diag_query)).performClick()
+    }
+
+    private fun upstreams(vararg names: String) = names.joinToString(",", """{"generation_id":"g","upstreams":[""", "]}") {
+        """{"name":"$it","scheme":"udp","host":"223.5.5.5","port":53,"path_present":false,"source":null}"""
+    }
+
+    private fun answer(data: String) =
+        """{"results":[{"type":"TXT","cached":false,"route":{"source":"dns.routing","rule":null},"status":"NOERROR","elapsed_ms":1,""" +
+            """"question":{"name":"a.example.","type":"TXT"},"answers":[{"name":"a.example.","type":"TXT","ttl":60,"data":"$data"}]}]}"""
+
     private fun cache(details: String) =
         """{"coverage":{"positive":true,"negative":true,"persistent":false},"next_cursor":null,"entries":[{"domain":"a.example.","type":"A","status":"NOERROR",""" +
             """"expires_at":"2999-01-01T00:00:00Z","stale_until":null$details}]}"""
@@ -306,6 +386,8 @@ class DiagStepTest {
 
     private companion object {
         const val FIRST = "/api/v1/dns/log?limit=200"
+        const val UPSTREAMS = "/api/v1/x-honk/dns/upstreams"
+        const val QUERY = "/api/v1/dns/query?detail=full"
         val LOG = DiagPageKey(RvDiagPageKind.DnsLog.name)
         const val TIMEOUT_MS = 5_000L
         const val REFRESH_WINDOW_MS = 6_000L

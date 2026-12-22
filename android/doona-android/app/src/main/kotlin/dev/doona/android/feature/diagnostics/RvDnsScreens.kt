@@ -55,6 +55,7 @@ import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvSwitchRow
 import dev.doona.android.designsystem.rv.RvTextField
+import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.feature.model.text
@@ -63,9 +64,9 @@ import dev.doona.android.feature.nodes.rememberRowsComposed
 /**
  * DNS 查詢 (doona web's DNS › 查詢, `POST /dns/query`): the name to ask, then the request's settings as settings rows
  * (類型, A and AAAA unless [type] picks one; 上游, 依規則 leaving the pick to `dns.routing` unless [upstream] picks one,
- * absent when honk lists none; each picks in a sheet; 略過快取), and 查詢 at the bottom. Each result follows under
+ * absent when honk lists none and none is picked; each picks in a sheet; 略過快取), and 查詢 at the bottom. Each result follows under
  * its name and type: whether the cache answered, the status, the resolver that answered, the upstream, the route's source and rule, and the time;
- * then 回答記錄, each answer's data over its owner (when it is not the name asked, as down a CNAME chain), type and TTL.
+ * then 回答記錄, each answer's whole data over its owner (when it is not the name asked, as down a CNAME chain), type and TTL.
  * 新增規則 starts a rule from the name; 檢視快取 opens DNS 快取.
  * The keyboard's search key submits as 查詢 does, and either puts the keyboard away, off the result.
  * [onQuery] is null with no name to ask; while a query runs ([querying]) 查詢 shows it is busy and takes no second tap.
@@ -118,7 +119,7 @@ internal fun RvDnsQueryScreen(
                 )
                 RvSettingsCard {
                     RvSettingsNavRow(typeTitle, R.drawable.rv_sym_dns, { pickingType = true }, type.picked ?: allTypes)
-                    if (upstream.options.isNotEmpty()) {
+                    if (upstream.options.isNotEmpty() || upstream.picked != null) {
                         RvSettingsNavRow(upstreamTitle, R.drawable.rv_sym_link, { pickingUpstream = true }, upstream.picked ?: byRule, subtitleKeepWords = upstream.picked == null)
                     }
                     RvSwitchRow(R.drawable.rv_sym_sync_alt, stringResource(R.string.rv_diag_bypass_cache), bypass, onChange = onBypass)
@@ -191,7 +192,7 @@ private fun Answers(answers: List<RvDnsAnswer>, asked: String, status: String, a
                 answers.forEach { a ->
                     val owner = a.owner?.takeUnless { it.equals(asked, ignoreCase = true) }
                     val line = listOfNotNull(owner, a.type, stringResource(R.string.rv_diag_ttl, a.ttl)).joinToString(SEPARATOR)
-                    RvRow(null, a.data, line, titleKeepWords = false, subtitleKeepWords = false)
+                    RvRow(null, a.data, line, titleLines = Int.MAX_VALUE, titleKeepWords = false, subtitleKeepWords = false, titleWhole = RvWhole.HonkText)
                 }
             }
         }
