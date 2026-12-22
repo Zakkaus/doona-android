@@ -136,6 +136,7 @@ internal class RuleEditViewModel(
     /** Writes [edit]'s file; once honk took it the page leaves, or reads the rule again at [moveTo]. */
     private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, inserting: RvRuleDraft? = null, applying: RvRuleDraft? = null, edit: ((HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>)? = null) {
         snapshot ?: return
+        if (state.value.writing) return
         failedWrite = null
         state.update { it.copy(writeFailure = null, writing = true) }
         viewModelScope.launch {
@@ -196,11 +197,13 @@ internal class RuleEditViewModel(
             val rule = ruleId?.let { id ->
                 val previous = this.read?.let(::rule)
                 val rules = read.rules.rules.filterNot { it.isFallback }
+                // A save that landed kept the number of rules; with another number the condition may be another rule's.
+                val landed = unconfirmed?.takeIf { this.read?.rules?.rules?.size == read.rules.rules.size }
                 val uniqueExpression = previous?.let { rule -> rules.count { it.expression == rule.expression } == 1 } == true
                 rules.reloadedRule(movedTo, state.value.at) {
                     when {
                         previous == null -> it.id == id
-                        ruleCondition(it.expression) == unconfirmed -> true
+                        ruleCondition(it.expression) == landed -> true
                         else -> it.expression == previous.expression && (uniqueExpression || (it.outbound == previous.outbound && it.must == previous.must))
                     }
                 }
@@ -208,8 +211,8 @@ internal class RuleEditViewModel(
             this.read = read
             ruleId = rule?.id
             movedTo = null
+            val edited = state.value.draft?.takeUnless { unconfirmed == null && it == original }
             unconfirmed = null
-            val edited = state.value.draft?.takeUnless { it == original }
             original = rule?.let { ruleDraft(it, read) } ?: RvRuleDraft(
                 when {
                     destination == null -> RvMatchKind.Suffix
