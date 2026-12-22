@@ -178,7 +178,7 @@ androidComponents {
 
 android {
     namespace = "dev.doona.android"
-    // material3 1.5.0 needs compileSdk 37.1, as in ../ui-preview.
+    // material3 1.5.0 needs compileSdk 37.1.
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
