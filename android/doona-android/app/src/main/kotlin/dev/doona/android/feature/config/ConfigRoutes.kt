@@ -21,9 +21,11 @@ import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.RvConfirmSheet
 import dev.doona.android.designsystem.rv.RvDiffKind
 import dev.doona.android.designsystem.rv.RvFieldMessage
+import dev.doona.android.designsystem.rv.RvHideFromRecents
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
@@ -193,10 +195,13 @@ internal fun ConfigSourceRoute(api: NativeApi, path: String, line: Int, onBack: 
 /**
  * 原始碼; once 檢視變更 passed, its diff opens as a page of its own ([onDiff], [ConfigDiffRoute]) on the same draft, which
  * closes the diff as it leaves; a check that passes while another page is over the editor ([onTop] false) opens it once
- * the editor is back. Back from the editor drops the draft, after asking while it holds edits.
+ * the editor is back. Back from the editor drops the draft, after asking while it holds edits. The draft may hold
+ * passwords, so it is never saved: only whether the editor held edits is, for the notice that they were lost when
+ * Android ended the process ([ConfigSourceViewModel.onShown]).
  */
 @Composable
 internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit, onTop: Boolean = true) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val draft = ui.draft
     val path = draft?.path
@@ -208,8 +213,19 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     // One page from the first wait on: before the read it is the title over the read's failure.
     val failureTitle = if (draft != null && ui.commandFailed) R.string.rv_config_apply_failed else R.string.rv_config_read_failed
     val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review, ui.failureMessage, failureTitle)
+    var held by rememberSaveable { mutableStateOf(false) }
+    // Under another page a restored editor keeps what was saved until it shows.
+    LaunchedEffect(viewModel, ui.edited, onTop) {
+        if (onTop) viewModel.onShown(held)
+        if (viewModel.shown) held = ui.edited
+    }
+    val lost = if (draft != null && ui.lost) {
+        RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_config_lost_title), stringResource(R.string.rv_config_lost_body), stringResource(R.string.rv_done), viewModel::lostSeen)
+    } else {
+        null
+    }
     val leave = discardBack(ui.edited && ui.diff == null, onBack)
-    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working, edited = ui.edited)
+    RvConfigSourcePage(draft, ui.value, viewModel::onValueChange, leave, { picking = true }, { searching = true }, viewModel::review, failure ?: lost, searchRequest, atLine = viewModel.line > 1, reviewing = ui.working, edited = ui.edited)
     if (draft == null) return
     // Opened once per review: the editor may show again under the diff with the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }
@@ -294,6 +310,7 @@ private fun DiscardSheet(visible: Boolean, onDiscard: () -> Unit, onDismiss: () 
  */
 @Composable
 internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Unit, onApplied: () -> Unit) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(ui.applied) { if (ui.applied) onApplied() }
     RvActionHaptic(ui.applied) { _, now -> HapticFeedbackType.Confirm.takeIf { now } }

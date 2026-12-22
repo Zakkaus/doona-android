@@ -22,8 +22,10 @@ import dev.doona.android.R
 import dev.doona.android.app.DoonaApplication
 import dev.doona.android.app.localNetwork
 import dev.doona.android.app.nativeApi
+import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.LocalRvUpdating
 import dev.doona.android.designsystem.rv.RvConfirmSheet
+import dev.doona.android.designsystem.rv.RvHideFromRecents
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.feature.RvActionHaptic
@@ -192,6 +194,8 @@ internal fun SubAddRoute(
         viewModel(factory = viewModelFactory { initializer { SubAddViewModel(api, imports, AndroidClipboardLinks(clipboard), lanAsking) } })
     },
 ) {
+    // The link can carry the subscription's token.
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (prefill != null) {
         LaunchedEffect(viewModel, prefill) {

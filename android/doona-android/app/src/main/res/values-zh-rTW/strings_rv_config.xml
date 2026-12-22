@@ -62,6 +62,8 @@
     <string name="rv_config_discard_title">捨棄變更？</string>
     <string name="rv_config_discard_body">這個檔案尚未套用的變更不會保留。</string>
     <string name="rv_config_discard">捨棄</string>
+    <string name="rv_config_lost_title">變更沒有保留</string>
+    <string name="rv_config_lost_body">App 在背景關閉，尚未套用的變更已遺失。</string>
     <string name="rv_config_based_on">依據第 %1$s 版</string>
     <string name="rv_config_stale_title">設定檔已更新</string>
     <string name="rv_config_stale_reason">草稿依據第 %1$s 版，已套用第 %2$s 版。</string>

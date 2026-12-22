@@ -7,8 +7,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -227,6 +230,133 @@ class ConfigBannerTest {
         compose.waitForIdle()
         assertEquals(ConfigDiffKey(CN), stack.last())
     }
+
+    @Test
+    fun editsLostWithTheProcessAreSaidUntilTheNextEdit() {
+        val page = RestoredEditor()
+        page.edit(edit)
+        page.restore(newProcess = true)
+        lostNotice().assertExists()
+        page.restore(newProcess = false)
+        lostNotice().assertExists()
+        page.edit(edit)
+        lostNotice().assertDoesNotExist()
+        page.edit(checkNotNull(page.vm.uiState.value.saved))
+        page.restore(newProcess = true)
+        lostNotice().assertDoesNotExist()
+    }
+
+    @Test
+    fun aNoticeOfLostEditsIsNotSaidAgainAfterASecondProcessDeath() {
+        val page = RestoredEditor()
+        page.edit(edit)
+        page.restore(newProcess = true)
+        lostNotice().assertExists()
+        page.restore(newProcess = true)
+        lostNotice().assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailedReviewTakesThePlaceOfTheNoticeOfLostEdits() {
+        val page = RestoredEditor()
+        page.edit(edit)
+        page.restore(newProcess = true)
+        honk.on("POST", "/api/v1/config/validate", 500, ERROR)
+        compose.runOnIdle { page.vm.review() }
+        compose.onNodeWithText(string(R.string.rv_config_apply_failed)).assertExists()
+        lostNotice().assertDoesNotExist()
+    }
+
+    @Test
+    fun editsLostUnderTheDiffAreSaidOnceTheEditorIsBackOnTop() {
+        val page = RestoredEditor()
+        page.edit(edit)
+        compose.runOnIdle { page.onTop = false }
+        page.restore(newProcess = true)
+        lostNotice().assertDoesNotExist()
+        compose.runOnIdle { page.onTop = true }
+        lostNotice().assertExists()
+    }
+
+    @Test
+    fun editsAppliedWhileTheEditorIsUnderAnotherPageAreNotSaidToBeLost() {
+        val page = RestoredEditor()
+        page.edit(edit)
+        compose.runOnIdle { page.onTop = false }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            page.vm.review()
+            page.vm.apply()
+            assertTrue(page.vm.uiState.value.applied)
+        }
+        page.restore(newProcess = true)
+        compose.runOnIdle { page.onTop = true }
+        lostNotice().assertDoesNotExist()
+    }
+
+    @Test
+    fun editsKeptAppliedOrReloadedAreNotSaidToBeLost() {
+        val page = RestoredEditor()
+        page.edit(edit)
+        page.restore(newProcess = false)
+        lostNotice().assertDoesNotExist()
+        compose.runOnIdle {
+            page.vm.review()
+            page.vm.apply()
+            assertTrue(page.vm.uiState.value.applied)
+        }
+        page.restore(newProcess = true)
+        lostNotice().assertDoesNotExist()
+        page.edit("$edit# more\n")
+        compose.runOnIdle { page.vm.reload() }
+        page.restore(newProcess = true)
+        lostNotice().assertDoesNotExist()
+    }
+
+    @Test
+    fun anEditorOpenedAgainAfterDiscardSaysNothingOfLostEdits() {
+        val api = ApplicationProvider.getApplicationContext<DoonaApplication>().container.nativeApi as FakeHonk
+        api.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config"))
+        val stack = mutableStateListOf<NavKey>(ConfigSourceKey("config.dae"), ConfigSourceKey(CN))
+        show { RvNavHost(stack) { configEntries(stack) } }
+        val editor = hasContentDescription(CN) and hasSetTextAction()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(editor).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(editor).performTextInput("# change\n")
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        click(R.string.rv_config_discard)
+        compose.waitForIdle()
+        assertEquals(ConfigSourceKey("config.dae"), stack.last())
+        compose.runOnIdle { stack.add(ConfigSourceKey(CN)) }
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(editor).fetchSemanticsNodes().isNotEmpty() }
+        lostNotice().assertDoesNotExist()
+    }
+
+    /** The editor's page over a ViewModel that [restore] keeps, as a rotation does, or makes anew, as a new process does. */
+    private inner class RestoredEditor {
+        var vm = source()
+        var onTop by mutableStateOf(true)
+        private val restoration = StateRestorationTester(compose)
+
+        init {
+            restoration.setContent { RvTheme(rvSystemScheme(false), false) { ConfigSourceRoute(vm, {}, {}, {}, onTop) } }
+        }
+
+        fun edit(text: String) {
+            compose.runOnIdle { vm.onValueChange(TextFieldValue(text)) }
+            compose.waitForIdle()
+        }
+
+        fun restore(newProcess: Boolean) {
+            compose.waitForIdle()
+            if (newProcess) vm = source()
+            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+        }
+
+        private fun source() = ConfigSourceViewModel(honk, CN, Dispatchers.Unconfined)
+    }
+
+    private fun lostNotice() = compose.onNodeWithText(string(R.string.rv_config_lost_title))
 
     /** [editor] where the entries of [CN] shown without a nav host find it: in the activity's store. */
     private fun storedEditor() = ViewModelProvider(compose.activity, viewModelFactory { initializer { editor() } })[CN, ConfigSourceViewModel::class.java]

@@ -32,7 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * page shows while it is set), [applied] once 套用 made a new head, [working] while 檢視變更 or 套用 runs, [failure] why
  * the last command failed, [commandFailed] when it was 檢視變更 or 套用 and not a read of the file. [saved] is the text
  * honk holds, null before the first read; [source] the file as read, null once a save made it old, until it is read
- * again; [reviewed] the file [diff] was built against, whose hash its 套用 sends.
+ * again; [reviewed] the file [diff] was built against, whose hash its 套用 sends; [lost] while the page says that the
+ * edits held when Android ended the process are gone.
  */
 @Immutable
 internal data class ConfigSourceUiState(
@@ -50,6 +51,7 @@ internal data class ConfigSourceUiState(
     val saved: String? = null,
     val source: HonkSource? = null,
     val reviewed: HonkSource? = null,
+    val lost: Boolean = false,
 )
 
 /**
@@ -79,13 +81,29 @@ internal class ConfigSourceViewModel(
     @Volatile
     private var saving = false
 
+    /** The editor has shown on this ViewModel, so edits it held since are here or were dropped by the user. */
+    var shown = false
+        private set
+
     init {
         reload()
     }
 
+    /**
+     * The editor shows; [held] is whether it held edits when its page's state was saved. The first time on this
+     * ViewModel that means the process ended with them, as the ViewModel outlives anything less.
+     */
+    fun onShown(held: Boolean) {
+        if (held && !shown) state.update { it.copy(lost = true) }
+        shown = true
+    }
+
+    /** The notice of the lost edits was read. */
+    fun lostSeen() = state.update { it.copy(lost = false) }
+
     fun onValueChange(value: TextFieldValue) {
         state.update {
-            val next = it.copy(value = value, edited = it.saved != null && it.saved != value.text)
+            val next = it.copy(value = value, edited = it.saved != null && it.saved != value.text, lost = it.lost && it.value.text == value.text)
             // The editor still takes keys while it leaves under the diff.
             if (it.diff != null && it.value.text != value.text) next.withoutDiff() else next
         }
@@ -102,7 +120,7 @@ internal class ConfigSourceViewModel(
             val text = source.content
             val at = if (line > 1) rvLineSelection(text, line) else TextRange.Zero
             val read = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path }, saved = text, source = source)
-            state.update { if (current(it)) read else it }
+            state.update { if (current(it)) read.copy(lost = it.lost) else it }
         }
     }
 

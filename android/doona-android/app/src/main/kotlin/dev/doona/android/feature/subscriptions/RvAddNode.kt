@@ -107,7 +107,7 @@ internal fun RvInlineCard(nodes: List<RvNode>, actions: RvInlineActions) {
  * may hold text, adding it on lines of its own); it grows with its links, one a line, and says under it how many it will
  * add or why it cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. 新增 waits
  * for an add already sent. The 鏈式節點 tab asks for the chain's name and its hops, picked in order from [hopNodes]
- * ([ChainHops]).
+ * ([ChainHops]). Links carry passwords, so Android's recents show no picture of it.
  */
 @Composable
 internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, readFailure: RvNotice? = null, hopNodes: List<RvNode> = emptyList(), onScan: (() -> Unit)? = null) {
@@ -142,6 +142,7 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
         actionFirst = !chain,
         pinActions = chain,
         hint = if (chain) chainHint(form) else null,
+        hideFromRecents = true,
         extra = { AddNodeSheetBody(form, check, actions, readFailure, groupsError, hopNodes, nameAsked, nameFocus, onScan) },
     )
 }

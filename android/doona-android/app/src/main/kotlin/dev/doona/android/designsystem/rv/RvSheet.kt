@@ -1,7 +1,6 @@
 package dev.doona.android.designsystem.rv
 
 import android.os.Build
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -32,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -155,13 +153,7 @@ internal fun RvSheet(
     onGone?.let { RvGone(visible, settled, it) }
     if (settled) return
     val motion = Rv.motion
-    if (hideFromRecents && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        val activity = LocalActivity.current
-        DisposableEffect(activity) {
-            activity?.setRecentsScreenshotEnabled(false)
-            onDispose { activity?.setRecentsScreenshotEnabled(true) }
-        }
-    }
+    if (hideFromRecents && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RvHideFromRecents()
     val secure = if (hideFromRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(securePolicy = secure, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -402,7 +394,7 @@ private fun Modifier.underNext(by: Dp): Modifier = layout { measurable, constrai
  * passes its own. While it closes it keeps the words it last showed open: what it asked about may already be gone (a
  * deleted subscription). [onGone] as [RvSheet]'s. [pinBody] holds [body] in the head over [control], for a sheet whose
  * switch changes those words. [actionFirst] as [RvSheetHead]'s. [pinActions] pins the two buttons at the sheet's foot
- * under [hint], why [confirm] is off ([RvActionHint]), while [extra] scrolls above them.
+ * under [hint], why [confirm] is off ([RvActionHint]), while [extra] scrolls above them. [hideFromRecents] as [RvSheet]'s.
  */
 @Composable
 internal fun RvConfirmSheet(
@@ -423,6 +415,7 @@ internal fun RvConfirmSheet(
     actionFirst: Boolean = false,
     pinActions: Boolean = false,
     hint: String? = null,
+    hideFromRecents: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val words = remember { ShownWords(title, body) }
@@ -438,7 +431,7 @@ internal fun RvConfirmSheet(
     } else {
         null
     }
-    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst, foot), onGone) {
+    RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst, foot), onGone, hideFromRecents = hideFromRecents) {
         if (pinActions) {
             RvSheetBody(words.body.takeIf { !pinBody }, bodyKeepWords, extra)
         } else {

@@ -39,7 +39,8 @@ import dev.doona.android.designsystem.rv.standsOn
  * and its line over it once the text was [edited], unless the field shows them at the cursor. Before the first read ([draft]
  * null) the page is its title over the read's [failure]; the file fades in under the same title, with 搜尋 and
  * 檢視變更, once read. Opened at a line ([atLine]) the file shows at once instead: the fade grows the page from no
- * height, so the field's scroll to that line would end at the top before the page could reach it.
+ * height, so the field's scroll to that line would end at the top before the page could reach it. Once the file is
+ * there, [failure] is a failed 檢視變更 or the notice that edits were lost.
  */
 @Composable
 internal fun RvConfigSourcePage(
