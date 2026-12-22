@@ -46,14 +46,18 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.NotifyDenied -> Words(RvNoticeKind.Info, R.string.rv_notify_denied, R.string.rv_notify_denied_reason, R.string.rv_lan_open_settings)
         RvActivityNotice.SystemStopped -> Words(RvNoticeKind.Warning, R.string.rv_bg_stopped, null, R.string.rv_bg_prompt_open)
     }
-    val cause = if (notice == RvActivityNotice.StartFailed) (status as? Status.Failed)?.tunnelExit?.code?.let(::exitReason) else null
-    val pauseWithCause = cause != null && status.vpnTrafficPaused
-    val detail = when {
-        cause == null -> reason?.let { stringResource(it) }
-        pauseWithCause -> stringResource(R.string.rv_sentences, stringResource(cause), stringResource(R.string.vpn_failure_traffic_held))
-        else -> stringResource(cause)
-    }
-    return RvNotice(kind, stringResource(title), detail, stringResource(action), onAction, reasonMaxLines = Int.MAX_VALUE.takeIf { pauseWithCause })
+    val cause = exitCause(notice, status)
+    val detail = cause ?: reason?.let { stringResource(it) }
+    return RvNotice(kind, stringResource(title), detail, stringResource(action), onAction, reasonMaxLines = Int.MAX_VALUE.takeIf { cause != null })
+}
+
+/** What broke the running VPN, when honk named it, before the pause of the VPN's traffic. */
+@Composable
+private fun exitCause(notice: RvActivityNotice, status: Status): String? {
+    if (notice != RvActivityNotice.StartFailed) return null
+    val cause = (status as? Status.Failed)?.tunnelExit?.code?.let(::exitReason) ?: return null
+    if (!status.vpnTrafficPaused) return stringResource(cause)
+    return stringResource(R.string.rv_sentences, stringResource(cause), stringResource(R.string.vpn_failure_traffic_held))
 }
 
 @StringRes
