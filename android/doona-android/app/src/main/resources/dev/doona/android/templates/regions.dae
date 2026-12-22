@@ -85,17 +85,15 @@ group {
 }
 
 routing {
-    # GitHub goes through the proxy; geosite:microsoft also lists github.com.
-    domain(geosite:github) -> proxy
-    # Microsoft and Apple services connect directly.
-    domain(geosite:microsoft, geosite:apple) -> direct
+    # GitHub, Microsoft and Apple services go through the proxy; geosite:cn also lists some of their domains.
+    domain(geosite:github, geosite:microsoft, geosite:apple) -> proxy
     # Telegram.
     domain(geosite:telegram) -> telegram
     dip(geoip:telegram) -> telegram
     # AI services.
     domain(geosite:openai, geosite:anthropic) -> ai
-    # Games, NetEase Music and Bilibili connect directly.
-    domain(geosite:category-games, geosite:netease, geosite:bilibili) -> direct
+    # NetEase Music and Bilibili connect directly.
+    domain(geosite:netease, geosite:bilibili) -> direct
     # YouTube, Netflix and Bahamut.
     domain(geosite:youtube) -> youtube
     domain(geosite:netflix) -> netflix
