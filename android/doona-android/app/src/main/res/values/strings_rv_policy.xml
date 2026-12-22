@@ -194,13 +194,13 @@
     <string name="rv_score_slower">Slower</string>
     <string name="rv_score_last_switch">Last automatic switch</string>
     <string name="rv_score_switch_reason">Reason</string>
-    <string name="rv_score_reversed">Trial switches reversed</string>
+    <string name="rv_score_reversed">Switches taken back</string>
     <string name="rv_score_switch_initial">First choice</string>
     <string name="rv_score_switch_failover">Previous node unavailable</string>
     <string name="rv_score_switch_wave">A test found a faster node</string>
-    <string name="rv_score_switch_dial">Faster to connect</string>
-    <string name="rv_score_switch_slow">Previous node got worse</string>
-    <string name="rv_score_switch_rollback">Trial switch reversed</string>
+    <string name="rv_score_switch_dial">Chosen by connection time</string>
+    <string name="rv_score_switch_slow">Moved to a better node</string>
+    <string name="rv_score_switch_rollback">New node failed its trial</string>
     <string name="rv_score_switch_reload">Node removed on reload</string>
     <!-- Choosing TCP and UDP apart (Score and selectors, samples): the joint card's header and the network-choice menu's "both". -->
     <string name="rv_network_both">TCP/UDP</string>

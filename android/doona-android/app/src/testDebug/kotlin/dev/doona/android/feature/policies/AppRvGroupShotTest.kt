@@ -1,6 +1,7 @@
 package dev.doona.android.feature.policies
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -18,9 +19,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.honk.ActivityHonkFixtures
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.epochMs
 import dev.doona.android.prototype.rv.RV_EN
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Utc
@@ -143,8 +146,13 @@ class AppRvGroupShotTest {
     @Test
     fun theCombinedScoreCardSaysTheLastSwitch() {
         compose.rvContent(dark = false) { Page({ scored(apart = false) }, SCORE) }
-        val reason = ApplicationProvider.getApplicationContext<Context>().getString(R.string.rv_score_switch_slow)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val reason = context.getString(R.string.rv_score_switch_slow)
         compose.onNodeWithText(reason, substring = true).assertExists()
+        val format = RvFormat(context.resources.configuration.locales[0], DateFormat.is24HourFormat(context))
+        val at = epochMs("2026-11-24T08:15:00Z")
+        compose.onNode(hasText(context.getString(R.string.rv_score_last_switch)) and hasText("${format.date(at)} ${format.time(at)}")).assertExists()
+        compose.onNode(hasText(context.getString(R.string.rv_score_reversed)) and hasText("2")).assertExists()
     }
 
     /** Score chooses the nodes, so a tap on a node opens its detail and chooses nothing. */

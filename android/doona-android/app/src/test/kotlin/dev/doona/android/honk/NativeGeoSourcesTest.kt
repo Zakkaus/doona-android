@@ -52,13 +52,17 @@ class NativeGeoSourcesTest {
 
     @Test
     fun aDownloadedFileSaysItsRouteAndTheGroupByName() {
-        api.on("GET", "/api/v1/geodata", 200, SettingsHonk.GEODATA).on("GET", "/api/v1/capabilities", 200, capabilities)
+        // The sample's first asset, GeoSite, went direct; GeoIP through the group.
+        val direct = SettingsHonk.GEODATA.replaceFirst(Regex("\"download_route\": \\{[^}]*}"), "\"download_route\": { \"route\": \"direct\" }")
+        api.on("GET", "/api/v1/geodata", 200, direct).on("GET", "/api/v1/capabilities", 200, capabilities)
             .on("GET", "/api/v1/groups", 200, """[{"id":"group-proxy","name":"proxy"}]""")
 
-        val file = utc.geoDetails().files.first()
+        val (geoip, geosite) = utc.geoDetails().files
 
-        assertEquals(RvGeoRoute.Group, file.route)
-        assertEquals("proxy", file.routeGroup)
+        assertEquals(RvGeoRoute.Group, geoip.route)
+        assertEquals("proxy", geoip.routeGroup)
+        assertEquals(RvGeoRoute.Direct, geosite.route)
+        assertNull(geosite.routeGroup)
     }
 
     @Test

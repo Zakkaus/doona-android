@@ -17,7 +17,6 @@ import dev.doona.android.honk.PolicyKind
 import dev.doona.android.honk.Transport
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.timed
-import java.time.OffsetDateTime
 import kotlin.math.roundToInt
 
 internal fun rvGroupKind(kind: PolicyKind): RvGroupKind = when (kind) {
@@ -55,7 +54,7 @@ internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<
         compared = group.runtime.score?.coverage?.let { "${it.evaluated}/${it.candidates}" },
         states = group.members.mapNotNull { member -> member.coverage?.let { rvMemberState(it.state) }?.let { member.id to it } }.toMap(),
         switches = group.runtime.score?.let { score ->
-            val at = score.lastSwitchAt?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
+            val at = score.lastSwitchAt?.let(::epochMs)
             RvScoreSwitches(at, rvSwitchReason(score.lastSwitchReason), score.canaryRollbacks)
         },
     )

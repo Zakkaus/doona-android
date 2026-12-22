@@ -34,6 +34,7 @@ import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonRow
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvTextField
+import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rememberRvFormat
 import dev.doona.android.designsystem.rv.rememberRvLast
 import dev.doona.android.designsystem.rv.rvDoneInput
@@ -141,7 +142,10 @@ private fun FileCard(kind: RvGeoKind, file: RvGeoFile, format: RvFormat) {
         RvSettingsRow(stringResource(R.string.rv_geodata_file_checksum), subtitle = verified(file.verified))
         RvSettingsRow(stringResource(R.string.rv_geodata_file_source), subtitle = file.source ?: RV_NO_VALUE, subtitleKeepWords = false)
         file.fetched?.let { RvSettingsRow(stringResource(R.string.rv_geodata_file_fetched), subtitle = it, subtitleKeepWords = false) }
-        file.route?.let { RvSettingsRow(stringResource(R.string.rv_geodata_route), subtitle = file.routeGroup ?: stringResource(it.label()), subtitleKeepWords = file.routeGroup == null) }
+        file.route?.let {
+            val route = listOfNotNull(stringResource(it.label()), file.routeGroup).joinToString(SEPARATOR)
+            RvSettingsRow(stringResource(R.string.rv_geodata_route), subtitle = route, subtitleKeepWords = file.routeGroup == null)
+        }
     }
 }
 
