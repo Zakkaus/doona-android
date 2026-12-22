@@ -63,7 +63,7 @@
     <string name="rv_diag_traffic_path">流量路徑</string>
     <string name="rv_diag_observation_coverage">觀測涵蓋範圍</string>
     <string name="rv_diag_recording_settings">記錄設定</string>
-    <string name="rv_diag_recording_help">自動：進入記錄頁面時開始，最後一次讀取約一分鐘後停止。\n開啟：沒有檢視時，也在背景持續記錄。\n重新載入設定檔或強制停止 App 後，恢復預設值。</string>
+    <string name="rv_diag_recording_help">自動：進入記錄頁面時開始，最後一次讀取約一分鐘後停止。\n開啟：沒有檢視時，也在背景持續記錄。\n重載設定檔或強制停止 App 後，恢復預設值。</string>
     <string name="rv_diag_recording_active">記錄中</string>
     <string name="rv_diag_recording_idle">未記錄</string>
     <string name="rv_diag_recording_records">保留筆數</string>
@@ -165,7 +165,7 @@
     <string name="rv_diag_event_operation_failed">操作失敗</string>
     <string name="rv_diag_event_revision">第 %1$s 版</string>
     <string name="rv_diag_operation">操作</string>
-    <string name="rv_diag_operation_reload">重新載入設定檔</string>
+    <string name="rv_diag_operation_reload">重載設定檔</string>
     <string name="rv_diag_operation_probe">測試延遲</string>
     <string name="rv_diag_operation_provider_refresh">更新訂閱</string>
     <string name="rv_diag_operation_group_update">更新群組</string>

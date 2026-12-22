@@ -178,7 +178,7 @@
     <string name="rv_score_switch_dial">依連線時間改選</string>
     <string name="rv_score_switch_slow">換到表現更優的節點</string>
     <string name="rv_score_switch_rollback">新節點試用未通過，已改回</string>
-    <string name="rv_score_switch_reload">重新載入後節點已移除</string>
+    <string name="rv_score_switch_reload">重載後節點已移除</string>
     <string name="rv_network_both">TCP/UDP</string>
     <string name="rv_template_apply_failed">無法套用範本</string>
     <string name="rv_template_read_failed">無法讀取範本</string>

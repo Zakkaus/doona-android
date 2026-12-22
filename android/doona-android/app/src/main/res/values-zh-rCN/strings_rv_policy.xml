@@ -178,7 +178,7 @@
     <string name="rv_score_switch_dial">依连接时间改选</string>
     <string name="rv_score_switch_slow">换到表现更优的节点</string>
     <string name="rv_score_switch_rollback">新节点试用未通过，已改回</string>
-    <string name="rv_score_switch_reload">重新加载后节点已移除</string>
+    <string name="rv_score_switch_reload">重载后节点已移除</string>
     <string name="rv_network_both">TCP/UDP</string>
     <string name="rv_template_apply_failed">无法应用模板</string>
     <string name="rv_template_read_failed">无法读取模板</string>
