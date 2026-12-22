@@ -40,6 +40,16 @@
         <item quantity="other">View all %1$d items</item>
     </plurals>
     <string name="rv_config_settings_shown">Showing %1$d of %2$d settings</string>
+    <string name="rv_config_setting_unused">Setting not used</string>
+    <string name="rv_config_setting_host">Handled by the app</string>
+    <string name="rv_config_setting_listener">The app does not use API listener settings</string>
+    <string name="rv_config_setting_clash">Clash API not provided</string>
+    <string name="rv_config_setting_http_target">Only the first target is used</string>
+    <string name="rv_config_setting_dns_target">Only one target is used, an IP address first</string>
+    <string name="rv_config_setting_fingerprint">Only the Chrome fingerprint is supported</string>
+    <string name="rv_config_setting_policy_args">Policy arguments ignored</string>
+    <string name="rv_config_setting_selector_url">Manual groups do not test this URL automatically</string>
+    <string name="rv_config_setting_dns_udp">Uses UDP</string>
     <string name="rv_config_reason_dns_condition">Unsupported DNS condition</string>
     <string name="rv_config_reason_invalid_dns_rule">Invalid DNS rule</string>
     <string name="rv_config_reason_invalid_entry">Invalid entry</string>

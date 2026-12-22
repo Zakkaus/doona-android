@@ -105,7 +105,7 @@ internal abstract class ConfigRenameViewModel<T>(protected val api: NativeApi, r
     }
 }
 
-/** 設定檔 and 已略過: honk's accepted files (`GET /config`) and what it runs from them. */
+/** 設定檔 and its 相容性 list: honk's accepted files (`GET /config`) and what it runs from them. */
 internal class ConfigOverviewViewModel(
     private val api: NativeApi,
     private val now: () -> Long = System::currentTimeMillis,

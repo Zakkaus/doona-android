@@ -167,7 +167,7 @@ private fun importBanner(imported: RvConfigImport, onSeen: () -> Unit, onPick: (
 internal fun ConfigSkippedRoute(api: NativeApi, onBack: () -> Unit, onOpen: (String, Int) -> Unit) =
     ConfigSkippedRoute(viewModel<ConfigOverviewViewModel>(factory = ConfigOverviewViewModel.factory(api)), onBack, onOpen)
 
-/** 已略過: a row opens its file ([onOpen] gets the path). */
+/** 相容性's list: a row opens its file ([onOpen] gets the path). */
 @Composable
 internal fun ConfigSkippedRoute(viewModel: ConfigOverviewViewModel, onBack: () -> Unit, onOpen: (String, Int) -> Unit) {
     LaunchedEffect(viewModel) { viewModel.retry() }

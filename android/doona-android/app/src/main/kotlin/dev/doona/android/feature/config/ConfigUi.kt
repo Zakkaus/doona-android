@@ -45,9 +45,26 @@ internal enum class RvSkipReason(@StringRes val label: Int) {
 @Immutable
 internal data class RvSkipped(val text: String, val source: String?, val line: Int?, val reasons: List<RvSkipReason>)
 
-/** One setting honk ignores, or applies only in part ([partly]), with honk's [message], declared at [line] of [source]. */
+/** honk's `code` for a setting it ignores or applies in part, as the page names it; another code shows honk's message. */
+internal enum class RvSettingReason(val code: String, @StringRes val label: Int) {
+    NoRuntimeConsumer("no-runtime-consumer", R.string.rv_config_setting_unused),
+    HostOwned("embedded-host-owned", R.string.rv_config_setting_host),
+    InProcessListener("in-process-listener", R.string.rv_config_setting_listener),
+    NoClashListener("no-clash-listener", R.string.rv_config_setting_clash),
+    FirstHttpTarget("first-http-target", R.string.rv_config_setting_http_target),
+    SelectedDnsTarget("selected-dns-target", R.string.rv_config_setting_dns_target),
+    ChromeFingerprint("chrome-fingerprint", R.string.rv_config_setting_fingerprint),
+    PolicyArguments("policy-arguments", R.string.rv_config_setting_policy_args),
+    SelectorCheckUrl("selector-check-url", R.string.rv_config_setting_selector_url),
+    CombinedDnsTransport("combined-dns-transport", R.string.rv_config_setting_dns_udp),
+}
+
+/**
+ * One setting honk ignores, or applies only in part ([partly]), declared at [line] of [source], with why: [reason], or
+ * honk's [message] when the app has no words for its code.
+ */
 @Immutable
-internal data class RvSetting(val name: String, val partly: Boolean, val message: String, val source: String?, val line: Int?)
+internal data class RvSetting(val name: String, val partly: Boolean, val message: String, val source: String?, val line: Int?, val reason: RvSettingReason? = null)
 
 /**
  * The configuration as the overview shows it: the applied revision [rev] and when it was applied, the files, the

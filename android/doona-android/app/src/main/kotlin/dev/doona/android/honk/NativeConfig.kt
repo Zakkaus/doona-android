@@ -178,9 +178,9 @@ internal class HonkCompatibility(
     val items: List<HonkCompatItem>,
 )
 
-/** One setting: its path, `skipped` or `partially_applied`, honk's message and where it is declared. */
+/** One setting: its path, `skipped` or `partially_applied`, honk's code and message and where it is declared. */
 @Serializable
-internal class HonkCompatItem(val setting: String, val effect: String, val message: String, @SerialName("source_id") val sourceId: String, val line: Long)
+internal class HonkCompatItem(val setting: String, val effect: String, val code: String, val message: String, @SerialName("source_id") val sourceId: String, val line: Long)
 
 @Serializable
 internal class HonkStore(val kind: String, val revision: Long? = null)

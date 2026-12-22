@@ -27,20 +27,21 @@ import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvWhole
 import dev.doona.android.designsystem.rv.rvConfigLine
 import dev.doona.android.designsystem.rv.rvConfigPhrase
+import dev.doona.android.designsystem.rv.rvKeepRuns
 
 /**
- * 已略過 (config plan, "follow a skip to its reason"; `effectiveConfig`'s support records), from 設定檔's 相容性: one
- * card per file in load order under the large title, then the count; each record a plain navigation row: the
- * declaration or rule as the file spells it, over its line and every reason. After them, apart, the settings honk
- * ignores and then the ones it applies in part, each over its file, line and honk's message. A row opens the file at
- * that line.
+ * 相容性, from 設定檔's section of that name: what was skipped (config plan, "follow a skip to its reason";
+ * `effectiveConfig`'s support records), one card per file in load order under the large title, then the count; each
+ * record a plain navigation row: the declaration or rule as the file spells it, over its line and every reason. After
+ * them, apart, the settings honk ignores and then the ones it applies in part, each over why, its line and its file. A
+ * row opens the file at that line.
  * Before the first read ([state] null) the page is its title over the read's failure ([banner]); the cards fade in
  * under the same title once read, and a read again that failed is the [banner] above them.
  */
 @Composable
 internal fun RvConfigSkippedPage(state: RvConfigState?, onBack: () -> Unit, banner: RvNotice? = null, onOpen: (String, Int) -> Unit = { _, _ -> }) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    val title = stringResource(R.string.rv_rules_skipped)
+    val title = stringResource(R.string.rv_config_compat)
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         val count = state?.skipped?.size ?: 0
         RvLargeTitle(title, titleBlock, insets)
@@ -76,8 +77,10 @@ private fun SkippedRow(record: RvSkipped, onOpen: (String, Int) -> Unit) {
 
 @Composable
 private fun SettingRow(setting: RvSetting, onOpen: (String, Int) -> Unit) {
-    val at = setting.line?.let { stringResource(R.string.rv_config_line, it) }
-    val line = rvConfigPhrase(listOfNotNull(setting.source, at, setting.message))
+    val at = setting.line?.let { rvKeepRuns(stringResource(R.string.rv_config_line, it)) }
+    val why = setting.reason?.let { stringResource(it.label) } ?: setting.message
+    // The file comes last: a long path is then what the row's line limit cuts.
+    val line = rvConfigPhrase(listOfNotNull(why, at, setting.source))
     if (setting.source == null || setting.line == null) return RvSettingsRow(setting.name, subtitle = line, code = true, titleKeepWords = false)
     RvSettingsNavRow(setting.name, null, { onOpen(setting.source, setting.line) }, subtitle = line, code = true, titleKeepWords = false)
 }

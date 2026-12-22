@@ -65,7 +65,8 @@ internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: Ho
     settings = config.honk?.compatibility?.items.orEmpty().map { item ->
         val source = config.files.firstOrNull { it.id == item.sourceId }
         val line = item.line.takeIf { source != null && it in 1L..source.lineCount.toLong() }?.toInt()
-        RvSetting(item.setting, item.effect == "partially_applied", item.message, source?.path, line)
+        val reason = RvSettingReason.entries.firstOrNull { it.code == item.code }
+        RvSetting(item.setting, item.effect == "partially_applied", item.message, source?.path, line, reason)
     },
     settingsTotal = config.honk?.compatibility?.takeIf { it.truncated }?.total,
 )

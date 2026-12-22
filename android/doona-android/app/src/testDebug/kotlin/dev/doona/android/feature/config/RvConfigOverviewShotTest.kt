@@ -1,6 +1,7 @@
 package dev.doona.android.feature.config
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +16,7 @@ import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.seedColorScheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,7 +109,7 @@ class RvConfigOverviewShotTest {
         assertEquals(RvConfigData.LAN to RvConfigData.lanRule.line, opened)
     }
 
-    /** 相容性's way into the list shows with settings alone, and a setting's row opens its file at its line. */
+    /** A setting's row opens its file at its line, and a cut list says how many there are. */
     @Test
     fun aSettingRowOpensItsFileAtItsLine() {
         var opened: Pair<String, Int>? = null
@@ -117,6 +119,22 @@ class RvConfigOverviewShotTest {
         compose.onNodeWithText("129", substring = true).assertExists()
         compose.onNodeWithText("global.mptcp").performScrollTo().performClick()
         assertEquals(RvConfigData.LAN to 2, opened)
+    }
+
+    @Test
+    fun settingsAloneStillLeadFromTheOverviewToTheList() {
+        val setting = RvSetting("global.mptcp", partly = false, message = "not used", source = RvConfigData.ENTRY, line = 2)
+        compose.setContent { Themed { Overview(RvConfigData.overview.copy(skipped = emptyList(), settings = listOf(setting))) } }
+        compose.onNodeWithText("檢視全部 1 項").assertExists()
+    }
+
+    @Test
+    fun ignoredSettingsComeBeforePartlyAppliedOnes() {
+        val partly = RvSetting("global.tcp_check_url", partly = true, message = "first", source = RvConfigData.ENTRY, line = 3)
+        val ignored = RvSetting("global.mptcp", partly = false, message = "not used", source = RvConfigData.ENTRY, line = 2)
+        compose.setContent { Themed { RvConfigSkippedPage(RvConfigData.overview.copy(settings = listOf(partly, ignored)), onBack = {}) } }
+        fun top(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().top
+        assertTrue(top(ignored.name) < top(partly.name))
     }
 
     @Composable

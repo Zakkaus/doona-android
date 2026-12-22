@@ -142,15 +142,15 @@ class ConfigHistoryViewModelTest {
     fun theOverviewNamesTheSettingsHonkIgnoresOrLimitsAndSaysWhenTheListIsCut() {
         val body = honk.call("GET", "/api/v1/config", null, emptyMap()).body
         val source = Json.parseToJsonElement(body).jsonObject.getValue("sources").jsonArray.first().jsonObject.getValue("id").jsonPrimitive.content
-        val items = listOf("skipped" to 2, "partially_applied" to 100_000).joinToString { (effect, line) ->
-            """{"setting":"global.mptcp","effect":"$effect","code":"c","message":"m","requires_restart_to_change":null,"source_id":"$source","line":$line,"column":1,"span":null}"""
+        val items = listOf(Triple("skipped", 2, "no-runtime-consumer"), Triple("partially_applied", 100_000, "c")).joinToString { (effect, line, code) ->
+            """{"setting":"global.mptcp","effect":"$effect","code":"$code","message":"m","requires_restart_to_change":null,"source_id":"$source","line":$line,"column":1,"span":null}"""
         }
         val cut = body.replace(Regex(""""truncated"\s*:\s*false,(\s*"max_items"\s*:\s*128,\s*"by_source"\s*:\s*\[],\s*"items"\s*:\s*\[)""")) { "\"truncated\":true,${it.groupValues[1]}$items" }
         honk.on("GET", "/api/v1/config", 200, cut)
         val vm = ConfigOverviewViewModel(honk, now = { RvSampleConfig.NOW }, reads = Dispatchers.Unconfined)
         vm.retry()
         val state = checkNotNull(vm.uiState.value.value)
-        assertEquals(listOf(RvSetting("global.mptcp", false, "m", "config.dae", 2), RvSetting("global.mptcp", true, "m", "config.dae", null)), state.settings)
+        assertEquals(listOf(RvSetting("global.mptcp", false, "m", "config.dae", 2, RvSettingReason.NoRuntimeConsumer), RvSetting("global.mptcp", true, "m", "config.dae", null)), state.settings)
         assertEquals(3, state.settingsTotal)
     }
 

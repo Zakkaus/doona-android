@@ -34,6 +34,16 @@
         <item quantity="other">檢視全部 %1$d 項</item>
     </plurals>
     <string name="rv_config_settings_shown">顯示 %1$d 項設定，共 %2$d 項</string>
+    <string name="rv_config_setting_unused">不使用此設定</string>
+    <string name="rv_config_setting_host">由 App 處理</string>
+    <string name="rv_config_setting_listener">App 不使用 API 伺服器設定</string>
+    <string name="rv_config_setting_clash">不提供 Clash API</string>
+    <string name="rv_config_setting_http_target">只使用第一個目標</string>
+    <string name="rv_config_setting_dns_target">只使用一個目標，IP 位址優先</string>
+    <string name="rv_config_setting_fingerprint">僅支援模擬 Chrome</string>
+    <string name="rv_config_setting_policy_args">不使用策略參數</string>
+    <string name="rv_config_setting_selector_url">手動選擇的群組不會自動測試此網址</string>
+    <string name="rv_config_setting_dns_udp">使用 UDP</string>
     <string name="rv_config_reason_dns_condition">不支援的 DNS 條件</string>
     <string name="rv_config_reason_invalid_dns_rule">無效的 DNS 規則</string>
     <string name="rv_config_reason_invalid_entry">無效的條目</string>
