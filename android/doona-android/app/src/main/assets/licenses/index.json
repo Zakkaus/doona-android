@@ -1892,7 +1892,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -1913,7 +1913,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -1934,7 +1934,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -1955,7 +1955,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -1976,7 +1976,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -1997,7 +1997,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -2018,7 +2018,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -2039,7 +2039,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -2060,7 +2060,7 @@
       "bodies": [
         "GPL-3.0-only"
       ],
-      "source": "https://github.com/Glassyiris/honk/tree/f0b53535f4ea4ae8402f1b2130cbe5fdece1204d",
+      "source": "https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7",
       "attribution": [
         "Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors"
       ],
@@ -3046,7 +3046,7 @@
       "bodies": [
         "BSD-2-Clause"
       ],
-      "source": "https://github.com/Glassyiris/quiche/tree/d5434960371af57b5494ff1719211f4c96acf2cf",
+      "source": "https://github.com/Glassyiris/quiche/tree/05fae977205705b3cab8269ffb90aa726eaf3935",
       "attribution": [
         "Copyright (C) 2018-2019, Cloudflare, Inc.",
         "All rights reserved."
@@ -3282,12 +3282,12 @@
     {
       "kind": "cargo",
       "name": "quiche",
-      "version": "0.30.1",
+      "version": "0.30.2",
       "license": "BSD-2-Clause",
       "bodies": [
         "BSD-2-Clause"
       ],
-      "source": "https://github.com/Glassyiris/quiche/tree/d5434960371af57b5494ff1719211f4c96acf2cf",
+      "source": "https://github.com/Glassyiris/quiche/tree/05fae977205705b3cab8269ffb90aa726eaf3935",
       "attribution": [
         "Copyright (C) 2018-2019, Cloudflare, Inc.",
         "All rights reserved."
