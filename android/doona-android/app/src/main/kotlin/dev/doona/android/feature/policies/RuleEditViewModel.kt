@@ -70,6 +70,9 @@ internal class RuleEditViewModel(
     private val heldInsert = HonkRuleInsertion<RvRuleDraft>()
     private var movedTo: Int? = null
 
+    /** The condition of a 套用 that failed: honk may have taken it, and the rule then reads so. */
+    private var unconfirmed: String? = null
+
     val uiState: StateFlow<RuleEditUiState> = state.asStateFlow()
 
     init {
@@ -166,6 +169,7 @@ internal class RuleEditViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (applying != null) unconfirmed = matchText(applying.kind, applying.value)
                 failedWrite = if (inserting != null || (applying != null && state.value.draft != applying)) {
                     ::apply
                 } else {
@@ -194,12 +198,17 @@ internal class RuleEditViewModel(
                 val rules = read.rules.rules.filterNot { it.isFallback }
                 val uniqueExpression = previous?.let { rule -> rules.count { it.expression == rule.expression } == 1 } == true
                 rules.reloadedRule(movedTo, state.value.at) {
-                    if (previous == null) it.id == id else it.expression == previous.expression && (uniqueExpression || (it.outbound == previous.outbound && it.must == previous.must))
+                    when {
+                        previous == null -> it.id == id
+                        ruleCondition(it.expression) == unconfirmed -> true
+                        else -> it.expression == previous.expression && (uniqueExpression || (it.outbound == previous.outbound && it.must == previous.must))
+                    }
                 }
             }
             this.read = read
             ruleId = rule?.id
             movedTo = null
+            unconfirmed = null
             val edited = state.value.draft?.takeUnless { it == original }
             original = rule?.let { ruleDraft(it, read) } ?: RvRuleDraft(
                 when {
