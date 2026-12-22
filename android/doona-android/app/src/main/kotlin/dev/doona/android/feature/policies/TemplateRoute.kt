@@ -14,6 +14,7 @@ import dev.doona.android.designsystem.rv.RvGutter
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvSourceDiff
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvRuleSource
@@ -85,7 +86,8 @@ internal fun TemplateImpactRoute(viewModel: TemplateImpactViewModel, onBack: () 
     }
     RvRejectHaptic(ui.failure?.takeIf { impact != null })
     val banner = ui.failure?.let {
-        val title = if (impact == null) R.string.rv_template_read_failed else R.string.rv_template_apply_failed
+        // A flat table's refusal comes while the review is made, yet nothing failed to read.
+        val title = if (impact == null && it != ErrorCode.FlatDns) R.string.rv_template_read_failed else R.string.rv_template_apply_failed
         RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(if (impact == null) it.readMessageRes() else it.messageRes()), stringResource(R.string.rv_retry), if (impact == null) viewModel::load else apply)
     }
     RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner, applying = ui.applying) {

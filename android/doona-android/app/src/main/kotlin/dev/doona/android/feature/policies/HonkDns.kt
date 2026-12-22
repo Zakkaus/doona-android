@@ -138,19 +138,22 @@ internal fun upstreamRemoved(upstream: HonkUpstream): String = HonkStatementAt(u
 /**
  * The file and its new text with a server [name] at [address], going direct, added last to the last `dns.upstream`
  * block of [config]'s files (the block made when none has one). The first block keeps `default` if the fallback is
- * implicit or a reference would survive the edit; otherwise `default` references in the edited file become [name].
+ * implicit or a reference would survive the edit; otherwise `default` references in the edited file become [name]. A
+ * [flat] configuration's references are never renamed: its first block keeps `default`.
  */
-internal fun upstreamAdded(config: HonkConfig, name: String, address: String): Pair<HonkSource, String> {
+internal fun upstreamAdded(config: HonkConfig, name: String, address: String, flat: Boolean = false): Pair<HonkSource, String> {
     val firstBlock = hasImplicitDefaultUpstream(config)
     val server = upstreamLine(name, address, null)
     val (source, inserted) = insertStatements(config, null, listOf(server), "dns", "upstream")
     if (!firstBlock || name == DEFAULT_UPSTREAM) return source to inserted
+    val withBuiltIn = { insertStatements(config, null, listOf(BUILT_IN_UPSTREAM, server), "dns", "upstream") }
+    if (flat) return withBuiltIn()
     val lines = inserted.lines().toMutableList()
     dnsRoutingLines(inserted).forEach { (index, line) -> lines[index] = renamedReference(line, DEFAULT_UPSTREAM, name) }
     val renamed = lines.joinToString("\n")
     val files = upstreamFiles(config)
     if (files.none { hasRequestFallback(it.content) } || files.any { referencesDefaultUpstream(if (it == source) renamed else it.content) }) {
-        return insertStatements(config, null, listOf(BUILT_IN_UPSTREAM, server), "dns", "upstream")
+        return withBuiltIn()
     }
     return source to renamed
 }

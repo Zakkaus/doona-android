@@ -13,6 +13,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -98,6 +102,10 @@ class DnsServersViewModelTest {
     @Test
     fun `a server a flat table names stays in any case, and one nothing names goes`() = runTest {
         val honk = PolicyHonkFixtures.flatDns()
+        // Only the routing table's AliDNS names alidns: the resolver's lower-case reference goes.
+        val config = HonkFixtures.body("config/flat-dns")
+        check("rcode(nxdomain) -> alidns" in config)
+        honk.on("GET", "/api/v1/config", 200, config.replace("rcode(nxdomain) -> alidns", "rcode(nxdomain) -> accept"))
         val vm = DnsServersViewModel(honk, io)
         // A rule writes AliDNS, the node-host table local, and only a resolver's own line cloudflare.
         for (name in listOf("alidns", "local", "cloudflare")) {
@@ -112,5 +120,22 @@ class DnsServersViewModelTest {
         advanceUntilIdle()
         assertEquals(null, vm.uiState.value.failure)
         assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
+    fun `a flat table's first server is written after the built-in one, the fallback unchanged`() = runTest {
+        val honk = PolicyHonkFixtures.flatDns()
+        val config = Json.parseToJsonElement(HonkFixtures.body("config/flat-dns")).jsonObject
+        val main = config.getValue("sources").jsonArray.single().jsonObject
+        val content = "dns {\n    routing {\n        fallback: default\n    }\n}\n"
+        honk.on("GET", "/api/v1/config", 200, JsonObject(config + ("sources" to JsonArray(listOf(JsonObject(main + ("content" to JsonPrimitive(content))))))).toString())
+        val vm = DnsServersViewModel(honk, io)
+        vm.create(RvDnsServer("quad9", "udp://9.9.9.9:53"))
+        advanceUntilIdle()
+        val put = Json.parseToJsonElement(checkNotNull(honk.calls.single { it.method == "PUT" }.body)).jsonObject
+        assertEquals(
+            content.removeSuffix("}\n") + "    upstream {\n        default: 'udp://223.5.5.5:53'\n        quad9: 'udp://9.9.9.9:53'\n    }\n}\n",
+            put.getValue("content").jsonPrimitive.content,
+        )
     }
 }

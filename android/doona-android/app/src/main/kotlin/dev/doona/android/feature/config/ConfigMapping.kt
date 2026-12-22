@@ -40,8 +40,8 @@ internal fun rvConfigState(config: HonkConfig, policies: HonkPolicyRead, dns: Ho
         groups = policies.groups.size,
         trafficRules = policies.rules.rules.size + pausedRules(config).size,
         dnsUpstreams = dnsUpstreams,
-        dnsRequestRules = dns.request.size,
-        dnsResponseRules = dns.response.size,
+        dnsRequestRules = if (dns.flat) dns.routing.size else dns.request.size,
+        dnsResponseRules = if (dns.flat) dns.resolvers.sumOf { it.response.size } else dns.response.size,
     ),
     skipped = config.files.let { files ->
         config.diagnostics.mapNotNull { diagnostic ->

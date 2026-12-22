@@ -220,6 +220,14 @@ class AppRvTemplateShotTest {
     }
 
     @Test
+    fun aFlatDnsRefusalSaysTheTemplateCouldNotBeApplied() {
+        compose.rvContent(dark = false) { Impact(PolicyHonkFixtures.flatDns(), options = TemplateOptions(blockAds = false, blockQuic = false)) }
+        compose.onNode(hasText(text(R.string.rv_template_apply_failed)), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText(text(R.string.rv_reason_flat_dns)), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText(text(R.string.rv_template_read_failed)), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun applyingSetsTheTemplateAndLeaves() {
         val honk = applying()
         val io = StandardTestDispatcher()

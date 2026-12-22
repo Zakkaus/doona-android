@@ -89,7 +89,7 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
 
     fun create(server: RvDnsServer) = change(DnsServersFailure.Create(server, ErrorCode.Internal)) {
         if (!upstreamNameValid(server.name)) throw EngineException(ErrorCode.InvalidArgument)
-        val (source, text) = upstreamAdded(NativeConfig(api).config(), server.name, server.address)
+        val (source, text) = upstreamAdded(NativeConfig(api).config(), server.name, server.address, NativeRouting(api).dnsRules().flat)
         NativeConfig(api).replace(source, text)
     }
 
