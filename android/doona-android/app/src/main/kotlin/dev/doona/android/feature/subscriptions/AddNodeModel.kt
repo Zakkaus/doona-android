@@ -9,8 +9,13 @@ import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkNodeLinkPreview
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.daeGroup
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.net.URI
 import java.net.URLDecoder
+import java.util.Base64
 
 /**
  * One line of 新增節點's field that holds something: its 1-based [line] in the field, and the [link] trimmed. Blank lines
@@ -21,14 +26,17 @@ internal data class AddNodeLine(val line: Int, val link: String) {
     val linkLike: Boolean get() = isNodeLink(link)
 
     /**
-     * A display name the link supplies: a fragment or a host. A bare authority can be encoded credentials.
+     * A display name from the fragment, VMess remark or host. A bare authority can be encoded credentials.
      */
     val name: String?
         get() {
             val first = link.substringBefore("->")
-            val fragment = first.substringAfter('#', "").let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }.trim()
+            val raw = first.substringAfter('#', "")
+            val fragment = runCatching { URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw).trim()
             return fragment.ifEmpty {
-                when (first.substringBefore(':').lowercase()) {
+                val scheme = first.substringBefore(':').lowercase()
+                val remark = if (scheme == "vmess") vmessName(first.substringAfter("://", "")) else null
+                remark ?: when (scheme) {
                     "ss", "vmess", "vless" -> runCatching { URI(first) }.getOrNull()?.takeIf { it.rawUserInfo != null || it.port != -1 }?.host.orEmpty()
                     "trojan", "socks", "socks5", "http", "https", "hysteria2", "hy2", "tuic" -> subscriptionHost(first)
                     else -> ""
@@ -36,6 +44,15 @@ internal data class AddNodeLine(val line: Int, val link: String) {
             }.take(NODE_NAME_MAX).ifEmpty { null }
         }
 }
+
+@OptIn(ExperimentalSerializationApi::class)
+private val vmessJson = Json { exceptionsWithDebugInfo = false }
+
+private fun vmessName(payload: String): String? = runCatching {
+    val decoder = if (payload.any { it == '-' || it == '_' }) Base64.getUrlDecoder() else Base64.getDecoder()
+    val json = vmessJson.parseToJsonElement(decoder.decode(payload).decodeToString(throwOnInvalidSequence = true)) as? JsonObject
+    (json?.get("ps") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+}.getOrNull()
 
 internal fun isNodeLink(link: String): Boolean = SCHEME.containsMatchIn(link)
 

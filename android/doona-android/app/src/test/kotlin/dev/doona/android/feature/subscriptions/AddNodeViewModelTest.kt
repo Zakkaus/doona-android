@@ -424,6 +424,31 @@ class AddNodeViewModelTest {
     }
 
     @Test
+    fun vmessRemarkNamesTheRowWithEitherBase64AlphabetAndOptionalPadding() {
+        val payload = """{"v":"2","ps":"HK 01","add":"edge.example","port":"443","id":"b831381d-6324-4d53-ad4f-8cda48b30811",""" +
+            """"aid":"0","net":"ws","type":"none","host":"edge.example","path":"/live?ed=2048","tls":"tls","scy":"auto"}"""
+        for (encoder in listOf(Base64.getEncoder(), Base64.getUrlEncoder())) {
+            val encoded = encoder.encodeToString(payload.toByteArray())
+            for (body in listOf(encoded, encoded.trimEnd('='))) {
+                val (sent, _) = addNodeRows(addNodeLines("vmess://$body"), emptySet())
+                assertEquals("HK 01", sent.single().second)
+            }
+        }
+        for (remark in listOf("\" \"", "123")) {
+            val encoded = Base64.getEncoder().encodeToString(payload.replace("\"HK 01\"", remark).toByteArray())
+            assertNull(AddNodeLine(1, "vmess://$encoded").name)
+        }
+    }
+
+    @Test
+    fun fragmentOnlyPercentDecodesAndKeepsMalformedTextRaw() {
+        val link = TOKYO.substringBefore('#')
+        assertEquals("HK+IPLC", AddNodeLine(1, "$link#%48K+IPLC").name)
+        assertEquals("HK+IPLC", AddNodeLine(1, "$link#HK%2BIPLC").name)
+        assertEquals("%48K+IPLC%ZZ", AddNodeLine(1, "$link#%48K+IPLC%ZZ").name)
+    }
+
+    @Test
     fun encodedCredentialsNeverBecomeThePreviewOrStoredNodeName() = runTest {
         val honk = honk()
         honk.add("node-1", TOKYO)
