@@ -63,7 +63,7 @@ class ActionHintsTest {
     @Test
     fun aTemplatePageWithNoTemplateChosenSaysWhatToDo() {
         compose.rvContent(dark = false) {
-            RvTemplatePage(emptyList(), null, null, {}, TemplateOptions(blockAds = false, blockQuic = false), {}, onNext = null, onBack = {})
+            RvTemplatePage(emptyList(), null, null, {}, TemplateOptions(blockAds = false, blockQuic = false), {}, onNext = null, onBack = {}, kinds = emptyMap())
         }
         assertEquals(1, compose.rvCount(rvText(R.string.rv_template_needs)))
     }

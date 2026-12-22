@@ -2,6 +2,7 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.RvTemplate
 import dev.doona.android.feature.model.rvTemplate
@@ -30,6 +31,9 @@ internal object HonkTemplates {
 
     /** Each template's routing entries, read once. */
     val routing: Map<String, List<String>> by lazy { ids.associateWith { routingEntries(text(it)) } }
+
+    /** Each template's groups in its order, with how each picks, read once. */
+    val groups: Map<String, Map<String, RvGroupKind>> by lazy { ids.associateWith { groupKinds(text(it)) } }
 }
 
 /**

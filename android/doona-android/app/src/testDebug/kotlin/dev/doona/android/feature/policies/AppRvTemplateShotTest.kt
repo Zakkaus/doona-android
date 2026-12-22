@@ -203,6 +203,23 @@ class AppRvTemplateShotTest {
         assertEquals(listOf(false, true).map { "cn-direct" to TemplateOptions(blockAds = true, blockQuic = it) }, opened)
     }
 
+    /** 策略群組 shows the chosen template's groups: none while no template is chosen, and another's once it is picked. */
+    @Test
+    fun theGroupsFollowTheChosenTemplate() {
+        compose.rvContent(dark = false) { Templates(PolicyHonkFixtures.handWritten()) }
+        val title = compose.onNodeWithText(text(R.string.rv_policy_groups))
+        fun group(name: String) = compose.onNode(hasText(name), useUnmergedTree = true)
+        fun pick(line: Int) = compose.onNode(hasText(text(line), substring = true)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        title.assertDoesNotExist()
+        pick(R.string.rv_template_cn_direct_line)
+        title.assertExists()
+        group("kr").assertExists()
+        group("apple").assertDoesNotExist()
+        pick(R.string.rv_template_by_service_line)
+        group("apple").assertExists()
+        group("kr").assertDoesNotExist()
+    }
+
     @Test
     fun theTemplateInUseIsSelected() {
         compose.rvContent(dark = false) { Templates() }
@@ -338,9 +355,9 @@ class AppRvTemplateShotTest {
         const val WHOLE_EFFECTIVE_REREAD = "+h2600dp"
 
         /** The other pages' windows as tall as each page whole; measured by assertWhole. */
-        const val WHOLE_TEMPLATE = "+h1235dp"
-        const val WHOLE_TEMPLATE_FS200 = "+h1920dp"
-        const val WHOLE_TEMPLATE_EN = "en-w412dp-h1353dp-notnight-xhdpi"
+        const val WHOLE_TEMPLATE = "+h2000dp"
+        const val WHOLE_TEMPLATE_FS200 = "+h3200dp"
+        const val WHOLE_TEMPLATE_EN = "en-w412dp-h2120dp-notnight-xhdpi"
         const val WHOLE_IMPACT_FS200 = "+h3266dp"
         const val WHOLE_IMPACT_CREATE = "+h2387dp"
         const val WHOLE_IMPACT_EN = "en-w412dp-h2134dp-notnight-xhdpi"

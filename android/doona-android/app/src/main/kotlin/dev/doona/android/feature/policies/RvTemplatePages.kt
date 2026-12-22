@@ -41,6 +41,7 @@ import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.designsystem.rv.rvConfigPhrase
 import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
 import dev.doona.android.feature.model.RvChange
+import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvImpact
 import dev.doona.android.feature.model.RvImpactGroup
 import dev.doona.android.feature.model.RvImpactRule
@@ -51,8 +52,8 @@ import dev.doona.android.feature.model.text
  * 範本, from 策略 and 設定檔: one card of doona's templates ([templates]), each its glyph, its name over one line on what
  * it does, and a radio; the one in use ([current], null when the rules come from no template) says so after its line,
  * and one that cannot be chosen is dimmed, with the reason after its line when the core gives one. A tap only chooses
- * ([selected], [onSelect]). Under it are the two [options] every template writes and the groups it declares ([groups]),
- * and 檢視變更 ([onNext]) opens the review. Until the templates are read (null) the page is its title alone and the rest
+ * ([selected], [onSelect]). Under it are the two [options] every template writes and the groups the selected one declares
+ * ([kinds], each with how it picks, drawn by [groups]; with none the section is not shown), and 檢視變更 ([onNext]) opens the review. Until the templates are read (null) the page is its title alone and the rest
  * fades in once they come; a failed read shows as [banner] above it.
  */
 @Composable
@@ -65,8 +66,9 @@ internal fun RvTemplatePage(
     onOptions: (TemplateOptions) -> Unit,
     onNext: (() -> Unit)?,
     onBack: () -> Unit,
+    kinds: Map<String, RvGroupKind>,
     banner: RvNotice? = null,
-    groups: @Composable () -> Unit = { RvCard { RvStatRow(stringResource(R.string.rv_policy_groups), RV_NO_VALUE) } },
+    groups: @Composable () -> Unit = { TemplateGroups(kinds) },
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_policy_template)
@@ -94,9 +96,13 @@ internal fun RvTemplatePage(
                             RvSwitchRow(R.drawable.rv_sym_block, stringResource(R.string.rv_policy_block_quic), options.blockQuic) { onOptions(options.copy(blockQuic = it)) }
                         }
                     }
-                    RvSectionTitle(stringResource(R.string.rv_policy_groups), Modifier.padding(horizontal = RvSpace.gutter))
-                    RvGutter { groups() }
-                    RvFootnote(rvConfigPhrase(listOf(stringResource(R.string.rv_config_kind_note, stringResource(R.string.policy_kind_score), stringResource(R.string.group_policy_score_hint)))), whole = true)
+                    if (kinds.isNotEmpty()) {
+                        RvSectionTitle(stringResource(R.string.rv_policy_groups), Modifier.padding(horizontal = RvSpace.gutter))
+                        RvGutter { groups() }
+                        if (RvGroupKind.Score in kinds.values) {
+                            RvFootnote(rvConfigPhrase(listOf(stringResource(R.string.rv_config_kind_note, stringResource(R.string.policy_kind_score), stringResource(R.string.group_policy_score_hint)))), whole = true)
+                        }
+                    }
                 }
             }
         }
@@ -110,6 +116,12 @@ private fun TemplateRow(template: RvTemplate, selected: Boolean, inUse: Boolean,
     val state = reason?.let { stringResource(it) } ?: stringResource(R.string.rv_template_in_use).takeIf { inUse }
     val line = rvConfigPhrase(listOfNotNull(template.line?.let { stringResource(it) }, state))
     RvRadioRow(template.glyph, rvConfigPhrase(listOf(template.name.text())), selected, line, enabled = reason == null, onSelect = onSelect)
+}
+
+/** The groups a template declares: each its kind's glyph and its name over how it picks. */
+@Composable
+private fun TemplateGroups(kinds: Map<String, RvGroupKind>) {
+    RvCard { kinds.forEach { (name, kind) -> RvRow({ RvIconDisc(kind.glyph) }, name, stringResource(kind.label)) } }
 }
 
 /**

@@ -11,6 +11,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.config.rvLineDiff
 import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvImpact
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.RvTemplate
@@ -38,6 +39,7 @@ import kotlinx.coroutines.withContext
 /**
  * What 範本 shows: where the rules come from now ([source]) and doona's templates ([templates]), and where the two
  * switches start ([options], as 策略 shows them), all null until honk is read, and the reason it could not be ([failure]).
+ * [groups] holds each template's groups by its id, empty until then.
  */
 @Immutable
 internal data class TemplateUiState(
@@ -45,6 +47,7 @@ internal data class TemplateUiState(
     val templates: List<RvTemplate>? = null,
     val failure: ErrorCode? = null,
     val options: TemplateOptions? = null,
+    val groups: Map<String, Map<String, RvGroupKind>> = emptyMap(),
 )
 
 /**
@@ -73,7 +76,7 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
                     val ads = async { blocksAds(NativeRouting(api).dnsRules()) }
                     val routing = HonkRouting.of(NativeConfig(api).config())
                     val options = TemplateOptions(ads.await(), routing.blockQuic)
-                    TemplateUiState(honkRuleSource(routing), HonkTemplates.listed(geosite.await()), options = options)
+                    TemplateUiState(honkRuleSource(routing), HonkTemplates.listed(geosite.await()), options = options, groups = HonkTemplates.groups)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

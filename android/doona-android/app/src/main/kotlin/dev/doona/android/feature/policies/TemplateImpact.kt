@@ -120,7 +120,7 @@ private fun routingRules(text: String): List<ImpactStatement> = routingEntries(t
 }
 
 /** Each group of [text] with how it picks. */
-private fun groupKinds(text: String): Map<String, RvGroupKind> {
+internal fun groupKinds(text: String): Map<String, RvGroupKind> {
     val lines = text.lines()
     return daeChildren(text, GROUP).associate { (name, range) ->
         val policy = lines.slice(range).map(::daeCode).firstOrNull { it.startsWith(POLICY) }?.substringAfter(':')?.trim().orEmpty()

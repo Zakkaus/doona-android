@@ -57,6 +57,7 @@ internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onR
         },
         onNext = options?.let { set -> chosen?.let { { onReview(it.id, set) } } },
         onBack = onBack,
+        kinds = ui.groups[selected].orEmpty(),
         banner = banner,
     )
 }

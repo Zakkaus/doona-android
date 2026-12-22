@@ -36,6 +36,7 @@ import dev.doona.android.designsystem.rv.RvStatRow
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvConfigLine
 import dev.doona.android.designsystem.rv.rvSystemScheme
+import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.text
 import dev.doona.android.feature.policies.RvTemplatePage
 import dev.doona.android.feature.policies.TemplateOptions
@@ -66,6 +67,7 @@ internal fun RvConfigTemplatePage(
         onOptions = { onOptions(RvTemplateOptions(it.blockAds, it.blockQuic)) },
         onNext = onNext.takeIf { changed },
         onBack = onBack,
+        kinds = selected.written.associate { it.name to if (it.policy == RvTemplatePolicy.Score) RvGroupKind.Score else RvGroupKind.Select },
     ) { RvCard { selected.written.forEach { GroupRow(it, null) } } }
 }
 

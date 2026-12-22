@@ -15,6 +15,7 @@ import dev.doona.android.feature.model.RvRuleOutbound
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.RvSettingsState
 import dev.doona.android.feature.model.RvTemplate
+import dev.doona.android.feature.policies.HonkTemplates
 import dev.doona.android.feature.policies.RvEffectiveConfig
 import dev.doona.android.feature.policies.RvEffectiveConfigPage
 import dev.doona.android.feature.policies.RvPolicyProfile
@@ -101,6 +102,7 @@ internal fun RvTemplatePageSample(current: RvTemplate, onReview: (RvTemplate) ->
         },
         onNext = { onReview(RvTemplateData.all.first { it.id == selected }) },
         onBack = onBack,
+        kinds = HonkTemplates.groups.getValue(selected),
     )
 }
 

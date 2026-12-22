@@ -4,6 +4,7 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RvChange
+import dev.doona.android.feature.model.RvGroupKind
 import dev.doona.android.feature.model.RvRuleMatch
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.feature.model.rvTemplate
@@ -59,6 +60,17 @@ class TemplateViewModelTest {
         assertNull(vm.uiState.value.failure)
         assertEquals(RvRuleSource.Template(rvTemplate("cn-direct")), vm.uiState.value.source)
         assertEquals(LISTED.map { rvTemplate(it) }, vm.uiState.value.templates)
+    }
+
+    @Test
+    fun `範本 carries each template's groups in its order with how each picks`() = runTest {
+        val vm = TemplateViewModel(PolicyHonkFixtures.rvSample(), io = UnconfinedTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        assertEquals(LISTED.toSet(), vm.uiState.value.groups.keys)
+        assertEquals(
+            listOf("proxy" to RvGroupKind.Select, "auto" to RvGroupKind.Score, "telegram" to RvGroupKind.Select, "media" to RvGroupKind.Select, "apple" to RvGroupKind.Select),
+            vm.uiState.value.groups.getValue("services").toList(),
+        )
     }
 
     @Test
