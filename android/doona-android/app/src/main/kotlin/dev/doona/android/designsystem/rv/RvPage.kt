@@ -81,7 +81,7 @@ internal fun RvPageLoading() = Box(Modifier.fillMaxSize().background(Rv.colors.p
  * disc and the block fades out, hidden where the bar's strip turns solid ([underBar]). A page with a [field] and no
  * [onBack] is a tab home (策略, 連線): 活動's bar ([RvTabBarRow]) at its height
  * ([RvChrome.tabBarTop]), [field] as its search capsule and [actions] after it, and no large title; its content begins
- * with [RvTabHeader]. A page with neither (歡迎, 設定's hero) centres the title on the bar, fading in as the
+ * with [RvTabHeader]. A page with neither (設定's hero) centres the title on the bar, fading in as the
  * `titleBlock` passes under it. The content starts at the screen's top, so it begins with [RvBarSpacer]. On any other
  * page, [actions] puts round glass buttons
  * ([RvGlassButton]) at the bar's end, on its row and in 48 dp targets, and [field] puts a list page's search field
@@ -574,17 +574,14 @@ internal fun RvLargeTitle(text: String, titleBlock: Modifier, insets: WindowInse
 /**
  * A caption in secondary text at the row subtitle's step: by default a page header's caption, after an optional 16 dp
  * [icon] in the same colour. It wraps to every line it needs and the header grows with it, so a long caption (a
- * revision's base, a translation) is never cut at one line (owner, 2026-11-25, q-a11y-caption). With [lines] other than
- * one it is a hero's line under its centred large title (歡迎's): centred in the cards' text column and taking up to
- * [lines] lines. A hero's line has no icon: one given both is an error.
+ * revision's base, a translation) is never cut at one line (owner, 2026-11-25, q-a11y-caption).
  */
 @Composable
-internal fun RvCaption(text: String, @DrawableRes icon: Int? = null, lines: Int = 1) {
-    require(lines == 1 || icon == null) { "a caption of $lines lines is a hero's line, which takes no icon" }
+internal fun RvCaption(text: String, @DrawableRes icon: Int? = null) {
     val color = Rv.colors.textSecondary
-    when {
-        lines != 1 -> RvText(text, Rv.type.rowSub, Modifier.padding(horizontal = RvSpace.gutter + RvSpace.rowPadding), color = color, align = TextAlign.Center, maxLines = lines)
-        icon == null -> RvText(text, Rv.type.rowSub, color = color, maxLines = Int.MAX_VALUE)
-        else -> RvInline(icon, text, color, Rv.type.rowSub, maxLines = Int.MAX_VALUE)
+    if (icon == null) {
+        RvText(text, Rv.type.rowSub, color = color, maxLines = Int.MAX_VALUE)
+    } else {
+        RvInline(icon, text, color, Rv.type.rowSub, maxLines = Int.MAX_VALUE)
     }
 }

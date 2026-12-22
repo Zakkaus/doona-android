@@ -45,7 +45,6 @@ data class ThemeAppearance(val mode: ThemeMode, val accent: ThemeAccent)
 /** App preferences only; the engine still owns the subscriptions and the platform owns app locales. */
 class AppSettings internal constructor(private val store: DataStore<Preferences>) : DropNoticeSettings, DebugCaptureStore, NodeListSettings {
     override val notifyOnDrop = preference { it[NOTIFY_ON_DROP] ?: true }
-    val welcomeDismissed = preference { it[WELCOME_DISMISSED] ?: false }
 
     /** Whether the one-time offer of 背景執行 after the first connection was answered; it is not made again. */
     val backgroundPromptDismissed = preference { it[BACKGROUND_PROMPT_DISMISSED] ?: false }
@@ -80,8 +79,6 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     }
 
     override suspend fun setNotifyOnDrop(enabled: Boolean) = set(NOTIFY_ON_DROP, enabled)
-
-    suspend fun dismissWelcome() = set(WELCOME_DISMISSED, true)
 
     suspend fun dismissBackgroundPrompt() = set(BACKGROUND_PROMPT_DISMISSED, true)
 
@@ -142,7 +139,6 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val ACCENT = stringPreferencesKey("accent")
         private val PERFORMANCE_MODE = booleanPreferencesKey("performance_mode")
-        private val WELCOME_DISMISSED = booleanPreferencesKey("welcome_dismissed")
         private val BACKGROUND_PROMPT_DISMISSED = booleanPreferencesKey("background_prompt_dismissed")
         private val NOTIFY_ASKED = booleanPreferencesKey("notify_asked")
         private val DEBUG_UNTIL = longPreferencesKey("debug_log_until")

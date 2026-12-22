@@ -166,7 +166,7 @@ internal fun RvActivityScreen(
 private fun ColumnScope.NoSubscription(shown: Boolean, onAdd: () -> Unit, onPaste: () -> Unit) = RvEmptyState(
     shown,
     stringResource(R.string.rv_empty_subscription),
-    stringResource(R.string.rv_welcome_line),
+    stringResource(R.string.rv_empty_nodes_line),
     stringResource(R.string.rv_add_subscription),
     onAdd,
     RvAddEntry(stringResource(R.string.rv_paste_share_links), onPaste),

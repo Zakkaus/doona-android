@@ -226,6 +226,5 @@ def test_every_board_page_compares_with_the_last_review():
     tools = Path(__file__).parent
     baselines = json.loads((tools / "rv_board_baselines.json").read_text())
     screens = {p["screen"] for p in json.loads((tools / "rv_board_pages.json").read_text())}
-    assert "welcome" in screens
     assert rv_board.baseline_of(baselines).keys() <= screens
     assert all(rv_board.baseline_for(baselines, screen) == rv_board.Baseline("f9bf785a", screen) for screen in screens)

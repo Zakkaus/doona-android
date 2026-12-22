@@ -170,9 +170,9 @@ private val BANNER = Any()
 
 /**
  * An empty state where a section is not set up yet (活動 with no subscription), as Revolut's product that is not opened
- * (revolut-ux3 §4): no glyph and no disc, the [title] over one [line], centred in the room the page leaves, then 歡迎's
+ * (revolut-ux3 §4): no glyph and no disc, the [title] over one [line], centred in the room the page leaves, then the
  * big button at the page's foot, where a bottom action stands (owner 2026-12-11, option C): [RvPrimaryButton], or, with a
- * [second] way in (新增節點 under 新增訂閱, owner q-p5d-empty 2026-11-26), 歡迎's [RvButtonPair]; with no [add] the page's
+ * [second] way in (新增節點 under 新增訂閱, owner q-p5d-empty 2026-11-26), a [RvButtonPair]; with no [add] the page's
  * own 新增 adds (訂閱's bottom 新增, owner 2026-11-26 21:58) and there is no button. The title keeps the row title's step:
  * Revolut's 44 sp is the hero's, not a notice's. It ends a page's scrolling column, whose spare height it takes; with
  * none to spare the words and the buttons follow the content and scroll with it. While [shown] it fades in as a

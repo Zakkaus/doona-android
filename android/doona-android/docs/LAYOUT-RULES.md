@@ -114,7 +114,6 @@ Font sizes are sp and scale with the font size; the line box of a row's text is 
 | Caption, action label (hero caption `caption`: medium; round action, range chip, `RvSecondaryButton`: `action`, semibold) | 17 sp, text | 24 | 1 | no wrap |
 | Section header (outside a card; `RvSectionTitle`) | 20 sp, bold, text | 24 | 1 | ellipsis |
 | Footnote | 17 sp, regular, secondary (the row subtitle's; the code never set 15) | 20.5 | 3 (`whole`: all) | – |
-| Hero line (`RvCaption` with `lines`, 歡迎 under its title) | 17 sp, regular, secondary, centred | 24 | all | none: it wraps, as a page header's caption (q-a11y-caption; s1125c: 歡迎 at 200% was cut at 3 lines) |
 | Segment label (`RvSegmented`) | the segment's step | its own | 1 | first the parts take the labels' widths (s1125c: 套用到's `TCP/UDP｜TCP｜UDP` shrank at 200%); then their glyphs go (2026-12-07, free-play L3: 策略's modes shrank at 200%); only labels that do not fit side by side even so shrink together |
 | Button | 22 sp, semibold | 28 | 1 | – |
 | Page title (`RvLargeTitle`, `RvPageHeader`) | 32 sp, bold, text | 38 | 2 | – |
@@ -128,7 +127,6 @@ Every small line that explains a part is one role, one colour and one of two gap
 | Job | Part | Gap |
 |---|---|---|
 | Page caption under the large title | `RvCaption` in `RvPageHeader` | 10 under the title (`noteGap`) |
-| Hero line under a centred title (歡迎) | `RvCaption(lines)` | 10 (`noteGap`) |
 | Sheet body under its head | `RvSheetBody` | 10 (`titleToBody` = `noteGap`) |
 | Empty state's line | `RvEmptyState` | 10 (`noteGap`) |
 | Field label over its field | `RvTextField` | 10 (`noteGap`) |
@@ -259,4 +257,4 @@ An exception is added here with its date and review-page id when the owner decid
 | q-s1125c-vname (owner, 2026-11-25 18:55: 「設定版本的自訂名稱整段顯示不截斷」) | A configuration revision's own name, the user's text, is shown whole: no line limit, no ellipsis, against R14's 2 title and 3 subtitle lines. At 200% a name takes 3 lines or more. | 版本紀錄's row title (`RvSettingsRow` `titleLines = Int.MAX_VALUE, titleWhole = RvWhole.RevisionName`) and the revision page's 名稱 row subtitle (`RvRow` `subtitleLines = Int.MAX_VALUE, subtitleWhole = RvWhole.RevisionName`); the library tags such a text `rv-whole:q-s1125c-vname` | gate R14 (a whole text breaks it when cut); goldens `proto-rv-config-history-longname-{light,fs200}`, `proto-rv-config-revision-longname-{light,fs200}` |
 | rev-pc-10 (decided 2026-12-02, rev-pc finding 10) | A honk statement's text, shown as a row's title, is shown whole as a revision's name is: the user looks for that text in their configuration. A real statement such as `qname(suffix: a.example, suffix: b.example, keyword: tracker) && qtype(aaaa)` takes 3 lines or more at 200%. | DNS 規則's statement rows and 略過's skipped lines (`RvSettingsNavRow` `titleLines = Int.MAX_VALUE, titleWhole = RvWhole.HonkText`), and DNS 查詢's 回答記錄, an answer's data (`RvRow` with the same two), and 診斷's 功能受限 rows for a degradation code doona does not know, honk's message (`RvSettingsRow` with the same two; 2026-12-22); the library tags such a text `rv-whole:rev-pc-10` | gate R14 (a whole text breaks it when cut) |
 | type-conn-title (typography audit, 2026-12-09) | The title of a connection's detail is centred over the centred hero block, in `rowTitle` (19 sp), not a page title in `largeTitle` (32 sp) at the start edge. | `feature/connections/RvConnectionDetailScreen.kt:113` | none: no gate reads it |
-| type-mark-title (typography audit, 2026-12-09) | 設定's large title stands beside the duck mark and 歡迎's under it, centred with it, in `largeTitle`, not through `RvLargeTitle`. | `feature/settings/RvSettingsScreen.kt:147`, `feature/onboarding/RvWelcome.kt:57` | none: no gate reads it |
+| type-mark-title (typography audit, 2026-12-09) | 設定's large title stands beside the duck mark, in `largeTitle`, not through `RvLargeTitle`. | `feature/settings/RvSettingsScreen.kt:147` | none: no gate reads it |

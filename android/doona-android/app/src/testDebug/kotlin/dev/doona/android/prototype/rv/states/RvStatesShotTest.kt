@@ -15,14 +15,12 @@ import dev.doona.android.feature.activity.RvActivityNotice
 import dev.doona.android.feature.activity.rvActivityBanner
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.localnetwork.text
-import dev.doona.android.feature.onboarding.RvWelcome
 import dev.doona.android.feature.subscriptions.RvSubAdd
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.RvActivityScreenSample
 import dev.doona.android.prototype.rv.Seed
 import dev.doona.android.prototype.rv.Utc
-import dev.doona.android.prototype.rv.assertWhole
 import dev.doona.android.prototype.rv.rvShot
 import dev.doona.android.prototype.rv.seedColorScheme
 import dev.doona.android.prototype.rv.subs.RvSubAddSample
@@ -36,8 +34,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The first run and the states that stop traffic, light and dark: the welcome page whole (`proto-rv-welcome-*`, also
- * fs115, fs200, English and Simplified); 活動
+ * The states that stop traffic, light and dark: 活動
  * with no subscription (`-activity-empty-*`), with every node failed (`-activity-no-node-*`), with the VPN taken
  * (`-activity-vpn-taken-*`), offline (`-activity-offline-*`) and after the core stopped (`-activity-core-stopped-*`), each
  * its first screen, and once after a crash (`-activity-crash-*`, also fs115 and fs200); and the local network prompts
@@ -54,30 +51,6 @@ class RvStatesShotTest {
 
     @get:Rule
     val utc = Utc()
-
-    @Test
-    @Config(qualifiers = "+h995dp")
-    fun welcomeLight() = shot("welcome", false, whole = true) { Welcome() }
-
-    @Test
-    @Config(qualifiers = "+h995dp")
-    fun welcomeDark() = shot("welcome", true, whole = true) { Welcome() }
-
-    @Test
-    @Config(qualifiers = "+h1023dp")
-    fun welcomeFs115() = shot("welcome", false, whole = true, fontScale = RV_FS115) { Welcome() }
-
-    @Test
-    @Config(qualifiers = "+h1395dp")
-    fun welcomeFs200() = shot("welcome", false, whole = true, fontScale = RV_FS200) { Welcome() }
-
-    @Test
-    @Config(qualifiers = "+en-h1053dp")
-    fun welcomeEnglish() = shot("welcome-en", false, whole = true) { Welcome() }
-
-    @Test
-    @Config(qualifiers = "+zh-rCN-h995dp")
-    fun welcomeSimplified() = shot("welcome-zh-cn", false, whole = true) { Welcome() }
 
     @Test fun emptyLight() = notice(RvActivityNotice.NoSubscription, false)
 
@@ -132,14 +105,6 @@ class RvStatesShotTest {
     @Test fun lanDeniedDark() = shot("sub-add-lan-denied", true) { Lan("lan-denied", LocalNetworkPrompt.Denied) }
 
     @Test
-    fun theWelcomePageAddsASubscription() {
-        var adds = 0
-        compose.setContent { Themed { RvWelcome(onAdd = { adds++ }, onPasteLinks = {}, onDismiss = {}) } }
-        compose.onNodeWithText(ADD).performClick()
-        assertEquals(1, adds)
-    }
-
-    @Test
     fun theEmptyStateStandsInPlaceOfTheCardsAndAdds() {
         var adds = 0
         compose.setContent { Themed { Notice(RvActivityNotice.NoSubscription) { adds++ } } }
@@ -171,11 +136,8 @@ class RvStatesShotTest {
     private fun fade(notice: RvActivityNotice, dark: Boolean, fontScale: Float = 1f) =
         shot("activity-${notice.route}-fade", dark, fontScale = fontScale) { Notice(notice, navFade = true) {} }
 
-    private fun shot(name: String, dark: Boolean, whole: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) =
-        compose.rvShot(name, dark, before = { if (whole) assertWhole() }, fontScale = fontScale, content = content)
-
-    @Composable
-    private fun Welcome() = RvWelcome(onAdd = {}, onPasteLinks = {}, onDismiss = {})
+    private fun shot(name: String, dark: Boolean, fontScale: Float = 1f, content: @Composable () -> Unit) =
+        compose.rvShot(name, dark, fontScale = fontScale, content = content)
 
     @Composable
     private fun Themed(content: @Composable () -> Unit) = RvTheme(seedColorScheme(Seed.Cyan.argb, false), false, content)

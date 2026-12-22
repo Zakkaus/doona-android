@@ -143,7 +143,7 @@ class RvNavHostTest {
                 Spacer(Modifier.height(TALL))
             }
             val nav = currentTab(stack).navId
-            RvFloatingNav(nav, { stack.selectTab(it) }, glass, scroll, WindowInsets(0), Modifier.align(Alignment.BottomCenter), onReselect = { stack.reselectTab() })
+            RvFloatingNav(nav, { stack.selectTab(it) }, glass, scroll, WindowInsets(0), Modifier.align(Alignment.BottomCenter))
         }
     }
 
@@ -531,15 +531,6 @@ class RvNavHostTest {
         assertEquals("the tab is the root above 活動, not the last root key", Tab.Policies, currentTab(stack))
         val push = framesTogether("group g", "settings")
         assertTrue("played as a push, not a tab switch: $push", push >= PUSH_FRAMES)
-    }
-
-    @Test
-    fun tappingTheSelectedTabAbovePagesPopsBackToItsRoot() {
-        compose.setContent { BarHost(listOf(ActivityKey, PoliciesKey, GroupKey("a"), GroupKey("b"))) }
-        compose.waitForIdle()
-        tapSelectedTab()
-        assertEquals(listOf(ActivityKey, PoliciesKey), stack.toList())
-        assertEquals(1, shown("policies"))
     }
 
     @Test

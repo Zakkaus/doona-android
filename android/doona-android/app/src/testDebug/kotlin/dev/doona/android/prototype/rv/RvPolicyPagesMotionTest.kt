@@ -154,7 +154,7 @@ class RvPolicyPagesMotionTest {
     }
 
     /**
-     * c-08: turning animations off keeps what a fade through and a value fade hold (活動 under FirstRunGate's fade, an
+     * c-08: turning animations off keeps what a fade through and a value fade hold (a fade, an
      * open picker, a scroll); only a fade under way lands.
      */
     @Test

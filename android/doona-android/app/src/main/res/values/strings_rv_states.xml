@@ -1,19 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rv_welcome_title">Welcome to doona</string>
-    <string name="rv_welcome_line">Add a subscription or a node to use the proxy.</string>
+    <string name="rv_empty_nodes_line">Add a subscription or a node to use the proxy.</string>
     <string name="rv_connect_bare_title">No node added</string>
     <string name="rv_connect_bare_body">Sites that need the proxy will not open.</string>
     <string name="rv_connect_anyway">Connect anyway</string>
-    <string name="rv_welcome_dismiss">Not now</string>
     <string name="rv_paste_share_links">Paste share links</string>
     <string name="rv_no_nodes_yet">No nodes yet</string>
-    <string name="rv_welcome_core">Its own core</string>
-    <string name="rv_welcome_core_sub">Written in Rust</string>
-    <string name="rv_welcome_split">Separate nodes for TCP/UDP</string>
-    <string name="rv_welcome_split_sub">Rules pick a node or direct</string>
-    <string name="rv_welcome_speed">10\u00A0Gbps forwarding</string>
-    <string name="rv_welcome_speed_sub">Measured on a phone</string>
     <string name="rv_no_node">No node available</string>
     <string name="rv_latency_all_failed">All latency tests failed</string>
     <string name="rv_no_node_reason">Every node failed its latency test. Check the network connection, or update the subscription.</string>

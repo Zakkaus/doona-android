@@ -2,13 +2,13 @@ package dev.doona.android.feature.subscriptions
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import dev.doona.android.R
 import dev.doona.android.app.DoonaApp
@@ -36,15 +36,15 @@ import org.robolectric.annotation.GraphicsMode
 class PasteLinksEntryShotTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun welcomeLight() = open()
+    @Test fun light() = open()
 
-    @Test fun welcomeDark() = open(dark = true)
+    @Test fun dark() = open(dark = true)
 
-    @Test fun welcomeFs200() = open(scale = RV_FS200)
+    @Test fun fs200() = open(scale = RV_FS200)
 
     @Test
     @Config(qualifiers = RV_EN)
-    fun welcomeEnglish() = open(english = true)
+    fun english() = open(english = true)
 
     @Test fun activityWithoutClipboardLinks() = open(status = Status.Starting, clip = "ordinary clipboard text", expected = "")
 
@@ -52,14 +52,13 @@ class PasteLinksEntryShotTest {
         val app = ApplicationProvider.getApplicationContext<DoonaApplication>()
         (app.container.nativeApi as FakeHonk).empty()
         val label = app.getString(R.string.rv_paste_share_links)
-        val title = app.getString(if (status == Status.Stopped) R.string.rv_welcome_title else R.string.rv_empty_subscription)
+        val title = app.getString(R.string.rv_empty_subscription)
         if (scale != 1f) RuntimeEnvironment.setFontScale(scale)
         compose.rvShot(if (status == Status.Stopped) "paste-links" else "paste-links-activity", dark, fontScale = scale, english = english, prefix = "app-rv", windows = true, before = {
             waitUntil(5_000) { onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() && onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
             app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("links", clip))
-            val entry = onNodeWithText(label)
-            if (status != Status.Stopped) entry.performScrollTo()
-            entry.performClick()
+            // The action's own click, not a tap at its centre, which may lie under the floating nav or off screen.
+            onNodeWithText(label).performSemanticsAction(SemanticsActions.OnClick)
             waitUntil(5_000) { onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
             onNode(hasSetTextAction()).assertTextContains(expected)
         }) { SeedTheme(dark) { DoonaApp(FakeEngine(status), FakeInstalledApps(), onConnect = {}) } }

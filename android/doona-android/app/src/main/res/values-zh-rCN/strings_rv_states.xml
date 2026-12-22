@@ -1,19 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rv_welcome_title">欢迎使用 doona</string>
-    <string name="rv_welcome_line">添加订阅或节点即可使用代理。</string>
+    <string name="rv_empty_nodes_line">添加订阅或节点即可使用代理。</string>
     <string name="rv_connect_bare_title">尚未添加节点</string>
     <string name="rv_connect_bare_body">需要代理的网站将无法打开。</string>
     <string name="rv_connect_anyway">仍要连接</string>
-    <string name="rv_welcome_dismiss">暂不</string>
     <string name="rv_paste_share_links">粘贴分享链接</string>
     <string name="rv_no_nodes_yet">尚无节点</string>
-    <string name="rv_welcome_core">自研内核</string>
-    <string name="rv_welcome_core_sub">以 Rust 实现</string>
-    <string name="rv_welcome_split">TCP/UDP 分别选节点</string>
-    <string name="rv_welcome_split_sub">规则决定每个连接经由哪个节点或直连</string>
-    <string name="rv_welcome_speed">10\u00A0Gbps 转发</string>
-    <string name="rv_welcome_speed_sub">在手机上实测</string>
     <string name="rv_no_node">无可用节点</string>
     <string name="rv_latency_all_failed">延迟测试全部失败</string>
     <string name="rv_no_node_reason">所有节点的延迟测试都失败。请确认网络连接，或更新订阅。</string>

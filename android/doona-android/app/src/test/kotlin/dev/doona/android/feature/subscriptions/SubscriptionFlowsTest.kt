@@ -38,17 +38,9 @@ import dev.doona.android.app.pop
 import dev.doona.android.app.push
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
-import dev.doona.android.engine.FailureReason
-import dev.doona.android.engine.Status
-import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
-import dev.doona.android.feature.onboarding.FirstRunGate
-import dev.doona.android.feature.onboarding.FirstRunViewModel
 import dev.doona.android.feature.reasonRes
-import dev.doona.android.honk.ActivityHonkFixtures.empty
-import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
@@ -69,9 +61,9 @@ import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
 
 /**
- * 訂閱, 新增訂閱, a subscription's page and the first run's welcome page as a user moves through them, each route on its
+ * 訂閱, 新增訂閱, a subscription's page as a user moves through them, each route on its
  * own back stack entry as DoonaApp hosts them (the routing itself lands with the orchestrator's DoonaApp change; this
- * host stands for it). 活動 is a marker: the gate hands over to it.
+ * host stands for it). 活動 is a marker.
  */
 @RunWith(AndroidJUnit4::class)
 class SubscriptionFlowsTest {
@@ -82,9 +74,9 @@ class SubscriptionFlowsTest {
 
     private fun string(id: Int, vararg args: Any): String = ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
 
-    /** The routes on [engine] and [honk], whose adds run on [io]. */
-    private fun show(engine: Engine, vararg start: NavKey, honk: NativeApi = ProvidersHonk(), io: CoroutineDispatcher = Dispatchers.Unconfined) {
-        compose.setContent { RvTheme(rvSystemScheme(false), false) { Host(engine, honk, io, start.toList().ifEmpty { listOf(ActivityKey) }) } }
+    /** The routes on [honk], whose adds run on [io]. */
+    private fun show(vararg start: NavKey, honk: NativeApi = ProvidersHonk(), io: CoroutineDispatcher = Dispatchers.Unconfined) {
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { Host(honk, io, start.toList().ifEmpty { listOf(ActivityKey) }) } }
     }
 
     /** Opens 新增訂閱 from 訂閱's 新增 menu. */
@@ -106,7 +98,7 @@ class SubscriptionFlowsTest {
             on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample-failed"))
             on("GET", "/api/v1/nodes", 503, HonkFixtures.body("errors/snapshot-unavailable"))
         }
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        show(ActivityKey, SubscriptionsKey, honk = honk)
         compose.onNodeWithText(string(R.string.rv_failed_read_nodes)).assertExists()
         honk.on("GET", "/api/v1/nodes", 200, HonkFixtures.body("nodes/rv-sample"))
         compose.onNodeWithText(string(R.string.rv_retry)).performClick()
@@ -116,7 +108,7 @@ class SubscriptionFlowsTest {
     @Test
     fun `a subscription is added from 訂閱 and removed from its menu`() {
         val honk = ProvidersHonk()
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        show(ActivityKey, SubscriptionsKey, honk = honk)
         compose.onNodeWithText(string(R.string.rv_empty_subscription)).assertExists()
 
         addFromSubscriptions()
@@ -147,7 +139,7 @@ class SubscriptionFlowsTest {
                 return NativeResponse(200, failed)
             }
         }
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = api)
+        show(ActivityKey, SubscriptionsKey, honk = api)
         addFromSubscriptions()
         typeUrl()
         compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
@@ -168,7 +160,7 @@ class SubscriptionFlowsTest {
         val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
         val error = Json.parseToJsonElement("""{"code":"fetch_failed","message":"private","details":{"stage":"http_not_found","http_status":404}}""")
         honk.providers["p1"] = JsonObject(created + mapOf("id" to JsonPrimitive("p1"), "updated_at" to JsonNull, "last_error" to error))
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        show(ActivityKey, SubscriptionsKey, honk = honk)
         compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(R.string.rv_add_http_status, 404))).assertExists()
     }
 
@@ -180,7 +172,7 @@ class SubscriptionFlowsTest {
             val error = Json.parseToJsonElement("""{"code":"fetch_failed","message":"private","details":$details}""")
             honk.providers[id] = JsonObject(created + mapOf("id" to JsonPrimitive(id), "updated_at" to JsonPrimitive("2026-11-22T06:00:00Z"), "last_error" to error))
         }
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        show(ActivityKey, SubscriptionsKey, honk = honk)
         compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(R.string.rv_add_http_status, 401))).assertExists()
         compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(ErrorCode.ParseFailed.reasonRes()))).assertExists()
     }
@@ -191,7 +183,7 @@ class SubscriptionFlowsTest {
         val created = Json.parseToJsonElement(HonkFixtures.body("providers/created-harbor")).jsonObject
         val error = Json.parseToJsonElement("""{"code":"publication_degraded","message":"private"}""")
         honk.providers["p1"] = JsonObject(created + mapOf("id" to JsonPrimitive("p1"), "updated_at" to JsonPrimitive("2026-11-22T06:00:00Z"), "last_error" to error))
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk)
+        show(ActivityKey, SubscriptionsKey, honk = honk)
         compose.onNodeWithText(string(ErrorCode.PublicationDegraded.reasonRes())).assertExists()
         compose.onNodeWithText(string(R.string.rv_recent_fetch_error, string(ErrorCode.PublicationDegraded.reasonRes()))).assertDoesNotExist()
     }
@@ -199,7 +191,7 @@ class SubscriptionFlowsTest {
     @Test
     fun `a link with an upper-case scheme can be added, as honk reads it`() {
         val honk = ProvidersHonk()
-        show(FakeEngine(), ActivityKey, SubAddKey, honk = honk)
+        show(ActivityKey, SubAddKey, honk = honk)
         compose.onAllNodes(hasSetTextAction() and isEnabled())[0].performTextInput("HTTPS://example.invalid/x")
         compose.onNodeWithText(string(R.string.rv_add_import)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf("HTTPS://example.invalid/x"), honk.added) }
@@ -207,7 +199,7 @@ class SubscriptionFlowsTest {
 
     @Test
     fun `新增訂閱 says under the link field why a link that is not http or https is refused`() {
-        show(FakeEngine(), ActivityKey, SubAddKey)
+        show(ActivityKey, SubAddKey)
         compose.onNodeWithText(string(R.string.rv_add_link_invalid)).assertDoesNotExist()
         compose.onAllNodes(hasSetTextAction() and isEnabled())[0].performTextInput("ftp://sub.example/x")
         compose.onNodeWithText(string(R.string.rv_add_link_invalid)).assertExists()
@@ -216,7 +208,7 @@ class SubscriptionFlowsTest {
 
     @Test
     fun `新增訂閱 keeps a name over the core's 64 code points as typed, says why under it, and does not add`() {
-        show(FakeEngine(), ActivityKey, SubAddKey)
+        show(ActivityKey, SubAddKey)
         typeUrl()
         compose.onAllNodes(hasSetTextAction() and isEnabled())[1].performTextInput("a".repeat(70))
         compose.onNodeWithText("a".repeat(70)).assertExists()
@@ -224,33 +216,10 @@ class SubscriptionFlowsTest {
         compose.onNodeWithText(string(R.string.rv_add_import)).assertIsNotEnabled()
     }
 
-    /** This honk publishes no node for what it adds, so the add does not hand over to 活動 (PolicyFlowsTest has one that does). */
-    @Test
-    fun `the first run's welcome page leads to 新增訂閱, whose import adds to honk`() {
-        val honk = ProvidersHonk()
-        show(FakeEngine(), honk = honk)
-        assertTrue("the welcome page", shows(string(R.string.rv_welcome_title)))
-        compose.onAllNodesWithText(ACTIVITY).assertCountEquals(0)
-
-        compose.onNodeWithText(string(R.string.rv_add_subscription)).performClick()
-        typeUrl()
-        compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
-        compose.waitUntil(READ_MS) { shows(string(R.string.rv_done)) }
-        compose.runOnIdle { assertEquals(listOf(url), honk.added) }
-    }
-
-    @Test
-    fun `with no subscription a start that failed for want of nodes offers 新增訂閱`() {
-        show(FakeEngine(status = Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes)))
-        assertTrue("the welcome page", shows(string(R.string.rv_welcome_title)))
-        compose.onNodeWithText(string(R.string.rv_add_subscription)).performClick()
-        compose.onNodeWithText(string(R.string.rv_add_import)).assertExists()
-    }
-
     @Test
     fun `leaving 新增訂閱 during a slow add and coming back imports once`() {
         val honk = ProvidersHonk(gate = CountDownLatch(1))
-        show(FakeEngine(), ActivityKey, SubscriptionsKey, honk = honk, io = Dispatchers.IO)
+        show(ActivityKey, SubscriptionsKey, honk = honk, io = Dispatchers.IO)
         addFromSubscriptions()
         typeUrl()
         compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
@@ -274,12 +243,12 @@ class SubscriptionFlowsTest {
 
     /** The subscription routes on their own entries, as DoonaApp routes them; 活動 is [ACTIVITY]. */
     @Composable
-    private fun Host(engine: Engine, honk: NativeApi, io: CoroutineDispatcher, start: List<NavKey>) {
+    private fun Host(honk: NativeApi, io: CoroutineDispatcher, start: List<NavKey>) {
         val backStack = rememberNavBackStack(*start.toTypedArray())
         val scope = rememberCoroutineScope()
         val imports = remember { SubscriptionImports(honk, LocalNetworkAccess { true }, scope, io) }
         RvNavHost(backStack) {
-            entry<ActivityKey> { FirstRunGate(remember { FirstRunViewModel(engine, NO_NODES, imports.state, flowOf(false), Dispatchers.Unconfined) }, onAdd = { backStack.push(SubAddKey) }, onPasteLinks = {}, onDismiss = {}, frame = { _, page -> page() }) { Text(ACTIVITY) } }
+            entry<ActivityKey> { Text(ACTIVITY) }
             entry<SubscriptionsKey> { key ->
                 SubscriptionsRoute(
                     onBack = { backStack.pop(key) },
@@ -303,9 +272,6 @@ class SubscriptionFlowsTest {
 
     private companion object {
         const val ACTIVITY = "活動"
-
-        /** honk with no subscription and no node: the first run's welcome page shows. */
-        val NO_NODES = FakeHonk().empty()
 
         /** How long an add on another thread may take to show. */
         const val READ_MS = 5_000L

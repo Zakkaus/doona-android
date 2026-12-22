@@ -144,8 +144,7 @@ Terms changed (strings with the same concept change in every locale where it exi
 | `rv_failed_read_profile` | en | effective configuration | effective config |
 
 Not applied, owner decision pending: 版 against 修訂 for config revisions (the owner approved
-第 N 版), 鏈式節點 / 第 N 跳 against 代理鏈 / 跳點, 復原 against 還原, the welcome screen's
-product description, `rv_trace_title` (路由測試 against 追蹤模擬).
+第 N 版), 鏈式節點 / 第 N 跳 against 代理鏈 / 跳點, 復原 against 還原, `rv_trace_title` (路由測試 against 追蹤模擬).
 
 ## New Simplified Chinese RV catalogues
 

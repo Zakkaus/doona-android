@@ -2,16 +2,7 @@ package dev.doona.android.app
 
 import android.content.ClipboardManager
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +13,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,13 +22,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import dev.doona.android.R
 import dev.doona.android.data.settings.UpdateCheck
-import dev.doona.android.designsystem.rv.LocalFrameInsets
-import dev.doona.android.designsystem.rv.Rv
-import dev.doona.android.designsystem.rv.RvFloatingNav
-import dev.doona.android.designsystem.rv.rememberRvGlass
 import dev.doona.android.designsystem.rv.rememberRvPullState
-import dev.doona.android.designsystem.rv.rvGlassSource
-import dev.doona.android.designsystem.rv.rvNavClearance
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.NetworkState
@@ -60,7 +44,6 @@ import dev.doona.android.feature.nodes.NodesHaptics
 import dev.doona.android.feature.nodes.NodesPull
 import dev.doona.android.feature.nodes.NodesRoute
 import dev.doona.android.feature.nodes.NodesViewModel
-import dev.doona.android.feature.onboarding.FirstRunGate
 import dev.doona.android.feature.perapp.PerAppRoute
 import dev.doona.android.feature.policies.EffectiveConfigRoute
 import dev.doona.android.feature.policies.GroupEditRoute
@@ -97,6 +80,7 @@ import dev.doona.android.vpn.tunCarries
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * The app shell: one back stack shown by [RvNavHost], RV's NavDisplay. The back stack is saved with the activity,
@@ -153,7 +137,6 @@ internal fun DoonaApp(
     // 2026-11-29); only in memory, never in the GroupKey, which is restored with an id alone.
     var seenGroup by remember { mutableStateOf<RvGroupContent?>(null) }
     val onTab: (Int) -> Unit = { backStack.selectTab(it) }
-    val onReselect: () -> Boolean = { backStack.reselectTab() }
     // Held beside the root 活動 rather than in an entry: the pull-down and every 節點 page read one catalog, mapped once.
     val nodes: NodesViewModel = viewModel(factory = NodesViewModel.factory(nativeApi(), localNetwork(), afterSwitch(), nodeListSettings()))
     NodesHaptics(nodes)
@@ -168,13 +151,12 @@ internal fun DoonaApp(
     CompositionLocalProvider(LocalRvNodeSort provides nodes.sort, LocalRvHideFailed provides nodes.hideFailed) {
         RvNavHost(backStack, Modifier.fillMaxSize()) {
             entry<ActivityKey> {
-                // 活動 draws its own floating nav; the gate's welcome page takes the welcome frame and its nav.
+                // 活動 draws its own floating nav.
                 val releases = rememberOpenReleases { backStack.selectTab(Tab.Settings) }
                 val routes = remember(backStack, refusals, onSystemSettings, releases, pasteLinks) { activityRoutes(backStack, refusals, onSystemSettings, releases, pasteLinks, addNode) }
-                FirstRunGate(engine, imports, onAdd = routes.addSubscription, onPasteLinks = routes.pasteLinks, frame = { scroll, page -> WelcomeFrame(onTab, onReselect, scroll, page) }) {
-                    NodesPull(nodes, rememberRvPullState(), onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode) { look ->
-                        ActivityRoute(engine, crashOffer, network, refusals, onConnect, routes, { nodes.load() }, look)
-                    }
+                val added = remember(imports) { imports.state.map { it.added } }
+                NodesPull(nodes, rememberRvPullState(), onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode) { look ->
+                    ActivityRoute(engine, crashOffer, network, refusals, onConnect, routes, { nodes.load() }, added, look)
                 }
             }
             entry<PoliciesKey> {
@@ -373,29 +355,6 @@ private fun activityRoutes(backStack: MutableList<NavKey>, refusals: ConnectRefu
         backStack.push(BackgroundKey)
     },
 )
-
-/**
- * The welcome page on 活動's root, above RV's floating nav, which 活動 itself draws. The page ends where the nav's
- * clearance begins, so nothing it shows lies under the nav; the nav's glass blurs the page's colour. The nav folds away
- * with the page's [scroll], and tapping 活動 again glides the page to its top: the frame draws the nav on the tab's root
- * only, so [onReselect] has no page above the root to pop and returns false.
- */
-@Composable
-internal fun WelcomeFrame(onTab: (Int) -> Unit, onReselect: () -> Boolean, scroll: ScrollState, content: @Composable () -> Unit) {
-    val glass = rememberRvGlass()
-    val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .rvGlassSource(glass)
-                .background(Rv.colors.page)
-                .padding(bottom = rvNavClearance(insets))
-                .consumeWindowInsets(insets.only(WindowInsetsSides.Bottom)),
-        ) { content() }
-        RvFloatingNav(Tab.Activity.navId, onTab, glass, scroll, insets, Modifier.align(Alignment.BottomCenter), onReselect)
-    }
-}
 
 /**
  * 檢查更新 for a page in `feature/`, which may not reach `data/`: the releases page, opened from the app's activity, or

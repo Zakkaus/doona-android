@@ -21,6 +21,7 @@ import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RvDay
 import dev.doona.android.feature.model.RvRouteMode
+import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvUsageDays
 import dev.doona.android.feature.model.rvUsageToday
 import dev.doona.android.honk.HonkRule
@@ -45,7 +46,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -88,6 +91,7 @@ class ActivityViewModel internal constructor(
     private val onTested: () -> Unit = {},
     private val onMode: (HonkRuntimeMode) -> Unit = {},
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
+    added: Flow<RvSubscription?> = emptyFlow(),
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val routing = NativeRouting(api)
@@ -167,6 +171,8 @@ class ActivityViewModel internal constructor(
     init {
         // A read made before honk opened, or while it was in recovery, failed: read again once it answers.
         viewModelScope.launch { engine.ready.drop(1).filter { it }.collect { load() } }
+        // An import left running on 新增訂閱 can end with 活動 already on screen.
+        viewModelScope.launch { added.distinctUntilChanged().drop(1).filterNotNull().collect { load() } }
     }
 
     /** A network that came back clears a failed latency test; the next test is the user's to start. */
@@ -307,8 +313,8 @@ class ActivityViewModel internal constructor(
          * 活動 over honk ([api]) with the crash offer it shows ([crashOffered]: `CrashOffer.offered`), whether a network is
          * up ([online], already steadied by [steadyOnline]; [reachable] reads it unsteadied, for the latency test) and what the user refused on the way to connecting ([refusals]).
          */
-        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit, localNetwork: LocalNetworkAccess, onTested: () -> Unit, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested, onMode = onMode, localNetwork = localNetwork) }
+        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit, localNetwork: LocalNetworkAccess, onTested: () -> Unit, added: Flow<RvSubscription?>, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested, onMode = onMode, localNetwork = localNetwork, added = added) }
         }
     }
 }

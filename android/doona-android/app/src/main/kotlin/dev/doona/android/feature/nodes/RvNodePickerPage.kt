@@ -142,7 +142,7 @@ internal fun rvNoChips(empty: Boolean, loading: Boolean, banner: RvNotice?): Boo
 internal fun ColumnScope.RvNoSubscription(shown: Boolean, none: Boolean, onAdd: () -> Unit, onAddNode: (() -> Unit)?) = RvEmptyState(
     shown,
     stringResource(if (none) R.string.rv_empty_subscription else R.string.rv_no_nodes_yet),
-    stringResource(R.string.rv_welcome_line),
+    stringResource(R.string.rv_empty_nodes_line),
     stringResource(R.string.rv_add_subscription),
     onAdd,
     onAddNode?.let { RvAddEntry(stringResource(R.string.rv_addnode), it) },

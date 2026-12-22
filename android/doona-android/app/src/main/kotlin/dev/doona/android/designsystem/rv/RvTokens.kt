@@ -167,9 +167,6 @@ internal object RvSize {
     val inlineGlyph = 16.dp
     val dot = 8.dp
 
-    /** The welcome page's duck: the size Revolut's New features card gives its sparkle (measured §13.3: 48 dp). */
-    val emptyGlyph = 48.dp
-
     /**
      * The corner scale (revolut-ux3 §2), the only radii of the sample: every card, popup, tile and banner takes
      * [cardRadius]; a highlight or a picture inside a card [Rv.highlightRadius], the card's corner less Revolut's 4 dp

@@ -6,6 +6,8 @@ import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.model.RvRouteMode
+import dev.doona.android.feature.model.RvSubscription
+import dev.doona.android.feature.subscriptions.rvSubscription
 import dev.doona.android.honk.ActivityHonkFixtures
 import dev.doona.android.honk.ActivityHonkFixtures.empty
 import dev.doona.android.honk.ActivityHonkFixtures.refusingProbes
@@ -13,11 +15,14 @@ import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkExamples
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.HonkRuntimeMode
+import dev.doona.android.honk.NativeCatalog
+import dev.doona.android.honk.ProviderKind
 import dev.doona.android.honk.epochMs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -73,9 +78,10 @@ class ActivityViewModelTest {
         refusals: ConnectRefusals = ConnectRefusals(),
         reachable: suspend () -> Boolean = { online.first() },
         onMode: (HonkRuntimeMode) -> Unit = {},
+        added: Flow<RvSubscription?> = emptyFlow(),
     ): ActivityViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
-        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, reachable = reachable, onMode = onMode)
+        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, reachable = reachable, onMode = onMode, added = added)
         vm.load()
         backgroundScope.launch(work) { vm.ui.collect {} }
         return vm
@@ -438,6 +444,16 @@ class ActivityViewModelTest {
         val empty = shown(ActivityHonkFixtures.sample().empty())
         assertEquals(RvActivityNotice.NoSubscription, empty.ui.value.notice)
         assertFalse(empty.ui.value.hasSubscriptions)
+    }
+
+    @Test
+    fun `honk is read again when an import adds a subscription`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        val added = MutableStateFlow<RvSubscription?>(null)
+        shown(honk, added = added)
+        val reads = honk.reads(HonkFixtures.MODE_PATH)
+        added.value = NativeCatalog(honk).providers().first { it.kind == ProviderKind.Subscription }.let(::rvSubscription)
+        assertEquals(reads + 1, honk.reads(HonkFixtures.MODE_PATH))
     }
 
     @Test

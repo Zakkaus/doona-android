@@ -82,7 +82,7 @@ class CrashOfferTest {
     @Test
     fun `an offer that never reached the screen is made again`() {
         crash(1_795_300_150_000)
-        // The process ends, or the first-run page is up, before the banner is drawn.
+        // The process ends, before the banner is drawn.
         assertTrue(launch().offered.value)
         assertTrue(launch().offered.value)
     }

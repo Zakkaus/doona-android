@@ -69,7 +69,6 @@ import dev.doona.android.feature.nodes.RvNodesPage
 import dev.doona.android.feature.nodes.RvNodesPageState
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvRowActions
-import dev.doona.android.feature.onboarding.RvWelcome
 import dev.doona.android.feature.perapp.RvPerAppScreen
 import dev.doona.android.feature.perapp.RvSave
 import dev.doona.android.feature.settings.RV_DEBUG_HOURS
@@ -269,15 +268,13 @@ private fun RvSamplePage(
     }
 }
 
-/** 訂閱's pages, the library's gallery, the first run, 連線 and a connection's page, 回報問題, or else 活動. */
+/** 訂閱's pages, the library's gallery, 連線 and a connection's page, 回報問題, or else 活動. */
 @Composable
 private fun OtherPage(route: String, run: RvSampleRun, options: RvMotionOptions, pages: RvSamplePages, picking: Boolean, policy: RvPolicyPreviewState) {
     when (route.substringBefore(':')) {
         in RvSubsRoutes.all -> RvSubsRoute(route, run, pages.push, pages.pop)
 
         GALLERY -> RvGalleryScreen(onBack = pages.pop)
-
-        WELCOME -> RvWelcome(onAdd = { pages.push(RvSubsRoutes.ADD) }, onPasteLinks = { pages.push("${RvSubsRoutes.LIST}:${RvSubsRoutes.ADD_NODE}") }, onDismiss = { pages.tab(RV_NAV_ACTIVITY) })
 
         CONNECTIONS -> ConnectionsPage(route, pages, run.status is Status.Running)
 
@@ -593,7 +590,6 @@ private const val OTHERS = "others"
 internal const val CONNECTIONS = "connections"
 internal const val CONNECTION = "connection"
 internal const val GALLERY = "gallery"
-internal const val WELCOME = "welcome"
 internal const val STATE = "state"
 
 /** The tabs' home routes in the floating nav's order (the app's [dev.doona.android.app.Tab]), which a tab switch slides by. */

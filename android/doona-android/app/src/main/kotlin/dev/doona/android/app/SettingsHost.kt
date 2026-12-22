@@ -126,10 +126,6 @@ internal class AppSettingsStore(
 
     override fun setPerformanceMode(enabled: Boolean, saved: (Boolean) -> Unit) = write(saved) { settings.setPerformanceMode(enabled) }
 
-    val welcomeDismissed: Flow<Boolean> = settings.welcomeDismissed
-
-    fun dismissWelcome(saved: (Boolean) -> Unit) = write(saved) { settings.dismissWelcome() }
-
     private fun write(saved: (Boolean) -> Unit, edit: suspend () -> Unit) {
         writes.launch {
             val success = try {

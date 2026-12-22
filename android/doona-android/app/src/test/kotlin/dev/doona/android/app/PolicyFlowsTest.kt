@@ -2,6 +2,7 @@ package dev.doona.android.app
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -20,6 +21,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.engine.fake.FakeInstalledApps
@@ -28,15 +31,15 @@ import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.testing.SeedTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The policies and group pages as a user moves through them, in the shell, and when the first run's welcome page takes
- * 活動's place. The pages read honk, the app's RV sample profile ([DoonaTestApplication]), off the main thread.
+ * The policies and group pages as a user moves through them, in the shell, and 活動 with no
+ * subscription. The pages read honk, the app's RV sample profile ([DoonaTestApplication]), off the main thread.
  */
 @RunWith(AndroidJUnit4::class)
 class PolicyFlowsTest {
@@ -50,18 +53,12 @@ class PolicyFlowsTest {
         compose.setContent { SeedTheme { DoonaApp(engine, FakeInstalledApps(), onConnect = {}, start = start.toList().ifEmpty { listOf(ActivityKey) }) } }
     }
 
-    /** The welcome page's title: the first run's page in place of 活動. */
-    private val welcome = ApplicationProvider.getApplicationContext<Context>().getString(R.string.rv_welcome_title)
-
-    /** Whether the welcome page is drawn; its title is both the large title and the bar's. */
-    private fun welcomeShown() = compose.onAllNodesWithText(welcome).fetchSemanticsNodes().isNotEmpty()
-
     private fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
     /** honk as the app reads it. */
     private val honk get() = ApplicationProvider.getApplicationContext<DoonaApplication>().container.nativeApi as FakeHonk
 
-    /** honk with no subscription and no node: the first run's welcome page shows. */
+    /** honk with no subscription and no node: 活動 shows its empty state. */
     private fun noNodes() = honk.apply {
         on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/empty"))
         on("GET", "/api/v1/nodes", 200, HonkFixtures.emptyNodes)
@@ -77,33 +74,46 @@ class PolicyFlowsTest {
     }
 
     @Test
-    fun `the first run's welcome page leads to 新增訂閱, and the first import hands over to 活動`() {
+    @Config(qualifiers = "w412dp-h915dp")
+    fun `活動's empty state leads to 新增訂閱, and the first import takes it away`() {
         noNodes()
         show(FakeEngine())
-        compose.waitUntil(READ_MS) { welcomeShown() }
-        roundAction(CONNECT).assertDoesNotExist()
+        compose.waitUntil(READ_MS) { shows(EMPTY) }
         compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
 
-        compose.onNodeWithText(string(R.string.rv_add_subscription)).performClick()
+        // The button's own click, not a tap at its centre, which may lie under the floating nav.
+        compose.onNodeWithText(string(R.string.rv_add_subscription)).performSemanticsAction(SemanticsActions.OnClick)
         typeUrl()
         // honk publishes the new subscription's nodes as it adds it.
         honk.on("GET", "/api/v1/nodes", 200, HonkFixtures.body("nodes/rv-sample"))
         compose.onNodeWithText(string(R.string.rv_add_import)).performClick()
         compose.waitUntil(READ_MS) { shows(string(R.string.rv_done)) }
+        compose.runOnIdle { assertEquals(1, synchronized(honk) { honk.calls.count { it.method == "POST" && it.path == "/api/v1/providers" } }) }
         compose.onNodeWithText(string(R.string.rv_done)).performClick()
-        compose.waitUntil(READ_MS) { !welcomeShown() && shows(CONNECT) }
+        compose.waitUntil(READ_MS) { !shows(EMPTY) && shows(CONNECT) }
         roundAction(CONNECT).assertExists()
     }
 
     @Test
     @Config(qualifiers = "w412dp-h915dp")
-    fun `Not now opens empty Activity without adding a subscription`() {
+    fun `with no subscription the app opens on 活動's empty state`() {
         noNodes()
         show(FakeEngine())
-        compose.waitUntil(READ_MS) { welcomeShown() }
-        compose.onNodeWithText(string(R.string.rv_welcome_dismiss)).performClick()
-        compose.waitUntil(READ_MS) { shows("No subscription yet") }
-        compose.onNodeWithText(welcome).assertDoesNotExist()
+        compose.waitUntil(READ_MS) { shows(EMPTY) }
+        roundAction(CONNECT).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp")
+    fun `with no subscription a start that failed for want of nodes offers 新增訂閱`() {
+        noNodes()
+        show(FakeEngine(status = Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes)))
+        compose.waitUntil(READ_MS) { shows(EMPTY) && shows(string(R.string.first_no_nodes)) }
+        // The banner's action, above the empty state's own.
+        val adds = compose.onAllNodesWithText(string(R.string.rv_add_subscription))
+        adds.assertCountEquals(2)
+        adds[0].performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText(string(R.string.rv_add_import)).assertExists()
     }
 
     @Test
@@ -134,21 +144,21 @@ class PolicyFlowsTest {
     }
 
     @Test
-    fun `removing the last subscription while a tunnel runs keeps its status and the action that stops it, and the first-run page returns once it stops`() {
+    fun `removing the last subscription while a tunnel runs keeps its status and the action that stops it, and the empty state stays with connect back once it stops`() {
         val engine = FakeEngine(status = Status.Running(sinceEpochMs = 0))
         // 活動 reads honk, which holds no subscription and no node by the time the page reads it.
         (ApplicationProvider.getApplicationContext<DoonaApplication>().container.nativeApi as FakeHonk).empty()
         show(engine)
 
-        assertFalse("no welcome page", welcomeShown())
         // 活動 reads its state off the main thread, which an idle main looper does not wait for.
-        compose.waitUntil(READ_MS) { shows("No subscription yet") }
+        compose.waitUntil(READ_MS) { shows(EMPTY) }
         compose.onNodeWithText("Connected", substring = true).assertExists()
         roundAction(DISCONNECT).assertIsEnabled()
 
         compose.runOnIdle { engine.disconnect() }
-        compose.waitUntil(READ_MS) { welcomeShown() }
-        roundAction(CONNECT).assertDoesNotExist()
+        compose.waitUntil(READ_MS) { shows(CONNECT) }
+        assertTrue("the empty state", shows(EMPTY))
+        roundAction(CONNECT).assertIsEnabled()
         roundAction(DISCONNECT).assertDoesNotExist()
     }
 
@@ -174,18 +184,19 @@ class PolicyFlowsTest {
         compose.runOnIdle { assertEquals(Status.Stopping, fake.status.value) }
 
         // While it stops, the action stays, busy and disabled, and nothing offers to start.
-        assertFalse("no welcome page", welcomeShown())
         roundAction(CONNECT).assertDoesNotExist()
         roundAction(DISCONNECT).assertIsNotEnabled().performClick()
         compose.runOnIdle { assertEquals("no start was requested", 0, starts) }
         compose.runOnIdle { assertEquals(Status.Stopping, fake.status.value) }
 
         compose.runOnIdle { fake.status.value = Status.Stopped }
-        compose.waitUntil(READ_MS) { welcomeShown() }
+        compose.waitUntil(READ_MS) { shows(CONNECT) }
+        roundAction(CONNECT).assertIsEnabled()
     }
 
     private companion object {
         const val CONNECT = "Connect"
+        const val EMPTY = "No subscription yet"
         const val DISCONNECT = "Disconnect"
         const val SELECTION = "/api/v1/groups/g-Auto/selection"
     }
