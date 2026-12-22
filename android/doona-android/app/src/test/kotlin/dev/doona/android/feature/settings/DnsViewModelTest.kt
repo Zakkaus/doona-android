@@ -140,6 +140,43 @@ class DnsViewModelTest {
     }
 
     @Test
+    fun `自訂 refused over a changed file saves over the file read again`() = runTest {
+        val vm = page()
+        vm.openCustom()
+        vm.editCustom("9.9.9.9")
+        val source = "/api/v1/config/sources/source-main"
+        val fresh = "b".repeat(64)
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace(honkSha(), fresh).replace("8.8.8.8", "10.0.0.1"))
+        honk.on("PUT", source, 412, HonkFixtures.body("errors/stale-revision"))
+        vm.saveCustom()
+        advanceUntilIdle()
+        assertTrue(vm.state.customOpen)
+        assertEquals("9.9.9.9", vm.state.customText)
+        assertEquals(ErrorCode.Busy, vm.state.customError)
+
+        honk.on("PUT", source, 202, HonkFixtures.body("config-replace/queued"))
+        vm.saveCustom()
+        advanceUntilIdle()
+        assertEquals(listOf("\"${honkSha()}\"", "\"$fresh\""), honk.calls.filter { it.method == "PUT" }.map { it.headers["If-Match"] })
+        assertEquals("the other writer's change stays", "alidns: 'udp://10.0.0.1:53' -> Proxy", written("alidns"))
+    }
+
+    @Test
+    fun `a passing read failure keeps the server and the open 自訂 sheet`() = runTest {
+        val vm = page()
+        vm.openCustom()
+        vm.editCustom("9.9.9.9")
+
+        honk.on("GET", "/api/v1/config", 503, "{}")
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(ErrorCode.Busy, vm.state.readFailure)
+        assertEquals("udp://1.1.1.1:53", vm.state.upstream?.address)
+        assertTrue(vm.state.customOpen)
+        assertEquals("9.9.9.9", vm.state.customText)
+    }
+
+    @Test
     fun `what is not one address keeps the sheet open with why, and typing clears it`() = runTest {
         val vm = page()
         vm.openCustom()

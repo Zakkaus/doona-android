@@ -164,30 +164,19 @@ private fun flowsRead(api: NativeApi) = diagRead { api.flows() to runCatching { 
  */
 @Composable
 private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
+    val model = viewModel { DnsQueryModel(api) }
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val results = state.results
+    val failure = state.failure
     var domain by rememberSaveable { mutableStateOf("") }
     var bypass by rememberSaveable { mutableStateOf(false) }
     var type by rememberSaveable { mutableStateOf<String?>(null) }
     var upstream by rememberSaveable { mutableStateOf<String?>(null) }
-    var results by remember { mutableStateOf(emptyList<RvDnsResult>()) }
-    var failure by remember { mutableStateOf<ErrorCode?>(null) }
     val options by produceState(RvDnsQueryOptions(), api, failure, results.isEmpty()) {
         val last = value
         value = withContext(Dispatchers.IO) { api.dnsQueryOptions(last) }
     }
-    var busy by remember { mutableStateOf(false) }
-    val query = query@{
-        if (busy) return@query
-        val name = domain.trim()
-        busy = true
-        scope.launch {
-            val answer = withContext(Dispatchers.IO) { runCatching { api.dnsQuery(name, bypass, type, upstream) } }
-            results = answer.getOrDefault(emptyList())
-            failure = answer.exceptionOrNull()?.errorCode()
-            busy = false
-        }
-        Unit
-    }
+    val query = { model.query(domain.trim(), bypass, type, upstream) }
     RvDnsQueryScreen(
         domain,
         { domain = it },
@@ -199,7 +188,7 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
         onBack,
         onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) },
         onAddRule = { nav.onAddRule(results.firstOrNull()?.domain?.trimEnd('.')) },
-        querying = busy,
+        querying = state.busy,
         type = RvDnsPick(type, options.types) { type = it },
         upstream = RvDnsPick(upstream, options.upstreams) { upstream = it },
     )

@@ -194,7 +194,7 @@ class SettingsViewModelTest {
         val rules = HonkFixtures.body("dns-rules/rv-sample")
         honk.now("GET", "/api/v1/dns/rules", 200, rules.replace("generation-42", "generation-43"))
         vm.onResume()
-        assertFalse(vm.uiState.value.dnsLoaded)
+        assertTrue("a passing failure keeps the server read before", vm.uiState.value.dnsLoaded)
         honk.now("GET", "/api/v1/dns/rules", 200, rules.replace("fallback: cloudflare", "fallback: asis").replace("\"upstream\": \"cloudflare\"", "\"upstream\": null").replace("\"action\": \"upstream\",\n      \"upstream\": null", "\"action\": \"asis\",\n      \"upstream\": null"))
         vm.onResume()
         assertFalse(vm.uiState.value.dnsLoaded)
@@ -323,6 +323,19 @@ class SettingsViewModelTest {
         assertEquals(RvGeoInterval.Off, vm.settings.geoInterval)
         assertEquals(RvGeoUpdate.Failed, vm.uiState.value.geoData.update)
         assertEquals("download_failed", vm.uiState.value.geoData.reason)
+    }
+
+    @Test
+    fun `a passing read failure keeps the values the page knows`() = runTest {
+        val honk = SettingsHonk.running().now("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample"))
+            .now("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample"))
+        val vm = vm(honk = honk)
+        val known = vm.uiState.value
+        assertTrue(known.dnsLoaded)
+
+        for (path in listOf("config", "geodata", "runtime/settings")) honk.now("GET", "/api/v1/$path", 503, "{}")
+        vm.onResume()
+        assertEquals(known, vm.uiState.value)
     }
 
     @Test

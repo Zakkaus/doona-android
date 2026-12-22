@@ -118,16 +118,20 @@ private fun dnsRoutingLines(text: String): List<Pair<Int, String>> {
     return daeBlock(text, "dns", "routing")?.map { it to lines[it] }.orEmpty()
 }
 
-/** A DNS rule [line] with the server [old] it sends to (`-> old`, `fallback: old`) or tests (`upstream(old)`) named [new]. */
+/**
+ * A DNS rule [line] with the server [old] it sends to (`-> old`, `fallback: old`, `default: old`) or tests
+ * (`upstream(old)`) named [new]. As honk reads them, [old] may be quoted and in any case.
+ */
 private fun renamedReference(line: String, old: String, new: String): String {
     val code = daeCode(line).ifEmpty { return line }
     val at = line.indexOf(code)
-    val name = Regex.escape(old)
+    // The opening quote, or nothing, then the name; the pattern closes it with the same.
+    val name = """(['"]?)(?i:${Regex.escape(old)})"""
     val renamed = code
-        .replace(Regex("""(->\s*)$name$"""), "$1$new")
-        .replace(Regex("""^(fallback\s*:\s*)$name$"""), "$1$new")
+        .replace(Regex("""(->\s*)$name\2$"""), "$1$2$new$2")
+        .replace(Regex("""^((?:fallback|default)\s*:\s*)$name\2$"""), "$1$2$new$2")
         .replace(Regex("""\bupstream\s*\(([^)]*)\)""")) { call ->
-            call.value.replace(Regex("""(?<=[(,\s])$name(?=\s*[,)])"""), new)
+            call.value.replace(Regex("""(?<=[(,\s])$name\1(?=\s*[,)])"""), "$1$new$1")
         }
     return line.replaceRange(at, at + code.length, renamed)
 }

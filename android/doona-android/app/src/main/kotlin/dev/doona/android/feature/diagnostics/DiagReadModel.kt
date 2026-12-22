@@ -145,5 +145,22 @@ internal class ReloadModel(private val api: NativeApi, private val calls: Corout
 
 internal data class ReloadState(val busy: Boolean = false, val failure: ErrorCode? = null)
 
+/** DNS 查詢's query, held by the page's entry: its answer outlives a rotation, and one still running is not sent again. */
+internal class DnsQueryModel(private val api: NativeApi, private val calls: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
+    private val state = MutableStateFlow(DnsQueryState())
+    val uiState: StateFlow<DnsQueryState> = state.asStateFlow()
+
+    fun query(name: String, bypass: Boolean, type: String?, upstream: String?) {
+        if (state.value.busy) return
+        state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val answer = withContext(calls) { runCatching { api.dnsQuery(name, bypass, type, upstream) } }
+            state.value = DnsQueryState(answer.getOrDefault(emptyList()), answer.exceptionOrNull()?.errorCode())
+        }
+    }
+}
+
+internal data class DnsQueryState(val results: List<RvDnsResult> = emptyList(), val failure: ErrorCode? = null, val busy: Boolean = false)
+
 // honk renews automatic DNS recording for 60 seconds per successful log read.
 private const val DNS_REFRESH_MS = 5_000L

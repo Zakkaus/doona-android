@@ -9,6 +9,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvDnsUpstream
+import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkUpstream
 import dev.doona.android.feature.policies.readDns
 import dev.doona.android.feature.policies.upstreamReaddressed
@@ -95,6 +96,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                // As [select]: a refused write has met a change, so the next save goes over the file just read.
+                reload()
                 state.update { it?.copy(customError = error.errorCode()) }
             } finally {
                 state.update { it?.copy(savingCustom = false) }
@@ -127,7 +130,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
-            state.value = DnsUiState(null, readFailure = e.errorCode())
+            val code = e.errorCode()
+            state.update { last -> last?.takeIf { code.passing }?.copy(readFailure = code) ?: DnsUiState(null, readFailure = code) }
         }
     }
 

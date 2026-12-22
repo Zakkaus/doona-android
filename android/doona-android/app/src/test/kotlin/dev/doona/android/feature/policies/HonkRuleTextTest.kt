@@ -34,6 +34,13 @@ class HonkRuleTextTest {
     }
 
     @Test
+    fun aDomainTheFormRefusesIsNotHeldByIt() {
+        assertEquals(RvMatchKind.Keyword to "a-b", formMatch("domain(keyword: a-b)"))
+        assertEquals(null, formMatch("domain(keyword: a_b)"))
+        assertEquals(null, formMatch("qname(suffix: _dns.example)", "qname", "ip"))
+    }
+
+    @Test
     fun anythingElseShowsItsText() {
         for (condition in listOf("l4proto(udp) && dport(443)", "!domain(geosite:cn)", "pname(curl)", "domain(regex: '^api[0-9]+')", "dip(224.0.0.0/3, 'ff00::/8')")) {
             assertValue(null, condition, rvRuleMatch(condition))

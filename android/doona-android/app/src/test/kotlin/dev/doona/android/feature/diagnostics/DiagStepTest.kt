@@ -43,6 +43,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * DNS 記錄's record as a step of the list (m-05): it reads only the pages the list holds, so back, or a back cancelled
@@ -346,6 +348,34 @@ class DiagStepTest {
         compose.waitUntil(TIMEOUT_MS) { honk.calls.count { it.path == UPSTREAMS } > reads }
         compose.waitForIdle()
         assertEquals(1, shown(context.getString(R.string.rv_diag_by_rule)))
+    }
+
+    /** A rotation keeps a query under way, which is not sent again, and then its answer. */
+    @Test
+    fun aRotationKeepsTheRunningQueryAndItsAnswer() {
+        honk.on("POST", QUERY, 200, answer("192.0.2.1"))
+        val release = CountDownLatch(1)
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) =
+                honk.call(method, path, body, headers).also { if (method == "POST") release.await(TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+        }
+        val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onRecording = {}, onDnsRecord = {}, onDnsCacheEntry = { _, _ -> }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            RvTheme(rvSystemScheme(false), false) { DiagPageRoute(api, RvDiagPageKind.DnsQuery, nav, onBack = {}) }
+        }
+        ask("a.example")
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.any { it.method == "POST" } }
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(context.getString(R.string.rv_diag_query)).performClick()
+        compose.waitForIdle()
+        release.countDown()
+        await("192.0.2.1")
+        assertEquals(1, honk.calls.count { it.method == "POST" })
+
+        restoration.emulateSavedInstanceStateRestore()
+        assertEquals(1, shown("192.0.2.1"))
     }
 
     /** An answer's data, however long, is shown whole. */

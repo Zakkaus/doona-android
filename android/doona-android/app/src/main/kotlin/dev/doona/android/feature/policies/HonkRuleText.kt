@@ -66,7 +66,8 @@ internal fun formMatch(condition: String, domain: String = "domain", address: St
     val matcher = MATCHER.matchEntire(condition)?.takeIf { topLevel(condition, AND).size == 1 } ?: return null
     val single = topLevel(matcher.groupValues[2], ",").singleOrNull()?.let(::argument) ?: return null
     return when (matcher.groupValues[1]) {
-        domain -> DOMAIN_KINDS[single.key]?.let { it to single.value }
+        // A value the form refuses could not be applied, so it stays source text and the rest of the rule editable.
+        domain -> DOMAIN_KINDS[single.key]?.let { kind -> (kind to single.value).takeIf { RvRuleDraft(kind, single.value, RV_DIRECT).problem == null } }
 
         address -> when {
             single.key == "geoip" && single.value.equals("cn", ignoreCase = true) -> RvMatchKind.GeoIpCn to ""

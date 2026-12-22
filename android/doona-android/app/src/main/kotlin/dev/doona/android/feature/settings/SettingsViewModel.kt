@@ -16,6 +16,7 @@ import dev.doona.android.feature.model.RvGeoInterval
 import dev.doona.android.feature.model.RvGeoUpdate
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.model.RvSettingsState
+import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.readDns
 import dev.doona.android.feature.rereads
 import dev.doona.android.honk.NativeConfig
@@ -198,30 +199,34 @@ internal class SettingsViewModel(
         }
     }
 
-    /** Reads the DNS servers and honk's data and schedule; honk not answering leaves no data of its own. */
+    /** Reads the DNS servers and honk's data and schedule; a read that fails for a passing reason keeps what was known. */
     private fun load() {
         viewModelScope.launch {
             val (dns, revision) = withContext(io) {
-                val config = runCatching { NativeConfig(honk.api).config() }.getOrNull()
-                val upstream = config?.let { runCatching { readDns(honk.api, it) }.getOrNull() }
-                upstream?.address to config?.revision
+                val config = runCatching { NativeConfig(honk.api).config() }
+                config.mapCatching { readDns(honk.api, it)?.address } to config.map { it.revision }
             }
-            local.update { it.copy(dnsServer = dns, configRev = revision) }
+            local.update { it.copy(dnsServer = dns.orKept(it.dnsServer), configRev = revision.orKept(it.configRev)) }
         }
         viewModelScope.launch {
             // Whether honk takes an update request: the row has no action where it does not. A query that fails leaves what was known.
             val canUpdate = runCatching { withContext(io) { honk.geoCanUpdate() } }.getOrNull()
             canUpdate?.let { known -> local.update { it.copy(geoCanUpdate = known) } }
-            val geo = runCatching { withContext(io) { honk.geoData() } }.getOrNull()
+            val geo = runCatching { withContext(io) { honk.geoData() } }
             // An update under way keeps its own state until it ends.
             if (geoJob?.isActive == true) return@launch
-            local.update { it.copy(geo = geo, geoAsked = null) }
+            local.update { it.copy(geo = geo.orKept(it.geo), geoAsked = null) }
         }
         viewModelScope.launch {
-            val settings = runCatching { withContext(io) { honk.settings() } }.getOrNull()
+            val read = runCatching { withContext(io) { honk.settings() } }
+            if (read.exceptionOrNull()?.errorCode()?.passing == true) return@launch
+            val settings = read.getOrNull()
             local.update { it.copy(geoInterval = honk.geoInterval(settings?.geodata?.autoUpdate), subscriptionAutoUpdate = settings?.subscriptions?.autoUpdate) }
         }
     }
+
+    /** What was read; after a read that failed for a passing reason, the [known] value. */
+    private fun <T> Result<T?>.orKept(known: T?): T? = fold({ it }) { error -> known.takeIf { error.errorCode().passing } }
 
     /** honk answers with the VPN off too, but an update downloads only while the tunnel runs. */
     private fun geoData(local: Local, status: Status): RvGeoData {

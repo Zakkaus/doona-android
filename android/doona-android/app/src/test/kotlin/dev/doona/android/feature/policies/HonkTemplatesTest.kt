@@ -159,6 +159,23 @@ class HonkTemplatesTest {
     }
 
     @Test
+    fun aRenameFollowsReferencesQuotedInAnyCaseAndTheDefaultKey() {
+        fun text(declared: String, first: String, second: String, fallback: String, tested: String, last: String) =
+            "dns {\n    upstream {\n        $declared\n    }\n    routing {\n        request {\n            qname(a) -> $first\n" +
+                "            qname(b) -> $second\n            default: $fallback\n        }\n        response {\n" +
+                "            upstream($tested) -> accept\n            fallback: $last\n        }\n    }\n}\n"
+        val declared = "Google: 'udp://8.8.8.8:53'"
+        val cfg = config(text(declared, "'google'", "Google", "GOOGLE", "'Google'", "\"google\""))
+        val source = cfg.sources.single()
+        val start = source.content.indexOf(declared)
+        val google = HonkUpstream("google", "udp://8.8.8.8:53", null, source, start, start + declared.length)
+
+        val written = upstreamRenamed(cfg, setOf("google"), google, "quad9", "udp://9.9.9.9:53")
+
+        assertEquals(text("quad9: 'udp://9.9.9.9:53'", "'quad9'", "quad9", "quad9", "'quad9'", "\"quad9\""), written)
+    }
+
+    @Test
     fun aRuleOverTwoLinesIsEditedWhole() {
         val text = "routing {\n    domain(a.example) && # both\n        dport(443) -> proxy # web\n    fallback: direct\n}\n"
         val rule = statementAt(config(text), HonkSourceAt("main.dae", "main", 2, 5, HonkSpan(2, 5, 3, 28), "0".repeat(64)))
