@@ -206,21 +206,14 @@ fn a_name_has_thirteen_digits_however_early_the_clock() {
     assert_eq!(crashes.save("source: core\n").unwrap(), "1000000000000.txt");
 }
 
-/// What a write the system ended left, the app's or the core's, of this version or an earlier
-/// one, is removed by the next write, however recent: the lock proves no write is running.
+/// The next write removes parts left by the app or the core, however recent: the lock proves
+/// no write is running.
 #[test]
 fn a_write_removes_what_ended_writes_left_at_once() {
     let (dir, files) = crashes("diag-crash-sweep");
     let at = dir.path().join(DIR);
     fs::create_dir_all(&at).unwrap();
-    let left_over = [
-        "1795300000100.part-app",
-        "1795300000200.part-core",
-        ".app.tmp",
-        ".core.tmp",
-        ".app-4242.tmp",
-        ".core-77.tmp",
-    ];
+    let left_over = ["1795300000100.part-app", "1795300000200.part-core"];
     for name in left_over.into_iter().chain(["1795300000000.txt"]) {
         fs::write(at.join(name), "x").unwrap();
     }
@@ -313,29 +306,6 @@ fn a_panic_gives_up_on_a_directory_the_app_holds() {
     );
     drop(held);
     assert!(numbers(&at).is_empty(), "{:?}", entries(&dir));
-}
-
-/// What earlier versions left is put right under the lock before anything is counted: the empty
-/// placeholders go, and six files are trimmed to five. The new name is above every name seen,
-/// the placeholders' included.
-#[test]
-fn the_lock_removes_placeholders_and_trims_what_earlier_versions_left() {
-    let (dir, files) = crashes("diag-crash-earlier");
-    let at = dir.path().join(DIR);
-    let earlier = || {
-        fs::create_dir_all(&at).unwrap();
-        for n in 1..=6 {
-            fs::write(at.join(format!("179530000000{n}.txt")), "x").unwrap();
-        }
-        fs::write(at.join("1795300000009.txt"), "").unwrap();
-    };
-    earlier();
-    let crashes = &files;
-    crashes.clock.store(1_795_300_000_000, Relaxed);
-    assert_eq!(crashes.save("source: core\n").unwrap(), "1795300000010.txt");
-    let kept = ["3", "4", "5", "6"].map(|n| format!("179530000000{n}.txt"));
-    assert_eq!(left(&dir)[..4], kept, "{:?}", left(&dir));
-    assert_eq!(left(&dir).len(), 5);
 }
 
 /// Only a mark never saved reads as none. One that cannot be read, or that holds no number, stops

@@ -11,23 +11,17 @@ import java.nio.file.attribute.BasicFileAttributes
 /**
  * The crash files the core and the app share, in the core's `dataDir/crash` (core-api.md, `diagnostics`). A file is
  * `<n>.txt`, `n` a millisecond time of 13 digits ([MIN_NUMBER], [MAX_NUMBER]) above every number a crash file had:
- * above the files present and above the mark a clear ([clear], or the core's) saves in `.core.mark` when it removes them. A file holds at
+ * above the files present and above the mark [clear] saves in `.core.mark` when it removes them. A file holds at
  * most [MAX_BYTES], and the directory keeps the newest [MAX_FILES]. The core writes its own (`crash.rs`); the app writes
  * one from its uncaught-exception handler ([CrashCapture]), with [clock] for the name.
  *
- * Both write by one protocol, holding the directory's lock (`.lock`, `crash_dir.rs`): remove every part an ended write
- * left, take the number, write `<n>.part-app` and sync it, remove the oldest files to leave room, then rename the part
- * `<n>.txt`. So no empty or partial file has a crash file's name, and no name is taken twice. A rename and not a hard
+ * Both writers hold the directory's lock (`.lock`, `crash_dir.rs`) while they remove leftover parts, take a number,
+ * write and sync `<n>.part-app` or `<n>.part-core`, make room and rename the part to `<n>.txt`. No empty or partial
+ * file has a crash file's name, and no name is taken twice. Both use a rename rather than a hard
  * link: SELinux forbids apps to make one (AOSP `app_neverallows.te`). The app takes the lock with `FileChannel.lock`, a
  * traditional fcntl lock; the core takes an open file description lock, which conflicts with it within one process too.
  * The app's lock belongs to the process, so its threads take turns on [PROCESS] first: the JVM refuses a second lock on
  * the file in one process, and closing any descriptor of the file drops the one held.
- *
- * Earlier versions claimed a name by creating `<n>.txt` empty, and could leave six files. An empty `<n>.txt` is such a
- * placeholder, never a crash file: not listed, read or exported. A write counts it only for its number, trims the crash
- * files past five, and removes the placeholders once its own file, above them, is published; a listing and a sweep trim
- * the oldest past five first. What a file is, is read with NIO, which throws: a file that cannot be read stops the write,
- * the listing or the sweep, rather than pass for no file or for a placeholder.
  */
 class CrashFiles(locate: () -> File, private val clock: () -> Long = System::currentTimeMillis) {
     constructor(dir: File, clock: () -> Long = System::currentTimeMillis) : this({ dir }, clock)
@@ -41,8 +35,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
     internal enum class Step { Written, Trimmed }
 
     /**
-     * The crash files present, oldest first, after the oldest past [MAX_FILES], which earlier versions left, went; an
-     * empty file is a placeholder, no crash file. Under the directory's lock, waited for as [write] waits.
+     * The crash files present, oldest first, after trimming to [MAX_FILES]. Waits for the directory's lock as [write] does.
      */
     @Throws(IOException::class)
     fun list(): List<File> = locked { trimmed() }.map { it.file }
@@ -81,12 +74,10 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
     }
 
     /**
-     * Removes the crash files [names] whose numbers are [mark] or below, the newest number of the listing they were
-     * exported from, as the core's clear does (`crash.rs`, `remove`): under the directory's lock, it first saves the mark,
-     * the highest number a crash file has or the mark saved before, so no write takes a cleared name again; then it
-     * removes the placeholders, the oldest files past [MAX_FILES] and the files named. A name already gone is passed
-     * over. False when it could not, and when [mark] is above every number, which no listing gives: saved, it would
-     * leave no name to take.
+     * Removes the files in [names] numbered at or below [mark], the newest number in the listing used for export.
+     * Under the directory's lock, first save the higher of the newest number present and the previously saved mark
+     * so no writer reuses a cleared name. Then remove the oldest files past [MAX_FILES] and the named files.
+     * Missing files are skipped. Returns false on failure or if [mark] exceeds both the newest number and the saved mark.
      */
     fun clear(names: List<String>, mark: Long): Boolean = try {
         locked {
@@ -94,8 +85,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
             val kept = maxOf(savedMark(), named.lastOrNull()?.number ?: 0)
             if (mark > kept) return@locked false
             saveMark(kept)
-            val (present, placeholders) = named.partition { it.size > 0 }
-            (placeholders + present.dropLast(MAX_FILES)).forEach { it.file.delete() }
+            named.dropLast(MAX_FILES).forEach { it.file.delete() }
             for (name in names) {
                 if ((number(name) ?: continue) > mark) continue
                 val file = File(dir, name)
@@ -107,10 +97,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
         false
     }
 
-    /**
-     * Removes the parts writes that never ended left, as when the system ended a process during one, and the oldest files
-     * past [MAX_FILES] earlier versions left. Reads the disk.
-     */
+    /** Removes parts left by interrupted writes and the oldest files past [MAX_FILES]. Reads the disk. */
     fun sweep() {
         try {
             locked { trimmed() }
@@ -120,14 +107,13 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
     }
 
     /**
-     * Under the lock. The number is one past the mark and every name present, placeholders included, or the time if later,
-     * and at least [MIN_NUMBER]: a clock set back cannot give an earlier name. A mark or directory that cannot be read
-     * stops the write, since the number could come out too low.
+     * Under the lock. The number is one past the mark and every name present, or the time if later, and at least
+     * [MIN_NUMBER]: a clock set back cannot give an earlier name. A mark or directory that cannot be read stops the
+     * write, since the number could come out too low.
      */
     private fun publish(bytes: ByteArray): String? {
         val mark = savedMark()
         val named = named(dir.listFiles() ?: throw IOException("not listed"))
-        val (present, placeholders) = named.partition { it.size > 0 }
         val newest = named.lastOrNull()?.number ?: 0
         val at = maxOf(maxOf(mark, newest) + 1, clock(), MIN_NUMBER)
         if (at > MAX_NUMBER) return null
@@ -138,28 +124,26 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
                 it.fd.sync()
             }
             step(Step.Written)
-            trim(present.map { it.file }, room = 1)
+            trim(named.map { it.file }, room = 1)
             step(Step.Trimmed)
             if (!part.renameTo(File(dir, "$at.txt"))) throw IOException("not renamed")
         } catch (e: IOException) {
             part.delete()
             throw e
         }
-        // Only now: the new file holds a number above theirs. One that will not go is tried by the next write.
-        placeholders.forEach { it.file.delete() }
         return "$at.txt"
     }
 
     /** Under the lock: the crash files, oldest first, after removing the oldest past [MAX_FILES]; one that will not go stops it. */
     private fun trimmed(): List<Named> {
-        val present = named(dir.listFiles() ?: throw IOException("not listed")).filter { it.size > 0 }
+        val present = named(dir.listFiles() ?: throw IOException("not listed"))
         trim(present.map { it.file }, room = 0)
         return present.takeLast(MAX_FILES)
     }
 
     /**
-     * Removes the oldest of [present] until [room] more leave [MAX_FILES], however many an earlier version left. One that
-     * will not go stops the write, the listing or the sweep: a write would leave six.
+     * Removes the oldest of [present] until [room] more leave [MAX_FILES]. One that will not go stops the write,
+     * the listing or the sweep: a write would leave six.
      */
     private fun trim(present: List<File>, room: Int) {
         for (old in present.take((present.size + room - MAX_FILES).coerceAtLeast(0))) {
@@ -190,7 +174,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
         return text.trim().toLongOrNull()?.takeIf { it in 0..MAX_NUMBER } ?: throw IOException("no mark")
     }
 
-    /** Under the lock: saves [mark] in `.core.mark`, written under a part name and synced first, as the core saves it. */
+    /** Under the lock: saves [mark] in `.core.mark`, written under a part name and synced first. */
     private fun saveMark(mark: Long) {
         val part = File(dir, MARK + PART)
         try {
@@ -205,8 +189,8 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
         }
     }
 
-    /** A file with a crash file's name: its number, the file, and its size, 0 for a placeholder. */
-    private class Named(val number: Long, val file: File, val size: Long)
+    /** A crash file and the number in its name. */
+    private class Named(val number: Long, val file: File)
 
     companion object {
         const val MAX_FILES = 5
@@ -228,8 +212,8 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
         private val PROCESS = Any()
 
         /**
-         * The files of [files] with a crash file's name, empty ones included, oldest first. What a file is that cannot be
-         * read is an [IOException]; a file gone meanwhile is passed over.
+         * The crash files in [files], oldest first. Unreadable attributes cause an [IOException]; a file gone
+         * meanwhile is passed over.
          */
         private fun named(files: Array<out File>): List<Named> = files.mapNotNull { file ->
             val number = number(file.name) ?: return@mapNotNull null
@@ -238,12 +222,11 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
             } catch (_: NoSuchFileException) {
                 return@mapNotNull null
             }
-            Named(number, file, attributes.size()).takeIf { attributes.isRegularFile }
+            Named(number, file).takeIf { attributes.isRegularFile }
         }.sortedBy { it.number }
 
-        /** A part of a write that never ended: this version's, or an earlier one's (`.app.tmp`, `.core-<pid>.tmp` and the like). */
-        private fun isLeftOver(name: String) =
-            ".part-" in name || ((name.startsWith(".app") || name.startsWith(".core")) && name.endsWith(".tmp"))
+        /** A part left by an interrupted write. */
+        private fun isLeftOver(name: String) = ".part-" in name
 
         /** The number a crash file's name holds, or null when [name] is no crash file's: `<digits>.txt`, at most [MAX_NUMBER]. */
         fun number(name: String): Long? {

@@ -151,5 +151,5 @@ routing {{ fallback: auto }}
         greeting(&peer, 20000 + i as u16, 80);
     }
     drop(server.join().unwrap());
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
 }

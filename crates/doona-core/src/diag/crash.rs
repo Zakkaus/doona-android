@@ -218,13 +218,12 @@ impl Crashes {
         self.publish(text, &mut files.0.mark, None)
     }
 
-    /// The crash files present, oldest first; an empty file is none.
+    /// The crash files present, oldest first.
     #[cfg(test)]
     pub(super) fn list(&self) -> Vec<CrashFile> {
-        let mut listed = crash_dir::scan(&self.dir).unwrap_or_default();
-        listed.retain(|(.., bytes)| *bytes > 0);
-        let listed = listed.into_iter();
-        listed
+        crash_dir::scan(&self.dir)
+            .unwrap_or_default()
+            .into_iter()
             .map(|(_, name, bytes)| CrashFile { name, bytes })
             .collect()
     }
@@ -259,10 +258,10 @@ impl Crashes {
 
     /// Under the directory's lock, waited for until `until`: writes `text` to `<n>`[`PART`] until
     /// it is on disk, removes the oldest files so that five remain with it, and renames it
-    /// `<n>.txt`; on a failure, removes the part. Then the placeholders go, which the new name is
-    /// above. The number is one past `mark`, which [`Crashes::listed`] raises to every name
-    /// present and the saved mark, or the time if later, and at least [`MIN_NUMBER`]: a clock set
-    /// back cannot give an earlier name. Caller holds `files`.
+    /// `<n>.txt`; on a failure, removes the part. The number is one past `mark`, which
+    /// [`Crashes::listed`] raises to every name present and the saved mark, or the time if later,
+    /// and at least [`MIN_NUMBER`]: a clock set back cannot give an earlier name. Caller holds
+    /// `files`.
     fn publish(
         &self,
         text: &str,
@@ -270,7 +269,7 @@ impl Crashes {
         until: Option<Instant>,
     ) -> io::Result<String> {
         let _lock = DirLock::take(&self.dir, until)?;
-        let (present, placeholders) = self.listed(mark)?;
+        let present = self.listed(mark)?;
         let at = mark.unwrap_or_default().saturating_add(1);
         let at = at.max(self.now()).max(MIN_NUMBER);
         if at > MAX_NUMBER {
@@ -283,7 +282,6 @@ impl Crashes {
         });
         published.inspect_err(|_| drop(fs::remove_file(&part)))?;
         *mark = Some(at);
-        crash_dir::discard(&self.dir, &placeholders);
         Ok(name)
     }
 
@@ -304,16 +302,15 @@ impl Crashes {
         Ok(())
     }
 
-    /// Under the directory's lock: the crash files, oldest first, and the empty placeholders of
-    /// earlier versions, with `mark` raised to every number named, theirs included, and to the
-    /// mark a clear saved, which another core may have saved meanwhile. A mark or directory that
-    /// cannot be read is an error: the mark could come out too low.
-    fn listed(&self, mark: &mut Option<u64>) -> io::Result<(Vec<Listed>, Vec<Listed>)> {
+    /// Under the directory's lock: the crash files, oldest first, with `mark` raised to every
+    /// number named and the mark the app saved on clear. A mark or directory that cannot be
+    /// read is an error: the mark could come out too low.
+    fn listed(&self, mark: &mut Option<u64>) -> io::Result<Vec<Listed>> {
         let saved = crash_dir::saved_mark(&self.dir)?;
         let named = crash_dir::scan(&self.dir)?;
         let newest = named.last().map_or(0, |(at, ..)| *at);
         *mark = Some(mark.unwrap_or_default().max(saved).max(newest));
-        Ok(named.into_iter().partition(|(.., bytes)| *bytes > 0))
+        Ok(named)
     }
 
     fn now(&self) -> u64 {

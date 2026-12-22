@@ -7,8 +7,8 @@ use std::fmt::{self, Write as _};
 /// Where a panic happened, by its source file.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Place<'a> {
-    /// This crate: its file from the crate's directory on (`src/api/rules.rs`) and the module
-    /// (`api/rules`, empty for the crate's root).
+    /// This crate: its file from the crate's directory on (`src/engine.rs`) and the module
+    /// (`engine`, empty for the crate's root).
     Ours {
         file: &'a str,
         module: &'a str,

@@ -114,5 +114,5 @@ fn network_resolver_runs_in_standby_and_tunnel_override_fails_closed() {
     probe_node(&running_id);
     assert!(tunnel_calls.load(Ordering::Relaxed) >= 1);
     assert_eq!(engine_calls.load(Ordering::Relaxed), standby_count);
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
 }

@@ -14,11 +14,6 @@
 //! it, the app's included, so the core never closes one: it opens one descriptor per directory
 //! for the process's life ([`SLOTS`]) and takes and releases its lock on that one. Threads of the
 //! process share the description, whose lock does not keep them apart, so a mutex does.
-//!
-//! Earlier versions claimed a name by creating `<n>.txt` empty, and could leave six files. Under
-//! the lock an empty `<n>.txt` is such a placeholder, never a crash file: neither listed nor
-//! counted, it goes once a mark or a file above it holds its number, and the oldest files past
-//! five go too.
 
 use std::fs;
 use std::io::{self, ErrorKind, Read as _};
@@ -30,7 +25,7 @@ use std::time::{Duration, Instant};
 
 /// The lock's file; no crash file's name.
 const LOCK: &str = ".lock";
-/// The mark (`crash.rs`) as a clear leaves it, for a core that starts again.
+/// The mark the app saves on clear, for a core that starts again.
 pub(super) const MARK: &str = ".core.mark";
 /// The largest number a crash file's name holds: a millisecond time, 13 digits, until the year
 /// 2286. Far below 2^63, so the mark fits Kotlin's `Long`.
@@ -82,11 +77,10 @@ pub(super) struct DirLock {
 }
 
 impl DirLock {
-    /// Makes the directory, takes its lock, then removes what writes the system ended left: parts
-    /// (`<n>.part-core`, `<n>.part-app`) and those of earlier versions (`.core.tmp`, `.app.tmp`,
-    /// `.core-<pid>.tmp`, `.app-<random>.tmp`). Waits as long as another holds the lock, or with
-    /// `until`, as a panic does, tries until then and fails with `TimedOut`. A lock that fails
-    /// keeps the descriptor in its slot for the next try.
+    /// Makes the directory, takes its lock, then removes parts left by interrupted writes.
+    /// Waits as long as another holds the lock, or with `until`, as a panic does, tries until
+    /// then and fails with `TimedOut`. A lock that fails keeps the descriptor in its slot for
+    /// the next try.
     pub(super) fn take(dir: &Path, until: Option<Instant>) -> io::Result<DirLock> {
         fs::create_dir_all(dir)?;
         let mut held = wait(slot(dir, until)?, until)?;
@@ -197,9 +191,8 @@ pub(super) fn retry(
     }
 }
 
-/// The files with a crash file's name, empty ones included, oldest first: by number, then by
-/// name. A directory that cannot be listed, or an entry that cannot be read, is an error; a file
-/// gone meanwhile is passed over.
+/// The crash files, oldest first: by number, then by name. A directory that cannot be listed,
+/// or an entry that cannot be read, is an error; a file gone meanwhile is passed over.
 pub(super) fn scan(dir: &Path) -> io::Result<Vec<Listed>> {
     let mut files = Vec::new();
     for entry in fs::read_dir(dir)? {
@@ -248,16 +241,7 @@ pub(super) fn saved_mark(dir: &Path) -> io::Result<u64> {
         .ok_or_else(|| ErrorKind::InvalidData.into())
 }
 
-/// Removes `files`, as far as they go: what earlier versions left, which a later write or clear
-/// tries again.
-pub(super) fn discard(dir: &Path, files: &[Listed]) {
-    for (_, name, _) in files {
-        let _ = fs::remove_file(dir.join(name));
-    }
-}
-
-/// A part of a write that never ended, of this version or an earlier one.
+/// A part left by an interrupted write.
 fn left_over(name: &str) -> bool {
-    let old = (name.starts_with(".core") || name.starts_with(".app")) && name.ends_with(".tmp");
-    name.contains(".part-") || old
+    name.contains(".part-")
 }

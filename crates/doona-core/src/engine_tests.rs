@@ -98,7 +98,7 @@ fn failed_usage_flush_keeps_a_stopped_tunnel() {
     assert_eq!(event["epoch"], 1);
     assert_eq!(event["code"], "eof");
     assert!(event["os_errno"].is_null());
-    assert_eq!(stop_tunnel().unwrap(), "standby");
+    assert_eq!(stop_tunnel(), "standby");
     // The refused flush is the failure the stop tells, before the closed tun.
     assert_eq!(tunnel_exit().as_deref(), Some("other"));
     // The stop dropped the lookup, and with it the sender.
@@ -139,8 +139,8 @@ fn structured_exit_formats_code_and_errno_without_message_scraping() {
 }
 
 #[test]
-fn embed_options_uses_32_mib_budget() {
-    let dir = TempDir::new("budget-32m");
+fn embed_options_uses_128_mib_budget() {
+    let dir = TempDir::new("budget-128m");
     let embed = build_embed_options(Options {
         data_dir: dir.path().into(),
         crash_dir: dir.path().join("crash"),

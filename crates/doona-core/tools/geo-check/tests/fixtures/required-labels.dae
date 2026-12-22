@@ -1,5 +1,3 @@
-# Label coverage only; PR 10 owns the production template.
-# Legacy cn-direct v2: crates/doona-core/src/rules/template.rs.
 routing {
     dip(geoip:private) -> direct
     dip(geoip:cn) -> direct

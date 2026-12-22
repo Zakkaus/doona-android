@@ -32,7 +32,7 @@ class CrashFilesTest {
     }
 
     @Test
-    fun `a name is above every file present and the mark the core saved`() {
+    fun `a name is above every file present and the mark saved on clear`() {
         dir.mkdirs()
         dir.resolve("1795300150000.txt").writeText("core")
         assertEquals("1795300150001.txt", files(1_795_300_100_000).write("app"))
@@ -46,9 +46,8 @@ class CrashFilesTest {
         val second = files(1_795_300_151_000).write("second")!!
         // Written after the listing the export took: above its mark, kept.
         val newer = files(1_795_300_152_000).write("newer")!!
-        dir.resolve("1795300140000.txt").writeText("")
         assertTrue(files(0).clear(listOf(first, second, "note.txt"), CrashFiles.number(second)!!))
-        assertEquals("the placeholder goes, the mark stays", listOf(".core.mark", ".lock", newer), dir.list()!!.sorted())
+        assertEquals(listOf(".core.mark", ".lock", newer), dir.list()!!.sorted())
         assertEquals("1795300152000", dir.resolve(".core.mark").readText())
         assertTrue("a name already gone is passed over", files(0).clear(listOf(first), CrashFiles.number(second)!!))
         assertTrue(files(0).clear(listOf(newer), CrashFiles.number(newer)!!))
@@ -73,9 +72,9 @@ class CrashFilesTest {
     }
 
     @Test
-    fun `what an ended write left is removed at once, the parts of earlier versions too`() {
+    fun `what an ended write left is removed at once`() {
         dir.mkdirs()
-        val leftOver = listOf("1795300149000.part-app", "1795300149001.part-core", ".app.tmp", ".core.tmp", ".app-2.tmp", ".core-77.tmp")
+        val leftOver = listOf("1795300149000.part-app", "1795300149001.part-core")
         for (name in leftOver) dir.resolve(name).writeText("x")
         dir.resolve("1795299980000.txt").writeText("source: core")
         files(1_795_300_150_000).sweep()
@@ -117,7 +116,7 @@ class CrashFilesTest {
     @Test
     fun `only crash files are listed or read`() {
         dir.mkdirs()
-        for (name in listOf("note.txt", "1795300150000.txt.bak", ".core.tmp", ".core.mark", "99999999999999.txt", "12a.txt")) dir.resolve(name).writeText("x")
+        for (name in listOf("note.txt", "1795300150000.txt.bak", ".core.mark", "99999999999999.txt", "12a.txt")) dir.resolve(name).writeText("x")
         dir.resolve("1795300150000.txt").mkdirs()
         assertTrue(files(0).list().isEmpty())
         assertNull(files(0).read("../state.json"))
@@ -193,52 +192,21 @@ class CrashFilesTest {
         assertEquals(13, name?.removeSuffix(".txt")?.length)
     }
 
-    @Test
-    fun `an empty file is a placeholder an earlier version claimed, never a crash file`() {
-        dir.mkdirs()
-        dir.resolve("1795300150000.txt").writeText("source: core")
-        dir.resolve("1795300150001.txt").writeText("")
-        assertEquals(listOf("1795300150000.txt"), files(0).list().map { it.name })
-        assertEquals(1_795_300_150_000, files(0).newest())
-    }
-
-    /** Six crash files and an empty placeholder above them, as earlier versions could leave. */
-    private fun leftByEarlierVersions() {
+    private fun sixCrashFiles() {
         dir.mkdirs()
         for (n in 1..6) dir.resolve("179530015000$n.txt").writeText("old $n")
-        dir.resolve("1795300150009.txt").writeText("")
     }
 
     @Test
-    fun `under the lock the placeholders go and six files are trimmed to five, then a name above them all is taken`() {
-        leftByEarlierVersions()
-        assertEquals("1795300150010.txt", files(1_795_300_100_000).write("app"))
-        assertEquals((3..6).map { "179530015000$it.txt" } + "1795300150010.txt", dir.list()!!.filter { it != ".lock" }.sorted())
-    }
-
-    @Test
-    fun `a placeholder goes only once a file above it holds its number`() {
-        leftByEarlierVersions()
-        // A sweep publishes nothing: removed there, the highest placeholder's number would be free again.
+    fun `a sweep trims six files to the newest five`() {
+        sixCrashFiles()
         files(0).sweep()
-        assertTrue(dir.resolve("1795300150009.txt").exists())
-        // A write whose part fails to become a file takes nothing away either.
-        dir.resolve("1795300150010.txt").mkdirs()
-        dir.resolve("1795300150010.txt").resolve("kept").createNewFile()
-        assertNull(files(1_795_300_100_000).write("app"))
-        assertTrue(dir.resolve("1795300150009.txt").exists())
-    }
-
-    @Test
-    fun `a sweep trims six files to the newest five, and keeps the placeholder above them`() {
-        leftByEarlierVersions()
-        files(0).sweep()
-        assertEquals((2..6).map { "179530015000$it.txt" } + "1795300150009.txt", dir.list()!!.filter { it != ".lock" }.sorted())
+        assertEquals((2..6).map { "179530015000$it.txt" }, dir.list()!!.filter { it != ".lock" }.sorted())
     }
 
     @Test
     fun `a file whose attributes cannot be read stops the write and the sweep, and nothing is removed`() {
-        leftByEarlierVersions()
+        sixCrashFiles()
         // A link to itself: what it is cannot be read (ELOOP).
         val loop = dir.resolve("1795300150020.txt").toPath()
         Files.createSymbolicLink(loop, loop.fileName)

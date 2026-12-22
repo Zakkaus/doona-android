@@ -208,7 +208,7 @@ pub fn replace_app_routing_policy(
 
 /// Logs a failed stop and returns the state; it is `standby` only if honk reclaimed the capture.
 /// The owner lookup goes with the tunnel, failed stop or not.
-pub fn stop_tunnel() -> io::Result<&'static str> {
+pub fn stop_tunnel() -> &'static str {
     if let Some(e) = ENGINE.get() {
         let engine = e.runtime.engine();
         let prior_exit = match *engine.subscribe_tunnel_state().borrow() {
@@ -233,7 +233,7 @@ pub fn stop_tunnel() -> io::Result<&'static str> {
             });
         }
     }
-    Ok(state())
+    state()
 }
 
 /// Structured summary of why the capture [`stop_tunnel`] last stopped had failed already.

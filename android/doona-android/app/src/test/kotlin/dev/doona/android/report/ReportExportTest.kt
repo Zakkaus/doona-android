@@ -477,8 +477,6 @@ class ReportExportTest : ExportFixture() {
         val core = "1795300140000.txt"
         val coreText = "source: core\natEpochMs: 1795300140000\nlocation: src/api.rs:42:7\nmessage: panic in doonacore::api\n\nbacktrace:\n0 libdoonacore.so 0x1f2e\n"
         crashDir.resolve(core).writeText(coreText)
-        val placeholder = "1795300145000.txt"
-        crashDir.resolve(placeholder).writeText("")
         // Written before the format line: its names were never checked, and a method name may hold a line break.
         val old = "1795300150000.txt"
         crashDir.resolve(old).writeText(

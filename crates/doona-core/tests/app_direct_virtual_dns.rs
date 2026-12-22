@@ -263,7 +263,7 @@ fn app_direct_udp_and_tcp_virtual_dns_wire_forward_to_fallback_dns() {
             "expected SocketPurpose::AppDirect on both UDP/53 and TCP/53"
         );
     }
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
     udp_srv.join().unwrap();
     tcp_srv.join().unwrap();
 }

@@ -259,13 +259,7 @@ const _: NativeMethod = native_method! {
 };
 
 fn stop_tunnel<'local>(env: &mut Env<'local>, _this: JObject<'local>) -> Result<JString<'local>> {
-    match engine::stop_tunnel() {
-        Ok(state) => env.new_string(state),
-        Err(_) => {
-            throw_internal(env);
-            Ok(JString::null())
-        }
-    }
+    env.new_string(engine::stop_tunnel())
 }
 
 #[allow(deprecated)]

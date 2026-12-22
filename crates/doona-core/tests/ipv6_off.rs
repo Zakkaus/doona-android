@@ -87,9 +87,9 @@ routing {{ fallback: direct }}
     assert_eq!(answer[3] & 0xf, 0, "no error");
     assert_eq!(&answer[6..8], [0, 0], "no answer");
     assert!(!asked(&server, Duration::from_millis(200)));
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
 
     let _peer = capture(false);
     assert!(asked(&server, Duration::from_secs(3)));
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
 }

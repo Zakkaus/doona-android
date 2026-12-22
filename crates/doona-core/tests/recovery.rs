@@ -94,7 +94,7 @@ fn recover() {
     );
     assert_eq!(started, None);
     assert_eq!(engine::state(), "running");
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
 }
 
 #[test]

@@ -58,7 +58,7 @@ fn assert_eof_exit() {
     assert_eq!(event["epoch"], 1);
     assert_eq!(event["code"], "eof");
     assert!(event["os_errno"].is_null(), "{event}");
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
     assert_eq!(engine::tunnel_exit().as_deref(), Some("eof"));
 }
 
@@ -101,7 +101,7 @@ fn assert_write_error_exit() {
         .as_i64()
         .expect("write_error carries numeric os_errno");
     assert_eq!(os_errno, i64::from(libc::EPIPE), "{event}");
-    assert_eq!(engine::stop_tunnel().unwrap(), "standby");
+    assert_eq!(engine::stop_tunnel(), "standby");
     assert_eq!(
         engine::tunnel_exit().as_deref(),
         Some(format!("write_error os={}", libc::EPIPE).as_str())
