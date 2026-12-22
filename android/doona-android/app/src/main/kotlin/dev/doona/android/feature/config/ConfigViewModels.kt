@@ -234,7 +234,9 @@ internal class ConfigOverviewViewModel(
                 val code = error.errorCode()
                 when {
                     !includes && code == ErrorCode.InvalidArgument -> _notIncluded.value = path
+
                     includes && code == ErrorCode.Unconfirmed -> unconfirmedCreate(native, path)
+
                     else -> {
                         rewrite = { createFile(path) }
                         _writeFailure.value = code
