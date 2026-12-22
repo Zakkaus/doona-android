@@ -144,6 +144,41 @@ class ServiceEngineRebuildTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun aTileDisconnectStillStopsTheSameRequestAfterARebuild() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        start(engine, io)
+        val tap = engine.controller.sessionAction { if (it.active) engine.disconnect() }
+        assertTrue(engine.controller.rebuild() != null)
+        runCurrent()
+        assertTrue(engine.status.value is Status.Running)
+        tap.run()
+        runCurrent()
+        assertEquals(Status.Stopped, engine.status.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aTileDisconnectLeavesAStartThatFailedAfterTheTapForItsRestore() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        engine.launch(io)
+        core.startError = """{"kind":"unsupported_feature","setting":"global.x"}"""
+        engine.connect()
+        assertTrue(engine.controller.start(fakeHost(), requested.single()))
+        val tap = engine.controller.sessionAction {
+            assertEquals(Status.Starting, it)
+            engine.disconnect()
+        }
+        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        tap.run()
+        runCurrent()
+        assertTrue(engine.status.value is Status.Failed)
+        assertEquals(requested.single(), engine.controller.currentRequest)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun aTileDisconnectStillStopsTheRetryThatStartedAfterTheTap() = runTest {
         val io = StandardTestDispatcher(testScheduler)
         val engine = engine(backgroundScope, io)

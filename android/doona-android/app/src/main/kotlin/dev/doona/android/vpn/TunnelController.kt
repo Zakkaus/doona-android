@@ -144,8 +144,9 @@ internal class TunnelController(
         val requested = request
         Runnable {
             synchronized(lock) {
-                // A tap during recovery means Disconnect even if this request has since changed status.
-                if (request == requested && (_session.value === observed || observed.recovering)) action(atTap)
+                // Disconnect follows the same request through rebuilds and recovery until it ends; Connect needs the original session.
+                val stillLive = atTap.active && !_status.value.forControls.ended
+                if (request == requested && (_session.value === observed || stillLive)) action(atTap)
             }
         }
     }
