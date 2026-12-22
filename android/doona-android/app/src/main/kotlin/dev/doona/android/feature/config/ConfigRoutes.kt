@@ -187,15 +187,16 @@ internal fun configSource(api: NativeApi, path: String, line: Int): ConfigSource
     viewModel(key = path, factory = ConfigSourceViewModel.factory(api, path, line))
 
 @Composable
-internal fun ConfigSourceRoute(api: NativeApi, path: String, line: Int, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit) =
-    ConfigSourceRoute(configSource(api, path, line), onBack, onDiff, onFile)
+internal fun ConfigSourceRoute(api: NativeApi, path: String, line: Int, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit, onTop: Boolean) =
+    ConfigSourceRoute(configSource(api, path, line), onBack, onDiff, onFile, onTop)
 
 /**
  * 原始碼; once 檢視變更 passed, its diff opens as a page of its own ([onDiff], [ConfigDiffRoute]) on the same draft, which
- * closes the diff as it leaves. Back from the editor drops the draft, after asking while it holds edits.
+ * closes the diff as it leaves; a check that passes while another page is over the editor ([onTop] false) opens it once
+ * the editor is back. Back from the editor drops the draft, after asking while it holds edits.
  */
 @Composable
-internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit) {
+internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> Unit, onDiff: () -> Unit, onFile: (String) -> Unit, onTop: Boolean = true) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val draft = ui.draft
     val path = draft?.path
@@ -213,8 +214,11 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     // Opened once per review: the editor may show again under the diff with the review still held.
     var diffShown by rememberSaveable(draft.path) { mutableStateOf(false) }
     val reviewed = ui.diff != null
-    LaunchedEffect(reviewed) {
-        if (reviewed && !diffShown) onDiff()
+    LaunchedEffect(reviewed, onTop) {
+        if (reviewed && !diffShown) {
+            if (!onTop) return@LaunchedEffect
+            onDiff()
+        }
         diffShown = reviewed
     }
     RvSheet(picking, { picking = false }, RvSheetHead(stringResource(R.string.rv_config_files))) {

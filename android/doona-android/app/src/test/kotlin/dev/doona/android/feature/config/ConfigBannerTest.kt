@@ -3,6 +3,9 @@ package dev.doona.android.feature.config
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -12,7 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
@@ -183,6 +190,45 @@ class ConfigBannerTest {
         assertEquals(ConfigSourceKey(CN), stack.last())
         compose.onNode(editor).assertExists()
     }
+
+    @Test
+    fun aSaveSeenAsBackLeavesTheDiffKeepsTheEditor() {
+        val vm = storedEditor()
+        val diff = ConfigDiffKey(CN)
+        val stack = mutableStateListOf<NavKey>(ConfigSourceKey("config.dae"), ConfigSourceKey(CN), diff)
+        val entries = entryProvider<NavKey> { configEntries(stack) }
+        show {
+            val ui by vm.uiState.collectAsState()
+            // Back in the frame that shows the save landed: before the page's own effects run, and so before closeDiff().
+            if (ui.applied) SideEffect { stack.pop(diff) }
+            entries(diff).Content()
+        }
+        compose.runOnIdle {
+            vm.apply()
+            assertTrue(vm.uiState.value.applied)
+        }
+        compose.waitForIdle()
+        assertEquals(ConfigSourceKey(CN), stack.last())
+        assertFalse(vm.uiState.value.applied)
+    }
+
+    @Test
+    fun aReviewUnderAnotherFileOpensItsDiffOnlyOnceBackOnTop() {
+        storedEditor()
+        val source = ConfigSourceKey(CN)
+        val other = ConfigSourceKey("config.dae")
+        val stack = mutableStateListOf<NavKey>(source, other)
+        val entries = entryProvider<NavKey> { configEntries(stack) }
+        show { entries(source).Content() }
+        compose.waitForIdle()
+        assertEquals(other, stack.last())
+        compose.runOnIdle { stack.pop(other) }
+        compose.waitForIdle()
+        assertEquals(ConfigDiffKey(CN), stack.last())
+    }
+
+    /** [editor] where the entries of [CN] shown without a nav host find it: in the activity's store. */
+    private fun storedEditor() = ViewModelProvider(compose.activity, viewModelFactory { initializer { editor() } })[CN, ConfigSourceViewModel::class.java]
 
     private fun reads(api: FakeHonk) = api.calls.count { it.method == "GET" && it.path == "/api/v1/config" }
 

@@ -33,7 +33,7 @@ internal fun EntryProviderScope<NavKey>.configEntries(backStack: MutableList<Nav
                 backStack.remove(target)
                 backStack.add(target)
             }
-        })
+        }, onTop = backStack.lastOrNull() == key)
     }
     entry<ConfigDiffKey> { key ->
         val source = configSource(nativeApi(), key.path, key.line)

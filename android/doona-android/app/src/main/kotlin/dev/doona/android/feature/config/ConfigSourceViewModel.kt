@@ -17,6 +17,7 @@ import dev.doona.android.honk.NativeConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,8 +57,10 @@ internal data class ConfigSourceUiState(
  * has honk check the buffer laid over the file (`POST /config/validate`, the entry first): a group honk does not know
  * in this file, or else its first error, marks its span; a check that failed elsewhere is a failure; otherwise the
  * diff of the file and today's revision, which makes the diff stale when the file changed since it was read. Only the
- * latest check publishes. 套用 replaces the file (`PUT /config/sources/{id}` with the hash read) and waits
- * for honk's reload; a file changed meanwhile turns the diff stale, and 重新載入 starts over from honk's text.
+ * latest check publishes, and its diff only over the text it checked: an edit meanwhile, or while the diff shows, drops
+ * the diff, so 套用 never sends other text than the editor holds. 套用 replaces the file (`PUT /config/sources/{id}`
+ * with the hash read) and waits for honk's reload; a file changed meanwhile turns the diff stale, and 重新載入 starts
+ * over from honk's text, unless an edit or a check came after it.
  */
 internal class ConfigSourceViewModel(
     private val api: NativeApi,
@@ -72,23 +75,34 @@ internal class ConfigSourceViewModel(
     /** The latest 檢視變更 or 重新載入; an earlier check that answers after it is dropped. */
     private val checks = AtomicInteger()
 
+    /** A 套用 runs, whether its diff still shows or not; [ConfigSourceUiState.working] also ends with a check. */
+    @Volatile
+    private var saving = false
+
     init {
         reload()
     }
 
     fun onValueChange(value: TextFieldValue) {
-        state.update { it.copy(value = value, edited = it.saved != null && it.saved != value.text) }
+        state.update {
+            val next = it.copy(value = value, edited = it.saved != null && it.saved != value.text)
+            // The editor still takes keys while it leaves under the diff.
+            if (it.diff != null && it.value.text != value.text) next.withoutDiff() else next
+        }
     }
 
     /** The file's text as honk accepted it, in the editor; opened at a [line], that line selected, as a search hit is. */
     fun reload() {
-        checks.incrementAndGet()
-        launchRead {
+        val before = state.value.value.text
+        val request = checks.incrementAndGet()
+        val current = { ui: ConfigSourceUiState -> request == checks.get() && (ui.saved == null || ui.value.text == before) }
+        launchRead(current) {
             val config = NativeConfig(api).config()
             val source = config.files.firstOrNull { it.path == path } ?: throw EngineException(ErrorCode.NotFound)
             val text = source.content
             val at = if (line > 1) rvLineSelection(text, line) else TextRange.Zero
-            state.value = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path }, saved = text, source = source)
+            val read = ConfigSourceUiState(RvSourceDraft(path, text, config.revision), TextFieldValue(text, at), paths = config.files.map { it.path }, saved = text, source = source)
+            state.update { if (current(it)) read else it }
         }
     }
 
@@ -132,17 +146,29 @@ internal class ConfigSourceViewModel(
             val head = native.config()
             val stale = head.files.firstOrNull { it.path == path }?.sha256 != source.sha256
             val diff = RvConfigDiff(files, baseRev, if (stale) head.revision else baseRev, stale)
-            state.update { if (latest(it)) it.copy(draft = RvSourceDraft(path, text, it.draft?.baseRev), diff = diff, reviewed = source, failure = null, failureMessage = null) else it }
+            state.update {
+                if (latest(it) && it.value.text == text) {
+                    it.copy(draft = RvSourceDraft(path, text, it.draft?.baseRev), diff = diff, reviewed = source, failure = null, failureMessage = null)
+                } else {
+                    it
+                }
+            }
         }
     }
 
-    /** 套用 of the diff shown, with the hash it was built against; a file changed since turns it stale against today's revision. */
+    /**
+     * 套用 of the diff shown, with the hash it was built against; a file changed since turns it stale against today's
+     * revision. One runs at a time, and none once it landed.
+     */
     fun apply() {
+        if (saving) return
         val ui = state.value
+        if (ui.applied) return
         val preview = ui.diff ?: return
         val source = ui.reviewed ?: return
         val text = ui.draft?.text ?: return
-        launchWork({ it.diff === preview }) {
+        saving = true
+        val save = launchWork({ it.diff === preview }) {
             val native = NativeConfig(api)
             try {
                 native.replace(source, text)
@@ -171,6 +197,7 @@ internal class ConfigSourceViewModel(
             val config = native.config()
             config.files.firstOrNull { it.path == path }?.let { adopt(it, config.revision, text) }
         }
+        save.invokeOnCompletion { saving = false }
     }
 
     /** Puts the editor over [source], read after the save of [saved], unless another read or save came first. */
@@ -184,13 +211,15 @@ internal class ConfigSourceViewModel(
 
     /** Back from the diff to the editor, the text kept; a save that landed meanwhile no longer closes the editor. */
     fun closeDiff() {
-        state.update { it.copy(diff = null, applied = false, failure = null, failureMessage = null) }
+        state.update { it.withoutDiff() }
     }
 
+    private fun ConfigSourceUiState.withoutDiff() = copy(diff = null, applied = false, failure = null, failureMessage = null)
+
     /** [launchRead], the page's button busy meanwhile. */
-    private fun launchWork(shown: (ConfigSourceUiState) -> Boolean, block: suspend () -> Unit) {
+    private fun launchWork(shown: (ConfigSourceUiState) -> Boolean, block: suspend () -> Unit): Job {
         state.update { it.copy(working = true) }
-        launchRead(shown, command = true) {
+        return launchRead(shown, command = true) {
             try {
                 block()
             } finally {
@@ -200,7 +229,7 @@ internal class ConfigSourceViewModel(
     }
 
     /** Runs [block]; its failure shows while [shown] still holds of the page. */
-    private fun launchRead(shown: (ConfigSourceUiState) -> Boolean = { true }, command: Boolean = false, block: suspend () -> Unit) {
+    private fun launchRead(shown: (ConfigSourceUiState) -> Boolean = { true }, command: Boolean = false, block: suspend () -> Unit): Job =
         viewModelScope.launch(reads) {
             try {
                 block()
@@ -211,7 +240,6 @@ internal class ConfigSourceViewModel(
                 state.update { if (shown(it)) it.copy(failure = error.errorCode(), failureMessage = engineError?.nativeMessage, restart = engineError?.restartSetting, commandFailed = command) else it }
             }
         }
-    }
 
     companion object {
         fun factory(api: NativeApi, path: String, line: Int): ViewModelProvider.Factory = viewModelFactory { initializer { ConfigSourceViewModel(api, path, line = line) } }

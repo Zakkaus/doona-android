@@ -25,6 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -281,6 +282,7 @@ class ConfigSourceViewModelTest {
         held.removeAt(0).run()
         val puts = honk.calls.filter { it.method == "PUT" }
         assertEquals(2, puts.size)
+        assertEquals(text, Json.parseToJsonElement(puts[0].body!!).jsonObject.getValue("content").jsonPrimitive.content)
         assertEquals(puts[0].headers["If-Match"], puts[1].headers["If-Match"])
         assertTrue(checkNotNull(vm.uiState.value.diff).stale)
         assertFalse(vm.uiState.value.applied)
@@ -319,6 +321,64 @@ class ConfigSourceViewModelTest {
         vm.apply()
         advanceUntilIdle()
         assertEquals("\"$saved\"", honk.calls.last { it.method == "PUT" }.headers["If-Match"])
+    }
+
+    @Test
+    fun aReloadOvertakenByAnEditOrAReviewReplacesNeither() = runTest {
+        val vm = editor(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        val typed = RvSampleConfig.cn("media", wiki = true)
+        vm.reload()
+        vm.onValueChange(TextFieldValue(typed))
+        advanceUntilIdle()
+        assertEquals(typed, vm.uiState.value.value.text)
+        assertTrue(vm.uiState.value.edited)
+
+        vm.reload()
+        vm.review()
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.diff)
+        assertEquals(typed, vm.uiState.value.value.text)
+    }
+
+    @Test
+    fun aDiffIsOnlyEverOfTheTextInTheEditor() = runTest {
+        val vm = editor(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        val text = RvSampleConfig.cn("media", wiki = true)
+        val later = "$text# more\n"
+        vm.onValueChange(TextFieldValue(text))
+        vm.review()
+        vm.onValueChange(TextFieldValue(later))
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.diff)
+        assertFalse(vm.uiState.value.working)
+        assertEquals(later, vm.uiState.value.value.text)
+
+        vm.review()
+        advanceUntilIdle()
+        assertEquals(later, vm.uiState.value.draft?.text)
+        vm.onValueChange(TextFieldValue(later, TextRange(1)))
+        assertNotNull(vm.uiState.value.diff)
+        vm.onValueChange(TextFieldValue(text))
+        assertNull(vm.uiState.value.diff)
+    }
+
+    @Test
+    fun aSecondApplyWhileOneRunsOrOnceItLandedWritesNothing() = runTest {
+        val vm = editor(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        vm.onValueChange(TextFieldValue(RvSampleConfig.cn("media", wiki = true)))
+        vm.review()
+        advanceUntilIdle()
+        vm.apply()
+        vm.apply()
+        advanceUntilIdle()
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+        assertTrue(vm.uiState.value.applied)
+        assertFalse(checkNotNull(vm.uiState.value.diff).stale)
     }
 
     /** [configWith] one revision on. */
