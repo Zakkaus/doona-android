@@ -192,7 +192,11 @@ internal class DoonaVpnService :
 
     private fun stopRequestedSession(intent: Intent) {
         val request = engine.controller.currentRequest
-        if (request != 0L && intent.identifier == stopKey(request)) engine.controller.stop(VpnStopCause.Notification, request)
+        if (request != 0L && intent.identifier == stopKey(request)) {
+            engine.controller.stop(VpnStopCause.Notification, request)
+        } else {
+            VpnLog.warn("disconnect refused cause=Notification reason=stale")
+        }
     }
 
     /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
