@@ -24,9 +24,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.preferredFrameRate
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.doona.android.data.settings.AppSettings
 import dev.doona.android.data.settings.LanguageSettings
 import dev.doona.android.engine.Status
@@ -69,6 +72,10 @@ class MainActivity : ComponentActivity() {
 
     /** The page an intent asked for, on its way to the app, which takes it as it takes [incoming]. */
     private val page = MutableStateFlow<AppKey?>(null)
+
+    // Another app chooses the intent's extras, so they do not become the saved state's first values.
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = MutableCreationExtras(super.defaultViewModelCreationExtras).apply { this[DEFAULT_ARGS_KEY] = Bundle() }
 
     private val permissions by viewModels<PermissionViewModel> { PermissionViewModel.Factory }
     private val asks get() = permissions.asks

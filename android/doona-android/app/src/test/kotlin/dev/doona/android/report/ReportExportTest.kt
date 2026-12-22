@@ -521,7 +521,7 @@ class ReportExportTest : ExportFixture() {
     }
 
     @Test
-    fun `the app trims what earlier versions left to the newest five before it lists them`() = runTest {
+    fun `the app trims six files to the newest five before it lists them`() = runTest {
         crashDir.mkdirs()
         val text = crashText("java.lang.IllegalStateException", emptyList(), true, "0.1 debug arm64-v8a-android", 1_795_300_150_000)
         val names = (1..6).map { n -> "179530015000$n.txt".also { crashDir.resolve(it).writeText(text) } }

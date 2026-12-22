@@ -44,7 +44,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
     @Throws(IOException::class)
     fun newest(): Long = list().lastOrNull()?.let { number(it.name) } ?: 0
 
-    /** The crash file [name] as it is now, at most [MAX_BYTES] of it; null when it is no crash file's name, is gone or is empty. */
+    /** The crash file [name] as it is now, at most [MAX_BYTES] of it; null when it is no crash file's name or is gone. */
     fun read(name: String): ByteArray? {
         if (number(name) == null) return null
         return try {
@@ -56,7 +56,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
                     if (read < 0) break
                     filled += read
                 }
-                buffer.copyOf(filled).takeIf { filled > 0 }
+                buffer.copyOf(filled)
             }
         } catch (_: IOException) {
             null

@@ -192,8 +192,7 @@ class ReportExport(
         scrubber: ReportScrubber,
     ): ReportZip {
         val names = crashes.list().map { it.name }
-        // Left out, with their names: a file gone since the listing, an empty one, which is no crash file, and an app file
-        // of an earlier format.
+        // Left out, with their names: a file gone since the listing and one that is not in the crash format.
         val known = KnownNames()
         val files = names.mapNotNull { name -> crashes.read(name)?.let { scrubber.crash(it, known) }?.let { name to it } }
         val at = clock()

@@ -77,7 +77,7 @@ pub(super) fn version_of(dir: &str) -> (&str, Option<&str>) {
     (dir, None)
 }
 
-/// A place's module as Rust names it: `doonacore::api::rules`, `tokio::runtime::park`.
+/// A place's module as Rust names it: `doonacore::engine`, `tokio::runtime::park`.
 pub(super) struct Module<'a, 'p>(pub &'a Place<'p>);
 
 impl fmt::Display for Module<'_, '_> {

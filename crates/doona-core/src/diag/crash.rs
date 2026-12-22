@@ -405,7 +405,7 @@ impl fmt::Write for Bounded<'_> {
 }
 
 /// A crash file's text: `key: value` lines, a blank line, then the frames, as the app writes its
-/// own (`CrashFiles.kt`).
+/// own (`CrashCapture.kt`).
 fn describe(
     w: &mut impl fmt::Write,
     info: &PanicHookInfo<'_>,

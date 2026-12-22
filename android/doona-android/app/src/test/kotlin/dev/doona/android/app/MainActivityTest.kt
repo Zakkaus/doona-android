@@ -116,6 +116,14 @@ class MainActivityTest {
     }
 
     @Test
+    fun `an intent's extras do not become the permission steps' state`() {
+        ShadowVpnService.setPrepareResult(Intent("dev.doona.test.CONSENT"))
+        ActivityScenario.launch<MainActivity>(Intent(connect).putExtra("connecting", "x")).use { scenario ->
+            scenario.onActivity { assertEquals(Permission.Vpn, it.asks().showing.value) }
+        }
+    }
+
+    @Test
     fun `a cancelled explanation asks nothing, connects nothing and is told`() {
         ShadowVpnService.setPrepareResult(Intent("dev.doona.test.CONSENT"))
         ActivityScenario.launch<MainActivity>(connect).use { scenario ->
