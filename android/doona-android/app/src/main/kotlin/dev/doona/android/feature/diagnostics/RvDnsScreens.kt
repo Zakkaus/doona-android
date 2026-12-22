@@ -256,7 +256,7 @@ private fun CacheEntries(entries: List<RvDnsCacheEntry>, onEntry: ((RvDnsCacheEn
 
 /**
  * A cache entry's details, laid out as a DNS record's: the name; 類型, then of each of its [entries] 狀態, 到期, 逾期可用至
- * and 上游 over 回答記錄, busy while [reading]; and 刪除此筆快取, absent when [onRemove] is null.
+ * and 上游 over 回答記錄, busy while [reading]; and 刪除此筆快取, absent when [onRemove] is null. An entry [gone] from honk's cache says only that.
  */
 @Composable
 internal fun RvDnsCacheEntryScreen(
@@ -268,14 +268,16 @@ internal fun RvDnsCacheEntryScreen(
     removing: Boolean,
     onRemove: (() -> Unit)?,
     onBack: () -> Unit,
+    gone: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val format = rememberRvFormat()
     val remove: @Composable ColumnScope.() -> Unit = { onRemove?.let { DeleteCard(stringResource(R.string.rv_diag_delete_cache_entry), removing, it) } }
     RvScrollPage(domain, insets, onBack = onBack) { titleBlock ->
         RvPageHeader(domain, titleBlock, insets)
-        // With no entry to show (restored alone, or gone before the list was read), only what was asked.
-        entries.ifEmpty { listOf(null) }.forEachIndexed { i, e ->
+        if (gone) RvGutter { RvCard { RvRow(null, stringResource(R.string.rv_reason_not_found), null) } }
+        // With no entry to show while reading or after a failed read (restored alone), only what was asked.
+        (if (gone) emptyList() else entries.ifEmpty { listOf(null) }).forEachIndexed { i, e ->
             RvGutter(banner = banner.takeIf { i == 0 }) {
                 RvCard {
                     RvStatRow(stringResource(R.string.rv_diag_type), type)

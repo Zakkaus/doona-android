@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.app.diagStreams
@@ -227,7 +228,6 @@ private fun cacheRead(api: NativeApi) = diagRead { runCatching { api.dnsCache() 
  */
 @Composable
 internal fun DnsCacheEntryRoute(api: NativeApi, domain: String, type: String, onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
     val list = cacheRead(api)
     val listed by list.uiState.collectAsStateWithLifecycle()
     val cache = listed.value?.getOrNull()
@@ -239,9 +239,11 @@ internal fun DnsCacheEntryRoute(api: NativeApi, domain: String, type: String, on
     var failure by remember { mutableStateOf<ErrorCode?>(null) }
     var busy by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    val remove = {
+    val remove = remove@{
+        if (busy) return@remove
         busy = true
-        scope.launch {
+        // In the list model's scope: Back during a slow delete still reads the list again.
+        list.viewModelScope.launch {
             failure = withContext(Dispatchers.IO) { runCatching { api.deleteDnsCacheEntry(domain, type) } }.exceptionOrNull()?.errorCode()
             busy = false
             haptic.performHapticFeedback(if (failure == null) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
@@ -252,11 +254,10 @@ internal fun DnsCacheEntryRoute(api: NativeApi, domain: String, type: String, on
         }
         Unit
     }
-    val banner = failure?.let { failureNotice(R.string.rv_diag_flush_failed, it, remove, reason = it.messageRes()) }
+    val banner = failure?.let { failureNotice(R.string.rv_diag_flush_failed, it, remove, reason = it.messageRes(), enabled = !busy) }
         ?: read?.exceptionOrNull()?.let { failureNotice(R.string.rv_diag_read_failed, it.errorCode(), { attempt++ }) }
-    // An entry gone from the cache meanwhile keeps what the list said of it.
-    val entries = read?.getOrNull()?.takeIf { it.isNotEmpty() } ?: cache?.entries.orEmpty().filter { it.domain == domain && it.type == type }
-    RvDnsCacheEntryScreen(domain, type, entries, reading = read == null, banner, removing = busy, onRemove = remove.takeIf { cache?.removable == true }, onBack)
+    val entries = read?.getOrNull() ?: cache?.entries.orEmpty().filter { it.domain == domain && it.type == type }
+    RvDnsCacheEntryScreen(domain, type, entries, reading = read == null, banner, removing = busy, onRemove = remove.takeIf { cache?.removable == true }, onBack, gone = read?.getOrNull()?.isEmpty() == true)
 }
 
 /**
@@ -386,5 +387,5 @@ internal fun <T> diagAnswer(shown: Pair<Result<T>, ErrorCode?>?, answer: Result<
 }
 
 @Composable
-internal fun failureNotice(title: Int, code: ErrorCode, retry: () -> Unit, action: Int = R.string.rv_retry, reason: Int = code.readMessageRes()) =
-    RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(reason), stringResource(action), retry)
+internal fun failureNotice(title: Int, code: ErrorCode, retry: () -> Unit, action: Int = R.string.rv_retry, reason: Int = code.readMessageRes(), enabled: Boolean = true) =
+    RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(reason), stringResource(action), retry, actionEnabled = enabled)

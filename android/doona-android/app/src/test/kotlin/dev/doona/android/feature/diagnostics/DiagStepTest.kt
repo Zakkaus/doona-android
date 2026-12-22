@@ -31,6 +31,7 @@ import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +58,7 @@ class DiagStepTest {
     private lateinit var stack: MutableList<NavKey>
     private lateinit var back: OnBackPressedDispatcher
 
-    private fun start(vararg keys: NavKey) {
+    private fun start(vararg keys: NavKey, api: NativeApi = honk) {
         val nav = DiagNav(onPage = {}, onFlow = {}, onFlowMap = {}, onDnsRecord = { stack.push(DnsRecordKey(it)) }, onDnsCacheEntry = { domain, type -> stack.push(DnsCacheEntryKey(domain, type)) }, onConnection = {}, onAddRule = {}, onDnsConfig = {})
         compose.setContent {
             RvTheme(rvSystemScheme(false), false) {
@@ -67,9 +68,9 @@ class DiagStepTest {
                 RvNavHost(backStack, Modifier.fillMaxSize()) {
                     entry<ActivityKey> { BasicText("activity") }
                     entry<SettingsKey> { BasicText("settings") }
-                    entry<DiagPageKey> { key -> DiagPageRoute(honk, RvDiagPageKind.valueOf(key.page), nav, onBack = { backStack.pop(key) }) }
+                    entry<DiagPageKey> { key -> DiagPageRoute(api, RvDiagPageKind.valueOf(key.page), nav, onBack = { backStack.pop(key) }) }
                     entry<DnsRecordKey> { key -> DnsRecordRoute(honk, key.index, nav, onBack = { backStack.pop(key) }) }
-                    entry<DnsCacheEntryKey> { key -> DnsCacheEntryRoute(honk, key.domain, key.type, onBack = { backStack.pop(key) }) }
+                    entry<DnsCacheEntryKey> { key -> DnsCacheEntryRoute(api, key.domain, key.type, onBack = { backStack.pop(key) }) }
                 }
             }
         }
@@ -224,31 +225,49 @@ class DiagStepTest {
         compose.onNode(hasText("P95") and hasText(context.getString(R.string.rv_diag_ms, 38))).assertExists()
     }
 
-    /** A cache entry's details are its name and type's alone; a refused 刪除 says so and stays, an accepted one goes back to the list read again. */
+    /**
+     * A cache entry's details are its name and type's alone, and one gone by now shows no old facts; a refused 刪除 says so
+     * and stays, an accepted one goes back to the list read again.
+     */
     @Test
     fun aCacheEntryShowsItsRecordsAndIsDeletedByNameAndType() {
         val list = "/api/v1/dns/cache?limit=1000&include_expired=true"
         val selector = "/api/v1/dns/cache?name=a.example.&type=A"
         honk.on("GET", "/api/v1/capabilities", 200, """{"resources":{"dns_cache":{"read":true,"delete_name":true}}}""")
+        val detail = "$list&detail=full&name=a.example.&type=A"
+        val empty = """{"coverage":{"positive":true,"negative":true,"persistent":false},"entries":[],"next_cursor":null}"""
         honk.on("GET", list, 200, cache(""))
-        honk.on("GET", "$list&detail=full&name=a.example.&type=A", 200, cache(""","resolver":"alidns","answers":[{"name":"a.example.","type":"A","ttl":60,"data":"192.0.2.1"}]"""))
-        honk.on("DELETE", selector, 503, """{"error":{"code":"unavailable","message":"m"}}""")
-        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsCache.name))
+        honk.on("GET", detail, 200, empty)
+        // honk's list loses the entry only once a DELETE it accepts arrives.
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>) =
+                honk.call(method, path, body, headers).also { if (method == "DELETE" && it.status == 200) honk.on("GET", list, 200, empty) }
+        }
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsCache.name), api = api)
         await("a.example")
+        compose.onNodeWithText("a.example.").performClick()
+        await(context.getString(R.string.rv_reason_not_found))
+        val delete = context.getString(R.string.rv_diag_delete_cache_entry)
+        assertEquals(0, shown(context.getString(R.string.rv_diag_expiry)) + shown(delete))
+        compose.runOnIdle { back.onBackPressed() }
+        compose.waitForIdle()
+
+        honk.on("GET", detail, 200, cache(""","resolver":"alidns","answers":[{"name":"a.example.","type":"A","ttl":60,"data":"192.0.2.1"}]"""))
+        honk.on("DELETE", selector, 503, """{"error":{"code":"unavailable","message":"m"}}""")
         compose.onNodeWithText("a.example.").performClick()
         await("192.0.2.1")
         assertEquals(1, shown("alidns"))
 
-        val delete = context.getString(R.string.rv_diag_delete_cache_entry)
         compose.onNodeWithText(delete).performScrollTo().performClick()
         await(context.getString(R.string.rv_diag_flush_failed))
         assertEquals(DnsCacheEntryKey("a.example.", "A"), stack.last())
 
         honk.on("DELETE", selector, 200, """{"matched":1,"deleted":1}""")
-        honk.on("GET", list, 200, """{"coverage":{"positive":true,"negative":true,"persistent":false},"entries":[],"next_cursor":null}""")
         compose.onNodeWithText(delete).performScrollTo().performClick()
-        compose.waitUntil(TIMEOUT_MS) { stack.size == 2 && shown("a.example") == 0 }
+        // The answer comes back on the main looper, which only the semantics read idles, so it goes first.
+        compose.waitUntil(TIMEOUT_MS) { shown("a.example") == 0 && stack.size == 2 }
         assertEquals(listOf(selector, selector), honk.calls.filter { it.method == "DELETE" }.map { it.path })
+        assertEquals(emptyList<String>(), honk.calls.map { it.path }.filter { it.startsWith("/api/v1/dns/query") })
     }
 
     private fun cache(details: String) =
