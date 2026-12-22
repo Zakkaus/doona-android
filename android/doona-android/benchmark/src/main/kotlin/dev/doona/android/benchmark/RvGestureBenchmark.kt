@@ -21,8 +21,7 @@ import org.junit.runner.RunWith
  * on which the reference of the performance gate is recorded (plan §4); the instrumentation argument `doona.target=main`
  * measures the app's MainActivity instead (plan §3, P1b), with the same gestures. The gestures act on the RV 活動 page
  * at fixed points, so a run checks before each iteration that the target is the activity in front, and fails rather
- * than measure another screen: MainActivity shows RV 活動 only once lane P3a wires it, and until then
- * [Target.Main] fails at once (P3a sets its `showsRvActivity`). Each gesture reports
+ * than measure another screen. Each gesture reports
  * [RvDeadlineMissedMetric]'s App Deadline Missed count and [FrameTimingMetric]'s frame times. The profile build installs
  * beside doona, so installing it and the uninstall after the run leave doona's data alone.
  *
@@ -67,7 +66,6 @@ class RvGestureBenchmark {
 
     @OptIn(ExperimentalMetricApi::class)
     private fun measure(setup: MacrobenchmarkScope.() -> Unit = {}, gesture: MacrobenchmarkScope.() -> Unit) {
-        check(target.showsRvActivity) { "${target.activity} does not show RV 活動 yet (lane P3a); the gestures would measure another screen" }
         val component = ComponentName(app, target.activity)
         rule.measureRepeated(
             packageName = app,
@@ -112,12 +110,10 @@ class RvGestureBenchmark {
         device.executeShellCommand(command)
     }
 
-    /** An activity the gestures can run on; [showsRvActivity]: it opens on the RV 活動 page the gestures were set for. */
-    private enum class Target(val activity: String, val showsRvActivity: Boolean) {
-        Prototype("dev.doona.android.prototype.rv.RvPreviewActivity", showsRvActivity = true),
-
-        // Lane P3a sets this once MainActivity opens on RV 活動.
-        Main("dev.doona.android.app.MainActivity", showsRvActivity = false),
+    /** An activity the gestures can run on; each opens on the RV 活動 page the gestures were set for. */
+    private enum class Target(val activity: String) {
+        Prototype("dev.doona.android.prototype.rv.RvPreviewActivity"),
+        Main("dev.doona.android.app.MainActivity"),
     }
 
     private companion object {

@@ -10,8 +10,8 @@ All values are dp at font scale 1.0 on a 412 dp screen, in a card on the 16 dp g
 
 - **Revolut**: `plans/revolut-android-measured.md` (cited §N; uiautomator dumps and screenshots named in its evidence column) and the row measurements of 2026-11-25 in `plans/briefs/rowalign-1125.md` ("What Revolut does", from `07-set-interface`, `07-privacy`, `07-set-accessibility-b`, `07-set-appearance`). §N converts at 2.55 px/dp.
 - **Owner**: decisions on the review page, with the date and the review-page id: iconstyle (`5caf884d`, 2026-11-25), latinrow (`cdbc415f`, 2026-11-25), cjkbreak (`65d6e703`, 2026-11-25), rowfirstline rejected (2026-11-25), and the rules' own request (this file).
-- **Owner, s1125c** (2026-11-25 18:55, `plans/DECISIONS.md` 版面與元件): q-s1125c-titlegap (R12), q-s1125c-footgap (footnote), q-s1125c-switchgap (R17), q-s1125c-vname (Exceptions).
-- **Owner, layout4** (2026-11-25 23:52, `plans/v1/DECISIONS.md`): q-l4-thumb (R17: 12 dp to the track, the off thumb at 9.5 dp), q-l4-endunder (R11u kept), q-l4-labcut (R14 kept; the lab subtitle's copy is shortened instead).
+- **Owner, s1125c** (2026-11-25 18:55): q-s1125c-titlegap (R12), q-s1125c-footgap (footnote), q-s1125c-switchgap (R17), q-s1125c-vname (Exceptions).
+- **Owner, layout4** (2026-11-25 23:52): q-l4-thumb (R17: 12 dp to the track, the off thumb at 9.5 dp), q-l4-endunder (R11u kept), q-l4-labcut (R14 kept; the lab subtitle's copy is shortened instead).
 - **Decided here** (2026-11-25, the owner's order to settle the rules without a further stop): D1–D4 below. Each follows Revolut's rule; the owner reviews them with the package.
 
 ## Table 0: every component, in dp
@@ -36,7 +36,7 @@ Icon alignment: **C** = centred on the row; **T** = top on the title's top (the 
 | Field label line with text actions, `RvFieldLabelRow` + `RvTextAction` | – | glyph 16 | 32 | – | actions end at 380; on a line of their own when they do not fit | the label's line (24); each target 48 tall | 16 past the ink on each side | 10 to the field (`noteGap`) |
 | Bottom sheet | – | – | 16 | – | – | – | edge 8, bottom 10, handle 8 below the top, title 20 below the handle, 10 under the last action; a pinned head (P1) | 10 to the body, 16 to a block, 24 to the actions (P2) |
 | Bottom bar, `RvNavBar` | – | glyph 24 (collapsed 20) | – | – | – | 60 open and collapsed (owner 2026-12-07; collapsed was 52); collapsed 336 wide | 4 pill inset | – |
-| Top bar | – | control 44 | 76 (title after the back control) | – | actions 44, 16 from the edge, 8 apart | 44 | 6 under the status bar | – |
+| Top bar | – | control 44 | 76 (title after the back control) | – | actions 44, 16 from the edge, 8 apart | 44 | 6 under the status bar (4 on a tab home, `RvChrome.tabBarTop`) | – |
 
 ## The spacing scale
 
@@ -119,7 +119,7 @@ Font sizes are sp and scale with the font size; the line box of a row's text is 
 | Button | 22 sp, semibold | 28 | 1 | – |
 | Page title (`RvLargeTitle`, `RvPageHeader`) | 32 sp, bold, text | 38 | 2 | – |
 
-Page-header caption (2026-11-25 16:24 Melbourne, owner decision q-a11y-caption, `plans/v1/DECISIONS.md:10`): the caption under a page title or tab bar (`RvCaption`) is set in the row subtitle role and wraps onto as many lines as it needs, with no line limit and no ellipsis. The row "Caption, action label" above is the action label's role and keeps its one line; it is not the page-header caption. Checked by `RvCaptionTest` (a caption longer than its width wraps and shows all its text, at font scales 1.0 and 2.0; a planted one-line caption must fail the same reading).
+Page-header caption (2026-11-25 16:24 Melbourne, owner decision q-a11y-caption): the caption under a page title or tab bar (`RvCaption`) is set in the row subtitle role and wraps onto as many lines as it needs, with no line limit and no ellipsis. The row "Caption, action label" above is the action label's role and keeps its one line; it is not the page-header caption. Checked by `RvCaptionTest` (a caption longer than its width wraps and shows all its text, at font scales 1.0 and 2.0; a planted one-line caption must fail the same reading).
 
 ### Notes: the first small line under a library part (owner 2026-12-07)
 

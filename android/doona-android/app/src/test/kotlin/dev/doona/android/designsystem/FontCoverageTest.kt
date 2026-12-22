@@ -1,6 +1,7 @@
 package dev.doona.android.designsystem
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.ByteBuffer
@@ -12,11 +13,16 @@ import java.nio.ByteBuffer
 class FontCoverageTest {
     @Test
     fun `each Chinese subset holds the characters of its strings`() {
+        val fonts = File("src/main/res/font")
         for ((family, values) in listOf("tc" to "values-zh-rTW", "sc" to "values-zh-rCN")) {
-            val held = characters(File("src/main/res/font/noto_sans_${family}_w400.ttf"))
+            val pattern = Regex("noto_sans_${family}_w\\d+\\.ttf")
+            val weights = fonts.listFiles { file -> pattern.matches(file.name) }.orEmpty()
+            assertTrue("no noto_sans_$family weight file in ${fonts.path}", weights.isNotEmpty())
             val strings = checkNotNull(File("src/main/res/$values").listFiles { file -> file.name.startsWith("strings") })
             val used = strings.flatMap { COMMENT.replace(it.readText(), "").filter { char -> char >= FIRST_CHINESE }.toList() }.toSet()
-            assertEquals("noto_sans_$family lacks", "", (used - held).sorted().joinToString(""))
+            for (weight in weights) {
+                assertEquals("${weight.name} lacks", "", (used - characters(weight)).sorted().joinToString(""))
+            }
         }
     }
 

@@ -34,7 +34,7 @@ Scope: `android/doona-android` English, Traditional Chinese (zh-TW) and Simplifi
 | Disconnect | Disconnect | 中斷連線 | 断开连接 | `event.disconnected` | `vpn_action_disconnect`, `vpn_failed_title` |
 | DNS | DNS | DNS | DNS | `nav.dns` | `rv_settings_dns_server` |
 | Per-app | Per-app | 依 App | 按应用 | — | `perapp_title`, `rv_settings_per_app` |
-| LAN | LAN | 區網 | 局域网 | `rule.processHelp` | `rv_policy_lan`, `rv_policy_lan_kind` |
+| LAN | LAN | 區域網路 | 局域网 | `rule.processHelp` | `rv_policy_lan`, `rv_policy_lan_kind` |
 | Update | Update | 更新 | 更新 | `nodes.refresh` | `sub_update`, `rv_menu_update` |
 | Import | Import | 匯入 | 导入 | `config.revisions.origin.import` | `rv_add_import`, `rv_add_importing` |
 | Export | Export | 匯出 | 导出 | `log.export` | `rv_stats_export`, `rv_effective_export` |
@@ -149,20 +149,29 @@ product description, `rv_trace_title` (路由測試 against 追蹤模擬).
 
 ## New Simplified Chinese RV catalogues
 
-`app/src/debug/res/values-zh-rCN/`, one file per `values-zh-rTW/strings_rv*.xml`, 397
+`app/src/main/res/values-zh-rCN/`, one file per `values-zh-rTW/strings_rv*.xml`, 1317
 strings total:
 
 | File | Strings |
 | --- | --- |
-| `strings_rv.xml` | 47 |
-| `strings_rv_connections.xml` | 20 |
-| `strings_rv_nodes.xml` | 45 |
-| `strings_rv_pages.xml` | 29 |
-| `strings_rv_policy.xml` | 120 |
-| `strings_rv_settings.xml` | 46 |
-| `strings_rv_states.xml` | 23 |
-| `strings_rv_stats.xml` | 31 |
-| `strings_rv_subs.xml` | 36 |
+| `strings_rv.xml` | 64 |
+| `strings_rv_background.xml` | 46 |
+| `strings_rv_config.xml` | 94 |
+| `strings_rv_connections.xml` | 27 |
+| `strings_rv_diag.xml` | 285 |
+| `strings_rv_edit.xml` | 53 |
+| `strings_rv_geodata.xml` | 37 |
+| `strings_rv_names.xml` | 1 |
+| `strings_rv_nodes.xml` | 99 |
+| `strings_rv_pages.xml` | 31 |
+| `strings_rv_policy.xml` | 200 |
+| `strings_rv_reasons.xml` | 42 |
+| `strings_rv_samples.xml` | 10 |
+| `strings_rv_set_pages.xml` | 46 |
+| `strings_rv_settings.xml` | 90 |
+| `strings_rv_states.xml` | 44 |
+| `strings_rv_stats.xml` | 40 |
+| `strings_rv_subs.xml` | 108 |
 
 Each converts to itself under `opencc -c t2s`, parses as XML, has no duplicate name, and
 its names are a subset of `values/` with `%` arguments matching. Chinese plurals keep
