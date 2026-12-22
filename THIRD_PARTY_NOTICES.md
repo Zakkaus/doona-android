@@ -779,7 +779,7 @@ cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1
 
 ### honk-config 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -787,7 +787,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-core 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -795,7 +795,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-datapath 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -803,7 +803,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-dns 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -811,7 +811,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-ebpf-common 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -819,7 +819,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-io 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -827,7 +827,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-matcher 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -835,7 +835,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-netstack 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
@@ -843,7 +843,7 @@ cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notic
 
 ### honk-outbound 0.1.0
 
-cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/580c011b0e8e6404c607a0a090e9fa1ee19ae1e7)
+cargo · [GPL-3.0-only](android/doona-android/app/src/main/assets/licenses/notices.txt#L833) · [Source](https://github.com/daeuniverse/honk/tree/706d4d992ca882ab359dff770552dd3e35c2e6d6)
 
     Copyright (c) 2025, glassyiris <honk@catmint.cc> and honk contributors
 
