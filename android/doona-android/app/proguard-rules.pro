@@ -40,5 +40,7 @@
 # Crash files (report/CrashCapture.kt) keep only the app's own frames, picked by package, as `class.method:line`:
 # the package names and line numbers stay, so a release build's frames are found and retrace with the mapping.
 -keeppackagenames dev.doona.android.**
+# Failure events name the exception class, and the report keeps only real class names.
+-keepnames class * extends java.lang.Throwable
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

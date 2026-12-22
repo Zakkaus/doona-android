@@ -9,7 +9,7 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.attribute.BasicFileAttributes
 
 /**
- * The crash files the core and the app share, in the core's `dataDir/crash` (core-api.md, `diagnostics`). A file is
+ * The crash files the core and the app share, in `crash/` beside the core's data directory (core-api.md, `diagnostics`). A file is
  * `<n>.txt`, `n` a millisecond time of 13 digits ([MIN_NUMBER], [MAX_NUMBER]) above every number a crash file had:
  * above the files present and above the mark [clear] saves in `.core.mark` when it removes them. A file holds at
  * most [MAX_BYTES], and the directory keeps the newest [MAX_FILES]. The core writes its own (`crash.rs`); the app writes
@@ -44,7 +44,7 @@ class CrashFiles(locate: () -> File, private val clock: () -> Long = System::cur
     @Throws(IOException::class)
     fun newest(): Long = list().lastOrNull()?.let { number(it.name) } ?: 0
 
-    /** The crash file [name] as it is now, at most [MAX_BYTES] of it; null when it is no crash file's name or is gone. */
+    /** The crash file [name] as it is now, at most [MAX_BYTES] of it; null when it is no crash file's name or cannot be read. */
     fun read(name: String): ByteArray? {
         if (number(name) == null) return null
         return try {

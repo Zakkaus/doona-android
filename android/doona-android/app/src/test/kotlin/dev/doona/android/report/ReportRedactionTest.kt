@@ -1,5 +1,6 @@
 package dev.doona.android.report
 
+import dev.doona.android.vpn.VpnStartBlock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -89,7 +90,7 @@ class ReportRedactionTest : ExportFixture() {
             "qr: camera not bound (IllegalStateException)",
             "background: screen not found (ActivityNotFoundException)",
             "background: screen refused (SecurityException)",
-        )
+        ) + VpnStartBlock.entries.map { "command=start phase=complete outcome=failed code=${it.name}" }
         val unsafe = listOf(
             "restore failed: IOException: password=secret",
             "revisions unreadable: https://example.test/key",

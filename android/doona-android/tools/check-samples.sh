@@ -11,6 +11,12 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 main=${1:-$root/app/src/main/kotlin}
 debug=${2:-$root/app/src/debug/kotlin}
+for dir in "$main" "$debug"; do
+    if [ ! -d "$dir" ]; then
+        echo "check-samples: no directory $dir" >&2
+        exit 1
+    fi
+done
 
 names=$(
     {

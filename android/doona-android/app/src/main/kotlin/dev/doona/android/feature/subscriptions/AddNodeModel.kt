@@ -30,9 +30,9 @@ internal data class AddNodeLine(val line: Int, val link: String) {
      */
     val name: String?
         get() {
-            val first = link.substringBefore("->")
+            val first = link.substringBefore("->").trim()
             val raw = first.substringAfter('#', "")
-            val fragment = runCatching { URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw).trim()
+            val fragment = PERCENT_ENCODED.replace(raw) { URLDecoder.decode(it.value, "UTF-8") }.trim()
             return fragment.ifEmpty {
                 val scheme = first.substringBefore(':').lowercase()
                 val remark = if (scheme == "vmess") vmessName(first.substringAfter("://", "")) else null
@@ -41,9 +41,14 @@ internal data class AddNodeLine(val line: Int, val link: String) {
                     "trojan", "socks", "socks5", "http", "https", "hysteria2", "hy2", "tuic" -> subscriptionHost(first)
                     else -> ""
                 }
-            }.take(NODE_NAME_MAX).ifEmpty { null }
+            }.takeCodePoints(NODE_NAME_MAX).ifEmpty { null }
         }
 }
+
+/** As honk decodes a name: each valid escape, and everything else as it is. */
+private val PERCENT_ENCODED = Regex("(?:%[0-9A-Fa-f]{2})+")
+
+private fun String.takeCodePoints(max: Int): String = if (codePointCount(0, length) <= max) this else substring(0, offsetByCodePoints(0, max))
 
 @OptIn(ExperimentalSerializationApi::class)
 private val vmessJson = Json { exceptionsWithDebugInfo = false }
@@ -251,7 +256,7 @@ internal data class RvAddNodeSheet(
     val preview: RvLinkPreview? = null,
 ) {
     /** Whether the name fits honk's [NODE_NAME_MAX] characters. */
-    val nameFits: Boolean get() = name.trim().length <= NODE_NAME_MAX
+    val nameFits: Boolean get() = name.trim().let { it.codePointCount(0, it.length) } <= NODE_NAME_MAX
 
     /** Whether the chain can be added: a free name that fits, and [CHAIN_HOPS] hops. */
     val chainReady: Boolean get() = name.isNotBlank() && nameFits && !nameTaken && hops.size in CHAIN_HOPS

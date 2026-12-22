@@ -421,6 +421,7 @@ class AddNodeViewModelTest {
         assertEquals("A", AddNodeLine(1, "trojan://a@one.example#A->trojan://secret@two.example").name)
         assertNull(AddNodeLine(1, "ssr://encodedCredentials").name)
         assertEquals("x".repeat(64), AddNodeLine(1, "ss://a@h:1#" + "x".repeat(80)).name)
+        assertEquals("x".repeat(63) + "🚀", AddNodeLine(1, "ss://a@h:1#" + "x".repeat(63) + "🚀🚀").name)
     }
 
     @Test
@@ -432,6 +433,7 @@ class AddNodeViewModelTest {
             for (body in listOf(encoded, encoded.trimEnd('='))) {
                 val (sent, _) = addNodeRows(addNodeLines("vmess://$body"), emptySet())
                 assertEquals("HK 01", sent.single().second)
+                assertEquals("HK 01", AddNodeLine(1, "vmess://$body -> trojan://a@two.example").name)
             }
         }
         for (remark in listOf("\" \"", "123")) {
@@ -441,11 +443,12 @@ class AddNodeViewModelTest {
     }
 
     @Test
-    fun fragmentOnlyPercentDecodesAndKeepsMalformedTextRaw() {
+    fun fragmentDecodesValidEscapesAndKeepsTheRest() {
         val link = TOKYO.substringBefore('#')
         assertEquals("HK+IPLC", AddNodeLine(1, "$link#%48K+IPLC").name)
         assertEquals("HK+IPLC", AddNodeLine(1, "$link#HK%2BIPLC").name)
-        assertEquals("%48K+IPLC%ZZ", AddNodeLine(1, "$link#%48K+IPLC%ZZ").name)
+        assertEquals("HK+IPLC%ZZ", AddNodeLine(1, "$link#%48K+IPLC%ZZ").name)
+        assertEquals("香港 100%", AddNodeLine(1, "$link#%E9%A6%99%E6%B8%AF%20100%").name)
     }
 
     @Test

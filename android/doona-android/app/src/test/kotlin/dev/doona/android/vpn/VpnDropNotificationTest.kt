@@ -341,7 +341,7 @@ class VpnDropNotificationTest {
 
     @Test
     fun anUnreadablePreferenceDoesNotOptTheUserIn() = runBlocking {
-        folder.root.resolve("settings.preferences_pb").writeBytes(ByteArray(8) { -1 })
+        folder.newFolder("settings.preferences_pb")
         notifications.showDrop(Session(1, Status.Failed(FailureReason.CoreStopped)), settings, { null }) { true }
         assertTrue(manager.activeNotifications.isEmpty())
     }

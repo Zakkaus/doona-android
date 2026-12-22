@@ -108,7 +108,7 @@ internal class CoreOpener(
         }
         if (opened !is CoreState.Failed) resolvers()?.let { guarded("resolvers", Unit) { core.networkChanged(it) } }
         if (opened == CoreState.Ready) guarded("mode", Unit) { restoreMode() }
-        if (opened != CoreState.Ready) VpnLog.warn("open: ${opened.javaClass.simpleName}")
+        if (opened != CoreState.Ready) VpnLog.warn(if (opened is CoreState.Failed) "open: Failed" else "open: Recovery")
         opened
     } catch (_: LinkageError) {
         CoreState.Failed(null, incompatible = true)
