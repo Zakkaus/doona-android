@@ -49,7 +49,6 @@ class StatsMappingTest {
         assertEquals(48, state.nodes.size)
         assertEquals("n-0001938f00000000", state.selectedId)
         assertNull(state.today)
-        assertNull(state.yesterdaySoFar)
         assertNull(state.split)
         assertNull(state.score)
         assertNull(state.period)
@@ -138,12 +137,11 @@ class StatsMappingTest {
     }
 
     @Test
-    fun `a week from Monday is a day each up to today, with nothing to compare`() {
+    fun `a week from Monday is a day each up to today`() {
         val period = rvStatsState(input(range = RvStatsRange.Week)).period!!
         assertEquals(DAYS_PER_WEEK, period.slots)
         assertNull(period.days)
         assertEquals(6 + DAY_GONE, period.now, 1e-4f)
-        assertNull(period.before)
     }
 
     @Test
@@ -157,7 +155,6 @@ class StatsMappingTest {
         val period = rvStatsState(input(range = RvStatsRange.Month)).period!!
         assertEquals(30, period.slots)
         assertNull(period.days)
-        assertNull(period.before)
     }
 
     @Test

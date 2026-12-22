@@ -63,17 +63,14 @@ import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvMedian
 import dev.doona.android.feature.nodes.ui.rvLatencyFigure
 import java.math.BigInteger
-import kotlin.math.abs
 
 /**
- * 已用流量, Revolut's 'Spent' card: the range's bytes in both directions, the change against the range before by the
- * same point (yesterday, the week before; a month has none), and the range stacked by direction in the right part of the
- * card over its legend, by the hour as 活動's 今日用量 draws the day (N-11) or by the day. honk's bytes per hour back
- * it. Bytes are not counted by subscription, so while one is picked its tag says 全部訂閱.
+ * 已用流量, Revolut's 'Spent' card: the range's bytes in both directions, and the range stacked by direction in the right
+ * part of the card over its legend, by the hour as 活動's 今日用量 draws the day (N-11) or by the day. honk's bytes per
+ * hour back it. Bytes are not counted by subscription, so while one is picked its tag says 全部訂閱.
  */
 @Composable
 internal fun RvSpentCard(state: RvStatsState) {
-    val format = rememberRvFormat()
     val period = state.period
     val day = if (period != null) period.days else state.today
     val scope = stringResource(R.string.rv_stats_all_subscriptions).takeIf { state.subscriptionId != null }
@@ -85,18 +82,9 @@ internal fun RvSpentCard(state: RvStatsState) {
         }
     }
     RvUsageLayout(stringResource(R.string.rv_stats_used), day, chart, scope) {
-        val before = if (period != null) period.before else state.yesterdaySoFar
-        val against = state.range.against
         when {
             day == null -> RvText(stringResource(R.string.rv_stats_no_data), Rv.type.rowSub, color = Rv.colors.textSecondary)
-
             day.quiet -> RvText(stringResource(state.range.quiet), Rv.type.rowSub, color = Rv.colors.textSecondary)
-
-            before != null && before > 0 && against != null -> {
-                val change = (day.total - before).toDouble() / before
-                val percent = format.percent(abs(change))
-                RvStatsDelta(change >= 0, percent, against, Rv.colors.positive)
-            }
         }
     }
 }

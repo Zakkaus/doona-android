@@ -53,9 +53,6 @@
     <string name="rv_config_no_revisions_line">套用過的設定檔會顯示在這裡。</string>
     <string name="rv_config_history">版本記錄</string>
     <string name="rv_config_import">匯入設定檔</string>
-    <string name="rv_config_reason_linux">僅限 Linux</string>
-    <string name="rv_config_reason_process">無法比對行程名稱</string>
-    <string name="rv_config_reason_mac">無法比對 MAC 位址</string>
     <string name="rv_config_line">第 %1$d 行</string>
     <string name="rv_config_source">原始碼</string>
     <string name="rv_config_search">搜尋檔案</string>

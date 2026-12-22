@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
@@ -36,8 +35,6 @@ import dev.doona.android.designsystem.rv.RvBusy
 import dev.doona.android.designsystem.rv.RvEmptyState
 import dev.doona.android.designsystem.rv.RvFloatingNav
 import dev.doona.android.designsystem.rv.RvGutter
-import dev.doona.android.designsystem.rv.RvHeroSwipe
-import dev.doona.android.designsystem.rv.RvNavFade
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPageEnd
 import dev.doona.android.designsystem.rv.RvPageEndRoom
@@ -49,7 +46,6 @@ import dev.doona.android.designsystem.rv.RvTopBar
 import dev.doona.android.designsystem.rv.figure
 import dev.doona.android.designsystem.rv.rememberRvGlass
 import dev.doona.android.designsystem.rv.rvGlassSource
-import dev.doona.android.designsystem.rv.rvNavMiddle
 import dev.doona.android.designsystem.rv.rvShade
 import dev.doona.android.designsystem.rv.rvShortWindow
 import dev.doona.android.designsystem.rv.rvYields
@@ -70,8 +66,7 @@ import dev.doona.android.feature.model.fastest
  * cards read [cards]. A [banner] heads the cards ([RvGutter]'s slot); with no subscription, [noSubscription] puts the
  * empty state with 新增訂閱 (which runs it) in their place, as on 策略. While [loading] (before the engine is ready)
  * the hero's three lines and the cards are skeletons of themselves ([RvSkeletonHero], [ActivitySkeleton]), and the
- * content fades in over them in place, as the empty state and a failed read's two cards do; the map, the actions, the bar and the nav are there from the start. [navFade] (a
- * sample for the owner, off by default) lays [RvNavFade] under the nav.
+ * content fades in over them in place, as the empty state and a failed read's two cards do; the map, the actions, the bar and the nav are there from the start.
  */
 @Composable
 internal fun RvActivityScreen(
@@ -82,12 +77,10 @@ internal fun RvActivityScreen(
     nodes: List<RvNode>,
     subscriptions: List<RvSubscription>?,
     pull: RvPullLook = RvPullLook.None,
-    hero: RvHeroSwipe = RvHeroSwipe.Off,
     banner: RvNotice? = null,
     captureBanner: RvNotice? = null,
     noSubscription: (() -> Unit)? = null,
     loading: Boolean = false,
-    navFade: Boolean = false,
     rules: List<RvActivityRule>?,
     cards: RvActivityCards,
     pickMode: ((Mode) -> Unit)? = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { state.mode != null },
@@ -110,7 +103,6 @@ internal fun RvActivityScreen(
     // tick recomposes those two and skips the rest. It recomposed the whole page each second: 7.5 ms on the phone.
     val ticking = rememberUpdatedState(state)
     val steady = state.steady()
-    val look = remember(hero, nodes, loading) { HeroLook(hero, nodes, loading) }
     val fastest = remember(nodes) { nodes.fastest(FASTEST) }
     val short = rvShortWindow()
     val empty = subscriptions != null && noSubscription != null
@@ -118,7 +110,7 @@ internal fun RvActivityScreen(
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().rvGlassSource(glass).background(Rv.colors.page).verticalScroll(scroll)) {
                 Box(Modifier.onSizeChanged { headerPx = it.height }) {
-                    Header(steady, ticking, mode, pulseRests, insets, look, cards.node) {
+                    Header(steady, ticking, mode, pulseRests, insets, loading, cards.node) {
                         // In a short window the round actions come first, so 連線 is on the first screen.
                         if (short) {
                             HeroActions(steady, onAction, onConnect, routes, pickMode)
@@ -140,11 +132,11 @@ internal fun RvActivityScreen(
                         RvSkeletonCards(loading && subscriptions != null && noSubscription == null, { ActivitySkeleton(mode, steady.node?.name ?: RV_NO_VALUE) }) {
                             if (subscriptions == null) {
                                 TrafficTiles(state, routes.traffic)
-                                RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
+                                RvUsageCard(cards.today, cards.nowHour)
                             } else if (!empty) {
                                 OutboundCard(steady, mode, routes, nodes, rules, cards)
                                 TrafficTiles(state, routes.traffic)
-                                RvUsageCard(cards.today, cards.nowHour, cards.yesterdayByNow)
+                                RvUsageCard(cards.today, cards.nowHour)
                                 // Nodes with no subscription (設定檔內 or a file's) leave no card to sum: no 「0 B 剩餘」 over nothing.
                                 if (subscriptions.isNotEmpty()) RvSubscriptionsCard(subscriptions, cards.nowEpochMs, routes.subscription, routes.subscriptions)
                                 RvFastestCard(fastest, steady.node?.id ?: cards.mainNodeId, routes.node, routes.nodes)
@@ -156,7 +148,6 @@ internal fun RvActivityScreen(
                 RvPageEndRoom(RvPageEnd.Nav, insets)
             }
             RvTopBar(glass, insets, rvShade(scroll), onSearch = routes.search, onStats = routes.stats, Modifier.align(Alignment.TopCenter), routes.subscriptions)
-            if (navFade) RvNavFade(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(rvNavMiddle(insets)))
             RvFloatingNav(RV_NAV_ACTIVITY, routes.tab, glass, scroll, insets, Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -201,9 +192,6 @@ internal class RvActivityRoutes(
     val pasteLinks: () -> Unit,
     val addNode: () -> Unit = {},
 )
-
-/** Whether the hero [swipe]s to the main node, one of [nodes] (H1), and whether it waits for its figures ([loading]). */
-internal class HeroLook(val swipe: RvHeroSwipe, val nodes: List<RvNode>, val loading: Boolean)
 
 /** The 最快節點 card lists the first three of the 節點 page's fastest. */
 private const val FASTEST = 3

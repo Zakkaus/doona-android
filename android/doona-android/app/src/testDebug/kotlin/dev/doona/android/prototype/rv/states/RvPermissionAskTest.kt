@@ -13,7 +13,6 @@ import dev.doona.android.designsystem.rv.SEPARATOR
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.prototype.rv.RV_CONNECT_MS
-import dev.doona.android.prototype.rv.RvMotionOptions
 import dev.doona.android.prototype.rv.RvPreviewApp
 import dev.doona.android.prototype.rv.RvSampleStart
 import dev.doona.android.prototype.rv.Utc
@@ -123,7 +122,7 @@ class RvPermissionAskTest {
 
     @Test
     fun theSampleExplainsTheVpnThenTheNotificationOnItsFirstRun() {
-        compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart(connected = false, firstRun = true)) }
+        compose.setContent { RvPreviewApp(RvSampleStart(connected = false, firstRun = true)) }
         compose.mainClock.autoAdvance = false
         connectButton().performClick()
         compose.mainClock.advanceTimeBy(RvMotion.MENU_MS + FRAMES_MS)
@@ -137,7 +136,7 @@ class RvPermissionAskTest {
 
     @Test
     fun cancellingTheVpnExplanationLeavesTheSampleDisconnected() {
-        compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart(connected = false, firstRun = true)) }
+        compose.setContent { RvPreviewApp(RvSampleStart(connected = false, firstRun = true)) }
         compose.mainClock.autoAdvance = false
         connectButton().performClick()
         compose.mainClock.advanceTimeBy(RvMotion.MENU_MS + FRAMES_MS)

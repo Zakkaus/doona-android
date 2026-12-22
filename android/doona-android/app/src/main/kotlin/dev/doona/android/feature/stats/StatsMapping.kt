@@ -49,8 +49,7 @@ internal class StatsInput(
 /**
  * honk's profile as the 統計 page's model. Pure: the same input gives the same page. [places] tells where a node is from
  * its name. The traffic cards draw honk's bytes per hour by the phone's local days; without them they show their empty
- * state (q-usage). Nothing is compared with yesterday or the week before: honk's hours do not split at the time of day
- * now, so such a change would not be exact.
+ * state (q-usage).
  */
 internal fun rvStatsState(input: StatsInput, places: NodePlaces = CoreNodePlaces): RvStatsState {
     val profile = input.profile
@@ -62,7 +61,6 @@ internal fun rvStatsState(input: StatsInput, places: NodePlaces = CoreNodePlaces
     return RvStatsState(
         range = input.range,
         today = days?.let { rvUsageToday(it, now) },
-        yesterdaySoFar = null,
         subscriptions = providers.map { rvSubscription(it) },
         nodes = nodes,
         selectedId = main?.runtime?.selection?.tcp?.resolvedLeafNodeId,
@@ -102,7 +100,7 @@ private fun rvPeriod(input: StatsInput, days: Map<LocalDate, RvDay>?): RvStatsPe
     }
     val dates = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= date }.toList()
     val bytes = days?.let { RvDay(dates.map { d -> it[d]?.downTotal ?: 0L }, dates.map { d -> it[d]?.upTotal ?: 0L }, null) }
-    return RvStatsPeriod(bytes, slots, dates.size - 1 + now.toLocalTime().toSecondOfDay().toFloat() / SECONDS_PER_DAY, before = null)
+    return RvStatsPeriod(bytes, slots, dates.size - 1 + now.toLocalTime().toSecondOfDay().toFloat() / SECONDS_PER_DAY)
 }
 
 /**

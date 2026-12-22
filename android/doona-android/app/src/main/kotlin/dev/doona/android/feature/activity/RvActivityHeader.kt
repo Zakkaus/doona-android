@@ -33,38 +33,28 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAction
 import dev.doona.android.designsystem.rv.RvChrome
 import dev.doona.android.designsystem.rv.RvConfirmSheet
-import dev.doona.android.designsystem.rv.RvDelta
 import dev.doona.android.designsystem.rv.RvDotMotion
 import dev.doona.android.designsystem.rv.RvDots
 import dev.doona.android.designsystem.rv.RvFadeThrough
 import dev.doona.android.designsystem.rv.RvFilterChip
 import dev.doona.android.designsystem.rv.RvHeader
-import dev.doona.android.designsystem.rv.RvHero
-import dev.doona.android.designsystem.rv.RvHeroSwipe
 import dev.doona.android.designsystem.rv.RvMenuAnchor
 import dev.doona.android.designsystem.rv.RvMenuItem
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvPullLook
-import dev.doona.android.designsystem.rv.RvSize
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSkeletonHero
 import dev.doona.android.designsystem.rv.RvSpace
-import dev.doona.android.designsystem.rv.RvStatsDots
 import dev.doona.android.designsystem.rv.RvSteadyHero
 import dev.doona.android.designsystem.rv.RvSteadyInline
 import dev.doona.android.designsystem.rv.RvText
-import dev.doona.android.designsystem.rv.RvValueFade
 import dev.doona.android.designsystem.rv.SEPARATOR
-import dev.doona.android.designsystem.rv.figure
 import dev.doona.android.designsystem.rv.rvActionRowFit
 import dev.doona.android.designsystem.rv.rvActionsStack
 import dev.doona.android.designsystem.rv.rvAwake
@@ -78,7 +68,6 @@ import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvRouteMode
-import dev.doona.android.feature.nodes.ui.rvLatencyFigure
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
 import dev.doona.android.feature.policies.glyph
 import kotlinx.coroutines.currentCoroutineContext
@@ -86,7 +75,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 /** [state] without the second's rates, which only the hero's figures read, from [ticking]; the map's pulse rests while [resting]. */
 @Composable
-internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mode: RvRouteMode?, resting: () -> Boolean, insets: WindowInsets, hero: HeroLook, node: (String) -> RvNode?, actions: @Composable () -> Unit) {
+internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mode: RvRouteMode?, resting: () -> Boolean, insets: WindowInsets, loading: Boolean, node: (String) -> RvNode?, actions: @Composable () -> Unit) {
     val running = state.status is Status.Running || state.status is Status.Starting
     // Direct traffic uses no node, so the map marks no place; a node marks its city, or its country's centroid. A short
     // window marks none either: its hero stands where the marker would.
@@ -108,28 +97,10 @@ internal fun Header(state: RvActivityState, ticking: State<RvActivityState>, mod
         // A short window (a phone in landscape) keeps only the bar's row over the hero, so the round actions are on the
         // first screen; every gap and target under it stays as it is.
         Spacer(Modifier.height(if (short) RvChrome.tabBarTop + RvChrome.control + RvSpace.controlToControl else RvSpace.headerTop))
-        HeroBlock(state, ticking, mode, hero, Modifier.onPlaced { heroBounds = it.boundsInParent() })
+        HeroFigure(ticking, mode, Modifier.onPlaced { heroBounds = it.boundsInParent() }, loading)
+        Spacer(Modifier.height(RvSpace.controlGap))
         actions()
     }
-}
-
-/**
- * The hero ([placed] where the map keeps its dots faint) and the gap under it. H0 shows the
- * traffic. H1 shows it and the main node as two views a horizontal swipe turns between ([RvHeroPages]); 統計's pager dots
- * at the gap's top mark which one (owner item a11y-page-dots: they mark it only; TalkBack and the keyboard turn the
- * views on [RvHeroPages]). The dots' [RvSize.touch] band is the gap, so the node pill under it ([NodesPill]) stays where it is.
- */
-@Composable
-private fun HeroBlock(state: RvActivityState, ticking: State<RvActivityState>, mode: RvRouteMode?, hero: HeroLook, placed: Modifier) {
-    if (hero.swipe == RvHeroSwipe.Off) {
-        HeroFigure(ticking, mode, placed, hero.loading)
-        Spacer(Modifier.height(RvSpace.controlGap))
-        return
-    }
-    val pager = rememberRvHeroPager(HERO_VIEWS)
-    val names = listOf(stringResource(R.string.rv_hero_all_traffic), stringResource(R.string.rv_main_node))
-    RvHeroPages(pager, names, placed) { if (it == 0) HeroFigure(ticking, mode, Modifier, hero.loading) else MainNodeFigure(state, mode, hero.nodes) }
-    RvStatsDots(names.size, pager.view, Modifier, band = RvSize.touch)
 }
 
 /**
@@ -177,32 +148,6 @@ private fun HeroLines(ticking: State<RvActivityState>, mode: RvRouteMode?) {
         // The hero is the download rate, so the line under it carries the other direction only (N-10).
         val up = rvGlidingRate(state.liveRate(state.upRate), state.status)
         RvSteadyInline(R.drawable.rv_sym_arrow_upward, up, Rv.colors.textSecondary, Rv.type.sub, stringResource(R.string.rv_a11y_upload, up.toString()))
-    }
-}
-
-/**
- * H1's second view in the hero's three slots: 主節點 and the node's place, its latency as the figure (the number large,
- * the unit small, as the rate's), its name and the change since the test before under it. Direct traffic uses no node,
- * so it shows dashes. A node switch cross-fades, as the outbound card's row does; keyed by the node's id, so a new test
- * of the same node fades only its latency.
- */
-@Composable
-private fun MainNodeFigure(state: RvActivityState, mode: RvRouteMode?, nodes: List<RvNode>) {
-    RvValueFade(state.node?.takeIf { mode != RvRouteMode.Direct }, Alignment.TopCenter, keyOf = { it?.id }) { node ->
-        val listed = node?.let { at -> nodes.firstOrNull { it.id == at.id } }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            RvText(stringResource(R.string.rv_main_node) + SEPARATOR + (listed?.let { stringResource(it.place.label) } ?: RV_NO_VALUE), Rv.type.caption)
-            Spacer(Modifier.height(RvSpace.tight))
-            RvValueFade(node?.latencyMs?.takeUnless { node.failed }, Alignment.Center) { latency ->
-                val figure = rvLatencyFigure(latency)
-                RvHero(figure.whole, figure.unit)
-            }
-            Spacer(Modifier.height(RvSpace.subGap))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RvSpace.tight)) {
-                RvText(node?.let { rvNodeTitle(it.name, listed?.place) } ?: RV_NO_VALUE, Rv.type.sub, color = Rv.colors.textSecondary)
-                RvDelta(listed?.changeMs?.takeUnless { node.failed })
-            }
-        }
     }
 }
 
@@ -358,9 +303,6 @@ internal fun rvPulse(on: Boolean, resting: () -> Boolean): () -> Float {
     }
     return { if (resting()) 0f else phase }
 }
-
-/** H1's hero: 全部流量, then 主節點. */
-private const val HERO_VIEWS = 2
 
 /**
  * The header's status: a short word, never a reason sentence (owner decision q-actcaption, 2026-11-26), which the

@@ -69,7 +69,7 @@ class RvShortcutsTest {
     }
 
     private fun app(start: RvSampleStart) {
-        compose.setContent { CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(RvMotionOptions(), start) } }
+        compose.setContent { CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(start) } }
         compose.mainClock.autoAdvance = false
     }
 

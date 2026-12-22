@@ -35,8 +35,6 @@
     <string name="rv_subscriptions">Subscriptions</string>
     <string name="rv_open_subscriptions">Open subscriptions</string>
     <string name="rv_today_usage">Today\'s usage</string>
-    <string name="rv_less_than_yesterday">%1$s less than yesterday at this time</string>
-    <string name="rv_more_than_yesterday">%1$s more than yesterday at this time</string>
     <string name="rv_remaining">left</string>
     <string name="rv_subscription_usage">%1$s, ends %2$s</string>
     <string name="rv_comma">",\u0020"</string>
@@ -51,8 +49,6 @@
     <!-- 節點's caption while the main group carries only some nodes: the hint, and why the others are faded. -->
     <string name="rv_main_node_hint_some">Tap a node to make it main; faded nodes are not in the main group</string>
     <string name="rv_main_node_no_node">The chosen group has no nodes</string>
-    <string name="rv_hero_all_traffic">All traffic</string>
-    <string name="rv_hero_show">Show %1$s</string>
     <string name="rv_direct_note">Direct, except Block rules and rules that apply in every mode</string>
     <string name="rv_rule_streaming">Streaming</string>
     <string name="rv_rule_domestic">Domestic and LAN</string>

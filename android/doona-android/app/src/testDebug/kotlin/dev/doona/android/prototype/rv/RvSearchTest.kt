@@ -134,7 +134,7 @@ class RvSearchTest {
     private fun app() {
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-            RvPreviewApp(RvMotionOptions(), RvSampleStart())
+            RvPreviewApp(RvSampleStart())
         }
         compose.mainClock.autoAdvance = false
     }

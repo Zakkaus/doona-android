@@ -46,7 +46,7 @@ class RvActivityLatencyFramesTest {
 
     @Test
     fun aNewTestOfTheSameNodeMovesOnlyItsLatency() {
-        val cards = RvActivityCards(null, 0f, null, 0L, 0, "n1", { null }, { null })
+        val cards = RvActivityCards(null, 0f, 0L, 0, "n1", { null }, { null })
         compose.rvContent(dark = false, gesture = false) {
             Column(Modifier.fillMaxWidth().padding(RvSpace.gutter).testTag(PARTS)) {
                 OutboundCard(RvActivityState(mode = RvRouteMode.Global, node = node), RvRouteMode.Global, rvSampleActivityRoutes(), emptyList(), null, cards)

@@ -5,7 +5,7 @@ import dev.doona.android.feature.config.RvConfigSourceData
 
 /**
  * What the sample's configuration files ([RvConfigData.files]) hold, for 設定檔's source editor: the entry's lines 2–4
- * are the Linux-only settings 已略過 lists and its `media` group the one the check's diff changes; line 3 of
+ * are the statements 已略過 lists and its `media` group the one the check's diff changes; line 3 of
  * `rules/lan.dae` is the skipped negative rule; `rules/cn.dae` is [RvConfigSourceData]'s; `dns.dae` holds DNS 規則's
  * statements ([RV_DNS_FILE], from [RV_DNS_FIRST_LINE] on) and DNS 伺服器's servers.
  */

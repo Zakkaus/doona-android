@@ -486,11 +486,11 @@ class RvPullTest {
     /** Where [tag] is drawn, its layer's scale included: the unclipped bounds keep its unscaled size. */
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot()
 
-    private fun app(options: RvMotionOptions = RvMotionOptions()) {
+    private fun app() {
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             slop = with(LocalDensity.current) { LocalViewConfiguration.current.touchSlop.toDp() }
-            CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(options, RvSampleStart()) }
+            CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(RvSampleStart()) }
         }
         compose.mainClock.autoAdvance = false
     }

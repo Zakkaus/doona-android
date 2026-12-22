@@ -111,7 +111,7 @@ class RvSampleWiringTest {
         compose.onAllNodes(hasText(rvText(R.string.rv_addnode))).assertCountEquals(0)
     }
 
-    private fun app(vararg routes: String) = compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart(routes = routes.toList())) }
+    private fun app(vararg routes: String) = compose.setContent { RvPreviewApp(RvSampleStart(routes = routes.toList())) }
 
     /**
      * Taps the entry whose text is [entry], else one containing it (by its click action: a floating button may cover the row), checks [title] heads the

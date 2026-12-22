@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 設定檔 and its skipped list (PV-f item 2), samples only: the overview with the entry's Linux-only settings skipped
+ * 設定檔 and its skipped list (PV-f item 2), samples only: the overview with the entry's statements skipped
  * (`proto-rv-config-overview-*`), the same with the plan's negative rule skipped in an include
  * (`proto-rv-config-overview-skipped-include-*`), and that list (`proto-rv-config-unsupported-*`). The list holds the
  * whole page at every size, so no rule's text or reason is cut by the screen; the overview's light and dark hold the

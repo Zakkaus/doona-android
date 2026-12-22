@@ -61,7 +61,6 @@ internal object ThemePreviewSample {
     val cards = RvActivityCards(
         today = RvDay(down = List(HOURS) { 180_000_000L + 40_000_000L * (it % 5) }, up = List(HOURS) { 22_000_000L + 6_000_000L * (it % 3) }, connections = null),
         nowHour = HOURS.toFloat(),
-        yesterdayByNow = 1_900_000_000L,
         nowEpochMs = NOW,
         ruleCount = 14,
         mainNodeId = main.id,

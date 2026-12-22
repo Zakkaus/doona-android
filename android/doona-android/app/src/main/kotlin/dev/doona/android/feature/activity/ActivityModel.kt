@@ -100,8 +100,7 @@ internal fun honkActivityNodes(profile: HonkProfile?, places: NodePlaces): Activ
 /**
  * Maps [data] to 活動's lists over [profileNodes], the same profile's nodes. The main node is what the main group's TCP
  * selection ends on (the group the rules fall back to); in Global, the pinned node or the node the pinned group's TCP
- * selection ends on, where honk pins one; none in Direct, nor with no mode, which decides between them. 今日用量 is honk's bytes today; it compares with no
- * yesterday, because honk's hours do not split at the time of day now.
+ * selection ends on, where honk pins one; none in Direct, nor with no mode, which decides between them. 今日用量 is honk's bytes today.
  */
 internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): ActivityCatalog {
     val profile = data.profile
@@ -114,7 +113,6 @@ internal fun activityCatalog(data: ActivityData, profileNodes: ActivityNodes): A
     val cards = RvActivityCards(
         today = data.today,
         nowHour = data.nowHour,
-        yesterdayByNow = null,
         nowEpochMs = data.nowEpochMs,
         ruleCount = profile?.ruleCount ?: 0,
         mainNodeId = mainLeaf?.id.orEmpty(),

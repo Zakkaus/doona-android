@@ -28,9 +28,6 @@ internal data class RvConfigSummary(
 
 /** Why the app does not apply a declaration or a rule: one support record's reasons, as the page names them. */
 internal enum class RvSkipReason(@StringRes val label: Int) {
-    LinuxOnly(R.string.rv_config_reason_linux),
-    ProcessName(R.string.rv_config_reason_process),
-    MacAddress(R.string.rv_config_reason_mac),
     DnsCondition(R.string.rv_config_reason_dns_condition),
     InvalidDnsRule(R.string.rv_config_reason_invalid_dns_rule),
     InvalidEntry(R.string.rv_config_reason_invalid_entry),
@@ -119,7 +116,6 @@ internal data class RvConfigDiff(val files: List<RvDiffFile>?, val baseRev: Long
 internal enum class RvRevisionOrigin(@StringRes val label: Int) {
     Edit(R.string.rv_rule_menu_edit),
     Import(R.string.rv_config_origin_import),
-    Template(R.string.rv_policy_template),
     Restore(R.string.rv_config_restore),
 }
 

@@ -182,7 +182,7 @@ class RvMenuTest {
     }
 
     private fun app() {
-        compose.setContent { CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(RvMotionOptions(), RvSampleStart(launch = RvLaunch.Nodes)) } }
+        compose.setContent { CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(RvSampleStart(launch = RvLaunch.Nodes)) } }
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeByFrame()
     }

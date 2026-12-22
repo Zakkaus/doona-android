@@ -27,12 +27,12 @@ internal object RvConfigHistoryData {
         RvRevision(4, RV_NOW - 6 * DAY - 1 * HOUR, RvRevisionOrigin.Edit),
         RvRevision(3, RV_NOW - 9 * DAY - 7 * HOUR, RvRevisionOrigin.Import),
         RvRevision(2, RV_NOW - 12 * DAY - 3 * HOUR, RvRevisionOrigin.Edit),
-        RvRevision(1, RV_NOW - 12 * DAY - 5 * HOUR, RvRevisionOrigin.Template),
+        RvRevision(1, RV_NOW - 12 * DAY - 5 * HOUR, RvRevisionOrigin.Import),
     )
 
     /**
      * The same revisions after the user named four of them: the head with a long name (it wraps at large font sizes),
-     * a short one, the import and the first template; the rest show their time as before.
+     * a short one, the import and the first one; the rest show their time as before.
      */
     val named = revisions.map {
         val name = when (it.rev) {

@@ -62,7 +62,7 @@ class RvGestureTest {
 
     @Test
     fun tappingTheShownTabGlidesBackToTheTop() {
-        compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart()) }
+        compose.setContent { RvPreviewApp(RvSampleStart()) }
         compose.mainClock.autoAdvance = false
         val rest = heroTop()
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput {
@@ -125,7 +125,7 @@ class RvGestureTest {
     }
 
     private fun activity() {
-        compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart()) }
+        compose.setContent { RvPreviewApp(RvSampleStart()) }
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeByFrame()
     }

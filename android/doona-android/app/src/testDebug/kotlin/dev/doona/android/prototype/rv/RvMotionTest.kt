@@ -258,7 +258,7 @@ class RvMotionTest : MotionDurationScale {
 
     private fun app(start: RvSampleStart = RvSampleStart()) = compose.setContent {
         back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-        CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(RvMotionOptions(), start) }
+        CompositionLocalProvider(LocalHapticFeedback provides taps) { RvPreviewApp(start) }
     }
 
     /** Drags 活動 down by [by] in small steps a frame apart (slow, so no fling), and lets go. */

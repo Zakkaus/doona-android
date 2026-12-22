@@ -15,10 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -29,9 +27,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
-import dev.doona.android.feature.activity.RvHeroPager
-import dev.doona.android.feature.activity.RvHeroPages
-import dev.doona.android.feature.activity.rememberRvHeroPager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,8 +36,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The finger between the tab roots ([RvKept]): a horizontal drag moves the strip 1:1, a fling or a drag past a third
- * of the width switches, a shorter one springs back, nothing goes past the first tab, a drag 活動's hero pager or a
- * vertical scroll takes leaves the strip alone, and back on a tab root draws 活動 in with the gesture.
+ * of the width switches, a shorter one springs back, nothing goes past the first tab, a drag a vertical scroll takes
+ * leaves the strip alone, and back on a tab root draws 活動 in with the gesture.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,7 +47,6 @@ class RvTabSwipeTest {
 
     private lateinit var stack: MutableList<NavKey>
     private lateinit var back: OnBackPressedDispatcher
-    private lateinit var hero: RvHeroPager
     private lateinit var scroll: ScrollState
 
     private fun start(vararg keys: NavKey) {
@@ -71,14 +65,12 @@ class RvTabSwipeTest {
         compose.waitForIdle()
     }
 
-    /** 活動 as the app has it: a page that scrolls, the hero pager near its top. */
+    /** 活動 as the app has it: a page that scrolls. */
     @Composable
     private fun Activity() {
-        hero = rememberRvHeroPager(2)
         scroll = rememberScrollState()
         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             BasicText("activity")
-            RvHeroPages(hero, listOf("a", "b"), Modifier.height(HERO).testTag(HERO_TAG)) { BasicText("view $it") }
             Spacer(Modifier.height(TALL))
         }
     }
@@ -160,21 +152,6 @@ class RvTabSwipeTest {
     }
 
     @Test
-    fun aDragOnTheHeroPagerMovesThePagerNotTheTabs() {
-        start(ActivityKey)
-        compose.onNodeWithTag(HERO_TAG).performTouchInput {
-            down(center)
-            repeat(STEPS) { moveBy(Offset(-width / STEPS * LONG_SHARE, 0f)) }
-        }
-        compose.waitForIdle()
-        assertTrue("the pager moves: ${hero.at.value}", hero.at.value > 0f)
-        assertEquals("活動 holds still", 0f, leftOf("activity"), PIXEL)
-        compose.onNodeWithTag(HERO_TAG).performTouchInput { up() }
-        compose.waitForIdle()
-        assertEquals(listOf<NavKey>(ActivityKey), stack.toList())
-    }
-
-    @Test
     fun aVerticalScrollLeavesTheStripAlone() {
         start(ActivityKey)
         touch {
@@ -214,8 +191,6 @@ class RvTabSwipeTest {
     }
 }
 
-private const val HERO_TAG = "hero"
-private val HERO = 120.dp
 private val TALL = 3000.dp
 private const val HALF = 0.5f
 private const val LOW = 0.8f

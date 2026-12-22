@@ -128,7 +128,7 @@ internal enum class RvLaunch(val action: String?) {
 
 /** The whole sample on [RvPreviewActivity]: [RvStackHost]'s pages, 活動 with its node picker, [RvSampleRun], the chosen theme. */
 @Composable
-internal fun RvPreviewApp(options: RvMotionOptions = RvMotionOptions(), start: RvSampleStart = RvSampleStart()) {
+internal fun RvPreviewApp(start: RvSampleStart = RvSampleStart()) {
     // 設定's 語言 row names the app's language as the phone has it (none chosen: the system's), not the sample's.
     val context = LocalContext.current
     var settings by remember { mutableStateOf(rvSampleSettings().copy(language = RvLanguage.of(LanguageSettings.languageTags(context)))) }
@@ -143,14 +143,14 @@ internal fun RvPreviewApp(options: RvMotionOptions = RvMotionOptions(), start: R
             val black = appearance.mode == RvThemeMode.Black
             val scheme = remember(context, appearance, lookDark) { rvColorScheme(appearance.accent, lookDark, black) { rvSystemScheme(context, lookDark) } }
             RvTheme(scheme, lookDark) {
-                RvSample(options, start, settings) { settings = it }
+                RvSample(start, settings) { settings = it }
             }
         }
     }
 }
 
 @Composable
-private fun RvSample(options: RvMotionOptions, start: RvSampleStart, settings: RvSettingsState, onSettings: (RvSettingsState) -> Unit) {
+private fun RvSample(start: RvSampleStart, settings: RvSettingsState, onSettings: (RvSettingsState) -> Unit) {
     val scope = rememberCoroutineScope()
     val run = remember { RvSampleRun(scope, start.connected, start.fails, explained = !start.firstRun) }
     val context = LocalContext.current
@@ -205,7 +205,7 @@ private fun RvSample(options: RvMotionOptions, start: RvSampleStart, settings: R
         LocalRvUpdating provides run.updating,
         LocalRvRowActions provides actions,
     ) {
-        RvStackHost(stack, onBack = pages.pop, onTab = { stack = listOf(it) }) { route -> RvSamplePage(route, run, options, settings, onSettings, policy, pages, start.launch == RvLaunch.Nodes, level, selectLevel) }
+        RvStackHost(stack, onBack = pages.pop, onTab = { stack = listOf(it) }) { route -> RvSamplePage(route, run, settings, onSettings, policy, pages, start.launch == RvLaunch.Nodes, level, selectLevel) }
         RvPermissionSheet(run.asks)
     }
 }
@@ -216,7 +216,6 @@ private class RvSamplePages(val push: (String) -> Unit, val pop: () -> Unit, val
 private fun RvSamplePage(
     route: String,
     run: RvSampleRun,
-    options: RvMotionOptions,
     settings: RvSettingsState,
     onSettings: (RvSettingsState) -> Unit,
     policy: RvPolicyPreviewState,
@@ -264,13 +263,13 @@ private fun RvSamplePage(
 
         in RvPolicyPreviewRoutes.all -> RvPolicyPreview(route, policy, settings, pages.push, pages.pop, pages.tab, run.nodes, run.subscriptions, testAll = run::test, update = run::updateAll)
 
-        else -> OtherPage(route, run, options, pages, picking, policy)
+        else -> OtherPage(route, run, pages, picking, policy)
     }
 }
 
 /** 訂閱's pages, the library's gallery, 連線 and a connection's page, 回報問題, or else 活動. */
 @Composable
-private fun OtherPage(route: String, run: RvSampleRun, options: RvMotionOptions, pages: RvSamplePages, picking: Boolean, policy: RvPolicyPreviewState) {
+private fun OtherPage(route: String, run: RvSampleRun, pages: RvSamplePages, picking: Boolean, policy: RvPolicyPreviewState) {
     when (route.substringBefore(':')) {
         in RvSubsRoutes.all -> RvSubsRoute(route, run, pages.push, pages.pop)
 
@@ -286,7 +285,7 @@ private fun OtherPage(route: String, run: RvSampleRun, options: RvMotionOptions,
 
         REPORT -> RvReportSample(failed = route.substringAfter(':', "") == REPORT_FAILED, pages.pop)
 
-        else -> ActivityPage(route, run, options, pages, picking, policy)
+        else -> ActivityPage(route, run, pages, picking, policy)
     }
 }
 
@@ -339,7 +338,7 @@ private fun ConnectionsPage(route: String, pages: RvSamplePages, running: Boolea
  * its page opens over 活動. [route] `state:<notice>` puts a notice on it instead ([NoticeActivity]), `sub-import` the link's sheet.
  */
 @Composable
-private fun ActivityPage(route: String, run: RvSampleRun, options: RvMotionOptions, pages: RvSamplePages, picking: Boolean, policy: RvPolicyPreviewState) {
+private fun ActivityPage(route: String, run: RvSampleRun, pages: RvSamplePages, picking: Boolean, policy: RvPolicyPreviewState) {
     val pull = rememberRvPullState(picking)
     // The outbound card's mode row opens 策略 and 查看全部 all rules; a rule group opens its group's page.
     val add = { pages.push(RvSubsRoutes.ADD) }
@@ -379,7 +378,7 @@ private fun ActivityPage(route: String, run: RvSampleRun, options: RvMotionOptio
             }
             RvActivityScreenSample(
                 run.activity(rememberShownSecond({ run.second }, look)), onAction, run.asks::connect, routes,
-                mode = policy.policy.mode ?: RvRouteMode.Rule, nodes = run.nodes, subscriptions = run.subscriptions, pull = look, hero = options.hero,
+                mode = policy.policy.mode ?: RvRouteMode.Rule, nodes = run.nodes, subscriptions = run.subscriptions, pull = look,
                 noSubscription = if (run.subscriptions.isEmpty()) add else null,
                 choices = policy.choices.mapValues { it.value.tcpId },
             )

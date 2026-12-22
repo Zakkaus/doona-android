@@ -46,9 +46,6 @@ internal object RvData {
     /** The same day before its first byte: the 統計 page's quiet sample. */
     val quietDay = RvDay(today.down.map { 0L }, today.up.map { 0L }, null)
 
-    /** Both directions yesterday by 10:24. */
-    const val YESTERDAY_BY_NOW = 2_862_000_000L
-
     val split = RvSplit(PROXY_BYTES.toBigInteger(), (today.total - PROXY_BYTES).toBigInteger())
 
     /**

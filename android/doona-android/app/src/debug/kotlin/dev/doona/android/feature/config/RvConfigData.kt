@@ -6,7 +6,7 @@ import dev.doona.android.prototype.rv.policy.RvPolicyData
 
 /**
  * The configuration pages' sample tree: an entry with
- * three Linux-only settings, nodes, two rule files, DNS; generic names only.
+ * three statements honk does not know, nodes, two rule files, DNS; generic names only.
  */
 internal object RvConfigData {
     const val ENTRY = "config.dae"
@@ -37,19 +37,19 @@ internal object RvConfigData {
         dnsResponseRules = 1,
     )
 
-    /** The entry's `global` block asks for Linux's transparent proxy, which a VPN does not use. */
-    val linuxOnly = listOf(
-        RvSkipped("tproxy_port: 12345", ENTRY, 2, listOf(RvSkipReason.LinuxOnly)),
-        RvSkipped("lan_interface: docker0", ENTRY, 3, listOf(RvSkipReason.LinuxOnly)),
-        RvSkipped("wan_interface: auto", ENTRY, 4, listOf(RvSkipReason.LinuxOnly)),
+    /** Three statements of the entry's `global` block, skipped. */
+    val entrySkipped = listOf(
+        RvSkipped("tproxy_port: 12345", ENTRY, 2, listOf(RvSkipReason.UnknownStatement)),
+        RvSkipped("lan_interface: docker0", ENTRY, 3, listOf(RvSkipReason.UnknownStatement)),
+        RvSkipped("wan_interface: auto", ENTRY, 4, listOf(RvSkipReason.UnknownStatement)),
     )
 
-    /** The plan's skipped negative rule (config-plan.md:89-92), here in an include: both reasons on one record. */
-    val lanRule = RvSkipped("!pname(helper) && mac(00:11:22:33:44:55) -> block", LAN, 3, listOf(RvSkipReason.ProcessName, RvSkipReason.MacAddress))
+    /** The plan's skipped negative rule (config-plan.md:89-92), here in an include. */
+    val lanRule = RvSkipped("!pname(helper) && mac(00:11:22:33:44:55) -> block", LAN, 3, listOf(RvSkipReason.UnknownStatement))
 
-    /** The overview with the entry's Linux-only settings skipped. */
-    val overview = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, linuxOnly, nowEpochMs = RV_NOW, canInclude = true, unapplied = 3, partlyApplied = 1)
+    /** The overview with the entry's statements skipped. */
+    val overview = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, entrySkipped, nowEpochMs = RV_NOW, canInclude = true, unapplied = 3, partlyApplied = 1)
 
     /** The same overview with the negative rule in `rules/lan.dae` skipped too. */
-    val skippedInclude = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, linuxOnly + lanRule, nowEpochMs = RV_NOW, unapplied = 3, partlyApplied = 1)
+    val skippedInclude = RvConfigState(REV.toLong(), APPLIED_AT, files, summary, entrySkipped + lanRule, nowEpochMs = RV_NOW, unapplied = 3, partlyApplied = 1)
 }

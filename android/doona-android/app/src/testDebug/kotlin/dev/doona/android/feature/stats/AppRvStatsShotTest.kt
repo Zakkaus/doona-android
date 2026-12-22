@@ -210,7 +210,6 @@ class AppRvStatsShotTest {
         range = RvStatsRange.Month
         compose.waitForIdle()
         assertEquals("connection count period", 1, count(R.string.rv_stats_today))
-        assertEquals("a month compares with nothing", 0, count(R.string.rv_stats_vs_last_week, true) + count(R.string.rv_stats_vs_yesterday, true))
         subscription = PICKED
         compose.waitForIdle()
         // 已用流量's tag; 分流比例's joins both scopes, and the chip names the subscription.

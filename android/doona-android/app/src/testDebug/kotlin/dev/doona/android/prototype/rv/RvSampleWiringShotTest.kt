@@ -59,7 +59,7 @@ class RvSampleWiringShotTest {
     fun configTemplateLight() = compose.rvShot("sample-config-template", dark = false) { App(SETTINGS, RvConfigPreviewRoutes.OVERVIEW, RvConfigPreviewRoutes.TEMPLATE) }
 
     @Composable
-    private fun App(vararg routes: String) = RvPreviewApp(RvMotionOptions(), RvSampleStart(routes = routes.toList()))
+    private fun App(vararg routes: String) = RvPreviewApp(RvSampleStart(routes = routes.toList()))
 
     private fun tap(id: Int) {
         compose.onAllNodes(hasText(rvText(id)) and hasClickAction()).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

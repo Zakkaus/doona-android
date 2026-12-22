@@ -191,7 +191,6 @@ class ActivityModelTest {
     fun `the cards read the clock, the rule count and the groups' kinds, and honk has no bytes by the day`() {
         val cards = map(data()).cards
         assertNull(cards.today)
-        assertNull(cards.yesterdayByNow)
         assertEquals(13.5f, cards.nowHour)
         assertEquals(1_000L, cards.nowEpochMs)
         assertEquals(14, cards.ruleCount)

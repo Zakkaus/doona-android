@@ -19,7 +19,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -42,7 +41,6 @@ import dev.doona.android.app.rvSearchMove
 import dev.doona.android.designsystem.rv.LocalRvShared
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvFrames
-import dev.doona.android.designsystem.rv.RvHeroSwipe
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvMotionScale
 import dev.doona.android.designsystem.rv.RvShared
@@ -50,12 +48,6 @@ import dev.doona.android.designsystem.rv.RvSteadyLocals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
-/** The motion options the owner compares; the default is H0. */
-@Immutable
-internal data class RvMotionOptions(
-    val hero: RvHeroSwipe = RvHeroSwipe.Off,
-)
 
 /**
  * The sample's pages: [stack] (routes, the tab home first, the page on top last), each drawn by [page] with its saved

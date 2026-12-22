@@ -34,8 +34,6 @@
     <string name="rv_subscriptions">訂閱</string>
     <string name="rv_open_subscriptions">開啟訂閱</string>
     <string name="rv_today_usage">今日用量</string>
-    <string name="rv_less_than_yesterday">比昨天同時段少 %1$s</string>
-    <string name="rv_more_than_yesterday">比昨天同時段多 %1$s</string>
     <string name="rv_remaining">剩餘</string>
     <string name="rv_subscription_usage">%1$s，%2$s 到期</string>
     <string name="rv_comma">，</string>
@@ -48,8 +46,6 @@
     <string name="rv_main_node_outside">此節點不在主策略群組內</string>
     <string name="rv_main_node_hint_some">點選可設為主節點，淡色節點不在主策略群組</string>
     <string name="rv_main_node_no_node">所選群組尚無節點</string>
-    <string name="rv_hero_all_traffic">全部流量</string>
-    <string name="rv_hero_show">顯示 %1$s</string>
     <string name="rv_direct_note">直接連線，封鎖規則和所有模式都生效的規則除外</string>
     <string name="rv_rule_streaming">串流</string>
     <string name="rv_rule_domestic">國內與區域網路</string>

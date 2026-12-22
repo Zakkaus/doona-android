@@ -86,8 +86,8 @@ internal fun Mode.routeMode(): RvRouteMode = when (this) {
 internal data class RvActivityRule(val label: String?, val groupId: String?, val nodeId: String?, val bytes: Long?, val udpNodeId: String?)
 
 /**
- * What 活動's cards read besides [RvActivityState] and its lists: today's bytes by the hour, where now falls in the day
- * and yesterday's bytes by now (今日用量); now, for the subscriptions' end dates; how many rules the profile has (the
+ * What 活動's cards read besides [RvActivityState] and its lists: today's bytes by the hour and where now falls in the day
+ * (今日用量); now, for the subscriptions' end dates; how many rules the profile has (the
  * see-all line); the node the main group's selection ends on, which 最快節點 checks while no node is in use; a node by
  * its id, for the map's spot and the rule rows; and how a rule group picks, by its id.
  */
@@ -95,7 +95,6 @@ internal data class RvActivityRule(val label: String?, val groupId: String?, val
 internal class RvActivityCards(
     val today: RvDay?,
     val nowHour: Float,
-    val yesterdayByNow: Long?,
     val nowEpochMs: Long,
     val ruleCount: Int,
     val mainNodeId: String,

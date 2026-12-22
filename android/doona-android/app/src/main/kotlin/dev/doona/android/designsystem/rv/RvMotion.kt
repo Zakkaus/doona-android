@@ -132,7 +132,7 @@ internal object RvMotion {
     const val AXIS_FADE = 0.35f
     val axisShift = 30.dp
 
-    /** The segmented control's pill sliding to the chosen segment (as long as S2's shared axis); H1's hero turning to its other view. */
+    /** The segmented control's pill sliding to the chosen segment (as long as S2's shared axis). */
     const val SLIDE_MS = 250
 
     /**
@@ -181,7 +181,7 @@ internal object RvMotion {
     const val OPEN_OVER = 0.015f
     const val RETURN_MS = 400
 
-    /** A pull let go short of its threshold springs back in about 167 ms (measured); so does H1's hero swipe. */
+    /** A pull let go short of its threshold springs back in about 167 ms (measured). */
     const val SNAP_MS = 167
 
     /** A row moving to its new place, a card opening in place, the map panning to a new node: the return's 400 ms. */
@@ -212,11 +212,9 @@ internal object RvMotion {
     /**
      * The pull commits on release where its projection passes [pullCommit], once past [pullDead], the travel before
      * anything shows (measured 16 dp, then 110 dp to the full blur). Past the commit distance the pull meets resistance
-     * and runs out [pullGive] further at most, however far the finger goes. H1's hero swipe takes the same
-     * rubber band sideways, and turns on a fling of [pullFling] per second.
+     * and runs out [pullGive] further at most, however far the finger goes.
      */
     val pullCommit = 126.dp
-    val pullFling = 1_000.dp
     val pullDead = 16.dp
     val pullGive = 96.dp
 

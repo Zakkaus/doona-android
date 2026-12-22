@@ -7,7 +7,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import dev.doona.android.designsystem.rv.RvHeroSwipe
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvPullLook
 import dev.doona.android.designsystem.rv.RvTheme
@@ -114,11 +113,9 @@ internal fun RvActivityScreenSample(
     nodes: List<RvNode> = RvData.nodes,
     subscriptions: List<RvSubscription> = RvData.subscriptions,
     pull: RvPullLook = RvPullLook.None,
-    hero: RvHeroSwipe = RvHeroSwipe.Off,
     banner: RvNotice? = null,
     noSubscription: (() -> Unit)? = null,
     loading: Boolean = false,
-    navFade: Boolean = false,
     rules: List<RvRuleOutbound> = RvData.ruleOutbounds,
     choices: Map<String, String>? = null,
 ) {
@@ -132,7 +129,6 @@ internal fun RvActivityScreenSample(
         RvActivityCards(
             today = RvData.today,
             nowHour = RvData.nowHour,
-            yesterdayByNow = RvData.YESTERDAY_BY_NOW,
             nowEpochMs = RvData.nowEpochMs,
             ruleCount = RvData.RULES,
             mainNodeId = RvData.CURRENT_ID,
@@ -148,11 +144,9 @@ internal fun RvActivityScreenSample(
         nodes = nodes,
         subscriptions = subscriptions,
         pull = pull,
-        hero = hero,
         banner = banner,
         noSubscription = noSubscription,
         loading = loading,
-        navFade = navFade,
         rules = rows,
         cards = cards,
     )

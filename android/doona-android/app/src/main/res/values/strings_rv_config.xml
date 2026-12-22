@@ -59,9 +59,6 @@
     <string name="rv_config_no_revisions_line">Configurations you apply appear here.</string>
     <string name="rv_config_history">History</string>
     <string name="rv_config_import">Import configuration</string>
-    <string name="rv_config_reason_linux">Linux only</string>
-    <string name="rv_config_reason_process">Cannot match process names</string>
-    <string name="rv_config_reason_mac">Cannot match MAC addresses</string>
     <string name="rv_config_line">Line %1$d</string>
     <string name="rv_config_source">Source</string>
     <string name="rv_config_search">Search the file</string>

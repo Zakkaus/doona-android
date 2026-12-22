@@ -34,23 +34,15 @@ import dev.doona.android.feature.nodes.ui.rvNodeCurrentState
 import dev.doona.android.feature.nodes.ui.rvNodeLine
 import dev.doona.android.feature.nodes.ui.rvNodeTitle
 import dev.doona.android.feature.stats.RvUsageLayout
-import kotlin.math.abs
 
 /**
  * 今日用量 in the style of Revolut's 'Spent this month' (measured §10.2, study §5), laid out as 統計's 已用流量
- * ([RvUsageLayout]): today's total and a comparison with yesterday, and download and upload as stepped cumulative areas
- * stacked, so the top edge is the total. The comparison has no colour: traffic has no good or bad direction.
+ * ([RvUsageLayout]): today's total, and download and upload as stepped cumulative areas
+ * stacked, so the top edge is the total.
  */
 @Composable
-internal fun RvUsageCard(day: RvDay?, nowHour: Float, yesterdayByNow: Long?) {
-    val format = rememberRvFormat()
-    val change = day?.total?.let { total -> yesterdayByNow?.let { total - it } }
-    RvUsageLayout(stringResource(R.string.rv_today_usage), day, { RvUsageChart(day, nowHour, Modifier.fillMaxSize()) }) {
-        if (change != null) {
-            val compare = if (change < 0) R.string.rv_less_than_yesterday else R.string.rv_more_than_yesterday
-            RvText(stringResource(compare, format.bytes(abs(change)).toString()), Rv.type.rowSub, color = Rv.colors.textSecondary, maxLines = Int.MAX_VALUE)
-        }
-    }
+internal fun RvUsageCard(day: RvDay?, nowHour: Float) {
+    RvUsageLayout(stringResource(R.string.rv_today_usage), day, { RvUsageChart(day, nowHour, Modifier.fillMaxSize()) }) {}
 }
 
 /**

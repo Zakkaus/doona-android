@@ -214,7 +214,7 @@ class RvSampleActionsTest {
 
     /** The sample on [routes]; [still] stops the clock, so each test moves it on itself. */
     private fun app(vararg routes: String, still: Boolean = true) {
-        compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart(routes = routes.toList())) }
+        compose.setContent { RvPreviewApp(RvSampleStart(routes = routes.toList())) }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = !still
     }

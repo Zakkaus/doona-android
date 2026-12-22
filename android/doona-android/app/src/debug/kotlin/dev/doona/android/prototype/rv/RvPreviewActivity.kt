@@ -6,16 +6,11 @@ import android.os.Trace
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import dev.doona.android.designsystem.rv.RvFrames
-import dev.doona.android.designsystem.rv.RvHeroSwipe
 import dev.doona.android.designsystem.rv.RvInter
 import dev.doona.android.designsystem.rv.RvInterDisplay
 import dev.doona.android.designsystem.rv.regionalNoto
@@ -40,7 +35,6 @@ import kotlin.concurrent.thread
  * settings; 連線 pushes a connection's page, which opens the quick rule from it.
  * Back returns, predictively. Start it from the launcher's "doona RV sample", or with
  * `adb shell am start -n org.daeuniverse.doona.debug/dev.doona.android.prototype.rv.RvPreviewActivity`, adding any of:
- * `--es hero H1` (活動's hero swipes between 全部流量 and 主節點, [RvHeroSwipe]),
  * `--es start idle` (start disconnected), `--ez fail true` (connecting fails), `--es page nodes` (start on a page over
  * 活動: nodes, stats, traffic, `gallery` (the library's parts), `state:<notice>` (活動 empty
  * or under a banner), `subs` (訂閱), or settings on its own; `--es route` is the same), `--es rv.route policy,rules`
@@ -55,7 +49,6 @@ class RvPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val options = RvMotionOptions(hero = extra(EXTRA_HERO, RvHeroSwipe.entries) { it.code } ?: RvHeroSwipe.Off)
         val launch = RvLaunch.entries.firstOrNull { it.action != null && it.action == intent.action }.takeIf { savedInstanceState == null } ?: RvLaunch.None
         val start = RvSampleStart(
             connected = when (launch) {
@@ -76,13 +69,8 @@ class RvPreviewActivity : ComponentActivity() {
         // Each gesture's frame times go to logcat (`adb logcat -s RvFrames`).
         setContent {
             DisposableEffect(window) { onDispose(RvFrames.attach(window)) }
-            RvPreviewApp(options, start)
+            RvPreviewApp(start)
         }
-    }
-
-    /** The launch's [key] extra as one of [entries], by its name or its [code], any case; null when absent or unknown. */
-    private fun <T : Enum<T>> extra(key: String, entries: List<T>, code: (T) -> String): T? = intent.getStringExtra(key)?.let { value ->
-        entries.firstOrNull { it.name.equals(value, ignoreCase = true) || code(it).equals(value, ignoreCase = true) }
     }
 }
 
@@ -102,18 +90,7 @@ private fun preloadFonts(context: Context) = thread(name = FONTS, isDaemon = tru
     }
 }
 
-/** The options to compare: the default (H0), then H1. */
-internal class RvMotionPreviews : PreviewParameterProvider<RvMotionOptions> {
-    override val values = sequenceOf(RvMotionOptions(), RvMotionOptions(hero = RvHeroSwipe.On))
-}
-
-/** Run in Android Studio's interactive preview to try each option by hand. */
-@Preview(name = "Motion", locale = "zh-rTW", widthDp = 412, heightDp = 915)
-@Composable
-private fun RvMotionPreview(@PreviewParameter(RvMotionPreviews::class) options: RvMotionOptions) = RvPreviewApp(options)
-
 private const val FONTS = "RvFontPreload"
-private const val EXTRA_HERO = "hero"
 private const val EXTRA_START = "start"
 private const val START_IDLE = "idle"
 private const val EXTRA_FAIL = "fail"

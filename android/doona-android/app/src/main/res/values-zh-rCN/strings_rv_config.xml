@@ -53,9 +53,6 @@
     <string name="rv_config_no_revisions_line">应用过的配置文件会显示在这里。</string>
     <string name="rv_config_history">版本记录</string>
     <string name="rv_config_import">导入配置文件</string>
-    <string name="rv_config_reason_linux">仅限 Linux</string>
-    <string name="rv_config_reason_process">无法匹配进程名</string>
-    <string name="rv_config_reason_mac">无法匹配 MAC 地址</string>
     <string name="rv_config_line">第 %1$d 行</string>
     <string name="rv_config_source">源码</string>
     <string name="rv_config_search">搜索文件</string>

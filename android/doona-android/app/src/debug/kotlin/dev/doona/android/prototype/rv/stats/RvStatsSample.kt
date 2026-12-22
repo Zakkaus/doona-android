@@ -46,7 +46,6 @@ internal fun rvStatsSample(
 ) = RvStatsState(
     range = range,
     today = RvData.today,
-    yesterdaySoFar = RvData.YESTERDAY_BY_NOW,
     subscriptions = subscriptions,
     nodes = nodes,
     selectedId = RvData.CURRENT_ID,
@@ -73,7 +72,7 @@ private fun rvStatsPeriod(range: RvStatsRange, firstDay: DayOfWeek): RvStatsPeri
     val dates = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= date }.toList()
     val down = dates.map { if (it == date) RvData.today.downTotal else DAY_DOWN[it.toEpochDay().mod(DAY_DOWN.size)] }
     val up = dates.map { if (it == date) RvData.today.upTotal else DAY_DOWN[it.toEpochDay().mod(DAY_DOWN.size)] / UP_SHARE }
-    return RvStatsPeriod(RvDay(down, up, null), slots, dates.size - 1 + RvData.nowHour / HOURS_PER_DAY, before = null)
+    return RvStatsPeriod(RvDay(down, up, null), slots, dates.size - 1 + RvData.nowHour / HOURS_PER_DAY)
 }
 
 /**
@@ -102,7 +101,6 @@ internal fun RvStatsSampleRoute(run: RvSampleRun, onBack: () -> Unit, onExport: 
 internal fun rvStatsQuiet() = RvStatsState(
     range = RvStatsRange.Today,
     today = RvData.quietDay,
-    yesterdaySoFar = null,
     subscriptions = emptyList(),
     nodes = RvData.nodes.map { it.untested() },
     selectedId = RvData.CURRENT_ID,

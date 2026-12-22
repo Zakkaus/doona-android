@@ -25,7 +25,6 @@ import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.feature.settings.RV_DEBUG_HOURS
 import dev.doona.android.feature.settings.RvSettingsRoutes
 import dev.doona.android.prototype.rv.REPORT
-import dev.doona.android.prototype.rv.RvMotionOptions
 import dev.doona.android.prototype.rv.RvPreviewApp
 import dev.doona.android.prototype.rv.RvSampleStart
 import dev.doona.android.prototype.rv.SETTINGS
@@ -229,7 +228,7 @@ class RvSettingsPreviewTest {
         heading(R.string.hub_settings)
     }
 
-    private fun app(route: String) = compose.setContent { RvPreviewApp(RvMotionOptions(), RvSampleStart(routes = listOf(SETTINGS, route))) }
+    private fun app(route: String) = compose.setContent { RvPreviewApp(RvSampleStart(routes = listOf(SETTINGS, route))) }
 
     private fun heading(id: Int) = compose.onAllNodes(hasText(rvText(id)) and isHeading()).assertCountEquals(1)
 
