@@ -80,6 +80,26 @@ class PolicyHapticTest {
     }
 
     @Test
+    fun newRuleHidesApplyWhenAReadLeavesNoSnapshot() {
+        val honk = handWritten().apply { on("GET", "/api/v1/rules", 404, HonkFixtures.body("errors/group-not-found")) }
+        lateinit var vm: RuleEditViewModel
+        felt {
+            vm = remember { RuleEditViewModel(honk, null, io = io, destination = "new.example") }
+            RuleEditRoute(vm, adding = true, onBack = {})
+        }
+        val apply = compose.onAllNodes(hasText(rvText(R.string.rv_policy_apply)) and hasClickAction())
+        apply.assertCountEquals(0)
+
+        honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand"))
+        tap(rvText(R.string.rv_retry))
+        apply.assertCountEquals(1)
+
+        honk.on("GET", "/api/v1/rules", 404, HonkFixtures.body("errors/group-not-found"))
+        compose.runOnIdle { vm.retry() }
+        apply.assertCountEquals(0)
+    }
+
+    @Test
     fun aRuleAppliedConfirms() = assertEquals(listOf(HapticFeedbackType.Confirm), ruleApplied(refused = false))
 
     @Test

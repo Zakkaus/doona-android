@@ -1,5 +1,6 @@
 package dev.doona.android.feature.policies
 
+import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
@@ -7,6 +8,7 @@ import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.PolicyHonkFixtures
@@ -79,6 +81,27 @@ class RuleEditViewModelTest {
         vm.retryWrite()
         assertTrue(vm.uiState.value.done)
         assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
+    fun changingTheDraftClearsTheFailedWriteAndItsRetry() = runTest {
+        val path = "/api/v1/config/sources/source-main"
+        val vm = RuleEditViewModel(honk, "traffic:4", io = io)
+        honk.on("PUT", path, 503, HonkFixtures.body("errors/snapshot-unavailable"))
+        vm.apply()
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.writeFailure)
+
+        vm.change(checkNotNull(vm.uiState.value.draft).copy(value = "edited.example"))
+        assertNull(vm.uiState.value.writeFailure)
+        honk.calls.clear()
+        honk.on("PUT", path, 202, HonkFixtures.body("config-replace/queued"))
+        vm.retryWrite()
+        advanceUntilIdle()
+        assertTrue(honk.calls.none { it.method == "PUT" })
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals("    domain(suffix: edited.example) -> direct", written()[66])
     }
 
     private fun rules(generation: Int) = HonkFixtures.body("rules/rv-sample-hand")
@@ -167,6 +190,26 @@ class RuleEditViewModelTest {
     }
 
     @Test
+    fun togglingMustKeepsTheDirectMark() = runTest {
+        val targets = listOf("direct(mark: 0x10)", "direct(must, mark: 0x10)")
+        for ((i, target) in targets.withIndex()) {
+            val line = "    domain(suffix: corp.example) -> $target"
+            val rules = Json.parseToJsonElement(rules(42)).jsonObject
+            val row = rules.getValue("rules").jsonArray[4].toString()
+            val marked = row.replace("\"end_column\":43", "\"end_column\":${line.length + 1}").replace("\"must\":false", "\"must\":${i == 1}")
+            honk.on("GET", "/api/v1/rules", 200, rules.toString().replace(row, marked))
+            honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace(before[66], line))
+            honk.calls.clear()
+            val vm = RuleEditViewModel(honk, "instance:42:rule:4", io = io)
+            val draft = checkNotNull(vm.uiState.value.draft)
+            vm.change(draft.copy(must = !draft.must))
+            vm.apply()
+            advanceUntilIdle()
+            assertEquals(before.toMutableList().also { it[66] = "    domain(suffix: corp.example) -> ${targets[1 - i]}" }, written())
+        }
+    }
+
+    @Test
     fun `a match the form cannot hold shows its line and keeps its condition`() = runTest {
         val vm = RuleEditViewModel(honk, "traffic:1", io = io)
         val at = checkNotNull(vm.uiState.value.at)
@@ -186,6 +229,39 @@ class RuleEditViewModelTest {
         vm.apply()
         advanceUntilIdle()
         assertEquals(before.take(67) + "    # doona:paused domain(suffix: example.org) -> direct" + before.drop(67), written())
+    }
+
+    @Test
+    fun applyingAgainRecognisesOrEditsTheUnconfirmedInsert() = runTest {
+        val config = HonkFixtures.body("config/rv-sample-hand")
+        val operation = "/api/v1/operations/op-config-01"
+        val line = "    domain(suffix: new.example) -> direct"
+        for (changed in listOf(false, true)) {
+            honk.on("GET", "/api/v1/config", 200, config)
+            honk.on("GET", operation, 503, HonkFixtures.body("errors/snapshot-unavailable"))
+            honk.calls.clear()
+            val vm = RuleEditViewModel(honk, null, io = io)
+            val draft = checkNotNull(vm.uiState.value.draft).copy(value = "new.example")
+            vm.change(draft)
+            vm.apply()
+            advanceUntilIdle()
+            assertEquals(ErrorCode.Unconfirmed, vm.uiState.value.writeFailure)
+            assertEquals(before.take(67) + line + before.drop(67), written())
+
+            val landed = config.replace("generation-42", "generation-43").replace(before[67], "$line\\n${before[67]}")
+            honk.on("GET", "/api/v1/config", 200, landed)
+            honk.on("GET", operation, 200, HonkFixtures.body("operations/reload-complete"))
+            honk.calls.clear()
+            if (changed) vm.change(draft.copy(value = "edited.example"))
+            vm.apply()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.done)
+            if (changed) {
+                assertEquals(before.take(67) + line.replace("new.example", "edited.example") + before.drop(67), written())
+            } else {
+                assertTrue(honk.calls.none { it.method == "PUT" })
+            }
+        }
     }
 
     @Test
@@ -238,6 +314,21 @@ class RuleEditViewModelTest {
     }
 
     @Test
+    fun movingInlineStatementsSwapsOnlyTheirSpans() {
+        val first = "domain(a) -> direct"
+        val second = "domain(b) -> block"
+        for (separator in listOf("\n    ", " ")) {
+            val content = "routing { $first$separator$second\n}\n"
+            val source = HonkSource("main", "config.dae", "main", "", content, true, content.lines().size, "")
+            val a = HonkStatementAt(source, content.indexOf(first), content.indexOf(first) + first.length)
+            val b = HonkStatementAt(source, content.indexOf(second), content.indexOf(second) + second.length)
+            val expected = "routing { $second$separator$first\n}\n"
+            assertEquals(expected, a.movedPast(b, setOf(1, 2)).second)
+            assertEquals(expected, b.movedPast(a, setOf(1, 2)).second)
+        }
+    }
+
+    @Test
     fun movingUpTakesTheCommentAboveTheRuleButNotAPausedRule() = runTest {
         val paused = "    # doona:paused domain(suffix: paused.example) -> direct"
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace(before[61], paused))
@@ -278,6 +369,38 @@ class RuleEditViewModelTest {
         vm.apply()
         advanceUntilIdle()
         assertEquals(before.take(65) + "    domain(suffix: edited.example) -> direct" + before[65] + before.drop(67), written())
+    }
+
+    @Test
+    fun reloadAfterMoveChecksTheNewPlaceBeforeTakingIt() {
+        assertEquals("moved", listOf("moved", "other").reloadedRule(2, RvNativeRuleAt(1, 2)) { it == "moved" })
+        val failure = runCatching {
+            listOf("moved", "other", "moved").reloadedRule(2, RvNativeRuleAt(1, 3)) { it == "moved" }
+        }.exceptionOrNull() as? EngineException
+        assertEquals(ErrorCode.NotFound, failure?.code)
+    }
+
+    @Test
+    fun reloadDistinguishesDuplicateExpressionsByOutboundAndMust() = runTest {
+        val expression = "domain(suffix: corp.example)"
+        val original = rules(42)
+        val reloaded = Json.parseToJsonElement(rules(43)).jsonObject
+        val row = reloaded.getValue("rules").jsonArray[4].toString()
+        val duplicates = reloaded.toString().replace("dip(geoip:cn)", expression)
+        for (different in listOf(row.replace("\"direct\"", "\"block\""), row.replace("\"must\":false", "\"must\":true"))) {
+            honk.on("GET", "/api/v1/rules", 200, original)
+            honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand"))
+            val vm = RuleEditViewModel(honk, "instance:42:rule:4", io = io)
+            val draft = checkNotNull(vm.uiState.value.draft)
+
+            honk.on("GET", "/api/v1/rules", 200, duplicates.replace(row, different))
+            honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace("generation-42", "generation-43"))
+            vm.retry()
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.readFailure)
+            assertEquals(4, vm.uiState.value.at?.index)
+            assertEquals(draft, vm.uiState.value.draft)
+        }
     }
 
     @Test

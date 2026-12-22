@@ -8,6 +8,7 @@ import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkRules
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
+import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeCode
 
@@ -72,12 +73,15 @@ internal class HonkStatementAt(val source: HonkSource, private val start: Int, p
             first.text + content.substring(second.start + second.text.length)
     }
 
+    fun movedPast(other: HonkStatementAt, rules: Set<Int>): Pair<HonkSource, String> =
+        if (leads && trails && other.leads && other.trails) movedLinesPast(other, rules) else swapped(other)
+
     /**
      * The file with this statement moved past [other] (elsewhere in the same file): to just after it when it is below,
      * or just before it when above. Each goes with its comments ([withCommentsAbove]); [rules] are the 1-based first
      * lines of the file's rules, a paused rule's comment among them, which no other statement takes.
      */
-    fun movedPast(other: HonkStatementAt, rules: Set<Int>): Pair<HonkSource, String> {
+    fun movedLinesPast(other: HonkStatementAt, rules: Set<Int>): Pair<HonkSource, String> {
         if (other.source.id != source.id) throw EngineException(ErrorCode.InvalidArgument)
         val lines = content.split('\n')
         return source to linesMoved(lines, withCommentsAbove(lines, rows, rules), withCommentsAbove(lines, other.rows, rules))
@@ -85,6 +89,36 @@ internal class HonkStatementAt(val source: HonkSource, private val start: Int, p
 
     /** The 0-based lines the statement is written on. */
     private val rows: IntRange get() = content.take(start).count { it == '\n' }..content.take(end).count { it == '\n' }
+}
+
+internal class HonkRuleInsertion<D> {
+    private var held: Candidate<D>? = null
+
+    suspend fun write(native: NativeConfig, config: HonkConfig, generation: String, draft: D, insert: (D) -> Pair<HonkSource, String>): Boolean {
+        val previous = held
+        val landed = previous?.landed(config)
+        if (landed == null && config.generationId != generation) return false
+        val candidate = if (previous != null && landed != null) previous.revised(landed, draft) else Candidate(draft, insert, insert(draft))
+        val (source, text) = candidate.file
+        try {
+            if (source.content != text) native.replace(source, text)
+        } catch (error: EngineException) {
+            if (error.code == ErrorCode.Unconfirmed) held = candidate
+            throw error
+        }
+        held = null
+        return true
+    }
+
+    private class Candidate<D>(val draft: D, val insert: (D) -> Pair<HonkSource, String>, val file: Pair<HonkSource, String>, val lastLanded: String? = null) {
+        fun landed(config: HonkConfig): HonkSource? = config.sources.firstOrNull { it.id == file.first.id && (it.content == file.second || it.content == lastLanded) }
+
+        fun revised(source: HonkSource, draft: D): Candidate<D> {
+            // Rebuild from before the insert to keep the statement in the same place.
+            val text = if (draft == this.draft) file.second else insert(draft).second
+            return Candidate(draft, insert, source to text, source.content)
+        }
+    }
 }
 
 /**

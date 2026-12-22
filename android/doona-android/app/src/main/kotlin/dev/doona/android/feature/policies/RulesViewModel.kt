@@ -111,7 +111,7 @@ internal class RulesViewModel(
 
     /**
      * The edit mode's drag: the rule at [from] to [to]'s place, past the rules between; the fallback stays last. Its line
-     * moves in its file with its comment lines ([HonkStatementAt.movedPast]); a move between files is refused. The list
+     * moves in its file with its comment lines ([HonkStatementAt.movedLinesPast]); a move between files is refused. The list
      * shows the new order at once, and a later tap's index is in that order, until honk's next read replaces it.
      */
     fun move(from: Int, to: Int) {
@@ -122,7 +122,7 @@ internal class RulesViewModel(
         write(generation) { config ->
             val moved = statement(config, rows[from]).at
             val rules = rows.mapNotNull { it.at?.takeIf { at -> at.sourceId == moved.source.id }?.line }.toSet()
-            moved.movedPast(statement(config, rows[to]).at, rules)
+            moved.movedLinesPast(statement(config, rows[to]).at, rules)
         }
     }
 

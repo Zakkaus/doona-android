@@ -13,6 +13,7 @@ import dev.doona.android.app.nativeApi
 import dev.doona.android.designsystem.rv.RvDiffAt
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
+import dev.doona.android.feature.passing
 import dev.doona.android.feature.settings.changeBanner
 import dev.doona.android.feature.settings.readBanner
 
@@ -36,7 +37,7 @@ internal fun RuleEditRoute(viewModel: RuleEditViewModel, adding: Boolean, onBack
     RvActionHaptic(ui.at?.index) { before, now -> HapticFeedbackType.Confirm.takeIf { before != null && now != null } }
     RvRejectHaptic(ui.writeFailure)
     // One page from the first wait on: the title alone, over a failed first read's banner, until the rule is read.
-    val draft = ui.draft
+    val draft = ui.draft.takeIf { ui.readFailure?.passing != false }
     val failed = ui.writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retryWrite) }
     RvRuleEditPage(
         draft,

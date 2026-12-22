@@ -29,6 +29,7 @@ import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvDnsServer
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.feature.passing
+import dev.doona.android.feature.policies.HonkRuleInsertion
 import dev.doona.android.feature.policies.RvNativeRuleAt
 import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.feature.policies.formMatch
@@ -89,6 +90,7 @@ internal class DnsRuleEditViewModel(
     private var read: HonkDnsRules? = null
     private var original: RvDnsRuleDraft? = null
     private var movedTo: Int? = null
+    private val heldInsert = HonkRuleInsertion<RvDnsRuleDraft>()
 
     val uiState: StateFlow<DnsRuleEditUiState> = state.asStateFlow()
 
@@ -104,18 +106,13 @@ internal class DnsRuleEditViewModel(
 
     fun apply() {
         val draft = state.value.draft ?: return
+        if (ruleId == null) return write(::apply, inserting = draft)
         write(::apply) { config, dns ->
             if (dns.flat) throw EngineException(ErrorCode.FlatDns)
-            val rule = rule(dns)
-            if (rule == null) {
-                val anchor = if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor
-                val fallback = statements(dns).lastOrNull { it.isFallback }?.source ?: anchor?.place
-                insertStatements(config, fallback, listOf(paused(draft.match, dnsRuleText(draft, null))), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
-            } else {
-                val line = statementAt(config, rule.source)
-                val condition = state.value.at?.statement?.let { ruleCondition(if (rule.isPaused) rule.expression else line.code) }
-                line.replaced(paused(draft.match, dnsRuleText(draft, condition)))
-            }
+            val rule = rule(dns) ?: throw EngineException(ErrorCode.NotFound)
+            val line = statementAt(config, rule.source)
+            val condition = state.value.at?.statement?.let { ruleCondition(if (rule.isPaused) rule.expression else line.code) }
+            line.replaced(paused(draft.match, dnsRuleText(draft, condition)))
         }
     }
 
@@ -138,18 +135,22 @@ internal class DnsRuleEditViewModel(
         }
     }
 
-    private fun write(retry: () -> Unit, moveTo: Int? = null, snapshot: HonkDnsRules? = read, prepared: Pair<HonkSource, String>? = null, edit: (HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>) {
+    private fun write(retry: () -> Unit, moveTo: Int? = null, snapshot: HonkDnsRules? = read, prepared: Pair<HonkSource, String>? = null, inserting: RvDnsRuleDraft? = null, edit: ((HonkConfig, HonkDnsRules) -> Pair<HonkSource, String>)? = null) {
         val dns = snapshot ?: return
         state.update { it.copy(writeFailure = null) }
         viewModelScope.launch {
             var candidate = prepared
             try {
                 val current = withContext(io) {
-                    val config = NativeConfig(api).config()
+                    val native = NativeConfig(api)
+                    val config = native.config()
+                    if (inserting != null) {
+                        return@withContext heldInsert.write(native, config, dns.generationId, inserting) { insert(config, dns, it) }
+                    }
                     if (prepared != null && config.sources.firstOrNull { it.id == prepared.first.id }?.content == prepared.second) return@withContext true
                     if (config.generationId != dns.generationId) return@withContext false
-                    val (source, text) = candidate ?: edit(config, dns).also { candidate = it }
-                    NativeConfig(api).replace(source, text)
+                    val (source, text) = candidate ?: checkNotNull(edit)(config, dns).also { candidate = it }
+                    native.replace(source, text)
                     true
                 }
                 if (!current) {
@@ -167,14 +168,21 @@ internal class DnsRuleEditViewModel(
             } catch (error: Exception) {
                 val code = error.errorCode()
                 // A refusal retries the current draft. A lost answer may already have written the prepared file.
-                val action = if (code == ErrorCode.Unconfirmed || prepared != null) {
-                    { write(retry, moveTo, dns, candidate, edit) }
+                val action = if (inserting == null && (code == ErrorCode.Unconfirmed || prepared != null)) {
+                    { write(retry, moveTo, dns, candidate, edit = edit) }
                 } else {
                     retry
                 }
                 state.update { it.copy(writeFailure = code to action) }
             }
         }
+    }
+
+    private fun insert(config: HonkConfig, dns: HonkDnsRules, draft: RvDnsRuleDraft): Pair<HonkSource, String> {
+        if (dns.flat) throw EngineException(ErrorCode.FlatDns)
+        val anchor = if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor
+        val fallback = statements(dns).lastOrNull { it.isFallback }?.source ?: anchor?.place
+        return insertStatements(config, fallback, listOf(paused(draft.match, dnsRuleText(draft, null))), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
     }
 
     private suspend fun load() {

@@ -162,6 +162,39 @@ class DnsRuleEditViewModelTest {
     }
 
     @Test
+    fun applyingAgainRecognisesOrEditsTheUnconfirmedQuery() = runTest {
+        val config = HonkFixtures.body("config/rv-sample")
+        val operation = "/api/v1/operations/op-config-01"
+        val line = "            qname(suffix: new.example) -> reject"
+        for (changed in listOf(false, true)) {
+            honk.on("GET", "/api/v1/config", 200, config)
+            honk.on("GET", operation, 503, HonkFixtures.body("errors/snapshot-unavailable"))
+            honk.calls.clear()
+            val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, null, io)
+            val draft = RvDnsRuleDraft(RvDnsList.Query, RvRuleDraft(RvMatchKind.Suffix, "new.example", ""), RvDnsAction.Reject)
+            vm.change(draft)
+            vm.apply()
+            advanceUntilIdle()
+            assertEquals(ErrorCode.Unconfirmed, vm.uiState.value.writeFailure?.first)
+            assertEquals(before.take(80) + line + before.drop(80), written())
+
+            val landed = config.replace("generation-42", "generation-43").replace(before[80], "$line\\n${before[80]}")
+            honk.on("GET", "/api/v1/config", 200, landed)
+            honk.on("GET", operation, 200, HonkFixtures.body("operations/reload-complete"))
+            honk.calls.clear()
+            if (changed) vm.change(draft.copy(match = draft.match.copy(enabled = false)))
+            vm.apply()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.done)
+            if (changed) {
+                assertEquals(before.take(80) + "            # doona:paused ${line.trimStart()}" + before.drop(80), written())
+            } else {
+                assertTrue(honk.calls.none { it.method == "PUT" })
+            }
+        }
+    }
+
+    @Test
     fun retryKeepsTheEditedQueryAndAppliesItWithTheNewId() = runTest {
         honk.on("GET", "/api/v1/dns/rules", 200, rules(42))
         val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, "instance:42:dns_request:1", io)

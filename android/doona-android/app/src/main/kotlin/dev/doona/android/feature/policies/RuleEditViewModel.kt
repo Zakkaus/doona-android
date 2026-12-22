@@ -67,6 +67,7 @@ internal class RuleEditViewModel(
     private var read: HonkPolicyRead? = null
     private var original: RvRuleDraft? = null
     private var failedWrite: (() -> Unit)? = null
+    private val heldInsert = HonkRuleInsertion<RvRuleDraft>()
     private var movedTo: Int? = null
 
     val uiState: StateFlow<RuleEditUiState> = state.asStateFlow()
@@ -83,27 +84,27 @@ internal class RuleEditViewModel(
         failedWrite?.invoke()
     }
 
-    fun change(draft: RvRuleDraft) = state.update { it.copy(draft = draft) }
+    fun change(draft: RvRuleDraft) {
+        failedWrite = null
+        state.update { it.copy(draft = draft, writeFailure = null) }
+    }
 
     fun apply() {
         val draft = state.value.draft?.takeUnless { state.value.at?.sourceOnly == true } ?: return
+        if (ruleId == null) return write(inserting = draft)
         write { config, read ->
-            val rule = rule(read)
-            if (rule == null) {
-                insertStatements(config, read.rules.fallbackPlace, listOf(paused(draft, ruleText(draft, null, read))), "routing")
+            val rule = rule(read) ?: throw EngineException(ErrorCode.NotFound)
+            val line = statementAt(config, rule.source)
+            val code = line.code
+            val match = ruleCondition(code)
+            val condition = if (state.value.at?.statement != null) match else matchText(draft.kind, draft.value)
+            val text = if (draft.targetId == original?.targetId) {
+                val target = code.removePrefix(match)
+                condition + if (draft.must == rule.must) target else target.withMust(rule.outbound, draft.must)
             } else {
-                val line = statementAt(config, rule.source)
-                val code = line.code
-                val match = ruleCondition(code)
-                val condition = if (state.value.at?.statement != null) match else matchText(draft.kind, draft.value)
-                // The form does not hold target arguments such as direct(mark: 0x10).
-                val text = if (draft.targetId == original?.targetId && draft.must == rule.must) {
-                    condition + code.removePrefix(match)
-                } else {
-                    ruleText(draft, condition, read)
-                }
-                line.replaced(paused(draft, text))
+                ruleText(draft, condition, read)
             }
+            line.replaced(paused(draft, text))
         }
     }
 
@@ -130,7 +131,7 @@ internal class RuleEditViewModel(
     }
 
     /** Writes [edit]'s file; once honk took it the page leaves, or reads the rule again at [moveTo]. */
-    private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, edit: (HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>) {
+    private fun write(moveTo: Int? = null, snapshot: HonkPolicyRead? = read, prepared: Pair<HonkSource, String>? = null, inserting: RvRuleDraft? = null, edit: ((HonkConfig, HonkPolicyRead) -> Pair<HonkSource, String>)? = null) {
         snapshot ?: return
         failedWrite = null
         state.update { it.copy(writeFailure = null, writing = true) }
@@ -140,9 +141,14 @@ internal class RuleEditViewModel(
                 val current = withContext(io) {
                     val native = NativeConfig(api)
                     val config = native.config()
+                    if (inserting != null) {
+                        return@withContext heldInsert.write(native, config, snapshot.rules.generationId, inserting) { draft ->
+                            insertStatements(config, snapshot.rules.fallbackPlace, listOf(paused(draft, ruleText(draft, null, snapshot))), "routing")
+                        }
+                    }
                     if (prepared != null && config.sources.firstOrNull { it.id == prepared.first.id }?.content == prepared.second) return@withContext true
                     if (config.generationId != snapshot.rules.generationId) return@withContext false
-                    val (source, text) = candidate ?: edit(config, snapshot).also { candidate = it }
+                    val (source, text) = candidate ?: checkNotNull(edit)(config, snapshot).also { candidate = it }
                     native.replace(source, text)
                     true
                 }
@@ -160,7 +166,11 @@ internal class RuleEditViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                failedWrite = { write(moveTo, snapshot, candidate, edit) }
+                failedWrite = if (inserting != null) {
+                    ::apply
+                } else {
+                    { write(moveTo, snapshot, candidate, edit = edit) }
+                }
                 state.update { it.copy(writeFailure = error.errorCode()) }
             } finally {
                 state.update { it.copy(writing = false) }
@@ -181,8 +191,10 @@ internal class RuleEditViewModel(
             val targets = listOfNotNull(main) + groups.values.filter { it.id != main?.id }
             val rule = ruleId?.let { id ->
                 val previous = this.read?.let(::rule)
-                read.rules.rules.filterNot { it.isFallback }.reloadedRule(movedTo, state.value.at) {
-                    if (previous == null) it.id == id else it.expression == previous.expression
+                val rules = read.rules.rules.filterNot { it.isFallback }
+                val uniqueExpression = previous?.let { rule -> rules.count { it.expression == rule.expression } == 1 } == true
+                rules.reloadedRule(movedTo, state.value.at) {
+                    if (previous == null) it.id == id else it.expression == previous.expression && (uniqueExpression || (it.outbound == previous.outbound && it.must == previous.must))
                 }
             }
             this.read = read
@@ -226,14 +238,9 @@ internal class RuleEditViewModel(
     }
 }
 
-/** A move gives the new place. Otherwise prefer the old place, and never guess between identical expressions. */
 internal fun <T> List<T>.reloadedRule(movedTo: Int?, at: RvNativeRuleAt?, matches: (T) -> Boolean): T {
-    val found = if (movedTo != null) {
-        getOrNull(movedTo - 1)
-    } else {
-        at?.let { getOrNull(it.index - 1) }?.takeIf(matches) ?: singleOrNull(matches)
-    }
-    return found ?: throw EngineException(ErrorCode.NotFound)
+    val index = movedTo ?: at?.index
+    return index?.let { getOrNull(it - 1) }?.takeIf(matches) ?: singleOrNull(matches) ?: throw EngineException(ErrorCode.NotFound)
 }
 
 /** [rule] as the form edits it: its match (a match the form cannot hold keeps its text, for 刪除規則 to name), target, `must`. */
@@ -274,6 +281,14 @@ internal fun ruleText(draft: RvRuleDraft, condition: String?, read: HonkPolicyRe
         else -> read.groups.firstOrNull { it.id == draft.targetId }?.name ?: draft.targetId
     }
     return "${condition ?: matchText(draft.kind, draft.value)} -> $outbound${if (draft.must) "(must)" else ""}"
+}
+
+private fun String.withMust(outbound: String, must: Boolean): String {
+    if (outbound != RV_DIRECT) return if (must) "$this(must)" else removeSuffix("(must)").trimEnd()
+    val open = indexOf('(')
+    val args = if (open < 0) emptyList() else topLevel(substring(open + 1, lastIndexOf(')')), ",").filter { it.isNotEmpty() && it.trim('\'', '"') != "must" }
+    val options = if (must) listOf("must") + args else args
+    return substring(0, if (open < 0) length else open).trimEnd() + if (options.isEmpty()) "" else options.joinToString(", ", "(", ")")
 }
 
 /** A new rule turned off is written as a comment, as a paused one stays. */
