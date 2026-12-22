@@ -59,6 +59,19 @@ class RecordingViewModelTest {
     }
 
     @Test
+    fun `the notice of a failed write outlasts a return to the page, not a new read asked for`() = runTest {
+        api.now("PATCH", SETTINGS, 503, "")
+        val vm = loaded()
+        vm.write(turnOn)
+
+        vm.load()
+        assertEquals(turnOn, vm.uiState.value.writeFailure?.first)
+
+        vm.reread()
+        assertNull(vm.uiState.value.writeFailure)
+    }
+
+    @Test
     fun `while one write runs a second is not sent`() = runTest {
         val vm = RecordingViewModel(NativeSettings(api), StandardTestDispatcher(testScheduler))
         vm.load()

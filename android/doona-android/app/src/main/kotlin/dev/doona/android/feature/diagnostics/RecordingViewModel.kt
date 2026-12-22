@@ -43,9 +43,15 @@ internal class RecordingViewModel(private val honk: NativeSettings, private val 
             val answer = withContext(io) { runCatching { honk.recording() } }
             state.update { s ->
                 val (shown, code) = diagAnswer(s.value?.let { Result.success(it) to s.failure }, answer)
-                RecordingState(shown.getOrNull(), code ?: shown.exceptionOrNull()?.errorCode(), answered = true)
+                s.copy(value = shown.getOrNull(), failure = code ?: shown.exceptionOrNull()?.errorCode(), answered = true)
             }
         }
+    }
+
+    /** [load], for a refused write that a new read settles. */
+    fun reread() {
+        state.update { it.copy(writeFailure = null) }
+        load()
     }
 
     fun write(write: RvRecordingWrite) {

@@ -40,7 +40,7 @@ internal fun RecordingRoute(honk: NativeSettings, levels: LogLevels, onBack: () 
                 return@RvFadeThrough
             }
             val recording = state.value ?: return@RvFadeThrough
-            val banner = state.writeFailure?.let { (write, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { if (code.rereads) model.load() else model.write(write) } }
+            val banner = state.writeFailure?.let { (write, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { if (code.rereads) model.reread() else model.write(write) } }
                 ?: state.failure?.let { failureNotice(R.string.rv_diag_read_failed, it, model::load) }
             RvRecordingScreen(recording, level, onBack, model::write, onLogLevel, banner)
         }
