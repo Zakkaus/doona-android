@@ -31,27 +31,27 @@ group {
     }
     # Regions, by node name.
     hk {
-        filter: name(regex: '(?i)香港|[沪滬广廣京深]港|^港 *[0-9]|Hong Kong|HongKong|🇭🇰|(?:^|[^A-Za-z])(?:HK|HKG|HKT|HKBN)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)香港|[沪滬广廣京深杭中]港|(?:^|[^0-9 一-龥]|[^0-9 ] )港[ _-]*[0-9]|Hong Kong|HongKong|🇭🇰|(?:^|[^A-Za-z])(?:HK|HKG|HKT|HKBN)(?:v[46]|BGP|IEPL|IPLC)?(?:[^A-Za-z]|$)')
         policy: score
     }
     tw {
-        filter: name(regex: '(?i)台湾|台灣|臺灣|台北|臺北|[沪滬深][台臺]|^[台臺] *[0-9]|Taiwan|🇹🇼|(?:^|[^A-Za-z])(?:TW|TWN)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)台湾|台灣|臺灣|台北|臺北|台中|臺中|[沪滬广廣京深杭][台臺]|(?:^|[^0-9 一-龥]|[^0-9 ] )[台臺][ _-]*[0-9]|Taiwan|🇹🇼|(?:^|[^A-Za-z])(?:TW|TWN)(?:v[46]|BGP|IEPL|IPLC)?(?:[^A-Za-z]|$)')
         policy: score
     }
     jp {
-        filter: name(regex: '(?i)日本|東京|东京|[沪滬广廣深]日|^日 *[0-9]|Japan|Tokyo|🇯🇵|(?:^|[^A-Za-z])(?:JP|JPN)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)日本|東京|东京|[沪滬广廣京深杭中]日|(?:^|[^0-9 一-龥]|[^0-9 ] )日[ _-]*[0-9]|Japan|Tokyo|🇯🇵|(?:^|[^A-Za-z])(?:JP|JPN)(?:v[46]|BGP|IEPL|IPLC)?(?:[^A-Za-z]|$)')
         policy: score
     }
     sg {
-        filter: name(regex: '(?i)新加坡|獅城|狮城|Singapore|🇸🇬|(?:^|[^A-Za-z])(?:SG|SGP)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)新加坡|獅城|狮城|Singapore|🇸🇬|(?:^|[^A-Za-z])(?:SG|SGP)(?:v[46]|BGP|IEPL|IPLC)?(?:[^A-Za-z]|$)')
         policy: score
     }
     us {
-        filter: name(regex: '(?i)美国|美國|美西|美东|美東|[沪滬广廣]美|^美 *[0-9]|United States|America|🇺🇸|(?:^|[^A-Za-z])(?:(?:(?-i:US)|USA)(?:[^A-Za-z]|$)|US[ _-]*[0-9])')
+        filter: name(regex: '(?i)美国|美國|美西|美东|美東|[沪滬广廣京深杭中]美|(?:^|[^0-9 一-龥]|[^0-9 ] )美[ _-]*[0-9]|^US *[0-9]|United States|America|🇺🇸|(?:^|[^A-Za-z])(?:(?:(?-i:US)|USA)(?:v[46]|BGP|IEPL|IPLC)?(?:[^A-Za-z]|$)|US[_-]*[0-9])')
         policy: score
     }
     kr {
-        filter: name(regex: '(?i)韓|韩|Korea|🇰🇷|(?:^|[^A-Za-z])(?:KR|KOR)(?:[^A-Za-z]|$)')
+        filter: name(regex: '(?i)韓|韩|Korea|🇰🇷|(?:^|[^A-Za-z])(?:KR|KOR)(?:v[46]|BGP|IEPL|IPLC)?(?:[^A-Za-z]|$)')
         policy: score
     }
 }
