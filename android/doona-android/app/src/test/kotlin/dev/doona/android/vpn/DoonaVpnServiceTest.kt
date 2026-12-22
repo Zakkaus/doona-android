@@ -143,18 +143,28 @@ class DoonaVpnServiceTest {
 
     @Test
     @Config(shadows = [LockedTile::class])
-    fun tileConnectBeforeUnlockDoesNotDisconnectARecoveredVpn() = withService { service, app, engine ->
+    fun aTapBeforeUnlockDuringARecoveryStopsTheVpnThatRecoveredMeanwhile() = withService { service, app, engine ->
         val tile = Robolectric.buildService(ToggleTileService::class.java).get()
         val lock = Shadow.extract<LockedTile>(tile)
         service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
         engine.awaitSession { it.status is Status.Running }
         app.core.failure.complete("""{"epoch":1,"reason":"tunnel I/O failed"}""")
         engine.awaitSession { it.recovering }
+        // The tile shows the recovery as connecting, so this tap disconnects.
         tile.onClick()
-        val running = engine.awaitSession { it.status is Status.Running }
+        engine.awaitSession { it.status is Status.Running }
         lock.afterUnlock.run()
-        assertEquals(running, engine.controller.session.value)
+        engine.awaitSession { it.status == Status.Stopped }
+        assertEquals("QuickTile", lastVpnStopCause(AppEvents.snapshot()))
+    }
 
+    @Test
+    @Config(shadows = [LockedTile::class])
+    fun aTileDisconnectWaitsForTheUnlock() = withService { service, _, engine ->
+        val tile = Robolectric.buildService(ToggleTileService::class.java).get()
+        val lock = Shadow.extract<LockedTile>(tile)
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        val running = engine.awaitSession { it.status is Status.Running }
         tile.onClick()
         assertEquals(running, engine.controller.session.value)
         lock.afterUnlock.run()
