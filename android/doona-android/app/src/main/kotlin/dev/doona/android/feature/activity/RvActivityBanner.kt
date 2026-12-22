@@ -46,9 +46,17 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.NotifyDenied -> Words(RvNoticeKind.Info, R.string.rv_notify_denied, R.string.rv_notify_denied_reason, R.string.rv_lan_open_settings)
         RvActivityNotice.SystemStopped -> Words(RvNoticeKind.Warning, R.string.rv_bg_stopped, null, R.string.rv_bg_prompt_open)
     }
-    val cause = exitCause(notice, status)
-    val detail = cause ?: reason?.let { stringResource(it) }
-    return RvNotice(kind, stringResource(title), detail, stringResource(action), onAction, reasonMaxLines = Int.MAX_VALUE.takeIf { cause != null })
+    val whole = wholeReason(status, exitCause(notice, status), reason)
+    val detail = whole ?: reason?.let { stringResource(it) }
+    return RvNotice(kind, stringResource(title), detail, stringResource(action), onAction, reasonMaxLines = Int.MAX_VALUE.takeIf { whole != null })
+}
+
+/** The reason never to cut: the [cause], and while another start is coming on its own, the [cause] or [reason] saying so too. */
+@Composable
+private fun wholeReason(status: Status, cause: String?, @StringRes reason: Int?): String? {
+    if (status !is Status.Failed || !status.retryPending) return cause
+    val said = cause ?: stringResource(reason ?: return null)
+    return stringResource(R.string.rv_sentences, said, stringResource(R.string.rv_retrying_auto))
 }
 
 /** What broke the running VPN, when honk named it, before the pause of the VPN's traffic. */

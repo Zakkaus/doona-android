@@ -65,6 +65,27 @@ class RvActivityBannerTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun aPendingRetryIsSaidAfterTheReasonOrCauseAndNeverCut() {
+        val res = ApplicationProvider.getApplicationContext<Context>().resources
+        val failed = Status.Failed(FailureReason.StartFailed)
+        val caused = Status.Failed(FailureReason.CoreStopped, tunnelExit = TunnelExit(TunnelExitCode.ReadError, null))
+        var notices = emptyList<RvNotice>()
+        compose.setContent {
+            notices = listOf(failed, failed.copy(retryPending = true), caused.copy(retryPending = true)).map {
+                checkNotNull(rvActivityBanner(RvActivityNotice.StartFailed, it) {})
+            }
+        }
+        val start = res.getString(R.string.vpn_failure_start_failed)
+        val retrying = res.getString(R.string.rv_retrying_auto)
+        val cause = res.getString(R.string.vpn_failure_tunnel_read)
+        assertEquals(listOf(start, "$start $retrying", "$cause $retrying"), notices.map { it.reason })
+        assertEquals(listOf(null, Int.MAX_VALUE, Int.MAX_VALUE), notices.map { it.reasonMaxLines })
+        assertEquals(List(3) { res.getString(R.string.vpn_status_failed) }, notices.map { it.title })
+        assertEquals(List(3) { res.getString(R.string.rv_retry) }, notices.map { it.action })
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun theFullHeldReasonFitsInEnglish() = assertFullHeldReasonFits(" ")
 
     @Test
