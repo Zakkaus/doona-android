@@ -171,9 +171,10 @@
     <string name="rv_score_faster">较快</string>
     <string name="rv_score_similar">相当</string>
     <string name="rv_score_slower">较慢</string>
-    <string name="rv_score_last_switch">最近自动切换</string>
+    <string name="rv_score_auto_switch">自动切换</string>
+    <string name="rv_score_last_switch">最近切换</string>
     <string name="rv_score_switch_reason">切换原因</string>
-    <string name="rv_score_reversed">切换后改回次数</string>
+    <string name="rv_score_reversed">改回次数</string>
     <string name="rv_score_switch_initial">首次选定</string>
     <string name="rv_score_switch_failover">原节点不可用</string>
     <string name="rv_score_switch_wave">测得更快的节点</string>

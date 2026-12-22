@@ -63,6 +63,7 @@ import dev.doona.android.feature.model.RvMemberState
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvPolicyGroup
+import dev.doona.android.feature.model.RvScoreSwitches
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.rvSectionOrder
 import dev.doona.android.feature.model.text
@@ -250,6 +251,10 @@ private fun GroupCards(content: RvGroupContent, actions: RvGroupActions) {
                 Column {
                     Spacer(Modifier.height(RvSpace.cardGap))
                     ScoreCard(content, label, actions.detail)
+                    if (label == R.string.rv_network_both) {
+                        Spacer(Modifier.height(RvSpace.cardGap))
+                        SwitchCard(content.group.switches)
+                    }
                 }
             }
         }
@@ -458,8 +463,9 @@ private fun NetworkRow(node: RvNode?, network: String?, state: String? = null, o
 /**
  * What Score compared on each split network, or on TCP for the combined card. The current choice is known even when
  * honk has not provided evidence about it. honk's coverage is over both networks, the group's ([RvPolicyGroup.compared])
- * each member's ([RvPolicyGroup.states]) and its switches, so only the combined card shows them; split cards keep 「—」 (DECISIONS,
- * 2026-11-30). [scoreNetworks] says which cards there are, each by its header's label.
+ * each member's ([RvPolicyGroup.states]) and its switches, so only the combined card shows the first two and [SwitchCard],
+ * which holds the switches, stands under it alone; split cards keep 「—」 (DECISIONS, 2026-11-30). [scoreNetworks] says which
+ * cards there are, each by its header's label.
  */
 private fun scoreNetworks(content: RvGroupContent): List<Int> {
     val choice = content.choice
@@ -481,13 +487,18 @@ private fun ScoreCard(content: RvGroupContent, @StringRes label: Int, onDetail: 
         val state = content.group.states[memberId]?.takeIf { both }?.let { stringResource(it.label) }
         // A chosen member group whose leaf honk has not resolved keeps its name; the leaf shows 「—」.
         if (leaf != null) NetworkRow(leaf, null, state, onDetail) else RvStatRow(content.group.groups.firstOrNull { it.id == memberId }?.name?.text() ?: RV_NO_VALUE, state ?: RV_NO_VALUE)
-        if (both) {
-            val switches = content.group.switches
-            val format = rememberRvFormat()
-            RvStatRow(stringResource(R.string.rv_score_last_switch), switches?.lastAt?.let { "${format.date(it)} ${format.time(it)}" } ?: RV_NO_VALUE)
-            switches?.reason?.let { RvStatRow(stringResource(R.string.rv_score_switch_reason), stringResource(it)) }
-            RvStatRow(stringResource(R.string.rv_score_reversed), switches?.reversed ?: RV_NO_VALUE)
-        }
+    }
+}
+
+/** Score's automatic switches, one-line rows in a card of their own under the combined card. */
+@Composable
+private fun SwitchCard(switches: RvScoreSwitches?) {
+    val format = rememberRvFormat()
+    RvCard {
+        RvCardHeader(stringResource(R.string.rv_score_auto_switch))
+        RvStatRow(stringResource(R.string.rv_score_last_switch), switches?.lastAt?.let { "${format.date(it)} ${format.time(it)}" } ?: RV_NO_VALUE)
+        switches?.reason?.let { RvStatRow(stringResource(R.string.rv_score_switch_reason), stringResource(it)) }
+        RvStatRow(stringResource(R.string.rv_score_reversed), switches?.reversed ?: RV_NO_VALUE)
     }
 }
 

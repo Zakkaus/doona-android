@@ -142,11 +142,12 @@ class AppRvGroupShotTest {
     @Config(qualifiers = RV_EN)
     fun emptyEn() = shot("group-empty-en", dark = false) { Page(::honkGroups, "g-空") }
 
-    /** honk sums its switches over TCP and UDP, so the combined card says the last one and why. */
+    /** honk sums its switches over TCP and UDP, so the card under the combined one says the last one and why. */
     @Test
     fun theCombinedScoreCardSaysTheLastSwitch() {
         compose.rvContent(dark = false) { Page({ scored(apart = false) }, SCORE) }
         val context = ApplicationProvider.getApplicationContext<Context>()
+        compose.onNodeWithText(context.getString(R.string.rv_score_auto_switch)).assertExists()
         val reason = context.getString(R.string.rv_score_switch_slow)
         compose.onNodeWithText(reason, substring = true).assertExists()
         val format = RvFormat(context.resources.configuration.locales[0], DateFormat.is24HourFormat(context))
@@ -365,6 +366,6 @@ class AppRvGroupShotTest {
         const val WHOLE_APART = "+h3569dp"
         const val WHOLE_SCORE = "+h1993dp"
         const val WHOLE_SCORE_FS200 = "+h3384dp"
-        const val WHOLE_SCORE_JOINT = "+h1894dp"
+        const val WHOLE_SCORE_JOINT = "+h1896dp"
     }
 }
