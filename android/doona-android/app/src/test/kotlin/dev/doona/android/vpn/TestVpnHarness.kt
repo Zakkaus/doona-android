@@ -28,11 +28,16 @@ class TestVpnPolicy : ShadowVpnService() {
     var alwaysOn = false
     var lockdown = false
 
-    @Implementation
-    fun isLockdownEnabled() = lockdown
+    private val established: Boolean get() = ApplicationProvider.getApplicationContext<TestVpnApplication>().lastTun?.fileDescriptor?.valid() == true
 
     @Implementation
-    fun isAlwaysOn() = alwaysOn
+    fun isLockdownEnabled() = established && lockdown
+
+    @Implementation
+    fun isAlwaysOn() = established && alwaysOn
+
+    @Implementation
+    fun protect(socket: Int) = socket >= 0
 }
 
 @Implements(VpnService.Builder::class)

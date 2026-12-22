@@ -10,14 +10,18 @@ import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.provider.Settings
 import dev.doona.android.R
 import dev.doona.android.app.DoonaApplication
 import dev.doona.android.data.network.BootstrapDns
@@ -35,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -61,6 +66,9 @@ internal class DoonaVpnService :
     @Volatile
     private var pendingId = 0
 
+    // Starts and notifications run on main; establishment and per-app saves run on the command lane.
+    private val policyLock = Any()
+
     @Volatile
     private var sessionPolicy: VpnPolicy? = null
 
@@ -77,6 +85,12 @@ internal class DoonaVpnService :
         override fun onServiceDisconnected(name: ComponentName?) = Unit
     }
     private var holding = false
+
+    private val lockdownObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            if (session.open) refreshVpnPolicy()
+        }
+    }
 
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -98,6 +112,8 @@ internal class DoonaVpnService :
             addDataScheme("package")
         }
         registerReceiver(packages, packageFilter)
+        // Android can change lockdown without sending another SERVICE_INTERFACE start. Observe, never read, the setting.
+        contentResolver.registerContentObserver(Settings.Secure.getUriFor("always_on_vpn_lockdown"), false, lockdownObserver)
         scope.launch { session.follow(held = ::held, end = ::end) }
         scope.launch { notifications.keepCurrent(engine.controller.session, ratesWhileSeen()) }
     }
@@ -150,14 +166,28 @@ internal class DoonaVpnService :
             // Android redelivers the system start after process death; an explicit stop cancels it.
             return START_REDELIVER_INTENT
         }
-        if (session.open) {
-            val policy = vpnPolicy()
-            val enteringLockdown = policy.lockdown && sessionPolicy?.lockdown == false
-            sessionPolicy = policy
-            // A policy swap leaves existing AppDirect connections open.
-            if (enteringLockdown) engine.controller.rebuild() else engine.controller.syncAppRouting()
-        }
+        if (session.open) refreshVpnPolicy()
         return START_STICKY
+    }
+
+    // The save already has a routing swap queued. If it sees lockdown first, wait for the rebuild instead.
+    override fun refreshVpnPolicyForSave(): Long? = refreshVpnPolicy(syncRouting = false)
+
+    private fun refreshVpnPolicy(syncRouting: Boolean = true): Long? {
+        if (!scope.isActive) return null
+        val enteringLockdown = synchronized(policyLock) {
+            val previous = sessionPolicy
+            val policy = vpnPolicy()
+            if (policy == previous) return null
+            sessionPolicy = policy
+            policy.lockdown && previous?.lockdown == false
+        }
+        // Recovery can reuse the tun after Stopping, so update the gate even when routing must wait.
+        if (!engine.status.value.active) return null
+        // A policy swap alone leaves existing AppDirect connections open.
+        if (enteringLockdown) return engine.controller.rebuild()
+        if (syncRouting) engine.controller.syncAppRouting()
+        return null
     }
 
     private fun stopRequestedSession(intent: Intent) {
@@ -168,7 +198,6 @@ internal class DoonaVpnService :
     /** A session of this service's began: an earlier drop is old news, and a process death from here on is a drop. */
     private fun opened(startId: Int) {
         openingId = startId
-        sessionPolicy = vpnPolicy()
         notifications.cancelDrop()
         notifications.markSession(open = true)
         if (holding) return
@@ -183,7 +212,7 @@ internal class DoonaVpnService :
 
     /** Must run before onStartCommand returns, even for a repeated start: it came from startForegroundService. */
     private fun goForeground(request: Long): VpnStartBlock? {
-        sessionPolicy = vpnPolicy()
+        if (!session.open) synchronized(policyLock) { sessionPolicy = vpnPolicy() }
         notifications.resume()
         val notification = notifications.ongoing(engine.status.value.takeIf { it.active } ?: Status.Starting, request)
         foreground = try {
@@ -267,6 +296,7 @@ internal class DoonaVpnService :
     }
 
     override fun onDestroy() {
+        contentResolver.unregisterContentObserver(lockdownObserver)
         unregisterReceiver(packages)
         scope.cancel()
         if (session.open) notifications.cancelDrop()
@@ -325,7 +355,15 @@ internal class DoonaVpnService :
 
     override fun establish(ipv6Off: Boolean, mtu: Int, nat64: Ipv6Prefix?): Tun? {
         if (!foreground) return null
-        return tunBuilder(ipv6Off, mtu, nat64).establish()?.let(::ParcelTun)
+        val tun = tunBuilder(ipv6Off, mtu, nat64).establish() ?: return null
+        // AOSP answers the policy getters only for the established owner. Sample before honk can open sockets.
+        try {
+            synchronized(policyLock) { sessionPolicy = vpnPolicy() }
+        } catch (e: RuntimeException) {
+            tun.close()
+            throw e
+        }
+        return ParcelTun(tun)
     }
 
     /** The tun's configuration, apart from [establish] so that a test can read what the builder receives. */

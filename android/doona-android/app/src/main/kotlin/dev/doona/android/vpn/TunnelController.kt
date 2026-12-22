@@ -501,9 +501,11 @@ internal class TunnelController(
     }
 
     private suspend fun applyAppRouting(command: TunnelCommand.SyncAppRouting) {
-        val activeHost = synchronized(lock) { host.takeIf { coreRunning } }
-        if (activeHost == null) {
-            val g = rebuild { it.trafficHeld }
+        val activeHost = synchronized(lock) { host }
+        // Only a per-app save requests a result. Its rebuild reads the saved policy, so don't also swap it.
+        val lockdownRebuild = if (command.result != null) activeHost?.refreshVpnPolicyForSave() else null
+        if (lockdownRebuild != null || activeHost == null || !coreRunning) {
+            val g = lockdownRebuild ?: rebuild { it.trafficHeld }
             val result = command.result ?: return
             if (g == null) result.complete(null) else scope.launch { result.complete(awaitRebuilt(g)) }
             return

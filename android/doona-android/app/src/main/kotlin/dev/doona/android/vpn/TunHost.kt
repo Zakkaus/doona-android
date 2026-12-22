@@ -21,6 +21,9 @@ internal interface TunHost {
     /** Cancels Android's restart of this service before a user-requested native stop can block. */
     fun cancelRestart()
 
+    /** Refreshes the AppDirect gate before a per-app save. Returns the rebuild generation if lockdown just began. */
+    fun refreshVpnPolicyForSave(): Long? = null
+
     /** The tun's MTU, which honk's start repeats; only a debug build may set another than the default. */
     val mtu: Int get() = TunRoutes.MTU
 

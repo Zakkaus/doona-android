@@ -7,6 +7,7 @@ import android.content.pm.PackageInfo
 import android.net.Uri
 import android.net.VpnService
 import android.os.Looper
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.engine.AppPolicy
@@ -21,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -32,7 +34,9 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowApplicationPackageManager
+import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowVpnService
+import java.util.concurrent.CountDownLatch
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestVpnApplication::class, shadows = [TestVpnPolicy::class, TestVpnBuilder::class, VpnPackageInstallTest.UninstallAwarePackageManager::class])
@@ -68,6 +72,93 @@ class VpnPackageInstallTest {
         assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start"), app.core.events)
         assertEquals(1, app.establishCalls)
         assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201), false), app.core.appPolicies.last())
+    }
+
+    @Test
+    @Config(shadows = [DoonaVpnServiceGatesTest.FromFdParcelFileDescriptor::class])
+    fun connectingWithLockdownAlreadyOnRefusesAppDirect() = withService { service ->
+        app.underlyingRef.set(ShadowNetwork.newInstance(77))
+        val policy = Shadow.extract<TestVpnPolicy>(service).apply {
+            alwaysOn = true
+            lockdown = true
+        }
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        awaitSession { it.status is Status.Running }
+        assertFalse(service.protector.protectFor(42, SocketProtector.PURPOSE_APP_DIRECT))
+
+        policy.lockdown = false
+        notifyLockdown()
+        assertTrue(service.protector.protectFor(42, SocketProtector.PURPOSE_APP_DIRECT))
+    }
+
+    @Test
+    @Config(shadows = [DoonaVpnServiceGatesTest.FromFdParcelFileDescriptor::class])
+    fun lockdownWhileStoppingAfterCoreDeathRefusesAppDirectOnRecovery() = withService { service ->
+        install(LISTED, 10201)
+        savePolicy(AppPolicy.ExceptListed, setOf(LISTED))
+        app.underlyingRef.set(ShadowNetwork.newInstance(77))
+        val policy = Shadow.extract<TestVpnPolicy>(service).apply { alwaysOn = true }
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        awaitSession { it.status is Status.Running }
+        assertTrue(service.protector.protectFor(42, SocketProtector.PURPOSE_APP_DIRECT))
+
+        val release = CountDownLatch(1)
+        app.core.stopGate = release
+        try {
+            app.core.failure.complete("""{"epoch":1}""")
+            awaitSession { it.status == Status.Stopping }
+            policy.lockdown = true
+            notifyLockdown()
+        } finally {
+            release.countDown()
+        }
+        awaitSession { it.status is Status.Running }
+        assertEquals(1, app.establishCalls)
+        assertFalse(service.protector.protectFor(42, SocketProtector.PURPOSE_APP_DIRECT))
+    }
+
+    @Test
+    fun lockdownNotificationsRebuildOnceOnEntryAndOnlySyncOnExit() = withService { service ->
+        val policy = Shadow.extract<TestVpnPolicy>(service).apply { alwaysOn = true }
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        val initial = awaitSession { it.status is Status.Running }
+
+        policy.lockdown = true
+        notifyLockdown()
+        val locked = awaitSession { it.status is Status.Running && it.generation > initial.generation }
+        notifyLockdown()
+        policy.lockdown = false
+        notifyLockdown()
+        awaitPolicies(3)
+        notifyLockdown()
+        // The save waits behind all queued swaps: one on exit, none for duplicate notifications.
+        savePolicy(AppPolicy.All, emptySet())
+        assertEquals(initial.generation + 1, locked.generation)
+        assertEquals(locked, engine.controller.session.value)
+        assertEquals(2, app.core.starts.size)
+        assertEquals(4, app.core.appPolicies.size)
+        assertEquals(1, app.establishCalls)
+    }
+
+    @Test
+    fun perAppSaveBeforeLockdownNotificationRebuildsWithTheNewExclusion() = withService { service ->
+        install(LISTED, 10201)
+        val policy = Shadow.extract<TestVpnPolicy>(service).apply { alwaysOn = true }
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        awaitSession { it.status is Status.Running }
+
+        policy.lockdown = true
+        savePolicy(AppPolicy.ExceptListed, setOf(LISTED))
+        val locked = engine.controller.session.value
+        assertEquals(2, app.core.starts.size)
+        assertEquals(FakeCore.AppPolicyCall(ResolvedAppPolicy.MODE_BYPASS_LISTED, listOf(10201), false), app.core.appPolicies.last())
+        notifyLockdown()
+        assertEquals(locked, engine.controller.session.value)
+    }
+
+    private fun notifyLockdown() {
+        app.contentResolver.notifyChange(Settings.Secure.getUriFor("always_on_vpn_lockdown"), null, 0)
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     @Test
