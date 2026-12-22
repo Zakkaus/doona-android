@@ -235,6 +235,9 @@
     <string name="rv_diag_no_matches_caption">Change the filters.</string>
     <string name="rv_diag_empty">No records yet</string>
     <string name="rv_diag_empty_caption">New records appear here.</string>
+    <string name="rv_diag_flows_unrecorded">honk is not recording flows</string>
+    <string name="rv_diag_logs_unrecorded">honk is not recording logs</string>
+    <string name="rv_diag_unrecorded_caption">You can turn recording on in Recording settings.</string>
     <string name="rv_diag_dns_unrecorded">honk is not recording DNS queries</string>
     <string name="rv_diag_dns_unrecorded_caption">DNS lookups are still counted.</string>
     <string name="rv_diag_dns_no_records">No lookup records yet</string>

@@ -62,10 +62,15 @@ private const val FLOWS = "/api/v1/flows?limit=1000&detail=full"
 
 private const val SETTINGS = "/api/v1/runtime/settings"
 
-/** `GET /runtime/settings`: the flow recorder's mode (`recording.flows.mode`), null when honk does not list it. */
-internal fun NativeApi.flowRecording(): RvLabel? = read("GET", SETTINGS, SettingsDto.serializer()).recording?.flows?.mode?.let {
-    token(it, "auto" to R.string.rv_diag_automatic, "on" to R.string.ui_on, "off" to R.string.ui_off)
+/** `GET /runtime/settings`: the flow recorder's mode (`recording.flows.mode`) and whether it is off, null when honk does not list it. */
+internal fun NativeApi.flowRecording(): Pair<RvLabel, Boolean>? = recorders()?.flows?.let {
+    token(it.mode, "auto" to R.string.rv_diag_automatic, "on" to R.string.ui_on, "off" to R.string.ui_off) to it.off
 }
+
+/** Whether honk's log recorder is off. */
+internal fun NativeApi.logsOff(): Boolean = recorders()?.logs?.off == true
+
+private fun NativeApi.recorders() = read("GET", SETTINGS, SettingsDto.serializer()).recording
 
 /** `GET /flows/{id}`: one flow with its trace, and its app when [apps] knows the one that owns it. */
 internal fun NativeApi.flow(id: String, apps: InstalledApps): RvFlow {
@@ -553,10 +558,13 @@ private class CgroupEventsDto(val high: String? = null, val oom: String? = null,
 private class SettingsDto(val recording: RecordingDto? = null)
 
 @Serializable
-private class RecordingDto(val flows: RecorderDto? = null, @SerialName("dns_log") val dnsLog: RecorderDto? = null)
+private class RecordingDto(val flows: RecorderDto? = null, val logs: RecorderDto? = null, @SerialName("dns_log") val dnsLog: RecorderDto? = null)
 
 @Serializable
-private class RecorderDto(val mode: String, val active: Boolean? = null)
+private class RecorderDto(val mode: String, val active: Boolean? = null, val allowed: Boolean? = null) {
+    /** Nothing is recorded: the mode is off, or the configuration forbids it. */
+    val off get() = mode == "off" || allowed == false
+}
 
 @Serializable
 private class DatapathDetailDto(@SerialName("x-honk") val honk: DatapathExtensionDto? = null)

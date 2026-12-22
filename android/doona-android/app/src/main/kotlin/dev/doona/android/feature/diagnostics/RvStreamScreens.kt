@@ -34,7 +34,7 @@ import dev.doona.android.feature.model.text
  * the stream is not connected and a caption says so; [banner] says why.
  */
 @Composable
-internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRecording: () -> Unit, banner: RvNotice? = null, level: RvLevel = RvLevel.Info) {
+internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRecording: () -> Unit, banner: RvNotice? = null, level: RvLevel = RvLevel.Info, unrecorded: Boolean = false) {
     val format = rememberRvFormat()
     val levelName = stringResource(level.label)
     var lowest by rememberSaveable { mutableStateOf<RvLevel?>(null) }
@@ -68,7 +68,7 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRec
         RvDiagSection(stringResource(R.string.rv_diag_log_activity), first = true)
         RvGutter {
             RvCard {
-                RvStatRow(stringResource(R.string.rv_diag_state), stringResource(R.string.rv_diag_streaming))
+                RvStatRow(stringResource(R.string.rv_diag_state), stringResource(if (unrecorded) R.string.rv_diag_recording_idle else R.string.rv_diag_streaming))
                 RvStatRow(stringResource(R.string.rv_settings_log_level), stringResource(R.string.rv_diag_level_and_above, levelName))
                 RvLevel.entries.filter { it <= threshold }.forEach { shown ->
                     val n = counts[shown] ?: 0
@@ -81,6 +81,8 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRec
         RvGutter {
             if (visible.isEmpty() && held.isNotEmpty()) {
                 RvNoMatches()
+            } else if (held.isEmpty() && unrecorded) {
+                RvUnrecorded(R.string.rv_diag_logs_unrecorded)
             } else if (visible.isEmpty()) {
                 RvEmptyCaption(stringResource(R.string.rv_diag_no_new_records), stringResource(R.string.rv_diag_no_new_records_caption, levelName))
             } else {

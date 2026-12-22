@@ -1,6 +1,7 @@
 package dev.doona.android.feature.diagnostics
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -97,3 +98,7 @@ internal fun RvNoRecords() = RvEmptyCaption(stringResource(R.string.rv_diag_empt
 /** What a stream's page says without its stream. */
 @Composable
 internal fun RvStreamOff() = RvEmptyCaption(stringResource(R.string.rv_diag_stream_off), stringResource(R.string.rv_diag_empty_caption))
+
+/** No records because honk's recorder is off; [title] names what. */
+@Composable
+internal fun RvUnrecorded(@StringRes title: Int) = RvEmptyCaption(stringResource(title), stringResource(R.string.rv_diag_unrecorded_caption))

@@ -67,6 +67,7 @@ internal fun RvFlowsScreen(
     onMap: () -> Unit,
     onFlow: (RvFlow) -> Unit,
     onRecording: () -> Unit,
+    unrecorded: Boolean = false,
 ) {
     var udp by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var state by rememberSaveable { mutableStateOf<RvFlowState?>(null) }
@@ -97,6 +98,7 @@ internal fun RvFlowsScreen(
                 when {
                     shown.isNotEmpty() -> RvCard { shown.take(composed()).forEach { FlowLine(it) { onFlow(it) } } }
                     flows.isNotEmpty() -> RvNoMatches()
+                    unrecorded -> RvUnrecorded(R.string.rv_diag_flows_unrecorded)
                     else -> RvNoRecords()
                 }
                 RvFootnote(pluralStringResource(R.plurals.rv_diag_flows_retained, flows.size, flows.size))

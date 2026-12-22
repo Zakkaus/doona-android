@@ -222,6 +222,9 @@
     <string name="rv_diag_no_matches_caption">請調整篩選條件。</string>
     <string name="rv_diag_empty">尚無記錄</string>
     <string name="rv_diag_empty_caption">新記錄會顯示於此。</string>
+    <string name="rv_diag_flows_unrecorded">honk 尚未記錄流程</string>
+    <string name="rv_diag_logs_unrecorded">honk 尚未記錄日誌</string>
+    <string name="rv_diag_unrecorded_caption">可在記錄設定中開啟記錄。</string>
     <string name="rv_diag_dns_unrecorded">honk 尚未記錄 DNS 查詢</string>
     <string name="rv_diag_dns_unrecorded_caption">DNS 查詢仍計入統計。</string>
     <string name="rv_diag_dns_no_records">尚無解析記錄</string>

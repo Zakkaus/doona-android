@@ -89,12 +89,7 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
 
         RvDiagPageKind.DnsStats -> DnsStatsRoute(api, nav, onBack)
 
-        RvDiagPageKind.Logs -> {
-            val streams = diagStreams()
-            val (records, banner) = diagStream(streams.logs)
-            val level by streams.logLevel.collectAsStateWithLifecycle()
-            RvLogsScreen(records, onBack, nav.onRecording, banner, level.asRvLevel())
-        }
+        RvDiagPageKind.Logs -> LogsRoute(api, diagStreams(), nav, onBack)
 
         RvDiagPageKind.Events -> {
             val streams = diagStreams()
@@ -103,6 +98,15 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
             RvEventsScreen(events, tunnel is Status.Running, onBack, banner, tunnel.awayLabel ?: R.string.status_stopped)
         }
     }
+}
+
+/** 日誌檢視 over [streams]' records; the recorder's state is read as the page opens and as it comes back. */
+@Composable
+internal fun LogsRoute(api: NativeApi, streams: DiagStreams, nav: DiagNav, onBack: () -> Unit) {
+    val (records, banner) = diagStream(streams.logs)
+    val level by streams.logLevel.collectAsStateWithLifecycle()
+    val recorder by diagRead { runCatching { api.logsOff() }.getOrDefault(false) }.uiState.collectAsStateWithLifecycle()
+    RvLogsScreen(records, onBack, nav.onRecording, banner, level.asRvLevel(), unrecorded = recorder.value == true)
 }
 
 /**
@@ -137,7 +141,7 @@ internal fun DiagFlowRoute(api: NativeApi, apps: InstalledApps, id: String, nav:
 @Composable
 private fun FlowsRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
     DiagRead(stringResource(R.string.rv_diag_flows), onBack, flowsRead(api)) { (f, recording), _, _ ->
-        RvFlowsScreen(f.flows, f.map, f.coverage, recording, onBack, onMap = nav.onFlowMap, onFlow = { nav.onFlow(it.id) }, onRecording = nav.onRecording)
+        RvFlowsScreen(f.flows, f.map, f.coverage, recording?.first, onBack, onMap = nav.onFlowMap, onFlow = { nav.onFlow(it.id) }, onRecording = nav.onRecording, unrecorded = recording?.second == true)
     }
 }
 
