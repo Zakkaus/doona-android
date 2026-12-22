@@ -161,6 +161,74 @@ class ServiceEngineRebuildTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun aTileDisconnectTappedDuringTheRetryStillStopsItAfterItFails() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        engine.launch(io)
+        val host = fakeHost()
+        core.startError = """{"kind":"tunnel_io"}"""
+        engine.controller.startSystem(host)
+        withTimeout(5_000) { engine.status.first { it is Status.Failed } }
+        lateinit var tap: Runnable
+        host.beforeEstablish = {
+            assertEquals(Status.Starting, engine.status.value)
+            assertTrue(engine.controller.session.value.recovering)
+            tap = engine.controller.sessionAction {
+                assertEquals(Status.Starting, it)
+                engine.disconnect()
+            }
+        }
+        testScheduler.advanceTimeBy(RecoveryBackoff.FIRST_RECOVERY_DELAY_MS + 1)
+        assertTrue((engine.status.value as? Status.Failed)?.retryPending == true)
+        tap.run()
+        runCurrent()
+        assertEquals(Status.Stopped, engine.status.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aTileDisconnectTappedWhileWaitingStillStopsTheRetryAfterItSucceeds() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        engine.launch(io)
+        core.startError = """{"kind":"tunnel_io"}"""
+        engine.controller.startSystem(fakeHost())
+        withTimeout(5_000) { engine.status.first { it is Status.Failed && it.retryPending } }
+        val tap = engine.controller.sessionAction {
+            assertEquals(Status.Starting, it)
+            engine.disconnect()
+        }
+        core.startError = null
+        testScheduler.advanceTimeBy(RecoveryBackoff.FIRST_RECOVERY_DELAY_MS + 1)
+        assertTrue(engine.status.value is Status.Running)
+        tap.run()
+        runCurrent()
+        assertEquals(Status.Stopped, engine.status.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aTileDisconnectTappedWhileWaitingDoesNotStopANewSession() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val engine = engine(backgroundScope, io)
+        engine.launch(io)
+        core.startError = """{"kind":"tunnel_io"}"""
+        engine.controller.startSystem(fakeHost())
+        withTimeout(5_000) { engine.status.first { it is Status.Failed && it.retryPending } }
+        val tap = engine.controller.sessionAction { engine.disconnect() }
+        engine.disconnect()
+        runCurrent()
+        assertEquals(Status.Stopped, engine.status.value)
+        core.startError = null
+        engine.controller.startSystem(fakeHost())
+        val running = withTimeout(5_000) { engine.status.first { it is Status.Running } }
+        tap.run()
+        runCurrent()
+        assertEquals(running, engine.status.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun stoppingBeforeHotSyncRunsDoesNotFailTheSave() = runTest {
         val io = StandardTestDispatcher(testScheduler)
         val engine = engine(backgroundScope, io)

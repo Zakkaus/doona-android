@@ -140,14 +140,12 @@ internal class TunnelController(
 
     fun sessionAction(action: (Status) -> Unit): Runnable = synchronized(lock) {
         val observed = _session.value
-        val atTap = _status.value
+        val atTap = _status.value.forControls
         val requested = request
         Runnable {
             synchronized(lock) {
-                val current = _session.value
-                // The timer may have started this request's retry between the tap and its dispatch.
-                val stillRetrying = atTap is Status.Failed && atTap.retryPending && current.recovering && _status.value.forControls == Status.Starting
-                if (request == requested && (current === observed || stillRetrying)) action(atTap.forControls)
+                // A tap during recovery means Disconnect even if this request has since changed status.
+                if (request == requested && (_session.value === observed || observed.recovering)) action(atTap)
             }
         }
     }
