@@ -92,7 +92,7 @@ private fun Facts.dns() {
     plain(R.string.rv_sub_name, data.text("name"))
     plain(R.string.rv_diag_type, data.text("qtype"))
     word(R.string.rv_diag_step_purpose, "purpose")
-    word(R.string.rv_diag_step_answered_by, "source")
+    answeredBy()
     val transport = data.text("upstream_transport")?.let { TRANSPORTS[it] ?: it }
     plain(R.string.rv_diag_upstream, listOfNotNull(data.text("upstream"), transport).joined())
     word(R.string.rv_diag_state, "status")
@@ -105,6 +105,13 @@ private fun Facts.dns() {
     word(R.string.rv_log_error, "error")
 }
 
+/** honk names a source while still asking it, so the row needs an answer; a `servfail` is one. */
+private fun Facts.answeredBy() {
+    if (data.text("status") in UNANSWERED || data.text("error") !in setOf(null, "servfail")) return
+    val stale = RvLabel.Res(R.string.rv_diag_step_stale_cache).takeIf { data.text("cache") == "stale" }
+    add(R.string.rv_diag_step_answered_by, stale ?: data.text("source")?.let { wordOf("source", it) })
+}
+
 /** What decided comes from the last step that names it: the resolver that answered, a node host's target, or the cache. */
 private fun Facts.dnsPolicy() {
     plain(R.string.rv_sub_name, data.text("name"))
@@ -112,10 +119,11 @@ private fun Facts.dnsPolicy() {
     val steps = data.objects("steps")
     fun last(step: String, field: String) = steps.lastOrNull { it.text("step") == step }?.obj("value")?.text(field)
     val resolver = last("response", "resolver")
-    val target = last("node_host", "target")
+    // One node_host step per record type, and a type without an address has a null target.
+    val targets = steps.filter { it.text("step") == "node_host" }.mapNotNull { it.obj("value").text("target") }.distinct().joined()
     when {
         resolver != null -> plain(R.string.rv_diag_resolver, resolver)
-        target != null -> plain(R.string.rv_diag_step_decided_target, target)
+        targets != null -> plain(R.string.rv_diag_step_decided_target, targets)
         steps.any { it.text("step") == "cache_hit" } -> add(R.string.rv_diag_step_answered_by, RvLabel.Res(R.string.rv_diag_cache))
     }
 }
@@ -131,7 +139,7 @@ private fun Facts.outbound(names: Map<String, String>) {
     val node = data.text("leaf_node_name") ?: data.text("leaf_node_id")?.let { names[it] ?: it }
     plain(R.string.rv_service_outbound, listOfNotNull(out, node.takeIf { it != out }).joinToString(ARROW).ifEmpty { null })
     val picks = data.objects("selection_path").mapNotNull { pick -> pick.text("member_name") ?: pick.text("member_id")?.let { names[it] ?: it } }
-    if (picks.isNotEmpty()) plain(R.string.rv_diag_step_selection_path, (listOfNotNull(data.text("routed_outbound")) + picks).joinToString(ARROW))
+    if (picks.isNotEmpty()) plain(R.string.rv_diag_step_selection_path, (listOfNotNull(out) + picks).joinToString(ARROW))
     plain(R.string.rv_diag_step_decided_target, data.text("target"))
     word(R.string.rv_diag_state, "status")
     word(R.string.rv_log_error, "error")
@@ -167,6 +175,8 @@ private fun List<String>.joined(): String? = joinToString(SEPARATOR).ifEmpty { n
 private fun wordOf(field: String, value: String): RvLabel = WORDS[field]?.get(value)?.let(RvLabel::Res) ?: LITERALS[value]?.let(RvLabel::Text) ?: RvLabel.Text(value)
 
 private const val ARROW = " → "
+
+private val UNANSWERED = setOf("started", "joined", "cancelled")
 
 private val STAGES = mapOf(
     "input" to R.string.rv_diag_step_input,
@@ -211,6 +221,8 @@ private val WORDS: Map<String, Map<String, Int>> = mapOf(
         "redirect" to R.string.rv_diag_step_redirect,
         "hold" to R.string.rv_diag_step_hold,
         "drop" to R.string.rv_diag_step_drop,
+        "activate_direct" to R.string.rv_diag_step_pass,
+        "activate_proxy" to R.string.rv_diag_step_redirect,
     ),
     "effective_target" to mapOf("none" to R.string.rv_diag_step_none, "unknown" to R.string.rv_diag_unknown),
     "verification" to mapOf(
@@ -276,7 +288,7 @@ private val WORDS: Map<String, Map<String, Int>> = mapOf(
         "rx_queue_full" to R.string.rv_diag_step_queue_full,
         "not_required" to R.string.rv_diag_step_not_required,
         "sniffed_domain" to R.string.rv_diag_step_sniffed_domain,
-        "sniff_routing_decision" to R.string.rv_diag_step_sniff_decision,
+        "sniff_routing_decision" to R.string.rv_diag_step_udp_decision,
         "selection_evaluated" to R.string.rv_diag_step_selection_evaluated,
         "application_send_accepted" to R.string.rv_diag_step_send_accepted,
         "mode_preserved" to R.string.rv_diag_step_mode_preserved,

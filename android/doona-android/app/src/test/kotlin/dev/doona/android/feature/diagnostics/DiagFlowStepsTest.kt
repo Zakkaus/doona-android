@@ -59,8 +59,10 @@ class DiagFlowStepsTest {
             ),
             rows("route", data),
         )
-        val fallback = """{"rule_id":"f","rules":[{"rule_id":"f","expression":"fallback: proxy"}]}"""
-        assertEquals(listOf(R.string.rv_mode_rule word R.string.rv_policy_rest), rows("route", fallback))
+        val rest = """[{"rule_id":"f","expression":"fallback: proxy","result":"matched","missing_inputs":[],"conditions":[]}]"""
+        val fallback = """{"evaluation_id":"e-2","chain":"traffic","plane":"userspace","rule_id":"f","rules":$rest,"outbound":null,""" +
+            """"must":null,"mark":null,"input":null,"dns_action":null}"""
+        assertEquals(R.string.rv_mode_rule word R.string.rv_policy_rest, rows("route", fallback)[2])
     }
 
     @Test
@@ -79,16 +81,18 @@ class DiagFlowStepsTest {
             listOf(R.string.rv_diag_step_dial_target says "domain → a.example:443", R.string.rv_diag_step_verification word R.string.rv_diag_step_not_required),
             rows("dial_mode", dialMode),
         )
-        assertEquals(listOf(R.string.rv_diag_step_dial_target says "ip → 192.0.2.7:443"), rows("dial_mode", """{"effective_target":"ip","domain":null}"""))
+        val ipMode = """{"configured":"ip","effective_target":"ip","domain":null,"domain_source":null,"verification":"not_required",""" +
+            """"reason":"dial_mode_applied"}"""
+        assertEquals(listOf(R.string.rv_diag_step_dial_target says "ip → 192.0.2.7:443", R.string.rv_diag_step_verification word R.string.rv_diag_step_not_required), rows("dial_mode", ipMode))
         assertEquals(
             listOf(R.string.rv_diag_step_rerouted word R.string.rv_trace_yes, R.string.rv_diag_step_reason word R.string.rv_diag_step_sniffed_domain),
             rows("reroute", """{"performed":true,"reason":"sniffed_domain","from_evaluation_id":"e-1","to_evaluation_id":"e-2"}"""),
         )
     }
 
-    private fun dns(status: String, addresses: String, selected: String?, error: String?) =
-        """{"lookup_id":"l-1","parent_lookup_id":null,"attempt_id":"a-1","purpose":"dial_target","name":"a.example","qtype":"A","source":"upstream",""" +
-            """"upstream_transport":"doh","carrier_transport":"tcp","cache":"miss","cache_entry_id":"c-1","upstream":"example-dns",""" +
+    private fun dns(status: String, addresses: String, selected: String?, error: String?, source: String = "upstream", cache: String = "miss") =
+        """{"lookup_id":"l-1","parent_lookup_id":null,"attempt_id":"a-1","purpose":"dial_target","name":"a.example","qtype":"A","source":"$source",""" +
+            """"upstream_transport":"doh","carrier_transport":"tcp","cache":"$cache","cache_entry_id":"c-1","upstream":"example-dns",""" +
             """"route_evaluation_ids":["e-3"],"status":"$status","addresses":$addresses,"selected_ip":${selected?.let { "\"$it\"" }},""" +
             """"error":${error?.let { "\"$it\"" }}}"""
 
@@ -99,6 +103,8 @@ class DiagFlowStepsTest {
         R.string.rv_diag_step_answered_by word R.string.rv_diag_upstream,
         R.string.rv_diag_upstream says "example-dns / DoH",
     )
+
+    private val unanswered = asked.filterNot { it.first == res(R.string.rv_diag_step_answered_by) }
 
     @Test
     fun aDnsLookupShowsWhoAnsweredAndWhat() {
@@ -116,9 +122,15 @@ class DiagFlowStepsTest {
     @Test
     fun aFailedDnsLookupShowsItsErrorAndNoAddresses() {
         assertEquals(
-            asked + (R.string.rv_diag_state word R.string.rv_score_trial_failed) + (R.string.rv_log_error word R.string.rv_diag_step_upstream_failed),
+            unanswered + (R.string.rv_diag_state word R.string.rv_score_trial_failed) + (R.string.rv_log_error word R.string.rv_diag_step_upstream_failed),
             rows("dns", dns("failed", "[]", null, "upstream_failed")),
         )
+    }
+
+    @Test
+    fun aStaleAnswerSaysSo() {
+        val read = rows("dns", dns("succeeded", """["192.0.2.7"]""", null, null, source = "cache", cache = "stale"))
+        assertEquals(R.string.rv_diag_step_answered_by word R.string.rv_diag_step_stale_cache, read[3])
     }
 
     @Test
@@ -128,6 +140,10 @@ class DiagFlowStepsTest {
         val response = """{"step":"response","value":{"resolver":"example-dns","table":0,"rule":1,"target":null}}"""
         assertEquals(head + (R.string.rv_diag_resolver says "example-dns"), policy("""[{"step":"rule","value":0},$response]"""))
         assertEquals(head + (R.string.rv_diag_step_answered_by word R.string.rv_diag_cache), policy("""[{"step":"cache_hit"}]"""))
+        fun host(qtype: Int, target: String?) = """{"step":"node_host","value":{"qtype":$qtype,"rule":0,"target":${target?.let { "\"$it\"" }}}}"""
+        assertEquals(head + (R.string.rv_diag_step_decided_target says "example-dns"), policy("[${host(1, "example-dns")},${host(28, null)}]"))
+        val both = "[${host(1, "example-dns")},${host(28, "other-dns")}]"
+        assertEquals(head + (R.string.rv_diag_step_decided_target says "example-dns / other-dns"), policy(both))
         assertEquals(head, policy("""[{"step":"enter","value":{"group":0,"lane":0}},{"step":"leave"}]"""))
     }
 
@@ -151,6 +167,22 @@ class DiagFlowStepsTest {
     }
 
     @Test
+    fun theSelectionPathStartsAtTheGroupThatPicked() {
+        val path = """[{"group_id":"g-9","member_id":"n-1","member_name":null,"policy":"select","reason":"picked","selection":null}]"""
+        val data = """{"attempt_id":"a-1","parent_attempt_id":null,"kind":"leaf","evaluation_id":null,"routing_source":"unknown",""" +
+            """"routed_outbound":"proxy","effective_outbound":"global","selection_path":$path,"leaf_node_id":"n-1","leaf_node_name":null,""" +
+            """"target":null,"target_kind":"unknown","dial_ip":null,"server_addr":null,"resolution_location":"unknown","status":"started","error":null}"""
+        assertEquals(R.string.rv_diag_step_selection_path says "global → Tokyo 01", rows("outbound", data)[1])
+    }
+
+    @Test
+    fun theKernelsUdpVerdictsAreWorded() {
+        fun action(name: String) = rows("datapath", """{"plane":"kernel","action":"$name","reason":"udp_decision","error":null}""")[1]
+        assertEquals(R.string.rv_dns_action word R.string.rv_diag_step_redirect, action("activate_proxy"))
+        assertEquals(R.string.rv_dns_action word R.string.rv_diag_step_pass, action("activate_direct"))
+    }
+
+    @Test
     fun connectionShowsItsMilestoneOrElseItsReason() {
         fun connection(state: String, reason: String, milestone: String) =
             rows("connection", """{"state":"$state","reason":"$reason","milestone":"$milestone","attempt_id":"a-1","reply_received":null,"error":null}""")
@@ -171,7 +203,7 @@ class DiagFlowStepsTest {
     fun whatDoonaDoesNotKnowStaysAsHonkWritesIt() {
         assertEquals(
             listOf(R.string.rv_dns_action says "teleport", R.string.rv_diag_step_reason says "new_reason"),
-            rows("datapath", """{"action":"teleport","reason":"new_reason","error":null}"""),
+            rows("datapath", """{"plane":"warp","action":"teleport","reason":"new_reason","error":null}""").drop(1),
         )
         val unknown = step("warp", """{"speed":"9","hops":["a","b"],"lookup_id":"l","ids":[],"empty":"","nothing":null,"nested":{"a":1}}""")
         assertEquals(text("warp"), unknown.stage)

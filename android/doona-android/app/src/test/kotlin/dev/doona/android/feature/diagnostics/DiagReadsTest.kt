@@ -124,7 +124,7 @@ class DiagReadsTest {
         val flows = api.flows().flows
         assertEquals(listOf("f1", "f2"), flows.map { it.id })
         val step = flows.first().steps.single()
-        assertEquals(listOf(RvLabel.Res(R.string.rv_service_outbound) to RvLabel.Text("proxy")), step.facts.map { it.label to it.value })
+        assertEquals(RvLabel.Res(R.string.rv_service_outbound) to RvLabel.Text("proxy"), step.facts.map { it.label to it.value }[2])
         assertEquals(null, step.atEpochMs)
         assertEquals(100L, step.elapsedUs)
     }
@@ -394,7 +394,9 @@ class DiagReadsTest {
         NativeEvent(id, "x-honk.socket_error", """{"instance_id":"i","observed_at":"$AT_TEXT","dialed_ip":"$ip","os_error":"$error"}""")
 
     private fun flows(next: String?, id: String): String {
-        val step = """{"seq":1,"stage":"route","observed_at":null,"elapsed_us":100,"generation_id":"g","evidence":"observed","data":{"outbound":"proxy"}}"""
+        val step = """{"seq":1,"stage":"route","observed_at":null,"elapsed_us":100,"generation_id":"g","evidence":"observed",""" +
+            """"data":{"evaluation_id":"e1","chain":"traffic","plane":"userspace","rule_id":null,"rules":[],"outbound":"proxy",""" +
+            """"must":false,"mark":null,"input":null,"dns_action":null}}"""
         val flow = """{"id":"$id","network":"tcp","state":"active","trace":{"status":"complete","steps":[$step]}}"""
         return """{"coverage":{},"flows":[$flow],"next_cursor":${next?.let { "\"$it\"" } ?: "null"}}"""
     }

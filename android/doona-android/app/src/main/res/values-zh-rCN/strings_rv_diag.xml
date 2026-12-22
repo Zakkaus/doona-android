@@ -237,7 +237,7 @@
     <string name="rv_diag_step_dns_request">DNS 请求</string>
     <string name="rv_diag_step_dns_response">DNS 响应</string>
     <string name="rv_diag_step_dns_upstream">DNS 上游</string>
-    <string name="rv_diag_step_asis">原样发出</string>
+    <string name="rv_diag_step_asis">发往原 DNS 服务器</string>
     <string name="rv_diag_step_accept">接受</string>
     <string name="rv_diag_step_reject">拒绝</string>
     <string name="rv_diag_step_requery">重新查询</string>
@@ -263,6 +263,7 @@
     <string name="rv_diag_step_refresh">更新缓存</string>
     <string name="rv_diag_step_answered_by">回答来源</string>
     <string name="rv_diag_step_coalesced">与其他查询共用</string>
+    <string name="rv_diag_step_stale_cache">过期缓存</string>
     <string name="rv_diag_step_nodata">无记录</string>
     <string name="rv_diag_step_rejected">已拒绝</string>
     <string name="rv_diag_step_cancelled">已取消</string>
@@ -287,14 +288,13 @@
     <string name="rv_diag_step_decided_target">目标</string>
     <string name="rv_diag_step_rerouted">已重新路由</string>
     <string name="rv_diag_step_sniffed_domain">按探测到的域名</string>
-    <string name="rv_diag_step_sniff_decision">探测时已判定</string>
     <string name="rv_diag_step_selection_path">选择路径</string>
     <string name="rv_diag_step_milestone">里程碑</string>
     <string name="rv_diag_step_transport_ready">传输就绪</string>
-    <string name="rv_diag_step_request_sent">已发送目标请求</string>
+    <string name="rv_diag_step_request_sent">已送出请求</string>
     <string name="rv_diag_step_target_confirmed">目标已确认</string>
     <string name="rv_diag_step_first_reply">首个回复已到达</string>
-    <string name="rv_diag_step_terminal">已关闭</string>
+    <string name="rv_diag_step_terminal">已终止</string>
     <string name="rv_diag_step_selection_evaluated">已评估节点选择</string>
     <string name="rv_diag_step_send_accepted">已接受应用数据</string>
     <string name="rv_diag_step_mode_preserved">出站模式保留规则结果</string>
