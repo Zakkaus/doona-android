@@ -34,6 +34,82 @@ class HonkTemplatesTest {
     }
 
     @Test
+    fun regionFiltersTakeNodeNamesNotEmbeddedCodesOrNotices() {
+        val cases = listOf(
+            "香港 01" to "hk",
+            "深港 1" to "hk",
+            "hk-01" to "hk",
+            "hkg01" to "hk",
+            "hong kong 01" to "hk",
+            "🇭🇰 01" to "hk",
+            "台湾 1" to "tw",
+            "臺北 01" to "tw",
+            "tw-01" to "tw",
+            "taiwan 01" to "tw",
+            "🇹🇼 01" to "tw",
+            "日本 IEPL" to "jp",
+            "东京 2" to "jp",
+            "沪日 01" to "jp",
+            "滬日 01" to "jp",
+            "JP-Tokyo-1" to "jp",
+            "jp-01" to "jp",
+            "jpn01" to "jp",
+            "🇯🇵 01" to "jp",
+            "新加坡 01" to "sg",
+            "狮城 1" to "sg",
+            "sg-01" to "sg",
+            "sgp01" to "sg",
+            "singapore 01" to "sg",
+            "🇸🇬 01" to "sg",
+            "🇺🇸 US-01" to "us",
+            "🇺🇸 01" to "us",
+            "us-01" to "us",
+            "us01" to "us",
+            "usa_01" to "us",
+            "united states 01" to "us",
+            "美国 03" to "us",
+            "美西 1" to "us",
+            "韩国 2" to "kr",
+            "韓 01" to "kr",
+            "kr-01" to "kr",
+            "kor01" to "kr",
+            "korea 01" to "kr",
+            "🇰🇷 01" to "kr",
+            "SHK 01" to null,
+            "TWO 01" to null,
+            "XJP 01" to null,
+            "XSG 01" to null,
+            "AUS 01" to null,
+            "RUS-1" to null,
+            "Business 03" to null,
+            "USAX 01" to null,
+            "UKR 1" to null,
+            "到期日 2027" to null,
+            "距离下次重置剩余：3 日" to null,
+            "请登录控制台查看用量" to null,
+            "請登入後臺查看用量" to null,
+            "续费价格：30 港币" to null,
+            "续费价格：5 美元" to null,
+        )
+        val groups = listOf("hk", "tw", "jp", "sg", "us", "kr")
+        val filter = Regex("""filter: name\(regex: '([^']+)'\)""")
+        for (id in listOf("cn-direct", "regions")) {
+            val text = HonkTemplates.text(id)
+            val blocks = daeChildren(text, "group").toMap()
+            val lines = text.lines()
+            val patterns = groups.associateWith { group ->
+                val entry = daeEntries(lines.slice(blocks.getValue(group))).single { it.startsWith("filter:") }
+                val match = checkNotNull(filter.matchEntire(entry)) { "$id/$group: $entry" }
+                Regex(match.groupValues[1])
+            }
+            for ((name, expected) in cases) {
+                val actual = patterns.filterValues { it.containsMatchIn(name) }.keys.toList()
+                assertEquals("$id: $name", listOfNotNull(expected), actual)
+            }
+        }
+    }
+
+    @Test
     fun routingEditedByHandOrSplitOverFilesIsNoTemplate() {
         val edited = HonkTemplates.text("gfw").replace("fallback:", "domain(example.com) -> direct\n    fallback:")
         assertNull(HonkRouting.of(config(edited)).template)
