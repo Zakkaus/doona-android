@@ -137,8 +137,15 @@ internal class ConfigSourceViewModel(
             val text = state.value.draft?.text ?: return@launchWork
             try {
                 NativeConfig(api).replace(source, text)
-                base = null
-                state.update { it.copy(applied = true, failure = null, failureMessage = null) }
+                if (state.value.diff === preview) {
+                    base = null
+                    state.update { it.copy(applied = true, failure = null, failureMessage = null) }
+                } else {
+                    // Back closed the diff before honk answered: the editor goes on over the file as it is now.
+                    val saved = NativeConfig(api).config().files.firstOrNull { it.path == path } ?: return@launchWork
+                    base = saved
+                    state.update { it.copy(edited = it.value.text != saved.content) }
+                }
             } catch (error: EngineException) {
                 if (error.code != ErrorCode.Busy) throw error
                 val head = NativeConfig(api).config()

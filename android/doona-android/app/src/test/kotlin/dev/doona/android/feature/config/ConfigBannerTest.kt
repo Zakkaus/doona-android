@@ -111,7 +111,7 @@ class ConfigBannerTest {
     }
 
     @Test
-    fun retryOnlyReadsAfterAWriteThatMayHaveMetAChange() {
+    fun retryAfterAConflictMakesTheNewFileAgain() {
         val capabilities = HonkFixtures.body("capabilities/db-store").replaceFirst("\"create\": true,", "\"create\": true, \"x-honk\": {\"create_include_in\": true},")
         honk.on("GET", "/api/v1/capabilities", 200, capabilities)
         honk.on("POST", SOURCES, 409, ERROR)
@@ -123,7 +123,20 @@ class ConfigBannerTest {
         assertTrue(written > 0)
         compose.runOnIdle { vm.retryWrite() }
         compose.waitForIdle()
-        assertEquals(written, posts())
+        assertTrue(posts() > written)
+    }
+
+    @Test
+    fun retryOnlyReadsAfterARemovalThatMayHaveLanded() {
+        honk.on("PUT", "/api/v1/config/sources/source-f1", 503, UNCONFIRMED)
+        val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined)
+        show {}
+        compose.runOnIdle { vm.retry() }
+        compose.runOnIdle { vm.removeFile(CN) }
+        assertEquals(ErrorCode.Unconfirmed, vm.writeFailure.value)
+        compose.runOnIdle { vm.retryWrite() }
+        compose.waitForIdle()
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
         assertEquals(null, vm.writeFailure.value)
     }
 
@@ -143,6 +156,7 @@ class ConfigBannerTest {
         const val PUT_CN = "/api/v1/config/sources/source-f4"
         const val SOURCES = "/api/v1/config/sources"
         const val ERROR = """{"error":{"code":"state_conflict","message":"no"},"request_id":"r1"}"""
+        const val UNCONFIRMED = """{"error":{"code":"unavailable","details":{"committed":true}}}"""
         const val TIMEOUT_MS = 5_000L
     }
 }

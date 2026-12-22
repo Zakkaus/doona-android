@@ -16,6 +16,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -216,6 +219,43 @@ class ConfigSourceViewModelTest {
         advanceUntilIdle()
         assertNull(vm.uiState.value.failure)
         assertFalse(vm.uiState.value.applied)
+    }
+
+    @Test
+    fun closingThePreviewBeforeTheWriteLandsLeavesTheEditorOverTheSavedFile() = runTest {
+        val vm = editor(StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        val text = RvSampleConfig.cn("media", wiki = true)
+        vm.onValueChange(TextFieldValue(text))
+        vm.review()
+        advanceUntilIdle()
+        val saved = "c".repeat(64)
+        honk.on("GET", "/api/v1/config", 200, configWith(text, saved))
+        vm.apply()
+        vm.closeDiff()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.applied)
+        assertFalse(vm.uiState.value.edited)
+        assertEquals(text, vm.uiState.value.value.text)
+
+        vm.onValueChange(TextFieldValue("$text# more\n"))
+        vm.review()
+        advanceUntilIdle()
+        vm.apply()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.applied)
+        assertEquals("\"$saved\"", honk.calls.last { it.method == "PUT" }.headers["If-Match"])
+    }
+
+    /** `GET /config` with [CN] holding [text] under the hash [sha256]. */
+    private fun configWith(text: String, sha256: String): String {
+        val config = Json.parseToJsonElement(HonkFixtures.body("config/rv-config")).jsonObject
+        val sources = config.getValue("sources").jsonArray.map { source ->
+            val fields = source.jsonObject
+            if (fields.getValue("path").jsonPrimitive.content != CN) return@map fields
+            JsonObject(fields + mapOf("content" to JsonPrimitive(text), "content_sha256" to JsonPrimitive(sha256)))
+        }
+        return JsonObject(config + ("sources" to JsonArray(sources))).toString()
     }
 
     private companion object {

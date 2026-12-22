@@ -12,7 +12,6 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkPolicyRead
-import dev.doona.android.feature.rereads
 import dev.doona.android.feature.subscriptions.needsHttpConsent
 import dev.doona.android.honk.HonkImportLimits
 import dev.doona.android.honk.HonkValidation
@@ -183,11 +182,11 @@ internal class ConfigOverviewViewModel(
     /** The write [writeFailure] is of, for 重試. */
     private var rewrite: () -> Unit = {}
 
-    /** 重試 of [writeFailure]: makes the write again, or only reads where it may have met a change. */
+    /** 重試 of [writeFailure]: makes the write again over the files as they are now, or only reads where it may have landed. */
     fun retryWrite() {
         val code = _writeFailure.value ?: return
         _writeFailure.value = null
-        if (code.rereads) retry() else rewrite()
+        if (code == ErrorCode.Unconfirmed) retry() else rewrite()
     }
 
     fun removeFile(path: String) {

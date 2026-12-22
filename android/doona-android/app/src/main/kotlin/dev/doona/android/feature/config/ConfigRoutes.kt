@@ -261,8 +261,10 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
 @Composable
 private fun discardBack(edited: Boolean, onBack: () -> Unit): () -> Unit {
     var asking by rememberSaveable { mutableStateOf(false) }
+    // A page restored without its edits has nothing to ask about.
+    LaunchedEffect(edited) { if (!edited) asking = false }
     BackHandler(enabled = edited && !asking) { asking = true }
-    DiscardSheet(asking, {
+    DiscardSheet(asking && edited, {
         asking = false
         onBack()
     }) { asking = false }
@@ -305,7 +307,8 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
     }
     // 重新載入 over a stale diff drops the draft, so it asks as Back from the editor does.
     var askingReload by rememberSaveable { mutableStateOf(false) }
-    DiscardSheet(askingReload, {
+    LaunchedEffect(ui.edited) { if (!ui.edited) askingReload = false }
+    DiscardSheet(askingReload && ui.edited, {
         askingReload = false
         viewModel.reload()
     }) { askingReload = false }
