@@ -8,14 +8,40 @@ import kotlinx.serialization.Serializable
  * geodata sources are configurable, [subscriptions] when honk has its state database. Fields the app has no use for are skipped.
  */
 @Serializable
-internal class RuntimeSettings(val geodata: GeoDataSettings? = null, val subscriptions: SubscriptionSettings? = null, val log: LogSettings? = null)
+internal class RuntimeSettings(
+    val geodata: GeoDataSettings? = null,
+    val subscriptions: SubscriptionSettings? = null,
+    val log: LogSettings? = null,
+    @SerialName("dns_log") val dnsLog: DnsLogSettings? = null,
+    val flows: FlowSettings? = null,
+    val recording: RecordingStates? = null,
+)
+
+/** How many queries honk's DNS log keeps. */
+@Serializable
+internal class DnsLogSettings(@SerialName("max_records") val maxRecords: Int)
+
+/** How many flows honk keeps, and for how long after one ends. */
+@Serializable
+internal class FlowSettings(@SerialName("max_flows") val maxFlows: Int, @SerialName("retention_seconds") val retentionSeconds: Int)
+
+@Serializable
+internal class RecordingStates(val flows: RecorderState, val logs: RecorderState, @SerialName("dns_log") val dnsLog: RecorderState)
+
+/** A recorder's `mode` (`auto`, `on`, `off`), whether the configuration allows it, and whether it records now. */
+@Serializable
+internal class RecorderState(val allowed: Boolean, val mode: String, val active: Boolean)
 
 /**
  * honk's log level; [levelVersion] names the override a `PATCH` set, which `If-Match` can require, and is null while the
  * level is the configuration's own.
  */
 @Serializable
-internal class LogSettings(val level: String? = null, @SerialName("level_version") val levelVersion: String? = null)
+internal class LogSettings(
+    val level: String? = null,
+    @SerialName("level_version") val levelVersion: String? = null,
+    @SerialName("buffered_records") val bufferedRecords: Int? = null,
+)
 
 /** honk's `HonkSubscriptionSettings`: whether honk fetches subscriptions on their intervals. */
 @Serializable

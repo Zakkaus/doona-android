@@ -63,6 +63,14 @@
     <string name="rv_diag_traffic_path">Traffic path</string>
     <string name="rv_diag_observation_coverage">Observation coverage</string>
     <string name="rv_diag_recording_settings">Recording settings</string>
+    <string name="rv_diag_recording_help">Automatic: records while you view, and stops about a minute after you finish viewing.\nOn: also keeps recording in the background when you are not viewing.\nReconnecting or reloading the configuration resets these settings to their defaults.</string>
+    <string name="rv_diag_recording_active">Recording</string>
+    <string name="rv_diag_recording_idle">Not recording</string>
+    <string name="rv_diag_recording_records">Records kept</string>
+    <string name="rv_diag_recording_retention">Time kept after completion</string>
+    <string name="rv_diag_recording_denied_flows">The current configuration does not allow recording flows, so it cannot be turned on.</string>
+    <string name="rv_diag_recording_denied_logs">The current configuration does not allow recording logs, so it cannot be turned on.</string>
+    <string name="rv_diag_recording_denied_dns">The current configuration does not allow recording DNS queries, so it cannot be turned on.</string>
     <string name="rv_diag_re_evaluated">Re-evaluated</string>
     <string name="rv_diag_complete">Complete</string>
     <string name="rv_diag_partial">Partial</string>

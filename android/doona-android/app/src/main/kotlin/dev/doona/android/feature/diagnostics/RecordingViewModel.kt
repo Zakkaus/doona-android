@@ -1,0 +1,64 @@
+package dev.doona.android.feature.diagnostics
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.errorCode
+import dev.doona.android.feature.model.RvRecording
+import dev.doona.android.feature.model.RvRecordingWrite
+import dev.doona.android.honk.NativeSettings
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What 記錄設定 has read, as [DiagReadState] says it, and the write honk did not take. */
+internal data class RecordingState(
+    val value: RvRecording? = null,
+    val failure: ErrorCode? = null,
+    val answered: Boolean = false,
+    val writeFailure: Pair<RvRecordingWrite, ErrorCode>? = null,
+)
+
+/** 記錄設定 over honk's runtime settings: a write goes to honk, one at a time, and the page shows what honk replied. */
+internal class RecordingViewModel(private val honk: NativeSettings, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
+    private val state = MutableStateFlow(RecordingState())
+    val uiState: StateFlow<RecordingState> = state.asStateFlow()
+    private var reading: Job? = null
+    private var writing: Job? = null
+
+    fun load() {
+        // The write's reply is newer than anything a read started now would give.
+        if (writing?.isActive == true) return
+        reading?.cancel()
+        reading = viewModelScope.launch {
+            val answer = withContext(io) { runCatching { honk.recording() } }
+            state.update { s ->
+                val (shown, code) = diagAnswer(s.value?.let { Result.success(it) to s.failure }, answer)
+                RecordingState(shown.getOrNull(), code ?: shown.exceptionOrNull()?.errorCode(), answered = true)
+            }
+        }
+    }
+
+    fun write(write: RvRecordingWrite) {
+        if (writing?.isActive == true) return
+        reading?.cancel()
+        state.update { it.copy(writeFailure = null) }
+        writing = viewModelScope.launch {
+            val answer = withContext(io) { runCatching { honk.setRecording(write) } }
+            state.update { s -> answer.fold({ RecordingState(it, answered = true) }, { s.copy(writeFailure = write to it.errorCode()) }) }
+        }
+    }
+
+    companion object {
+        fun factory(honk: NativeSettings): ViewModelProvider.Factory = viewModelFactory { initializer { RecordingViewModel(honk) } }
+    }
+}

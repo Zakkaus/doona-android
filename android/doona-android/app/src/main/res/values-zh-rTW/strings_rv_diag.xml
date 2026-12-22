@@ -63,6 +63,14 @@
     <string name="rv_diag_traffic_path">流量路徑</string>
     <string name="rv_diag_observation_coverage">觀測涵蓋範圍</string>
     <string name="rv_diag_recording_settings">記錄設定</string>
+    <string name="rv_diag_recording_help">自動：查看時記錄，看完約一分鐘後停止。\n開啟：沒有查看時，也在背景持續記錄。\n重新連線或重新載入組態後，恢復預設值。</string>
+    <string name="rv_diag_recording_active">記錄中</string>
+    <string name="rv_diag_recording_idle">未記錄</string>
+    <string name="rv_diag_recording_records">保留筆數</string>
+    <string name="rv_diag_recording_retention">完成後保留時間</string>
+    <string name="rv_diag_recording_denied_flows">目前的組態不允許記錄流程，無法開啟。</string>
+    <string name="rv_diag_recording_denied_logs">目前的組態不允許記錄日誌，無法開啟。</string>
+    <string name="rv_diag_recording_denied_dns">目前的組態不允許記錄 DNS 查詢，無法開啟。</string>
     <string name="rv_diag_re_evaluated">重新評估</string>
     <string name="rv_diag_complete">完整</string>
     <string name="rv_diag_partial">不完整</string>

@@ -10,6 +10,12 @@ import dev.doona.android.feature.model.RvGeoOrigin
 import dev.doona.android.feature.model.RvGeoRoute
 import dev.doona.android.feature.model.RvGeoSources
 import dev.doona.android.feature.model.RvGeoUpdate
+import dev.doona.android.feature.model.RvRecorder
+import dev.doona.android.feature.model.RvRecorderKind
+import dev.doona.android.feature.model.RvRecording
+import dev.doona.android.feature.model.RvRecordingLimit
+import dev.doona.android.feature.model.RvRecordingMode
+import dev.doona.android.feature.model.RvRecordingWrite
 import dev.doona.android.feature.settings.RvLogLevel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -28,7 +34,7 @@ import kotlin.time.Duration
 /**
  * honk's GeoIP/GeoSite data and its runtime settings through the native API, decoded into honk's own types
  * ([dev.doona.android.honk]) and mapped to the pages' models: the loaded data and its update
- * (`/geodata`), the automatic update schedule and the log level (`/runtime/settings`). honk downloads and verifies;
+ * (`/geodata`), the automatic update schedule, the log level and the recording settings (`/runtime/settings`). honk downloads and verifies;
  * the Android host schedules checks while a tunnel runs. Blocking API calls belong on `Dispatchers.IO`.
  */
 internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChanged: () -> Unit = {}, private val zone: () -> ZoneId = ZoneId::systemDefault) {
@@ -237,6 +243,49 @@ internal class NativeSettings(val api: NativeApi, private val onGeoScheduleChang
         val headers = ifMatch?.let { mapOf("If-Match" to "\"$it\"") }.orEmpty()
         val reply = api.expect("PATCH", SETTINGS, body, ErrorCode.Conflict, headers)
         return nativeJson.decodeFromString(RuntimeSettings.serializer(), reply).log?.levelVersion
+    }
+
+    fun recording(): RvRecording = settings().toRecording()
+
+    /** Sends [write] and returns the recording settings honk replies with. */
+    fun setRecording(write: RvRecordingWrite): RvRecording {
+        val body = buildJsonObject {
+            when (write) {
+                is RvRecordingWrite.Mode -> {
+                    val field = when (write.recorder) {
+                        RvRecorderKind.Flows -> "record_flows"
+                        RvRecorderKind.Logs -> "record_logs"
+                        RvRecorderKind.Dns -> "record_dns_log"
+                    }
+                    put(field, write.mode.name.lowercase())
+                }
+
+                is RvRecordingWrite.Limit -> {
+                    val (section, field) = when (write.limit) {
+                        RvRecordingLimit.FlowRecords -> "flows" to "max_flows"
+                        RvRecordingLimit.Retention -> "flows" to "retention_seconds"
+                        RvRecordingLimit.LogRecords -> "log" to "buffered_records"
+                        RvRecordingLimit.DnsRecords -> "dns_log" to "max_records"
+                    }
+                    putJsonObject(section) { put(field, write.value) }
+                }
+            }
+        }
+        val reply = api.expect("PATCH", SETTINGS, body.toString(), ErrorCode.Busy)
+        return nativeJson.decodeFromString(RuntimeSettings.serializer(), reply).toRecording()
+    }
+
+    private fun RuntimeSettings.toRecording(): RvRecording {
+        val states = checkNotNull(recording)
+        val flowLimits = checkNotNull(flows)
+        fun recorder(state: RecorderState, records: Int) =
+            RvRecorder(state.allowed, RvRecordingMode.entries.first { it.name.lowercase() == state.mode }, state.active, records)
+        return RvRecording(
+            flows = recorder(states.flows, flowLimits.maxFlows),
+            logs = recorder(states.logs, checkNotNull(log?.bufferedRecords)),
+            dns = recorder(states.dnsLog, checkNotNull(dnsLog).maxRecords),
+            retentionSeconds = flowLimits.retentionSeconds,
+        )
     }
 
     private fun patch(body: JsonObject, conflict: ErrorCode = ErrorCode.Busy) {
