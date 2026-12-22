@@ -148,8 +148,7 @@ internal fun RvSettingsRow(
  * two-line 82 dp one: a value, as Revolut's Appearance rows show Theme over "Light - Glass" (§13.3), or what the row
  * leads to. A row of a plain list (the licences) has no [icon], so its text starts on the card's padding, as DNS's 自訂.
  * A title that is honk text (a skipped declaration) is [code], highlighted as all honk text is ([RvCodeText]), and takes
- * [titleLines] as many lines as it needs, with [titleWhole]: what the user looks for in the file is the text, so it is never cut. A [mark]
- * (a status chip, 使用中) stands before the chevron. [titleKeepWords] and [subtitleKeepWords] false for a name or an
+ * [titleLines] as many lines as it needs, with [titleWhole]: what the user looks for in the file is the text, so it is never cut. [titleKeepWords] and [subtitleKeepWords] false for a name or an
  * identifier (a file's path: [RvText]'s `keepWords`).
  */
 @Composable
@@ -160,7 +159,6 @@ internal fun RvSettingsNavRow(
     subtitle: String? = null,
     code: Boolean = false,
     titleLines: Int = RV_ROW_TITLE_LINES,
-    mark: (@Composable () -> Unit)? = null,
     titleKeepWords: Boolean = true,
     subtitleKeepWords: Boolean = true,
     titleWhole: RvWhole? = null,
@@ -181,7 +179,7 @@ internal fun RvSettingsNavRow(
         remove = remove,
         removeLabel = removeLabel,
     ) {
-        RvNavEnd(mark)
+        RvNavEnd()
     }
 }
 

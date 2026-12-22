@@ -15,7 +15,6 @@ import dev.doona.android.data.settings.ThemeAppearance
 import dev.doona.android.data.settings.ThemeMode
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvAccentColors
-import dev.doona.android.designsystem.theme.DoonaTheme
 import dev.doona.android.testing.seedColorScheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** The activity's theme gives RV parts and the old pages one scheme, light or dark as asked; a change keeps every page's state. */
+/** The activity's theme gives RV parts and Material's plumbing one scheme, light or dark as asked; a change keeps every page's state. */
 @RunWith(AndroidJUnit4::class)
 class AppThemeTest {
     @get:Rule
@@ -51,7 +50,7 @@ class AppThemeTest {
         store(ThemeMode.Light)
         val pages = mutableListOf<Any>()
         var rvDark: Boolean? = null
-        var oldDark: Boolean? = null
+        var materialDark: Boolean? = null
         var page: Color? = null
         var card: Color? = null
         var secondaryContainer: Color? = null
@@ -63,7 +62,7 @@ class AppThemeTest {
                 Box(Modifier.fillMaxSize())
                 pages += remember { Any() }
                 rvDark = Rv.colors.dark
-                oldDark = DoonaTheme.colors.page == Rv.colors.page && Rv.colors.dark
+                materialDark = MaterialTheme.colorScheme.surfaceContainerLowest == Rv.colors.page && Rv.colors.dark
                 page = Rv.colors.page
                 card = Rv.colors.card
                 secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
@@ -82,7 +81,7 @@ class AppThemeTest {
         store(ThemeMode.Dark, ThemeAccent.Orange)
         compose.waitUntil(WAIT_MS) { rvDark == true }
         compose.waitForIdle()
-        assertEquals("both layers take the new look together", true, oldDark)
+        assertEquals("both layers take the new look together", true, materialDark)
         assertSame("the page under the theme is the same one", pages.first(), pages.last())
         assertEquals("深色's card stands above the page, with no rim", true, card != page && cardRim == null)
         store(ThemeMode.Black, ThemeAccent.Orange)
@@ -94,27 +93,24 @@ class AppThemeTest {
     }
 
     @Test
-    fun lightDrawsRvAndTheOldPagesFromOneScheme() = check(dark = false)
+    fun lightDrawsRvAndMaterialFromOneScheme() = check(dark = false)
 
     @Test
-    fun darkDrawsRvAndTheOldPagesFromOneScheme() = check(dark = true)
+    fun darkDrawsRvAndMaterialFromOneScheme() = check(dark = true)
 
     private fun check(dark: Boolean) {
         var rvPage = 0uL
-        var oldPage = 0uL
         var materialPage = 0uL
         var rvDark: Boolean? = null
         compose.setContent {
             AppTheme(dark = dark) {
                 rvPage = Rv.colors.page.value
                 rvDark = Rv.colors.dark
-                oldPage = DoonaTheme.colors.page.value
                 materialPage = (if (dark) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow).value
             }
         }
         compose.waitForIdle()
         assertEquals(dark, rvDark)
-        assertEquals("the old pages' page colour is RV's", rvPage, oldPage)
         assertEquals("Material's plumbing has the same scheme", rvPage, materialPage)
     }
 

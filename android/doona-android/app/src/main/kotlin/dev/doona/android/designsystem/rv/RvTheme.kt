@@ -372,6 +372,6 @@ private const val CJK_START = 0x2E80
 
 /**
  * The value pill's step for a name in a chart's chip: [RvType.pill] without tabular figures, which would widen the hyphen
- * of `hk-01`. A variant of a role, not a role, so the production theme has no twin of it.
+ * of `hk-01`. A variant of a role, not a role.
  */
 internal val RvType.pillName: TextStyle get() = pill.copy(fontFeatureSettings = null)

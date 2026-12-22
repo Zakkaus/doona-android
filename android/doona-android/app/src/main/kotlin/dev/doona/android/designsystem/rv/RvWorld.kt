@@ -9,14 +9,13 @@ internal class RvCountry(val code: String, val rings: String)
 
 /**
  * The world without Antarctica in the Miller projection, on a plane [WIDTH] units wide and [HEIGHT] high that spans
- * 180 degrees west to east and [NORTH] to [SOUTH] degrees of latitude. Coordinates are whole units. France is only
+ * 180 degrees west to east and [NORTH] to -56 degrees of latitude. Coordinates are whole units. France is only
  * metropolitan France, and no land crosses the antimeridian (tools/rv_world.py).
  */
 internal object RvWorld {
     const val WIDTH = 1000f
     const val HEIGHT = 493f
     const val NORTH = 84f
-    const val SOUTH = -56f
 
     val countries = listOf(
         RvCountry("AE", "eg@sNM?KH?AACB?ACDIP@"),

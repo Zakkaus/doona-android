@@ -206,9 +206,6 @@ internal object RvMotion {
     const val BUSY_MS = 1_000
     const val BUSY_STILL = 0.5f
 
-    /** The old shell's busy spinner turns once in this period. */
-    const val SPINNER_MS = 1_000
-
     /** A long press opens after about 500 ms (measured), or later if the user set a longer delay. */
     const val LONG_PRESS_MS = 500L
 

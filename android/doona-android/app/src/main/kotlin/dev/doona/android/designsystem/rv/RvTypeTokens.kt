@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import dev.doona.android.R
 
-// The sample's type scale and fonts, measured as RvTokens.kt's values (~/code/doona-v1/rv-spec.md). RvTheme.kt builds
+// The sample's type scale and fonts, measured as RvTokens.kt's values. RvTheme.kt builds
 // the roles of RvType from them; the screens read the roles.
 
 /** One step of the type scale: size and line height in sp, weight, display or text cut. */

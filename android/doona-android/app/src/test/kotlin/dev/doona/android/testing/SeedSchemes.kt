@@ -10,7 +10,8 @@ import com.google.android.material.color.utilities.DynamicColor
 import com.google.android.material.color.utilities.Hct
 import com.google.android.material.color.utilities.MaterialDynamicColors
 import com.google.android.material.color.utilities.SchemeTonalSpot
-import dev.doona.android.designsystem.theme.DoonaColors
+import dev.doona.android.designsystem.rv.RvColors
+import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.theme.DoonaTheme
 
 /** Wallpaper colours that stand in for dynamic colour, which Robolectric lacks (a copy of the prototype's, with more seeds). */
@@ -90,8 +91,8 @@ fun seedColorScheme(seed: Int, dark: Boolean): ColorScheme {
 @Composable
 fun SeedTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val scheme = remember(dark) { seedColorScheme(Seed.Cyan.argb, dark) }
-    DoonaTheme(dark, scheme, content)
+    RvTheme(scheme, dark) { DoonaTheme(scheme, content) }
 }
 
 /** The colour roles of [seed]'s scheme, light or [dark], for checks that need no composition. */
-fun seedColors(dark: Boolean, seed: Seed = Seed.Cyan) = DoonaColors(seedColorScheme(seed.argb, dark), dark)
+internal fun seedColors(dark: Boolean, seed: Seed = Seed.Cyan) = RvColors(seedColorScheme(seed.argb, dark), dark)

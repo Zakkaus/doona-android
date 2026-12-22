@@ -123,9 +123,8 @@ internal fun RvSpanText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
-    overflow: TextOverflow = TextOverflow.Clip,
 ) {
-    BasicText(text, modifier, style, overflow = overflow, maxLines = maxLines)
+    BasicText(text, modifier, style, maxLines = maxLines)
 }
 
 /**

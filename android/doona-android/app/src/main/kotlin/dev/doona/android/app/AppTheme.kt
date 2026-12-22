@@ -48,17 +48,16 @@ internal fun AppTheme(settings: AppSettings, content: @Composable () -> Unit) {
         val scheme = remember(context, look, lookDark) {
             rvColorScheme(look.accent, lookDark, look.mode == RvThemeMode.Black) { rvSystemScheme(context, lookDark) }
         }
-        RvTheme(scheme, lookDark) { DoonaTheme(lookDark, scheme, content) }
+        RvTheme(scheme, lookDark) { DoonaTheme(scheme, content) }
     }
 }
 
 /**
  * RV's tokens on the system scheme (the wallpaper's on Android 12 and later), light or dark as [dark] says, with no
- * stored choice. The parts not yet ported read [DoonaTheme], which gets the same scheme in both, so both draw in one
- * palette (plan §2.5); RV parts read only `Rv`.
+ * stored choice. Material's plumbing ([DoonaTheme]) gets the same scheme; RV parts read only `Rv`.
  */
 @Composable
 internal fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val scheme = rvSystemScheme(dark)
-    RvTheme(scheme, dark) { DoonaTheme(dark, scheme, content) }
+    RvTheme(scheme, dark) { DoonaTheme(scheme, content) }
 }

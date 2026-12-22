@@ -62,7 +62,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
@@ -227,7 +226,6 @@ internal fun RvSearchPill(
     modifier: Modifier = Modifier,
     glass: RvGlass? = null,
     hint: String = stringResource(R.string.rv_search_nodes),
-    enabled: Boolean = true,
 ) {
     val target = if (glass != null) Modifier.rvSharedSearch().minimumInteractiveComponentSize() else Modifier
     Row(
@@ -235,7 +233,6 @@ internal fun RvSearchPill(
             .then(target)
             .height(RvChrome.control)
             .rvPress(CircleShape, Role.Button, onClick, fill = Modifier.rvControl(glass, CircleShape))
-            .semantics { if (!enabled) disabled() }
             .padding(start = RvChrome.searchInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RvChrome.searchInset),

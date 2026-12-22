@@ -3,8 +3,7 @@ package dev.doona.android.designsystem.rv
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// Raw values of the Revolut sample, measured from the store shots at a 412 dp screen (~/code/doona-v1/rv-spec.md, with
-// the shot each one comes from). Only RvTheme.kt and the components read them; the screen reads the roles.
+// Raw values of the Revolut sample, measured from the store shots at a 412 dp screen. Only RvTheme.kt and the components read them; the screen reads the roles.
 
 internal object RvSpace {
     val gutter = 16.dp
@@ -183,10 +182,12 @@ internal object RvSize {
     val seeAll = rowOneLine
     val touch = 48.dp
 
+    /** Windows shorter than this are too short for a full head: Material's compact height. */
+    val compactHeight = 480.dp
+
     /** A list's remove mark (owner question 2026-11-26, A and B): a filled disc at a row's start, or a disc at its end. */
     val removeDisc = 24.dp
     val removeGlyph = 18.dp
-    val navGlyph = 24.dp
     val progress = 5.dp
 
     /** A busy bar ([RvBusy]) in a row's trailing slot or in a round action's disc: a glyph's width. */

@@ -2,6 +2,7 @@ package dev.doona.android.feature.subscriptions
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.designsystem.theme.DoonaTheme
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
@@ -407,7 +409,7 @@ class AppRvSubsShotTest {
         ) {
             Add(Answer.Harbor, access, remember { access.prompt.map { it != null } })
             // The sheet over the page, as AppSheets draws it under MainActivity's AppTheme.
-            DoonaTheme { LocalNetworkPrompts(remember { LocalNetworkHost(access, request = {}, openSettings = {}) }) }
+            DoonaTheme(rvSystemScheme(isSystemInDarkTheme())) { LocalNetworkPrompts(remember { LocalNetworkHost(access, request = {}, openSettings = {}) }) }
         }
     }
 

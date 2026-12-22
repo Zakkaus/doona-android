@@ -116,13 +116,12 @@ internal class RvRowRemove(val onRemove: (() -> Unit)?)
 
 /**
  * Every 新增 X entry (owner 2026-11-26: one add component for list cards): a list row like its siblings,
- * the plus on the card's disc in the leading visual's place, the label, and the chevron; a tap opens the add form. A
- * [subtitle] says what adding takes, under the label.
+ * the plus on the card's disc in the leading visual's place, the label, and the chevron; a tap opens the add form.
  */
 @Composable
-internal fun RvAddRow(label: String, onClick: (() -> Unit)?, subtitle: String? = null) {
+internal fun RvAddRow(label: String, onClick: (() -> Unit)?) {
     val modifier = Modifier.testTag(RvEditPart.ADD)
-    RvRow({ RvIconDisc(R.drawable.rv_sym_add) }, label, subtitle, modifier, onClick = onClick, enabled = onClick != null) {
+    RvRow({ RvIconDisc(R.drawable.rv_sym_add) }, label, null, modifier, onClick = onClick, enabled = onClick != null) {
         if (onClick != null) RvChevron()
     }
 }

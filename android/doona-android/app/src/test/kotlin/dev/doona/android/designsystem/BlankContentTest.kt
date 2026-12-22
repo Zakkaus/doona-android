@@ -14,7 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.doona.android.designsystem.theme.DoonaTheme
+import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.testing.PhoneFrame
 import dev.doona.android.testing.SeedTheme
 import dev.doona.android.testing.colours
@@ -51,7 +51,7 @@ class BlankContentTest {
 
     @Test
     fun anEmptyPageInThePhoneFrameShowsNoContent() {
-        val image = capture { Box(Modifier.fillMaxSize().background(DoonaTheme.colors.page)) }
+        val image = capture { Box(Modifier.fillMaxSize().background(Rv.colors.page)) }
         assertTrue("the whole capture has ${image.colours()} colours: the frame's clock and handle", image.colours() > 2)
         assertFalse("content ink ${image.contentInk(density)}", image.showsContent(density))
     }
@@ -59,7 +59,7 @@ class BlankContentTest {
     @Test
     fun aPageWithATitleShowsContent() {
         val image = capture {
-            Box(Modifier.fillMaxSize().background(DoonaTheme.colors.page).padding(top = 80.dp, start = 16.dp)) { Text("Title", color = DoonaTheme.colors.text, fontSize = TITLE_SIZE) }
+            Box(Modifier.fillMaxSize().background(Rv.colors.page).padding(top = 80.dp, start = 16.dp)) { Text("Title", color = Rv.colors.text, fontSize = TITLE_SIZE) }
         }
         assertTrue("content ink ${image.contentInk(density)}", image.showsContent(density))
     }

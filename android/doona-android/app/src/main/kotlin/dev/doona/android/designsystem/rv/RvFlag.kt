@@ -32,11 +32,11 @@ import dev.doona.android.flags.flagResource
  * A country's flag as a disc of [size], wherever the sample draws one: HatScripts' circle-flags for [code] (ISO 3166
  * alpha-2, either case) with a 1 dp ring of black 8 % in light or white 10 % in dark (X-18). A code without artwork, or
  * none, gets the fallback disc with the code on it. The [current] node's flag carries a check badge at its bottom end,
- * so the current node is never marked by tint alone; its ring takes [ring], the colour the flag sits on. It grows in and
+ * so the current node is never marked by tint alone; its ring takes the card's colour. It grows in and
  * shrinks out over [RvMotion.FADE_MS] as the current node changes.
  */
 @Composable
-internal fun RvFlag(code: String?, size: Dp, modifier: Modifier = Modifier, current: Boolean = false, ring: Color = Rv.colors.card) {
+internal fun RvFlag(code: String?, size: Dp, modifier: Modifier = Modifier, current: Boolean = false) {
     val colors = Rv.colors
     val art = code?.let(::flagResource)
     Box(modifier.size(size).testTag(RvRowPart.FLAG)) {
@@ -49,7 +49,7 @@ internal fun RvFlag(code: String?, size: Dp, modifier: Modifier = Modifier, curr
                 RvText(code?.uppercase() ?: RV_NO_VALUE, Rv.type.flagCode, color = colors.textSecondary)
             }
         }
-        RvCurrentMark(current, ring)
+        RvCurrentMark(current, colors.card)
     }
 }
 

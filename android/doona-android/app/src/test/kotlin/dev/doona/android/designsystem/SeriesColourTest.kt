@@ -2,7 +2,7 @@ package dev.doona.android.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import dev.doona.android.designsystem.theme.DoonaColors
+import dev.doona.android.designsystem.rv.RvColors
 import dev.doona.android.testing.Seed
 import dev.doona.android.testing.seedColors
 import org.junit.Assert.assertTrue
@@ -15,7 +15,7 @@ import kotlin.math.sqrt
  * connected, fair, failed and untested), and not near each other, or a legend reads as a status.
  */
 class SeriesColourTest {
-    private class Theme(val name: String, val c: DoonaColors) {
+    private class Theme(val name: String, val c: RvColors) {
         val statuses = mapOf("good" to c.good, "fair" to c.fair, "slow" to c.slow, "neutral" to c.textSecondary)
         val series = mapOf("download" to c.down.line, "upload" to c.up.line)
     }

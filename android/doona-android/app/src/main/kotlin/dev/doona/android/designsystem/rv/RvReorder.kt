@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -45,7 +44,6 @@ import dev.doona.android.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * Drag to reorder (brief rv-gestures G4) for a keyed `Column` of [RvRow]s inside an [RvCard] on a `verticalScroll` page.
@@ -195,13 +193,11 @@ internal class RvReorderState(
         if (scrolling?.isActive != true && edgeSpeed() != 0f) scrolling = scope.launch { autoScroll() }
     }
 
-    /** The finger let go: the row lands. True when it lands where it was lifted, having barely moved (a long press). */
-    fun release(slop: Float): Boolean {
-        if (phase != Phase.Held) return false
+    /** The finger let go: the row lands. */
+    fun release() {
+        if (phase != Phase.Held) return
         haptic.performHapticFeedback(if (to != from) HapticFeedbackType.Confirm else HapticFeedbackType.GestureEnd)
-        val still = to == from && abs(travel) <= slop
         land(travel + (scroll.value - scroll0), velocity.calculateVelocity())
-        return still
     }
 
     /** TalkBack's 上移 ([by] -1) or 下移 (1): the row and its neighbour trade places, then [onMove] reports it. */
@@ -351,15 +347,12 @@ internal fun rememberRvReorderState(scroll: ScrollState, count: Int, onMove: (fr
 internal fun Modifier.rvReorderViewport(state: RvReorderState): Modifier = onPlaced { state.viewport = it }
 
 /**
- * Makes the row at [index] reorderable (see [RvReorderState]). [actions] offers 上移 and 下移 to TalkBack; a page that
- * gives the row a long-press menu puts [rvReorderMenu] in it instead and passes false, since the menu offers its items.
- * Such a row takes no `onLongClick` of its own: a long press lifts it, and [onHold] runs when it is let go where it
- * was, without moving, which is where that page opens the menu.
+ * Makes the row at [index] reorderable (see [RvReorderState]), and offers 上移 and 下移 to TalkBack. Such a row takes no
+ * `onLongClick` of its own: a long press lifts it.
  */
 @Composable
-internal fun Modifier.rvReorder(state: RvReorderState, index: Int, actions: Boolean = true, onHold: (() -> Unit)? = null): Modifier {
-    val items = if (actions) rvReorderMenu(state, index) else emptyList()
-    val hold by rememberUpdatedState(onHold)
+internal fun Modifier.rvReorder(state: RvReorderState, index: Int): Modifier {
+    val items = rvReorderMenu(state, index)
     val radius = Rv.cardRadius
     val shape = remember(radius) { RoundedCornerShape(radius) }
     val lifted = if (state.lifted(index)) {
@@ -380,7 +373,7 @@ internal fun Modifier.rvReorder(state: RvReorderState, index: Int, actions: Bool
         }
     }
     return onPlaced { state.place(index, it) }
-        .pointerInput(state, index) { reorder(state, index) { hold?.invoke() } }
+        .pointerInput(state, index) { reorder(state, index) }
         .then(announce)
         .zIndex(if (state.moving(index)) LIFTED_Z else 0f)
         .graphicsLayer { translationY = state.offset(index) }
@@ -399,7 +392,7 @@ internal fun rvReorderMenu(state: RvReorderState, index: Int): List<RvMenuItem> 
 }
 
 /** One touch on a row: a catch of a landing row, or a long press that lifts this one; then the finger carries it. */
-private suspend fun PointerInputScope.reorder(state: RvReorderState, index: Int, hold: () -> Unit) = awaitEachGesture {
+private suspend fun PointerInputScope.reorder(state: RvReorderState, index: Int) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     val caught = state.catch(index, down.position.y, down.uptimeMillis)
     if (!caught) {
@@ -409,14 +402,12 @@ private suspend fun PointerInputScope.reorder(state: RvReorderState, index: Int,
         val ended = withTimeoutOrNull(wait) { awaitHoldEnd(down, viewConfiguration.touchSlop) { at = it } }
         if (ended != null || !state.lift(index, at.position.y, at.uptimeMillis)) return@awaitEachGesture
     }
-    val still = try {
+    try {
         follow(state, index, down.id)
-        state.release(viewConfiguration.touchSlop)
     } finally {
-        // A gesture cancelled while it holds the row still lets it land; after a release this does nothing.
-        state.release(viewConfiguration.touchSlop)
+        // A gesture cancelled while it holds the row still lets it land.
+        state.release()
     }
-    if (still && !caught) hold()
 }
 
 /** Returns when the finger lifts or moves past [slop] before the long press; [last] keeps its latest position. */

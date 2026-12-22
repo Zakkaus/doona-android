@@ -48,8 +48,7 @@ import kotlin.math.roundToInt
  * [RvMotion.ITEM_OUT_MS] and an arriving one's only after that, so text never sits over text. When the rows that stay
  * change order, each moves to its new place ([rvMoves]). The gap next to a row grows and shrinks with it, so a row coming
  * or going never leaves a gap behind or doubles one: put the rows' gap here, not in the parent's arrangement. A row
- * leaving takes no touch ([rvNoTouch]), and is drawn with the item it last had. [empty], if
- * given, stands in for the rows while there are none, and comes and goes as a row does. The rows shown first stand at
+ * leaving takes no touch ([rvNoTouch]), and is drawn with the item it last had. The rows shown first stand at
  * rest, so a page opens and renders as it always did; at animator scale 0 every change is immediate.
  *
  * Rows the user drags into a new order ([reorder], each row's content taking [rvReorder]) take that order in the frame
@@ -66,7 +65,6 @@ internal fun <T> RvItems(
     items: List<T>,
     key: (T) -> Any,
     gap: Dp = RvSpace.none,
-    empty: (@Composable () -> Unit)? = null,
     reorder: RvReorderState? = null,
     window: RvRowWindow? = null,
     folds: Set<Any>? = null,
@@ -74,7 +72,7 @@ internal fun <T> RvItems(
 ) {
     require(window == null || gap == RvSpace.none) { "a long list's rows have no gap" }
     val motion = Rv.motion
-    val list = remember { RvItemList(items, key, empty != null, folds) }
+    val list = remember { RvItemList(items, key, folds) }
     val windowed = remember(window) { window?.let { RvWindowedRows(it, list) } }
     if (windowed != null) {
         remember(items, windowed) { items.map(key).also(windowed.window::holds) }
@@ -87,7 +85,7 @@ internal fun <T> RvItems(
         }
     }
     // Rows come and go after the frame that saw the change, never while composing; a row's own data is the latest.
-    LaunchedEffect(items, empty != null, folds) { list.see(items, key, empty != null, windowed, folds) }
+    LaunchedEffect(items, folds) { list.see(items, key, windowed, folds) }
     val latest = items.associateBy(key)
     val keys = if (reorder == null) emptyList() else items.map(key)
     val places = keys.withIndex().associate { it.value to it.index }
@@ -117,12 +115,8 @@ internal fun <T> RvItems(
                     }
                     val seen = if (windowed == null) Modifier else Modifier.layoutId(row).onFocusChanged { row.focused = it.hasFocus }
                     Box(seen.zIndex(if (lifted) LIFTED_Z else 0f).rvMoves(reordered).rvReveal({ list.share(row) }, { list.alpha(row) }).rvNoTouch(!row.shown)) {
-                        if (row.key === RvItemList.EMPTY) {
-                            empty?.invoke()
-                        } else {
-                            @Suppress("UNCHECKED_CAST")
-                            content(latest[row.key] ?: row.item as T)
-                        }
+                        @Suppress("UNCHECKED_CAST")
+                        content(latest[row.key] ?: row.item as T)
                     }
                 }
             }
@@ -275,11 +269,10 @@ internal class RvItemRow(val key: Any, var item: Any?, shown: Boolean, val order
 
 /** The rows [RvItems] shows for the last list it saw: those in it, in its order, and those leaving, where they stood. */
 @Stable
-internal class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean, private var folds: Set<Any>?) {
+internal class RvItemList<T>(items: List<T>, key: (T) -> Any, private var folds: Set<Any>?) {
     private var seen: List<T> = items
-    private var seenEmpty = empty
 
-    var rows by mutableStateOf(keys(items, key, empty).mapIndexed { i, k -> RvItemRow(k, items.getOrNull(i), true, 0, 1f) })
+    var rows by mutableStateOf(items.map(key).mapIndexed { i, k -> RvItemRow(k, items.getOrNull(i), true, 0, 1f) })
         private set
 
     /** Whether the last change moved rows that stayed. */
@@ -314,14 +307,13 @@ internal class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean, pr
         changes++
     }
 
-    fun see(items: List<T>, key: (T) -> Any, empty: Boolean, window: RvWindowedRows?, folds: Set<Any>?) {
+    fun see(items: List<T>, key: (T) -> Any, window: RvWindowedRows?, folds: Set<Any>?) {
         val folded = this.folds
         this.folds = folds
-        if (items == seen && empty == seenEmpty) return
+        if (items == seen) return
         land()
         seen = items
-        seenEmpty = empty
-        val keys = keys(items, key, empty)
+        val keys = items.map(key)
         val now = keys.toSet()
         val before = rows
         val byKey = before.associateBy { it.key }
@@ -359,12 +351,5 @@ internal class RvItemList<T>(items: List<T>, key: (T) -> Any, empty: Boolean, pr
     /** Takes [row] out once it has gone, unless it came back meanwhile. */
     fun drop(row: RvItemRow) {
         if (!row.shown) rows = rows - row
-    }
-
-    private fun keys(items: List<T>, key: (T) -> Any, empty: Boolean): List<Any> = if (items.isEmpty() && empty) listOf(EMPTY) else items.map(key)
-
-    companion object {
-        /** The key of the stand-in shown while there are no rows. */
-        val EMPTY = Any()
     }
 }

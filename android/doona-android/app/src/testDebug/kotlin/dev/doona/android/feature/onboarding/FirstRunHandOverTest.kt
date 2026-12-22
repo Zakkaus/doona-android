@@ -148,7 +148,7 @@ class FirstRunHandOverTest {
     private fun show(activity: @Composable () -> Unit) {
         compose.rvContent(dark = false) {
             val model = remember { FirstRunViewModel(engine, honk, imports, flowOf(false), Dispatchers.Unconfined) }
-            DoonaTheme(false, seedColorScheme(Seed.Cyan.argb, false)) {
+            DoonaTheme(seedColorScheme(Seed.Cyan.argb, false)) {
                 if (!covered) FirstRunGate(model, onAdd = {}, onPasteLinks = {}, onDismiss = {}, frame = { scroll, page -> WelcomeFrame({ welcomeTaps += it }, { false }, scroll, page) }, content = activity)
             }
         }

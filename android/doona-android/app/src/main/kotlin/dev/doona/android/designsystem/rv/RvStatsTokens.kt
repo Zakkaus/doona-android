@@ -2,8 +2,8 @@ package dev.doona.android.designsystem.rv
 
 import androidx.compose.ui.unit.dp
 
-// Raw values of the 統計 sample, after Revolut's Analytics page as measured on Android (plans/revolut-android-measured.md,
-// sections 2, 8 and 10.2) and the iOS study's §5 (plans/revolut-study.md). The page reads them through its components.
+// Raw values of the 統計 sample, after Revolut's Analytics page as measured on Android and the
+// iOS study. The page reads them through its components.
 
 internal object RvStatsSpace {
     /** From a card's figure block to its chart, and between a legend's lines. */

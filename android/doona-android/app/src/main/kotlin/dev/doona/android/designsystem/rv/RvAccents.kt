@@ -2,14 +2,12 @@ package dev.doona.android.designsystem.rv
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import dev.doona.android.R
-import dev.doona.android.designsystem.theme.DoonaTheme
 
 internal class RvAccent(@StringRes val name: Int, private val seed: Color) {
     private val lightScheme by lazy { tonalSpot(seed.toArgb(), false) }
@@ -80,10 +78,4 @@ internal fun rvSystemSchemes(): RvSchemes = RvSchemes(rvSystemScheme(false), rvS
 @Composable
 internal fun RvTheme(schemes: RvSchemes, dark: Boolean, accent: Int, content: @Composable () -> Unit) {
     RvTheme(schemes.scheme(dark, accent), dark, content)
-}
-
-/** RV's tokens on the scheme the old pages' [DoonaTheme] wears, for an RV page the app shows among the old ones. */
-@Composable
-internal fun RvOverDoona(content: @Composable () -> Unit) {
-    RvTheme(MaterialTheme.colorScheme, DoonaTheme.colors.dark, content)
 }

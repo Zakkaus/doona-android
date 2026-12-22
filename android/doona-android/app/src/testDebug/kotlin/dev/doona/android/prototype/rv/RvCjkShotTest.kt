@@ -3,8 +3,10 @@ package dev.doona.android.prototype.rv
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,11 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.font.FontWeight
+import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.RvText
 import dev.doona.android.designsystem.rv.RvTheme
-import dev.doona.android.designsystem.theme.DoonaTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +36,7 @@ class RvCjkShotTest {
 
     @Test
     fun regionalForms() = compose.rvShot("cjk-forms", dark = false) {
-        Column(Modifier.fillMaxWidth().windowInsetsPadding(DoonaTheme.insets).background(Rv.colors.card).padding(RvSpace.rowPadding)) {
+        Column(Modifier.fillMaxWidth().windowInsetsPadding(LocalFrameInsets.current ?: WindowInsets.systemBars).background(Rv.colors.card).padding(RvSpace.rowPadding)) {
             Sample("zh-TW")
             Sample("zh-CN")
         }
