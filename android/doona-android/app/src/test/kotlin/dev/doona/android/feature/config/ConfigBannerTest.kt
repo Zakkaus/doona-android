@@ -93,12 +93,13 @@ class ConfigBannerTest {
 
     @Test
     fun aRefusedReviewSaysItCouldNotApplyAndAFailedReadThatItCouldNotRead() {
-        val refused = """{"valid":false,"diagnostics":[{"level":"error","source_id":"candidate-0","span":null,"code":"x","message":"no"}]}"""
+        val refused = """{"valid":false,"diagnostics":[{"level":"error","source_id":"candidate-0","line":1,"column":1,"span":null,"code":"x","message":"no such group"}],"generation_id":"g","validated_at":"2026-08-15T10:00:00Z"}"""
         honk.on("POST", "/api/v1/config/validate", 200, refused)
         val vm = ConfigSourceViewModel(honk, CN, Dispatchers.Unconfined)
         show { ConfigSourceRoute(vm, {}, {}, {}) }
         compose.runOnIdle { vm.review() }
         compose.onNodeWithText(string(R.string.rv_config_apply_failed)).assertExists()
+        compose.onNodeWithText("no such group").assertExists()
         honk.on("GET", "/api/v1/config", 500, ERROR)
         compose.runOnIdle { vm.reload() }
         compose.waitForIdle()
