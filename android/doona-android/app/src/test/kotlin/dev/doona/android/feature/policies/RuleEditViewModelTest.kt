@@ -126,6 +126,7 @@ class RuleEditViewModelTest {
         advanceUntilIdle()
         assertNotNull(vm.uiState.value.writeFailure)
 
+        honk.calls.clear()
         honk.on("PUT", path, 202, HonkFixtures.body("config-replace/queued"))
         vm.retryWrite()
         advanceUntilIdle()
