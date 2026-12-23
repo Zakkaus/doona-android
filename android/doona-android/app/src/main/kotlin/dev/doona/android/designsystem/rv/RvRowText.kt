@@ -42,21 +42,36 @@ internal const val RV_ROW_TITLE_SHARE = 0.4f
  */
 @Composable
 internal fun RowLines(title: RowText, titleOverflow: TextOverflow, titleEnd: (@Composable () -> Unit)?, subtitle: RowText?, subtitleEnd: (@Composable () -> Unit)?) {
+    RowLines(
+        RowLine(title.takeIf { titleOverflow == TextOverflow.Ellipsis }, titleEnd) { title.Shown(overflow = titleOverflow) },
+        if (subtitle == null) null else RowLine(subtitle, subtitleEnd) { subtitle.Shown() },
+    )
+}
+
+/**
+ * One line of [RowLines]: what stands at its [start] and its [end], one layout each, and the [words] that must read well
+ * beside the end; without them the end's width alone decides.
+ */
+internal class RowLine(val words: RowText?, val end: (@Composable () -> Unit)?, val start: @Composable () -> Unit)
+
+/** [RowLines] of a [title] and [subtitle] line however they are drawn: a row's text, or its skeleton's bars ([RvSkeletonRow]). */
+@Composable
+internal fun RowLines(title: RowLine, subtitle: RowLine?) {
     val measurer = rememberTextMeasurer()
-    val subtitleBox = subtitle?.let { rvLineBox(it.style) }
+    val subtitleBox = if (subtitle == null) null else rvLineBox(Rv.type.rowSub)
     Layout({
-        title.Shown(overflow = titleOverflow)
-        titleEnd?.invoke()
+        title.start()
+        title.end?.invoke()
         if (subtitle != null) {
-            subtitle.Shown()
-            subtitleEnd?.invoke()
+            subtitle.start()
+            subtitle.end?.invoke()
         }
     }) { parts, constraints ->
         val width = constraints.maxWidth
         val next = parts.iterator()
         val titlePart = next.next()
-        val titleEnds = if (titleEnd != null) listOf(next.next()) else emptyList<Measurable>()
-        val titleRoom = roomBeside(measurer, titlePart, titleEnds, title.takeIf { titleOverflow == TextOverflow.Ellipsis }, constraints)
+        val titleEnds = if (title.end != null) listOf(next.next()) else emptyList<Measurable>()
+        val titleRoom = roomBeside(measurer, titlePart, titleEnds, title.words, constraints)
         if (subtitle == null) {
             val line = measureLine(titlePart, titleEnds, titleRoom, width)
             layout(width, line.height, if (titleRoom == null) line.endUnder(0) else emptyMap()) { placeLine(line, 0, width) }
@@ -65,7 +80,7 @@ internal fun RowLines(title: RowText, titleOverflow: TextOverflow, titleEnd: (@C
             val subtitlePart = next.next()
             val ends = (if (moved) titleEnds else emptyList<Measurable>()) + next.asSequence()
             val first = measureLine(titlePart, if (moved) emptyList<Measurable>() else titleEnds, titleRoom, width)
-            val second = measureLine(subtitlePart, ends, roomBeside(measurer, subtitlePart, ends, subtitle, constraints), width, subtitleBox.takeIf { moved })
+            val second = measureLine(subtitlePart, ends, roomBeside(measurer, subtitlePart, ends, subtitle.words, constraints), width, subtitleBox.takeIf { moved })
             val top = first.height + RvSpace.titleToSubtitle.roundToPx()
             layout(width, top + second.height, if (moved) second.endUnder(top) else emptyMap()) {
                 placeLine(first, 0, width)

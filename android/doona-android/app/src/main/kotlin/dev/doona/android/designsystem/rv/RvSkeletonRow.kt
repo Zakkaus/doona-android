@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -27,7 +28,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.doona.android.R
 import kotlin.math.max
-import kotlin.math.min
 
 // A list row's skeleton: RvRow's disc, words and ends as bars, laid out by RvRow's own rules.
 
@@ -119,7 +119,7 @@ internal fun RvSkeletonRow(
 
 /**
  * A skeleton row's title and subtitle: their words where the page knows them, else bars of row [index]'s widths, in the
- * row text's line boxes; [titleWords] and [subtitleWords] are those words as the row lays them out ([rvWords]).
+ * row text's line boxes; [titleWords] and [subtitleWords] are those words as the row lays them out ([RowText]).
  */
 private class SkeletonWords(
     val index: Int,
@@ -131,10 +131,10 @@ private class SkeletonWords(
     private val subtitleKeepWords: Boolean,
 ) {
     @Composable
-    fun titleWords(): RowWords? = title?.let { RowWords(remember(it) { rvWords(it, RV_ROW_TITLE_LINES, titleKeepWords) }, Rv.type.rowTitle, RV_ROW_TITLE_LINES) }
+    fun titleWords(): RowText? = title?.let { rememberRowText(it, Rv.type.rowTitle, RV_ROW_TITLE_LINES, titleKeepWords, whole = null, Color.Unspecified) }
 
     @Composable
-    fun subtitleWords(): RowWords? = subtitleText?.let { RowWords(remember(it) { rvWords(it, RV_ROW_SUBTITLE_LINES, subtitleKeepWords) }, Rv.type.rowSub, RV_ROW_SUBTITLE_LINES) }
+    fun subtitleWords(): RowText? = subtitleText?.let { rememberRowText(it, Rv.type.rowSub, RV_ROW_SUBTITLE_LINES, subtitleKeepWords, whole = null, Color.Unspecified) }
 
     @Composable
     fun Title() {
@@ -240,66 +240,27 @@ private fun rememberEndRoom(): EndRoom {
 }
 
 /**
- * [RvRow]'s line-wise text: the title with the [end]'s first line (its [endText] where the page knows it) at the end of
- * its line, the subtitle with the second at the end of its, each line laid out by [RvRow]'s rule ([WithEnd]), the ends
- * in the line boxes of the row's text, as the row's own ends.
+ * [RvRow]'s line-wise text: the title with the [end]'s first line (its [endText] where the page knows it), the subtitle
+ * with the second, laid out as the row's own ([RowLines]): a first line with no room beside the title goes to the
+ * subtitle's line, over the second. The ends are in the line boxes of the row's text, as the row's own ends.
  */
 @Composable
 private fun LineWise(words: SkeletonWords, end: RvSkeletonEnd, endText: String?, room: EndRoom, modifier: Modifier) {
-    Column(modifier.padding(vertical = RvSpace.rowTextInset)) {
-        WithEnd(words.titleWords(), { words.Title() }) {
-            val first = end.first ?: RvSkeletonText.Figures
-            if (endText != null) {
-                RvSkeletonLabel(endText, Rv.type.rowValue.copy(textAlign = TextAlign.End), maxLines = RV_ROW_TITLE_LINES, lineBox = true)
-            } else {
-                RvSkeletonLine(Rv.type.rowValue, 1f, Modifier.width(room.figure), first, lineBox = true)
-            }
-        }
-        val second = end.second
-        if (words.subtitle != null) {
-            Spacer(Modifier.height(RvSpace.titleToSubtitle))
-            WithEnd(words.subtitleWords(), { words.Subtitle() }) {
-                val wide = if (end == RvSkeletonEnd.Node) room.small else room.change
-                if (second != null) RvSkeletonLine(Rv.type.rowSub, 1f, Modifier.width(wide), second, lineBox = true)
-            }
+    val first: @Composable () -> Unit = {
+        if (endText != null) {
+            RvSkeletonLabel(endText, Rv.type.rowValue.copy(textAlign = TextAlign.End), maxLines = RV_ROW_TITLE_LINES, lineBox = true)
+        } else {
+            RvSkeletonLine(Rv.type.rowValue, 1f, Modifier.width(room.figure), end.first ?: RvSkeletonText.Figures, lineBox = true)
         }
     }
-}
-
-/**
- * One line of a line-wise row, by [RvRow]'s rule for it: [start] keeps its own width up to [RV_ROW_TITLE_SHARE] of the line
- * and [end] takes what it needs of the rest; where [end] does not fit whole there, or the known words ([text]) would not
- * read well beside it or would take more lines there than on the whole line, [end] goes under [start] on the line's end.
- */
-@Composable
-private fun WithEnd(text: RowWords?, start: @Composable () -> Unit, end: @Composable () -> Unit) {
-    val measurer = rememberTextMeasurer()
-    Layout({
-        start()
-        Box { end() }
-    }) { (startPart, endPart), constraints ->
-        val width = constraints.maxWidth
-        val gap = RvSpace.trailingGap.roundToPx()
-        val endWidth = endPart.maxIntrinsicWidth(constraints.maxHeight)
-        // A line with nothing at its end (a subtitle whose end has no second line) has the whole line.
-        val gapped = if (endWidth > 0) gap else 0
-        val keep = min(startPart.maxIntrinsicWidth(constraints.maxHeight), (width * RV_ROW_TITLE_SHARE).toInt())
-        val room = max(0, width - keep - gapped)
-        val beside = endWidth <= room && (text == null || measurer.keeps(text, max(0, width - endWidth - gapped), width))
-        val endLine = endPart.measure(Constraints(maxWidth = if (beside) room else width))
-        val startLine = startPart.measure(Constraints(maxWidth = if (beside) max(0, width - endLine.width - gapped) else width))
-        if (beside) {
-            val height = max(startLine.height, endLine.height)
-            layout(width, height) {
-                startLine.place(0, (height - startLine.height) / 2)
-                endLine.place(width - endLine.width, (height - endLine.height) / 2)
-            }
-        } else {
-            layout(width, startLine.height + endLine.height) {
-                startLine.place(0, 0)
-                endLine.place(width - endLine.width, startLine.height)
-            }
-        }
+    val kind = end.second
+    val wide = if (end == RvSkeletonEnd.Node) room.small else room.change
+    val second: (@Composable () -> Unit)? = if (kind == null) null else ({ RvSkeletonLine(Rv.type.rowSub, 1f, Modifier.width(wide), kind, lineBox = true) })
+    Column(modifier.padding(vertical = RvSpace.rowTextInset)) {
+        RowLines(
+            RowLine(words.titleWords(), first) { words.Title() },
+            if (words.subtitle == null) null else RowLine(words.subtitleWords(), second) { words.Subtitle() },
+        )
     }
 }
 
@@ -310,16 +271,7 @@ private fun ChevronRoom() {
     Spacer(Modifier.size(RvChevronSize.box))
 }
 
-/** Words a skeleton row knows, as its [RvRow] lays them out: the words ([rvWords]), their role and how many lines they may take. */
-private class RowWords(val text: String, val style: TextStyle, val lines: Int)
-
-private fun TextMeasurer.readsWell(words: RowWords?, width: Int) = words == null || rvReadsWell(rvLayout(words.text, words.style, words.lines, width))
-
-/** Whether [words] read well [width] px wide on no more lines than they take [wide] px wide, as [RvRow]'s line-wise ends ask. */
-private fun TextMeasurer.keeps(words: RowWords, width: Int, wide: Int): Boolean {
-    val narrow = rvLayout(words.text, words.style, words.lines, width)
-    return rvReadsWell(narrow) && (width >= wide || narrow.lineCount <= rvLayout(words.text, words.style, words.lines, wide).lineCount)
-}
+private fun TextMeasurer.readsWell(words: RowText?, width: Int) = words == null || rvReadsWell(layout(words, width))
 
 /**
  * The room a row's title keeps beside its line-wise end, as [RvRow] gives it: [RV_ROW_TITLE_SHARE] of the line (this

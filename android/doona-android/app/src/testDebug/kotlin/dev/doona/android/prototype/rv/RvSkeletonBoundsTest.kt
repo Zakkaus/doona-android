@@ -21,8 +21,15 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.toSize
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvCard
+import dev.doona.android.designsystem.rv.RvEndSub
 import dev.doona.android.designsystem.rv.RvGutter
+import dev.doona.android.designsystem.rv.RvIconDisc
 import dev.doona.android.designsystem.rv.RvPart
+import dev.doona.android.designsystem.rv.RvRow
+import dev.doona.android.designsystem.rv.RvRowEndName
+import dev.doona.android.designsystem.rv.RvSkeletonEnd
+import dev.doona.android.designsystem.rv.RvSkeletonRow
+import dev.doona.android.designsystem.rv.RvSkeletonText
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.designsystem.rv.Tone
 import dev.doona.android.designsystem.rv.latencyTone
@@ -230,6 +237,39 @@ class RvSkeletonBoundsTest {
         assertEquals("the node row's height", real.height, row.height, TOLERANCE)
     }
 
+    /** A known title's end too wide to stand beside the title goes to the subtitle's line in the skeleton as in its row. */
+    @Test
+    fun aTitlesEndWithNoRoomStandsWhereItsRowsDoes() {
+        rvAnimatorScale(0f)
+        val loading = mutableStateOf(true)
+        compose.rvContent(dark = false) {
+            RvGutter {
+                RvCard {
+                    if (loading.value) {
+                        RvSkeletonRow(0, RvSkeletonText.Mixed, RvSkeletonEnd.Node, title = WIDE_TITLE, subtitleText = WIDE_SUBTITLE, endText = WIDE_END, titleKeepWords = false)
+                    } else {
+                        RvRow({ RvIconDisc(R.drawable.rv_sym_rule) }, WIDE_TITLE, WIDE_SUBTITLE, titleEnd = { RvRowEndName(WIDE_END) }, subtitleEnd = { RvEndSub("26 毫秒") }, titleKeepWords = false)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val window = compose.onRoot().fetchSemanticsNode().let { it.size.height / it.layoutInfo.density.density }
+        val skeleton = compose.parts(window, SKELETON_TAGS)
+        loading.value = false
+        compose.waitForIdle()
+        val real = compose.parts(window, LOADED_TAGS).of(RvPart.ROW).single()
+        val texts = compose.texts(window).filter { real.contains(it.center) }
+        assertEquals("the row's texts", 4, texts.size)
+        assertTrue("the title's end leaves the title's line", texts[1].top >= texts[0].bottom - TOLERANCE)
+        val lines = skeleton.of(RvPart.SKELETON_LINE)
+        assertEquals("the skeleton's lines", texts.size, lines.size)
+        val drift = mutableListOf<String>()
+        lines.forEach { line(drift, it, texts) }
+        same(drift, "the row's height", skeleton.of(RvPart.ROW).single().height, real.height)
+        assertTrue("the row moves when its content comes:\n" + drift.joinToString("\n"), drift.isEmpty())
+    }
+
     @Test fun templateImpact() = bounds(RvSkeletonPages.TEMPLATE_IMPACT, 1f)
 
     @Test fun templateImpactFs115() = bounds(RvSkeletonPages.TEMPLATE_IMPACT, RV_FS115)
@@ -389,6 +429,9 @@ class RvSkeletonBoundsTest {
 
     private companion object {
         const val TEXT = "text"
+        const val WIDE_TITLE = "Streaming and games"
+        const val WIDE_SUBTITLE = "自動"
+        const val WIDE_END = "Hong Kong 02 IPLC Pro"
         val SKELETON_TAGS = listOf(RvPart.CARD, RvPart.ROW, RvPart.STAT, RvPart.SKELETON_LINE, RvPart.SKELETON_BLOCK)
         val LOADED_TAGS = listOf(RvPart.CARD, RvPart.ROW, RvPart.STAT, RvPart.FRAME, RvPart.SEGMENTED)
 
