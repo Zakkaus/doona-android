@@ -98,7 +98,7 @@ class AddNodeWireguardTest {
     }
 
     private companion object {
-        const val TOKYO = "vless://b831381d-6324-4d53-ad4f-8cda48b30811@203.0.113.24:443?security=reality&type=tcp#Tokyo"
+        const val TOKYO = "vless://b831381d-6324-4d53-ad4f-8cda48b30811@203.0.113.24:443?security=tls&type=tcp#Tokyo"
         val CONF = "[Interface]\nPrivateKey = ${key(1)}\nAddress = 10.0.0.2/32\n" +
             "[Peer]\nPublicKey = ${key(2)}\nEndpoint = 203.0.113.9:51820\nAllowedIPs = 0.0.0.0/0, ::/0"
         val OTHER = CONF.replace("10.0.0.2/32", "10.0.0.3/32")

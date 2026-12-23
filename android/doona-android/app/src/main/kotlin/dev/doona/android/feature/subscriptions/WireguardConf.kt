@@ -50,7 +50,7 @@ internal fun wireguardLink(text: String, name: String? = null): String? {
         own.value("mtu")?.let { add("mtu" to encoded(it)) }
         peer.value("persistentkeepalive")?.takeIf { !it.equals("off", ignoreCase = true) }?.let { add("keepalive" to encoded(it)) }
         // Cloudflare WARP's client id, three bytes in every packet.
-        (peer.value("reserved") ?: own.value("reserved"))?.let { add("reserved" to encoded(it)) }
+        (peer.value("reserved") ?: own.value("reserved"))?.let { add("reserved" to encoded(it.filterNot(Char::isWhitespace))) }
         AMNEZIA_KEYS.forEach { key -> own[key]?.lastOrNull()?.let { add(key to encoded(it)) } }
         if (peers > 1) add("peers" to peers.toString())
     }.joinToString("&") { (key, value) -> "$key=$value" }

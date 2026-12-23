@@ -59,7 +59,7 @@ class WireguardConfTest {
     @Test
     fun reservedBytesStayInTheLinkFromEitherSection() {
         assertTrue(wireguardLink("$conf\nReserved = 1,2,3")!!.endsWith("&reserved=1%2C2%2C3"))
-        assertTrue(wireguardLink(conf.replace("MTU = 1420", "Reserved = 1,2,3"))!!.endsWith("&reserved=1%2C2%2C3"))
+        assertTrue(wireguardLink(conf.replace("MTU = 1420", "Reserved = 1 , 2, 3"))!!.endsWith("&reserved=1%2C2%2C3"))
     }
 
     @Test
