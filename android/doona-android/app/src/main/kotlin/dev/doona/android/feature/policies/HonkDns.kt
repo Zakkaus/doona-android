@@ -213,7 +213,7 @@ internal const val BUILT_IN_UPSTREAM = "$DEFAULT_UPSTREAM: 'udp://223.5.5.5:53'"
 private val DNS_FALLBACK = Regex("""^(?:fallback|default):\s*\S""")
 private val DEFAULT_KEY = Regex("""^$DEFAULT_UPSTREAM\s*:""", RegexOption.IGNORE_CASE)
 private val DEFAULT_NAME = Regex("""(?<![\w-])$DEFAULT_UPSTREAM(?![\w-])""", RegexOption.IGNORE_CASE)
-private val INLINE_UPSTREAM = Regex("""upstream\s*\{.*}""")
+private val INLINE_UPSTREAM = Regex("""upstream\s*\{.*\}""")
 
 /** `name` or `forward(name)`, quoted or not, and the bare words that are stages of their own. */
 private val STAGE_TARGET = Regex("""(?:forward\(\s*)?['"]?([\w.-]+)['"]?\s*\)?""")
