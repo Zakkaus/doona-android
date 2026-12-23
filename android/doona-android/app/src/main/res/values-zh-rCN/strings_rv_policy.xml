@@ -33,6 +33,7 @@
     <string name="rv_policy_lan_kind">私有 IP 地址</string>
     <string name="rv_policy_rest">其余流量</string>
     <string name="rv_policy_rest_kind">未匹配以上规则</string>
+    <string name="rv_policy_condition_kind">条件</string>
     <string name="rv_policy_template">模板</string>
     <string name="rv_policy_template_value">绕过中国大陆</string>
     <string name="rv_policy_new_rule">新建规则</string>

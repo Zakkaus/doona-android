@@ -93,7 +93,9 @@ class AppRvTemplateShotTest {
     fun impactCreateLight() {
         val rules = HonkFixtures.body("dns-rules/rv-sample").replace("\"line\": 78,", "\"line\": 79,")
         // 封鎖 QUIC comes first, so the rules the template adds sit one place lower.
-        val added = HonkFixtures.body("config-validate/rv-sample-hand").replace("\"after\": 3", "\"after\": 4").replace("\"after\": 2", "\"after\": 3")
+        val quic = "\"after\": 0 }, { \"kind\": \"added\", \"before\": null, \"after\": 3"
+        val added = HonkFixtures.body("config-validate/rv-sample-hand").replace("\"added_count\": 2", "\"added_count\": 3")
+            .replace("\"after\": 3", "\"after\": 4").replace("\"after\": 2", quic)
         val honk = hand().apply {
             on("GET", "/api/v1/dns/rules", 200, rules)
             on("POST", "/api/v1/config/validate", 200, added)
@@ -364,7 +366,7 @@ class AppRvTemplateShotTest {
         const val WHOLE_TEMPLATE_FS200 = "+h2800dp"
         const val WHOLE_TEMPLATE_EN = "en-w412dp-h2120dp-notnight-xhdpi"
         const val WHOLE_IMPACT_FS200 = "+h4183dp"
-        const val WHOLE_IMPACT_CREATE = "+h2695dp"
+        const val WHOLE_IMPACT_CREATE = "+h2796dp"
         const val WHOLE_IMPACT_EN = "en-w412dp-h2442dp-notnight-xhdpi"
         const val WHOLE_EFFECTIVE_FS200 = "+h3915dp"
         const val WHOLE_EFFECTIVE_EN = "en-w412dp-h2600dp-notnight-xhdpi"

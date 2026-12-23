@@ -38,6 +38,7 @@
     <string name="rv_policy_lan_kind">Private IP addresses</string>
     <string name="rv_policy_rest">Everything else</string>
     <string name="rv_policy_rest_kind">Matched no rule above</string>
+    <string name="rv_policy_condition_kind">Condition</string>
     <string name="rv_rule_geoip" translatable="false">GEOIP</string>
     <string name="rv_rule_geosite" translatable="false">GEOSITE</string>
     <string name="rv_policy_template">Template</string>

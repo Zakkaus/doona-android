@@ -87,7 +87,7 @@ internal fun RvRuleRow(rule: RvPolicyRule, modifier: Modifier = Modifier, end: S
         RvRuleState.Off -> stringResource(R.string.rv_policy_rule_off)
         RvRuleState.Skipped -> stringResource(R.string.rv_policy_rule_skipped)
     }
-    val kind = rule.match.kind()
+    val kind = rule.match.kind() ?: stringResource(R.string.rv_policy_condition_kind)
     val subtitle = listOfNotNull(kind, state).joinToString(SEPARATOR)
     val bytes = rule.bytes?.takeIf { rule.state == RvRuleState.On }?.let { format.bytes(it).toString() } ?: RV_NO_VALUE
     val title = rule.match.title()
