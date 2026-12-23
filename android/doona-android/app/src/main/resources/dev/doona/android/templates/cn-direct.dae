@@ -61,6 +61,8 @@ routing {
     domain(geosite:youtube, geosite:netflix, geosite:disney, geosite:hbo, geosite:primevideo, geosite:twitch, geosite:spotify) -> media
     # AI services.
     domain(geosite:openai, geosite:anthropic) -> ai
+    # Apple and Microsoft names served from mainland China connect directly; their other names go through the proxy.
+    domain(geosite:apple@cn, geosite:microsoft@cn) -> direct
     # Foreign sites and companies go through the proxy; geosite:cn also lists some of their domains.
     domain(geosite:microsoft, geosite:apple, geosite:geolocation-!cn) -> proxy
     # Mainland China.
@@ -78,6 +80,8 @@ dns {
         request {
             # Block ads: answer ad domains with an empty reply.
             # doona:paused qname(geosite:category-ads-all) -> reject
+            # Apple and Microsoft names served from mainland China go direct, so they come from the mainland resolver.
+            qname(geosite:apple@cn, geosite:microsoft@cn) -> alidns
             # Names of foreign sites and companies from the resolver behind the proxy; geosite:cn also lists some of them.
             qname(geosite:microsoft, geosite:apple, geosite:geolocation-!cn) -> cloudflare
             # Mainland names from a mainland resolver.

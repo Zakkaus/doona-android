@@ -39,6 +39,8 @@ group {
 }
 
 routing {
+    # Apple and Microsoft names served from mainland China connect directly; their other names go through the proxy.
+    domain(geosite:apple@cn, geosite:microsoft@cn) -> direct
     # GitHub and Microsoft services go through the proxy; geosite:cn also lists some of their domains.
     domain(geosite:github, geosite:microsoft) -> proxy
     # Apple services.
@@ -65,6 +67,8 @@ dns {
         request {
             # Block ads: answer ad domains with an empty reply.
             # doona:paused qname(geosite:category-ads-all) -> reject
+            # Apple and Microsoft names served from mainland China go direct, so they come from the mainland resolver.
+            qname(geosite:apple@cn, geosite:microsoft@cn) -> alidns
             # Names of foreign sites and companies from the resolver behind the proxy; geosite:cn also lists some of them.
             qname(geosite:microsoft, geosite:apple, geosite:geolocation-!cn) -> cloudflare
             # Mainland names from a mainland resolver.

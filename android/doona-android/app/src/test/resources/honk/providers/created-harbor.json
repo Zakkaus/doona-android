@@ -20,7 +20,7 @@
   "refresh_operation_id": null,
   "source": {
     "source_id": "source-main",
-    "content_sha256": "0687cf819679701f0c003f173b73383d00bb921669d89af768b91a45357f67db",
+    "content_sha256": "4aa05ac9908a1e66ff1f3b4190ab4e9b4e2c08691f40b39a4279f5dbb9c786fa",
     "span": {
       "start_line": 87,
       "start_column": 5,

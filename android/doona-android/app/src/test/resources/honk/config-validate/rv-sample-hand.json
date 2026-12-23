@@ -37,13 +37,23 @@
       "items": []
     },
     "routing": {
-      "added_count": 0,
+      "added_count": 2,
       "removed_count": 1,
       "order_changed": false,
       "fallback_changed": false,
       "changed": true,
       "truncated": false,
       "items": [
+        {
+          "kind": "added",
+          "before": null,
+          "after": 2
+        },
+        {
+          "kind": "added",
+          "before": null,
+          "after": 3
+        },
         {
           "kind": "removed",
           "before": 4,
