@@ -166,6 +166,10 @@ androidComponents {
         variant.sources.res?.addStaticSourceDirectory("src/debug/res")
         variant.sources.manifests.addStaticManifestFile("src/debug/AndroidManifest.xml")
     }
+    // Baseline profile collection takes what a release build takes in place of the debug hooks (TunMtu.kt).
+    onVariants(selector().withBuildType("nonMinifiedProfile")) { variant ->
+        variant.sources.kotlin?.addStaticSourceDirectory("src/release/kotlin")
+    }
     // The launcher shortcuts, written for each variant (LauncherShortcuts).
     onVariants { variant ->
         val shortcuts = tasks.register<LauncherShortcuts>("launcherShortcuts" + variant.name.replaceFirstChar { it.uppercase() }) {
