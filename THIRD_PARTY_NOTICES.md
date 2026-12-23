@@ -2583,7 +2583,7 @@ maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 
-### com.google.zxing:core 3.5.4
+### com.google.zxing:core 3.6.0
 
 maven · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://www.apache.org/licenses/LICENSE-2.0.txt)
 

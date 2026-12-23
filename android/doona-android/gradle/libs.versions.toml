@@ -32,15 +32,15 @@ androidx-test-ext-junit = "1.3.0"
 androidx-test-espresso = "3.7.0"
 # https://developer.android.com/jetpack/androidx/releases/benchmark: 1.5.0 stable; the version here is a 1.6 alpha. The
 # baselineprofile Gradle plugin is released with it.
-benchmark = "1.6.0-alpha03"
+benchmark = "1.6.0-alpha04"
 # https://developer.android.com/jetpack/androidx/releases/profileinstaller: 1.4.1 stable.
 profileinstaller = "1.4.1"
 # https://developer.android.com/jetpack/androidx/releases/test-uiautomator: 2.4.1 stable.
 uiautomator = "2.4.1"
 # https://developer.android.com/jetpack/androidx/releases/camera: 1.7.0 stable. 掃描 QR 碼's viewfinder and frames.
 camerax = "1.7.0"
-# https://central.sonatype.com/artifact/com.google.zxing/core: 3.5.4 (Apache-2.0). Reads and draws QR codes; no Play Services.
-zxing = "3.5.4"
+# https://central.sonatype.com/artifact/com.google.zxing/core: 3.6.0 (Apache-2.0). Reads and draws QR codes; no Play Services.
+zxing = "3.6.0"
 
 [libraries]
 android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
