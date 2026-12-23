@@ -2653,13 +2653,13 @@
     {
       "kind": "cargo",
       "name": "libc",
-      "version": "0.2.191",
+      "version": "0.2.192",
       "license": "MIT OR Apache-2.0",
       "bodies": [
         "Apache-2.0",
         "MIT"
       ],
-      "source": "https://crates.io/crates/libc/0.2.191",
+      "source": "https://crates.io/crates/libc/0.2.192",
       "attribution": [
         "Copyright (c) The Rust Project Developers"
       ],

@@ -1070,9 +1070,9 @@ cargo · [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices
 cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/lazy_static/1.5.1)
 
 
-### libc 0.2.191
+### libc 0.2.192
 
-cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/libc/0.2.191)
+cargo · [MIT](android/doona-android/app/src/main/assets/licenses/notices.txt#L1280) OR [Apache-2.0](android/doona-android/app/src/main/assets/licenses/notices.txt#L258) · [Source](https://crates.io/crates/libc/0.2.192)
 
     Copyright (c) The Rust Project Developers
 
