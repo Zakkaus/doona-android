@@ -1,7 +1,9 @@
 package dev.doona.android.prototype.rv
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PixelMap
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvCard
@@ -243,7 +246,8 @@ class RvSkeletonBoundsTest {
         rvAnimatorScale(0f)
         val loading = mutableStateOf(true)
         compose.rvContent(dark = false) {
-            RvGutter {
+            // Below the frame's status bar, whose clock is a text too.
+            RvGutter(Modifier.padding(top = 48.dp)) {
                 RvCard {
                     if (loading.value) {
                         RvSkeletonRow(0, RvSkeletonText.Mixed, RvSkeletonEnd.Node, title = WIDE_TITLE, subtitleText = WIDE_SUBTITLE, endText = WIDE_END, titleKeepWords = false)

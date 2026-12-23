@@ -178,7 +178,7 @@ class AppRvRulesShotTest {
         const val WHOLE = "+h1817dp"
         const val WHOLE_FS200 = "+h3051dp"
         const val WHOLE_EN = "en-w412dp-h1879dp-notnight-xhdpi"
-        const val WHOLE_LONG = "+h1976dp"
+        const val WHOLE_LONG = "+h2054dp"
         const val WHOLE_REREAD = "+h1936dp"
     }
 }
