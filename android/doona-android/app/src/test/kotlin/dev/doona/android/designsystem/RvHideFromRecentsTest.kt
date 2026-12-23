@@ -18,8 +18,10 @@ import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.engine.fake.RvSampleConfig
 import dev.doona.android.engine.fake.rvSampleEngine
 import dev.doona.android.feature.config.ConfigDiffRoute
+import dev.doona.android.feature.config.ConfigOverviewViewModel
 import dev.doona.android.feature.config.ConfigRevisionRoute
 import dev.doona.android.feature.config.ConfigRevisionViewModel
+import dev.doona.android.feature.config.ConfigSkippedRoute
 import dev.doona.android.feature.config.ConfigSourceRoute
 import dev.doona.android.feature.config.ConfigSourceViewModel
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
@@ -133,11 +135,13 @@ class RvHideFromRecentsTest {
     fun thePagesThatMayShowAPasswordHideWhileOnScreen() {
         val honk = PolicyHonkFixtures.configTree()
         val io = Dispatchers.Unconfined
+        val overview = ConfigOverviewViewModel(honk, reads = io)
         val revision = ConfigRevisionViewModel(honk, 8, reads = io)
         val effective = EffectiveConfigViewModel(rvSampleEngine(), honk, io = io)
         val template = TemplateImpactViewModel(honk, "cn-direct", TemplateOptions(blockAds = true, blockQuic = false), io)
         val subscription = SubDetailViewModel(honk, "s1", io = io)
         val pages = listOf<@Composable () -> Unit>(
+            { ConfigSkippedRoute(overview, {}) { _, _ -> } },
             { ConfigRevisionRoute(revision, {}, {}) },
             { EffectiveConfigRoute(effective, {}, {}) },
             { TemplateImpactRoute(template, {}, {}) },

@@ -177,6 +177,7 @@ internal fun ConfigSkippedRoute(api: NativeApi, onBack: () -> Unit, onOpen: (Str
 /** 相容性's list: a row opens its file ([onOpen] gets the path). */
 @Composable
 internal fun ConfigSkippedRoute(viewModel: ConfigOverviewViewModel, onBack: () -> Unit, onOpen: (String, Int) -> Unit) {
+    if (!LocalRvUnder.current()) RvHideFromRecents()
     LaunchedEffect(viewModel) { viewModel.retry() }
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val config = ui.value
