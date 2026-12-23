@@ -100,6 +100,6 @@ private const val BOM = "\uFEFF"
 private val CONF_KEY = Regex("[a-z0-9]+")
 
 /** `host:port`, an IPv6 host in brackets. */
-private val ENDPOINT = Regex("""(\[[0-9A-Fa-f:.%]+]|[^\s:\[\]/?#@]+):(\d{1,5})""")
+private val ENDPOINT = Regex("""(\[[0-9A-Fa-f:.%]+]|[^\s:\[\]/?#@]+):([0-9]{1,5})""")
 
 private val AMNEZIA_KEYS = listOf("jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5", "headerprotectionkey")

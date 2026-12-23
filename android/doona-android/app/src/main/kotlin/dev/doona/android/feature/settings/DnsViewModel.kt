@@ -140,9 +140,9 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         private const val DNS_PORT = 53
 
         private val DNS_SCHEMES = setOf("udp", "tcp", "tcp+udp", "tls", "https", "h3", "quic")
-        private val BRACKETED = Regex("""\[([^\]]+)](?::(\d{1,5}))?""")
-        private val HOST_PORT = Regex("""([^:\[\]\s/]+)(?::(\d{1,5}))?""")
-        private const val OCTET = """(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"""
+        private val BRACKETED = Regex("""\[([^\]]+)](?::([0-9]{1,5}))?""")
+        private val HOST_PORT = Regex("""([^:\[\]\s/]+)(?::([0-9]{1,5}))?""")
+        private const val OCTET = """(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"""
         private val IPV4 = Regex("""$OCTET(?:\.$OCTET){3}""")
         private val HEX_GROUP = Regex("""[0-9A-Fa-f]{1,4}""")
         private val HOST_NAME = Regex("""(?:[A-Za-z0-9-]+\.)*[A-Za-z][A-Za-z0-9-]*\.?""")
