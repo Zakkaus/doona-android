@@ -43,6 +43,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** Whether another app's VPN is up. */
+@Suppress("DEPRECATION") // allNetworks: a callback reports no network that is absent, and callers ask once or for a few seconds only.
+internal fun ConnectivityManager.otherVpnUp(): Boolean = allNetworks.any { network ->
+    val capabilities = getNetworkCapabilities(network)
+    capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && capabilities.ownerUid != Process.myUid()
+}
+
 /**
  * The foreground VPN service. It holds no tunnel logic: start, stop and revoke go to the [TunnelController], and the
  * service follows the controller's status, staying in the foreground while a session lasts and stopping itself after.
@@ -282,7 +289,7 @@ internal class DoonaVpnService :
     override fun onRevoke() {
         engine.controller.revoke(this, policyStopCause(VpnStopCause.SystemRevoked)) {
             // Android revokes before the other app establishes its VPN. Fence retries now and classify the stop later.
-            do delay(TAKEOVER_POLL_MS) while (!otherVpnUp())
+            do delay(TAKEOVER_POLL_MS) while (!connectivity.otherVpnUp())
             true
         }
     }
@@ -293,12 +300,6 @@ internal class DoonaVpnService :
 
     private fun policyStopCause(otherwise: VpnStopCause): VpnStopCause =
         if (sessionPolicy?.let { it != vpnPolicy() } == true) VpnStopCause.VpnPolicyChanged else otherwise
-
-    @Suppress("DEPRECATION") // allNetworks: a callback reports no network that is absent, and this asks for a few seconds only.
-    private fun otherVpnUp(): Boolean = connectivity.allNetworks.any { network ->
-        val capabilities = connectivity.getNetworkCapabilities(network)
-        capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && capabilities.ownerUid != Process.myUid()
-    }
 
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(lockdownObserver)
@@ -421,6 +422,11 @@ internal class DoonaVpnService :
         fun start(context: Context, generation: Long): Boolean {
             val intent = Intent(context, DoonaVpnService::class.java).setAction(ACTION_START).putExtra(EXTRA_GENERATION, generation)
             return context.startForegroundService(intent) != null
+        }
+
+        /** Starts the service as START_STICKY does after a process death, with no action. The caller holds VPN consent. */
+        fun restart(context: Context) {
+            context.startForegroundService(Intent(context, DoonaVpnService::class.java))
         }
 
         /** Asks a running service to post its notification again if it is not showing, as once notifications are allowed. */

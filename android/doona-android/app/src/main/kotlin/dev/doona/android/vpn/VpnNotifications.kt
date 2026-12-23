@@ -184,8 +184,8 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
      * that process; the mark is taken either way. The drop goes into 事件 and the report whatever the notice does.
      */
     internal suspend fun showDeath(settings: () -> DropNoticeSettings, down: () -> Boolean) {
-        val death = withContext(markIo) { takeDeath() } ?: return
-        VpnDeaths.last.value = death
+        // Set on markIo, so that previousDeath finds it there.
+        val death = withContext(markIo) { takeDeath()?.also { VpnDeaths.last.value = it } } ?: return
         VpnLog.warn(death.cause.eventText, death.atEpochMs)
         if (!dropEnabled(settings()) || !down()) return
         // A notice already there, such as 設定無法使用 for honk opened in recovery, says more than this one.
@@ -366,6 +366,9 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
 
         /** Exists while a session is open; left behind only by a process that died in one. */
         private fun sessionMark(context: Context) = File(context.noBackupFilesDir, "vpn-session")
+
+        /** The death of the session the previous process held, if any. Waits for the read of its mark that [afterProcessStart] queued. */
+        suspend fun previousDeath(): VpnDeath? = withContext(markIo) { VpnDeaths.last.value }
 
         /** Drains queued mark writes on [markIo] and deletes the session mark before an intentional exit. */
         suspend fun clearSessionMark(context: Context) {

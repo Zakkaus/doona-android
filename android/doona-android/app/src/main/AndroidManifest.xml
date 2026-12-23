@@ -236,6 +236,15 @@
             android:name=".report.ReportPickReceiver"
             android:exported="false" />
 
+        <!-- Connects again after an update of doona, which ends the VPN with its process. -->
+        <receiver
+            android:name=".vpn.UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".vpn.ToggleTileService"
             android:exported="true"
