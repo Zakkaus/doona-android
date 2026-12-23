@@ -66,7 +66,10 @@ private fun queryRemark(link: String): String? = link.substringBefore('#').subst
 
 internal fun isNodeLink(link: String): Boolean = SCHEME.containsMatchIn(link)
 
-/** The field's lines that hold something, at most [ADD_NODE_LINES] of them, as doona web's batch takes them. */
+/**
+ * The field's lines that hold something, a WireGuard .conf as one link ([linkedConfs]), at most [ADD_NODE_LINES] of them,
+ * as doona web's batch takes them.
+ */
 internal fun addNodeLines(text: String): List<AddNodeLine> =
     filledLines(text).take(ADD_NODE_LINES)
 
@@ -74,7 +77,7 @@ internal fun addNodeLines(text: String): List<AddNodeLine> =
 internal fun addNodeUnread(text: String): Int = (filledLines(text).size - ADD_NODE_LINES).coerceAtLeast(0)
 
 private fun filledLines(text: String): List<AddNodeLine> =
-    text.lines().mapIndexedNotNull { i, raw -> raw.trim().takeIf { it.isNotEmpty() }?.let { AddNodeLine(i + 1, it) } }
+    linkedConfs(text).lines().mapIndexedNotNull { i, raw -> raw.trim().takeIf { it.isNotEmpty() }?.let { AddNodeLine(i + 1, it) } }
 
 /**
  * The lines that will not be added, by why: not a share link, duplicate name, refused by honk for another
@@ -164,8 +167,11 @@ internal fun addNodeTally(check: RvAddNodeCheck): Pair<Int, RvSkipped>? = when (
     RvAddNodeCheck.None, is RvAddNodeCheck.Refused -> null
 }
 
-/** The part of [text] an add reads, which is what honk previews: through the last of its first [ADD_NODE_LINES] links. */
-internal fun previewText(text: String): String = text.lines().take(addNodeLines(text).lastOrNull()?.line ?: 0).joinToString("\n")
+/**
+ * The part of [text] an add reads, which is what honk previews: through the last of its first [ADD_NODE_LINES] links, a
+ * WireGuard .conf as its link ([linkedConfs]).
+ */
+internal fun previewText(text: String): String = linkedConfs(text).lines().take(addNodeLines(text).lastOrNull()?.line ?: 0).joinToString("\n")
 
 /**
  * What honk's preview reads in the field: the first importable node's [name], how many it can import and how many lines

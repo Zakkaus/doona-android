@@ -73,7 +73,7 @@
     <string name="rv_import_add">Add</string>
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">Add node</string>
-    <string name="rv_addnode_help">Paste node share links, one per line.</string>
+    <string name="rv_addnode_help">Paste node share links, one per line. You can also import a WireGuard .conf file.</string>
     <string name="rv_addnode_preview_name">Core preview: node name</string>
     <string name="rv_addnode_preview_count">Nodes to add</string>
     <string name="rv_addnode_preview_skipped">Skipped lines</string>
@@ -90,6 +90,7 @@
     <string name="rv_inline_source">In configuration</string>
     <!-- new (copy batch 4) -->
     <string name="rv_addnode_paste">Paste</string>
+    <string name="rv_addnode_import">Import</string>
     <string name="rv_addnode_scan">Scan</string>
     <plurals name="rv_addnode_count_unreadable">
         <item quantity="one">%1$s, %2$d line cannot be read</item>

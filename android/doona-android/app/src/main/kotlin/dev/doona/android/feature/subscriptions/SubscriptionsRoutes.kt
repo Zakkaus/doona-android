@@ -1,6 +1,9 @@
 package dev.doona.android.feature.subscriptions
 
 import android.content.ClipboardManager
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +37,7 @@ import dev.doona.android.feature.nodes.copySensitive
 import dev.doona.android.feature.nodes.shareReason
 import dev.doona.android.feature.nodes.ui.LocalRvRowActions
 import dev.doona.android.feature.nodes.ui.RvRowActions
+import dev.doona.android.feature.opened
 import dev.doona.android.feature.qr.QrScanResult
 import dev.doona.android.feature.qr.hasCamera
 import dev.doona.android.feature.qr.openAppSettings
@@ -146,12 +150,18 @@ internal fun SubscriptionsRoute(
 @Composable
 private fun rememberInlineActions(nodes: AddNodeViewModel, onOpenNode: (String) -> Unit, onViewGroups: () -> Unit): RvInlineActions {
     val context = LocalContext.current
-    return remember(nodes, onOpenNode, onViewGroups, context) {
+    val resolver = context.contentResolver
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val name = { resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }
+        nodes.importFile(name) { resolver.openInputStream(uri) }
+    }
+    return remember(nodes, onOpenNode, onViewGroups, context, picker) {
         val openSettings = {
             nodes.dismissScanProblem()
             context.openAppSettings()
         }
-        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop, openSettings, nodes::dismissScanProblem, nodes::refreshClipboard)
+        RvInlineActions({ nodes.open() }, nodes::close, nodes::edit, nodes::paste, nodes::add, onOpenNode, nodes::delete, nodes::confirmDelete, onViewGroups, nodes::pick, nodes::loadGroups, nodes::tab, nodes::nameChain, nodes::hop, openSettings, nodes::dismissScanProblem, nodes::refreshClipboard, { picker.opened(arrayOf("*/*")) })
     }
 }
 

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.io.InputStream
 
 /**
  * What the view model keeps besides honk's nodes: the sheet, the last add's result, the delete asked or refused, whether
@@ -174,6 +176,11 @@ internal class AddNodeViewModel(
      * closes the sheet and is returned for 新增訂閱 to open; anything else is said in the sheet, which stays.
      */
     fun scanned(code: String): IncomingImport.Subscription? {
+        // A WireGuard QR code holds the .conf text.
+        wireguardLink(code)?.let {
+            append(it)
+            return null
+        }
         when (val import = classifyIncoming(code)) {
             is IncomingImport.Nodes -> append(import.text)
 
@@ -199,6 +206,30 @@ internal class AddNodeViewModel(
 
     /** Asks the clipboard again, without reading it: something may have been copied while the app was away. */
     fun refreshClipboard() = local.update { it.copy(sheet = it.sheet?.copy(clipboard = clipboard.mayHoldText())) }
+
+    /**
+     * The file picked for 匯入, read on [io]: a .conf becomes its link, named after the file ([name], its display name);
+     * other text goes as 貼上 sends it. One that cannot be read or is past [IMPORT_LIMIT] is said in the sheet.
+     */
+    fun importFile(name: () -> String?, open: () -> InputStream?) {
+        val mine = opened
+        viewModelScope.launch {
+            val file = withContext(io) {
+                try {
+                    open()?.use(::readImport)?.let { it.trim() to name() }
+                } catch (_: IOException) {
+                    null
+                } catch (_: RuntimeException) { // Another app's provider can throw any.
+                    null
+                }
+            }
+            if (opened != mine) return@launch
+            if (file == null) return@launch scanFailed(RvScanProblem.File)
+            val (text, fileName) = file
+            val node = fileName?.let { if (it.endsWith(".conf", ignoreCase = true)) it.dropLast(5) else it }
+            if (text.isNotEmpty()) append(wireguardLink(text, node) ?: text)
+        }
+    }
 
     private fun append(more: String) {
         val held = local.value.sheet?.text.orEmpty().trimEnd()
@@ -349,6 +380,22 @@ internal class AddNodeViewModel(
     /** [action] on honk's catalog on [io], through [attempt]. */
     private suspend fun <T> withCatalog(action: suspend NativeCatalog.() -> T): Result<T> = attempt { withContext(io) { catalog.action() } }
 }
+
+/** [input] as UTF-8 text; null past [IMPORT_LIMIT] bytes. */
+private fun readImport(input: InputStream): String? {
+    // InputStream.readNBytes is API 33; the app runs from 31.
+    val buffer = ByteArray(IMPORT_LIMIT + 1)
+    var read = 0
+    while (read < buffer.size) {
+        val n = input.read(buffer, read, buffer.size - read)
+        if (n < 0) break
+        read += n
+    }
+    return if (read > IMPORT_LIMIT) null else String(buffer, 0, read, Charsets.UTF_8)
+}
+
+/** The largest file 匯入 reads. */
+private const val IMPORT_LIMIT = 64 * 1024
 
 /** How long the field rests before honk is asked for its preview. */
 private const val PREVIEW_DELAY_MS = 300L

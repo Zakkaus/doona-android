@@ -77,6 +77,7 @@ internal class RvInlineActions(
     val openSettings: () -> Unit = {},
     val dismissScan: () -> Unit = {},
     val clipboardChanged: () -> Unit = {},
+    val importFile: () -> Unit = {},
 )
 
 /**
@@ -103,8 +104,8 @@ internal fun RvInlineCard(nodes: List<RvNode>, actions: RvInlineActions) {
 /**
  * 新增節點's sheet (owner's pick, sample d of 2026-12-07), the library's confirm sheet: one line of help and the 連結 or
  * 鏈式節點 switch pinned in its head, then a banner when 掃描 gave nothing or honk could not add. The link tab's field has
- * its label's line to itself, with 掃描 ([onScan]; none without a camera) and 貼上 at its end (貼上 while the clipboard
- * may hold text, adding it on lines of its own); it grows with its links, one a line, and says under it how many it will
+ * its label's line to itself, with 掃描 ([onScan]; none without a camera), 貼上 and 匯入 at its end (貼上 while the clipboard
+ * may hold text, adding it on lines of its own; 匯入 picks a file); it grows with its links, one a line, and says under it how many it will
  * add or why it cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. 新增 waits
  * for an add already sent. The 鏈式節點 tab asks for the chain's name and its hops, picked in order from [hopNodes]
  * ([ChainHops]). Links carry passwords, so Android's recents show no picture of it.
@@ -236,7 +237,7 @@ private fun TopBanner(form: RvAddNodeSheet?, actions: RvInlineActions) {
     }
 }
 
-/** The link tab's field under its label's line, with 掃描 and 貼上 at that line's end. */
+/** The link tab's field under its label's line, with 掃描, 貼上 and 匯入 at that line's end. */
 @Composable
 private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (() -> Unit)?) {
     val idle = form?.adding != true
@@ -248,6 +249,7 @@ private fun LinkField(form: RvAddNodeSheet?, actions: RvInlineActions, onScan: (
     RvFieldLabelRow(label) {
         onScan?.let { RvTextAction(R.drawable.rv_sym_qr_code_scanner, stringResource(R.string.rv_addnode_scan), it, enabled = idle) }
         RvTextAction(R.drawable.rv_sym_content_paste, stringResource(R.string.rv_addnode_paste), actions.paste, enabled = idle && form?.clipboard == true)
+        RvTextAction(R.drawable.rv_sym_download, stringResource(R.string.rv_addnode_import), actions.importFile, enabled = idle)
     }
     Spacer(Modifier.height(RvSpace.noteGap))
     RvTextField(

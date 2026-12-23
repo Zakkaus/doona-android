@@ -14,4 +14,6 @@ private val PROTOCOLS = mapOf(
     "tuic" to "TUIC",
     "socks5" to "SOCKS5",
     "http" to "HTTP",
+    "wireguard" to "WireGuard",
+    "wg" to "WireGuard",
 )

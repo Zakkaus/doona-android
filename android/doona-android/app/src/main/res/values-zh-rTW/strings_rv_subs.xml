@@ -71,7 +71,7 @@
     <string name="rv_import_add">新增</string>
     <!-- 新增節點 on 訂閱 (p5d; approved s1125f-addnode-*, except the lines marked new) -->
     <string name="rv_addnode">新增節點</string>
-    <string name="rv_addnode_help">貼上節點的分享連結，一行一個。</string>
+    <string name="rv_addnode_help">貼上節點的分享連結，一行一個。也可匯入 WireGuard .conf 檔案。</string>
     <string name="rv_addnode_preview_name">核心預覽：節點名稱</string>
     <string name="rv_addnode_preview_count">可新增的節點數</string>
     <string name="rv_addnode_preview_skipped">略過的行</string>
@@ -88,6 +88,7 @@
     <string name="rv_inline_source">設定檔內</string>
     <!-- new (copy batch 4) -->
     <string name="rv_addnode_paste">貼上</string>
+    <string name="rv_addnode_import">匯入</string>
     <string name="rv_addnode_scan">掃描</string>
     <plurals name="rv_addnode_count_unreadable">
         <item quantity="other">%1$s，%2$d 行無法讀取</item>
