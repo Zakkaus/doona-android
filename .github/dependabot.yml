@@ -27,6 +27,11 @@ updates:
     directory: /android/scripts
     schedule:
       interval: weekly
+    # perfetto follows the phone's Perfetto. A new lizard counts complexity differently, which raises
+    # limits-ratchet.txt. Update both by hand.
+    ignore:
+      - dependency-name: lizard
+      - dependency-name: perfetto
     groups:
       uv:
         patterns: ['*']
