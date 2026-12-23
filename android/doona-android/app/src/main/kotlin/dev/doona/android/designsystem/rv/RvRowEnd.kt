@@ -143,7 +143,7 @@ private fun Placeable.baseline(): Int = this[FirstBaseline].let { if (it == Alig
 /** Where what an end shows starts, from its start: a busy bar at the end of its latency's room. */
 internal val RvEndInk = VerticalAlignmentLine(::max)
 
-/** The middle of the line of a line-wise title's end that went under it ([RowLine]): the busy bar's line ([BusyAtEnd]). */
+/** The middle of the line of a line-wise title's end that went under it ([RowLines]): the busy bar's line ([BusyAtEnd]). */
 internal val RvEndUnder = HorizontalAlignmentLine(::min)
 
 /** This part's height as its end's first line ([RvEndFirstLine]): a latency's figure. */

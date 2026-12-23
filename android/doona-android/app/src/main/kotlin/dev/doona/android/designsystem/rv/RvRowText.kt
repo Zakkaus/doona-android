@@ -6,16 +6,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import kotlin.math.max
 import kotlin.math.min
 
-// RvRow's text: the one row rule's line counts, a row's text as it is laid out and measured, and a line-wise line.
+// RvRow's text: the one row rule's line counts, a row's text as it is laid out and measured, and a line-wise row's two lines.
 
 /**
  * The one row rule, every list row's ([RvRow] and the settings rows), as Revolut's measured rows (`07-set-interface.xml`,
@@ -29,40 +32,92 @@ internal const val RV_ROW_SUBTITLE_LINES = 3
 internal const val RV_ROW_TITLE_SHARE = 0.4f
 
 /**
- * One line of a line-wise [RvRow]: [start] keeps its own width up to [RV_ROW_TITLE_SHARE] of the line, [end] takes what it
- * needs of the rest, and [start] then gets what the end leaves. Where [end] does not fit whole on that line, or [start]
- * ([text], when given) does not read well beside it or would take more lines there than on the whole line, [end] goes
- * under [start] on the line's end and each has the whole line, so neither is cut or squeezed; the middle of its line is
- * then [RvEndUnder] on the title's line, whose end is the row's [figure].
+ * The two lines of a line-wise [RvRow]: [title] with its end over [subtitle] with its own, [RvSpace.titleToSubtitle] apart.
+ * A line's text keeps its own width up to [RV_ROW_TITLE_SHARE] of the line, the end takes what it needs of the rest, and
+ * the text then gets what the end leaves. Where the end does not fit whole on that line, or the text (but a title cut in
+ * the middle, [titleOverflow]) does not read well beside it or would take more lines there than on the whole line, the
+ * end goes under the text on the line's end and each has the whole line, so neither is cut or squeezed. The title's end
+ * never parts the two texts: with a subtitle it goes to the subtitle's first line, over [subtitleEnd], and the two stand
+ * beside or under the subtitle as one end. The middle of a title's end that left its line is [RvEndUnder].
  */
 @Composable
-internal fun RowLine(end: (@Composable () -> Unit)?, text: RowText?, figure: Boolean = false, start: @Composable () -> Unit) {
+internal fun RowLines(title: RowText, titleOverflow: TextOverflow, titleEnd: (@Composable () -> Unit)?, subtitle: RowText?, subtitleEnd: (@Composable () -> Unit)?) {
     val measurer = rememberTextMeasurer()
+    val subtitleBox = subtitle?.let { rvLineBox(it.style) }
     Layout({
-        start()
-        end?.invoke()
+        title.Shown(overflow = titleOverflow)
+        titleEnd?.invoke()
+        if (subtitle != null) {
+            subtitle.Shown()
+            subtitleEnd?.invoke()
+        }
     }) { parts, constraints ->
         val width = constraints.maxWidth
-        val gap = if (parts.size > 1) RvSpace.trailingGap.roundToPx() else 0
-        val keep = min(parts[0].maxIntrinsicWidth(constraints.maxHeight), (width * RV_ROW_TITLE_SHARE).toInt())
-        val room = max(0, width - keep - gap)
-        val endWidth = parts.getOrNull(1)?.maxIntrinsicWidth(constraints.maxHeight)
-        val beside = endWidth == null || (endWidth <= room && (text == null || measurer.keeps(text, max(0, width - endWidth - gap), width)))
-        val endPart = parts.getOrNull(1)?.measure(Constraints(maxWidth = if (beside) room else width))
-        val startPart = parts[0].measure(Constraints(maxWidth = if (beside) max(0, width - (endPart?.width ?: 0) - gap) else width))
-        if (beside) {
-            val height = max(startPart.height, endPart?.height ?: 0)
-            layout(width, height) {
-                startPart.place(0, (height - startPart.height) / 2)
-                endPart?.let { it.place(width - it.width, (height - it.height) / 2) }
-            }
+        val next = parts.iterator()
+        val titlePart = next.next()
+        val titleEnds = if (titleEnd != null) listOf(next.next()) else emptyList<Measurable>()
+        val titleRoom = roomBeside(measurer, titlePart, titleEnds, title.takeIf { titleOverflow == TextOverflow.Ellipsis }, constraints)
+        if (subtitle == null) {
+            val line = measureLine(titlePart, titleEnds, titleRoom, width)
+            layout(width, line.height, if (titleRoom == null) line.endUnder(0) else emptyMap()) { placeLine(line, 0, width) }
         } else {
-            val line: Map<AlignmentLine, Int> = endPart?.takeIf { figure }?.let { mapOf(RvEndUnder to startPart.height + it.height / 2) } ?: emptyMap()
-            layout(width, startPart.height + (endPart?.height ?: 0), line) {
-                startPart.place(0, 0)
-                endPart?.let { it.place(width - it.width, startPart.height) }
+            val moved = titleRoom == null
+            val subtitlePart = next.next()
+            val ends = (if (moved) titleEnds else emptyList<Measurable>()) + next.asSequence()
+            val first = measureLine(titlePart, if (moved) emptyList<Measurable>() else titleEnds, titleRoom, width)
+            val second = measureLine(subtitlePart, ends, roomBeside(measurer, subtitlePart, ends, subtitle, constraints), width, subtitleBox.takeIf { moved })
+            val top = first.height + RvSpace.titleToSubtitle.roundToPx()
+            layout(width, top + second.height, if (moved) second.endUnder(top) else emptyMap()) {
+                placeLine(first, 0, width)
+                placeLine(second, top, width)
             }
         }
+    }
+}
+
+/** A line's text and its [ends], one over the other, as measured, and where each starts from the line's top. */
+private class MeasuredLine(val start: Placeable, val startY: Int, val ends: List<Placeable>, val endsY: Int) {
+    val height = max(startY + start.height, endsY + ends.sumOf { it.height })
+
+    /** [RvEndUnder] at the middle of the first end, of a line [top] px down. */
+    fun endUnder(top: Int): Map<AlignmentLine, Int> = mapOf(RvEndUnder to top + endsY + ends.first().height / 2)
+}
+
+/** The room [ends] have beside [start] ([text], when given), or null where they go under it ([RowLines]). */
+private fun Density.roomBeside(measurer: TextMeasurer, start: Measurable, ends: List<Measurable>, text: RowText?, constraints: Constraints): Int? {
+    val endWidth = ends.maxOfOrNull { it.maxIntrinsicWidth(constraints.maxHeight) } ?: return 0
+    val width = constraints.maxWidth
+    val gap = RvSpace.trailingGap.roundToPx()
+    val keep = min(start.maxIntrinsicWidth(constraints.maxHeight), (width * RV_ROW_TITLE_SHARE).toInt())
+    val room = max(0, width - keep - gap)
+    return room.takeIf { endWidth <= room && (text == null || measurer.keeps(text, max(0, width - endWidth - gap), width)) }
+}
+
+/**
+ * [start] with its [ends] in the [room] beside it, centred on each other, or under it without one. Given [firstLine], the
+ * line box of [start] under a title whose end moved here, the first of the [ends] is centred on that line instead, no
+ * higher than the title's bottom.
+ */
+private fun Density.measureLine(start: Measurable, ends: List<Measurable>, room: Int?, width: Int, firstLine: RvLineBox? = null): MeasuredLine {
+    val endParts = ends.map { it.measure(Constraints(maxWidth = room ?: width)) }
+    val taken = endParts.maxOfOrNull { it.width + RvSpace.trailingGap.roundToPx() } ?: 0
+    val startPart = start.measure(Constraints(maxWidth = if (room == null) width else max(0, width - taken)))
+    val endsHeight = endParts.sumOf { it.height }
+    val height = max(startPart.height, endsHeight)
+    return when {
+        room == null -> MeasuredLine(startPart, 0, endParts, startPart.height)
+        firstLine != null -> MeasuredLine(startPart, 0, endParts, max(-RvSpace.titleToSubtitle.roundToPx(), (firstLine.first - endParts.first().height) / 2))
+        else -> MeasuredLine(startPart, (height - startPart.height) / 2, endParts, (height - endsHeight) / 2)
+    }
+}
+
+/** Places [line] [top] px down, its ends on the end of the [width]. */
+private fun Placeable.PlacementScope.placeLine(line: MeasuredLine, top: Int, width: Int) {
+    line.start.place(0, top + line.startY)
+    var y = top + line.endsY
+    line.ends.forEach {
+        it.place(width - it.width, y)
+        y += it.height
     }
 }
 

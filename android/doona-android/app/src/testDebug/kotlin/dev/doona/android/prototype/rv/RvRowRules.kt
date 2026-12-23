@@ -403,11 +403,7 @@ private fun RvRowRead.height(tallCard: Boolean): RvRowBreak? {
 private fun RvNode.firstLineHeight() = line?.let { minOf(it.bottom - it.top, box.height) } ?: box.height
 
 /** R12: the subtitle starts [TITLE_TO_SUBTITLE] under the title's end (owner, q-s1125c-titlegap; it was 0). */
-private fun RvRowRead.subtitleGap(): RvRowBreak? = subtitles.firstOrNull()?.let {
-    // The title's own end went under it, on a line of its own between the two (RvRow, [RowLine]): the line is the gap.
-    val between = lineEnds.any { e -> e.top >= title.box.bottom - TOLERANCE && e.bottom <= it.box.top + TOLERANCE }
-    if (between) null else off("R12", it.box.top - title.box.bottom - TITLE_TO_SUBTITLE)
-}
+private fun RvRowRead.subtitleGap(): RvRowBreak? = subtitles.firstOrNull()?.let { off("R12", it.box.top - title.box.bottom - TITLE_TO_SUBTITLE) }
 
 /** R7: in one card (list or settings rows stacked edge to edge), rows with the same leading visual start their text at one x. */
 internal fun rvColumnBreaks(rows: List<RvRowRead>): List<RvRowBreak> {

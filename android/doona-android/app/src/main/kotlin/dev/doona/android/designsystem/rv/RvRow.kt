@@ -68,9 +68,10 @@ import kotlin.math.roundToInt
  * ([RvRowPart.WHOLE]: a revision's own name, [RvWhole.RevisionName]); without one, the text is still held to R14, and an exception given to a text with a line limit is an error. [titleKeepWords] and [subtitleKeepWords] false keep a name's or an identifier's breaks the platform's
  * ([RvText]'s `keepWords`: a node's name, an app's label and package). Otherwise no end cuts the text it sits beside, nor is cut itself, nor makes it read badly: an end sits beside
  * its text where the text reads well there ([rvReadsWell]); else the text takes the whole line and the end goes under
- * it, on the line's end (a node's name beside its latency at a large font size; [TextBesideEnd], [RowLine]), never
+ * it, on the line's end (a node's name beside its latency at a large font size; [TextBesideEnd], [RowLines]), never
  * beside a part of the text. A line-wise end, on its own line, also may not make that line wrap where the whole line
- * holds it, so the ends stay on their lines. An end under its text starts where the text's last line ends, with no gap,
+ * holds it, so the ends stay on their lines; a [titleEnd] that leaves the title's line goes to the subtitle's, over
+ * [subtitleEnd], so the subtitle stays right under the title. An end under its text starts where the text's last line ends, with no gap,
  * and the row ends [RvSpace.rowTextInset] under it. While [endBusy] (a
  * latency test runs for the row), a busy bar stands at the row's end in place of [titleEnd] and [subtitleEnd], which
  * keep their room, so the text keeps its width and its lines: centred on the text, or on the line of an end that went
@@ -283,7 +284,7 @@ private fun LineWiseEnds(titleText: RowText, subtitleText: RowText?, titleOverfl
 }
 
 /**
- * A line-wise row's title and subtitle, each with its end ([RowLine]). An end's text stands on its text's line, so it
+ * A line-wise row's title and subtitle, each with its end ([RowLines]). An end's text stands on its text's line, so it
  * takes its role's Latin line box too ([LocalRvRowLine]): a line's height then depends on no script, nor on whether its
  * end shows (節點's change, mixed, beside a subtitle held to the Latin box). Ends on a line of their own ([RvEndSide])
  * share it, under both.
@@ -300,12 +301,7 @@ private fun LineWiseText(
 ) {
     val own = ends.side.ownLine
     val lines: @Composable () -> Unit = {
-        RowLine(ends.title?.takeUnless { own }?.let(::onLine), title.takeIf { titleOverflow == TextOverflow.Ellipsis }, figure = true) {
-            title.Shown(overflow = titleOverflow)
-        }
-        subtitle?.let {
-            UnderTitle { RowLine(ends.subtitle?.takeUnless { own }?.let(::onLine), it) { it.Shown() } }
-        }
+        RowLines(title, titleOverflow, ends.title?.takeUnless { own }?.let(::onLine), subtitle, ends.subtitle?.takeUnless { own }?.let(::onLine))
         if (own) {
             UnderTitle {
                 CompositionLocalProvider(LocalRvEndSide provides ends.side) {

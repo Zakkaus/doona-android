@@ -1,9 +1,14 @@
 package dev.doona.android.prototype.rv
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_OWN_LINE_SCALE
 import dev.doona.android.designsystem.rv.RvCard
@@ -110,6 +115,44 @@ class RvOwnLineTest {
         assertBeside(VALUE)
     }
 
+    /** Under the scale, a title's end that does not fit beside the title goes to the subtitle's line, over the subtitle's end. */
+    @Test
+    fun aTitlesEndWithNoRoomStandsOnTheSubtitlesLine() {
+        show(1f) { WideEnds(SUBTITLE) }
+        assertSubtitleUnderTitle(SUBTITLE)
+        assertEquals("on the subtitle's line", box(SUBTITLE).center.y, box(VALUE).center.y, 1f)
+        assertEndsStacked()
+    }
+
+    @Test
+    fun endsWithNoRoomBesideTheSubtitleStandUnderIt() {
+        show(1f) { WideEnds(LONG_SUBTITLE) }
+        assertSubtitleUnderTitle(LONG_SUBTITLE)
+        assertEquals("under the subtitle", box(LONG_SUBTITLE).bottom, box(VALUE).top, HALF)
+        assertEndsStacked()
+    }
+
+    /** A row whose title's end leaves the title less than its share of the line. */
+    @Composable
+    private fun WideEnds(subtitle: String) = RvRow(
+        null,
+        LONG_TITLE,
+        subtitle,
+        titleEnd = { Box(Modifier.width(WIDE.dp), contentAlignment = Alignment.CenterEnd) { RvEndValue(VALUE) } },
+        subtitleEnd = { RvEndSub(SECOND) },
+    )
+
+    private fun assertSubtitleUnderTitle(subtitle: String) {
+        assertEquals("right under the title", box(LONG_TITLE).bottom + GAP, box(subtitle).top, HALF)
+        assertEquals("from the title's start", box(LONG_TITLE).left, box(subtitle).left, HALF)
+    }
+
+    private fun assertEndsStacked() {
+        assertEquals("at the row's end", CONTENT_END, box(VALUE).right, HALF)
+        assertEquals("the second at the row's end", CONTENT_END, box(SECOND).right, HALF)
+        assertEquals("the second under the first", box(VALUE).bottom, box(SECOND).top, HALF)
+    }
+
     private fun show(fontScale: Float = RV_OWN_LINE_SCALE, row: @Composable () -> Unit) {
         compose.rvContent(false, fontScale) { Column { RvCard { row() } } }
         compose.waitForIdle()
@@ -137,6 +180,8 @@ class RvOwnLineTest {
         const val JUST_UNDER = 0.01f
         const val TITLE = "出口"
         const val SUBTITLE = "規則"
+        const val LONG_TITLE = "l4proto(udp) && dport(443)"
+        const val LONG_SUBTITLE = "香港與臺灣的節點都會經過這條規則"
         const val VALUE = "769 MB"
         const val SECOND = "2 分"
         const val LATENCY = 32
@@ -145,6 +190,7 @@ class RvOwnLineTest {
         const val CHANGE_TEXT = "2 毫秒"
         const val MARK = "詳細資料"
         const val GLYPH = 22f
+        const val WIDE = 260
         const val GAP = 2f
         const val LINE = 12f
         const val HALF = 0.5f
