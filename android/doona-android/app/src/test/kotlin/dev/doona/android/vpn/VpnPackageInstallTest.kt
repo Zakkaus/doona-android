@@ -144,6 +144,30 @@ class VpnPackageInstallTest {
     }
 
     @Test
+    fun theEngineTellsLockdownOnlyWhileTheSessionRuns() = withService { service ->
+        val policy = Shadow.extract<TestVpnPolicy>(service).apply { alwaysOn = true }
+        service.onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+        val initial = awaitSession { it.status is Status.Running }
+        assertFalse(engine.lockdown.value)
+
+        policy.lockdown = true
+        notifyLockdown()
+        awaitSession { it.status is Status.Running && it.generation > initial.generation }
+        assertTrue(engine.lockdown.value)
+        policy.lockdown = false
+        notifyLockdown()
+        assertFalse(engine.lockdown.value)
+
+        policy.lockdown = true
+        notifyLockdown()
+        assertTrue(engine.lockdown.value)
+        engine.disconnect()
+        awaitSession { it.status == Status.Stopped }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(engine.lockdown.value)
+    }
+
+    @Test
     fun perAppSaveBeforeLockdownNotificationRebuildsWithTheNewExclusion() = withService { service ->
         install(LISTED, 10201)
         val policy = Shadow.extract<TestVpnPolicy>(service).apply { alwaysOn = true }

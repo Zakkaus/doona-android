@@ -274,7 +274,7 @@ internal fun DoonaApp(
             }
             entry<SubIntervalKey> { key -> SubIntervalRoute(key.subscriptionId, onBack = { backStack.pop(key) }) }
             // 設定 and its pages draw their own floating nav.
-            settingsEntries(backStack, engine, version, onTab)
+            settingsEntries(backStack, engine, version, onTab, onSystemSettings)
             entry<StatsKey> { key -> StatsRoute(onBack = { backStack.pop(key) }, onOpenReport = { backStack.push(ReportKey) }) }
             entry<PerAppKey> { key ->
                 PerAppRoute(
@@ -282,6 +282,7 @@ internal fun DoonaApp(
                     installedApps,
                     onAddSubscription = { backStack.push(SubAddKey) },
                     onCheckUpdate = rememberOpenReleases(),
+                    onVpnSettings = { onSystemSettings(SystemSettings.Vpn) },
                     onBack = { backStack.pop(key) },
                 )
             }
@@ -319,7 +320,7 @@ private val HeldRulesSaver = listSaver<List<RvRuleDraft>, Any>(
 )
 
 /** The system settings pages the app opens; the activity starts each by its intent. */
-enum class SystemSettings { Network, Notifications }
+enum class SystemSettings { Network, Vpn, Notifications }
 
 /**
  * Where 活動 leads: the pages with an entry here, among them those 更多 lists, [openReleases] for 檢查更新, 回報問題
@@ -349,6 +350,7 @@ private fun activityRoutes(backStack: MutableList<NavKey>, refusals: ConnectRefu
         received()
     },
     networkSettings = { onSystemSettings(SystemSettings.Network) },
+    vpnSettings = { onSystemSettings(SystemSettings.Vpn) },
     notifySettings = { onSystemSettings(SystemSettings.Notifications) },
     background = {
         refusals.stopAnswered.value = true

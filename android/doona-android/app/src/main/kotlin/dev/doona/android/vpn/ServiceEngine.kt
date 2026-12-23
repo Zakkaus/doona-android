@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
@@ -83,6 +84,7 @@ class ServiceEngine internal constructor(
     private val hasConsent: () -> Boolean,
     private val debugCaptureActive: () -> Boolean = { false },
     internal val underlyingNetwork: UnderlyingNetworkHolder = UnderlyingNetworkHolder { null },
+    override val signIn: Flow<Boolean> = flowOf(false),
 ) : Engine {
     internal val openedApi = OpenedNativeApi(opener, api)
     private val _ready = MutableStateFlow(false)
@@ -97,6 +99,10 @@ class ServiceEngine internal constructor(
     override val settings: StateFlow<Settings> = _settings.asStateFlow()
     private val _perAppLoaded = MutableStateFlow(false)
     override val perAppLoaded: StateFlow<Boolean> = _perAppLoaded.asStateFlow()
+
+    /** Written by [DoonaVpnService], the only one Android tells the VPN's policy. */
+    internal val sessionLockdown = MutableStateFlow(false)
+    override val lockdown: StateFlow<Boolean> = sessionLockdown.asStateFlow()
     private val restores = Mutex()
 
     /** [lane] is the controller's single thread. */
@@ -376,6 +382,7 @@ class ServiceEngine internal constructor(
                 hasConsent = { VpnService.prepare(app) == null },
                 debugCaptureActive = debugCaptureActive,
                 underlyingNetwork = underlying,
+                signIn = networks.signIn,
             )
             engine.launch(Dispatchers.IO.limitedParallelism(1), connectivity)
             return engine

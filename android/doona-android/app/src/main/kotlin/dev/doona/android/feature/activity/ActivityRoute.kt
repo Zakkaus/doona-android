@@ -70,6 +70,7 @@ internal class ActivityRoutes(
     val checkUpdate: () -> Unit,
     val exportReport: (onReportHasOffer: () -> Unit) -> Unit,
     val networkSettings: () -> Unit,
+    val vpnSettings: () -> Unit,
     val notifySettings: () -> Unit,
     val background: () -> Unit,
 )
@@ -101,7 +102,8 @@ internal fun ActivityRoute(
 ) {
     val offered = remember(crashOffer) { crashOffer?.offered ?: MutableStateFlow(false) }
     val online = remember(network) { steadyOnline(network.map { it.online }) }
-    val viewModel: ActivityViewModel = viewModel(factory = ActivityViewModel.factory(engine, nativeApi(), offered, online, refusals, afterSwitch(), saveMode(), localNetwork(), onTested, added) { network.first().online })
+    val signIn = remember(engine) { steadySignIn(engine.signIn) }
+    val viewModel: ActivityViewModel = viewModel(factory = ActivityViewModel.factory(engine, nativeApi(), offered, online, signIn, refusals, afterSwitch(), saveMode(), localNetwork(), onTested, added) { network.first().online })
     LifecycleStartEffect(viewModel) {
         viewModel.load()
         onStopOrDispose {}
@@ -213,6 +215,7 @@ private fun remedy(remedy: ActivityRemedy, routes: ActivityRoutes, onConnect: ()
     ActivityRemedy.Retest -> ({ onAction(ActivityAction.TestLatency) })
     ActivityRemedy.ExportReport -> ({ routes.exportReport { crash?.dismiss() } })
     ActivityRemedy.NetworkSettings -> routes.networkSettings
+    ActivityRemedy.VpnSettings -> routes.vpnSettings
     ActivityRemedy.NotifySettings -> routes.notifySettings
     ActivityRemedy.Background -> routes.background
 }

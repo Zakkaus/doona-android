@@ -37,6 +37,9 @@
     <string name="rv_offline_reason_connected">The connection resumes on its own when the network returns.</string>
     <string name="rv_retrying_auto">Retrying automatically.</string>
     <string name="rv_network_settings">Open network settings</string>
+    <string name="rv_vpn_settings">Open VPN settings</string>
+    <string name="rv_sign_in">This network needs you to sign in</string>
+    <string name="rv_sign_in_reason">Sign in on the network\'s page first to get online.</string>
     <string name="rv_vpn_taken">Another app took over the VPN</string>
     <string name="rv_vpn_taken_reason">Android runs one VPN at a time, so doona disconnected.</string>
     <string name="rv_reconnect">Reconnect</string>

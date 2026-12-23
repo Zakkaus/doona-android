@@ -40,6 +40,21 @@ class ActivitySignalsTest {
     }
 
     @Test
+    fun `a sign-in page is told only once it has stayed for the grace`() = runTest {
+        val source = MutableStateFlow(false)
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { steadySignIn(source).collect { seen += it } }
+        source.value = true
+        advanceTimeBy(OFFLINE_GRACE_MS - 1)
+        source.value = false
+        assertEquals(listOf(false), seen)
+        source.value = true
+        advanceTimeBy(OFFLINE_GRACE_MS + 1)
+        source.value = false
+        assertEquals(listOf(false, true, false), seen)
+    }
+
+    @Test
     fun `only a VPN the system stopped is told, until its notice is answered`() = runTest {
         val refusals = ConnectRefusals(VpnDeaths.bySystem)
         assertFalse(refusals.systemStopped.first())

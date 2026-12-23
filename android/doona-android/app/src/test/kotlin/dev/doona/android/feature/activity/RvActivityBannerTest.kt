@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvBanner
 import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.engine.FailureReason
@@ -82,6 +83,23 @@ class RvActivityBannerTest {
         assertEquals(listOf(null, Int.MAX_VALUE, Int.MAX_VALUE), notices.map { it.reasonMaxLines })
         assertEquals(List(3) { res.getString(R.string.vpn_status_failed) }, notices.map { it.title })
         assertEquals(List(3) { res.getString(R.string.rv_retry) }, notices.map { it.action })
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aRefusedConsentAndASignInPageLeadToTheirSettings() {
+        val res = ApplicationProvider.getApplicationContext<Context>().resources
+        var notices = emptyList<RvNotice>()
+        compose.setContent {
+            notices = listOf(RvActivityNotice.ConsentDenied, RvActivityNotice.SignIn).map { checkNotNull(rvActivityBanner(it) {}) }
+        }
+        val (consent, signIn) = notices
+        assertEquals(res.getString(R.string.rv_vpn_denied_reason), consent.reason)
+        assertEquals(res.getString(R.string.rv_vpn_settings), consent.action)
+        assertEquals(RvNoticeKind.Warning, signIn.kind)
+        assertEquals(res.getString(R.string.rv_sign_in), signIn.title)
+        assertEquals(res.getString(R.string.rv_sign_in_reason), signIn.reason)
+        assertEquals(res.getString(R.string.rv_network_settings), signIn.action)
     }
 
     @Test

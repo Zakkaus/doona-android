@@ -23,10 +23,11 @@ internal fun latencyHint(state: RvActivityState): Int? = when {
  * The notice's banner, with one action ([onAction]): 重新測試, 重新連線, 網路設定 or 匯出報告; none with no subscription,
  * where 活動 shows the empty state instead. A failed start is titled 連線失敗, the reason the notification's
  * (`vpn_failure_*`), and its action what can mend it: 重試, 調整清單, 檢查更新 or 新增訂閱. A refusal's action is the way
- * back: 重新連線 asks the system for the VPN consent again, 開啟設定 opens the app's notification settings. A VPN the
+ * back: 開啟 VPN 設定, where another app's always-on VPN is turned off (the page's own connect button asks for the
+ * consent again), and 開啟設定, the app's notification settings. A VPN the
  * system stopped leads to 背景執行. Its kind picks
  * its glyph: the core stopping, every node failing and a failed start are errors; another app's VPN, no network, a
- * VPN the system stopped and a refused VPN consent, outside doona, warnings; the crash's log and a refused notification permission, nothing broken
+ * network that waits for a sign-in, a VPN the system stopped and a refused VPN consent, outside doona, warnings; the crash's log and a refused notification permission, nothing broken
  * now, info.
  */
 @Composable
@@ -35,14 +36,15 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.NoSubscription -> return null
         RvActivityNotice.NoNode -> Words(RvNoticeKind.Error, R.string.rv_latency_all_failed, R.string.rv_no_node_reason, R.string.rv_retest)
         RvActivityNotice.VpnTaken -> Words(RvNoticeKind.Warning, R.string.rv_vpn_taken, R.string.rv_vpn_taken_reason, R.string.rv_reconnect)
+        RvActivityNotice.SignIn -> Words(RvNoticeKind.Warning, R.string.rv_sign_in, R.string.rv_sign_in_reason, R.string.rv_network_settings)
         RvActivityNotice.Offline -> Words(RvNoticeKind.Warning, R.string.rv_offline, offlineReason(status), R.string.rv_network_settings)
         RvActivityNotice.CoreStopped -> Words(RvNoticeKind.Error, R.string.rv_core_stopped, R.string.rv_core_stopped_reason, R.string.rv_reconnect)
         RvActivityNotice.Crash -> Words(RvNoticeKind.Info, R.string.rv_crash, R.string.rv_crash_reason, R.string.rv_crash_export)
-        RvActivityNotice.StartFailed -> started(if (status.vpnTrafficPaused) R.string.vpn_failure_traffic_held else R.string.vpn_failure_start_failed, R.string.rv_retry)
+        RvActivityNotice.StartFailed -> started(startReason(status), R.string.rv_retry)
         RvActivityNotice.StartNoApps -> started(R.string.vpn_failure_no_allowed_apps, R.string.rv_edit_app_list)
         RvActivityNotice.StartIncompatible -> started(R.string.vpn_failure_incompatible_core, R.string.rv_settings_check_update)
         RvActivityNotice.StartNoNodes -> started(R.string.first_no_nodes, R.string.rv_add_subscription)
-        RvActivityNotice.ConsentDenied -> Words(RvNoticeKind.Warning, R.string.rv_vpn_denied, R.string.rv_vpn_denied_reason, R.string.rv_reconnect)
+        RvActivityNotice.ConsentDenied -> Words(RvNoticeKind.Warning, R.string.rv_vpn_denied, R.string.rv_vpn_denied_reason, R.string.rv_vpn_settings)
         RvActivityNotice.NotifyDenied -> Words(RvNoticeKind.Info, R.string.rv_notify_denied, R.string.rv_notify_denied_reason, R.string.rv_lan_open_settings)
         RvActivityNotice.SystemStopped -> Words(RvNoticeKind.Warning, R.string.rv_bg_stopped, null, R.string.rv_bg_prompt_open)
     }
@@ -81,6 +83,10 @@ private fun exitReason(code: TunnelExitCode): Int? = when (code) {
 @StringRes
 private fun offlineReason(status: Status): Int =
     if (status is Status.Running || status == Status.Starting) R.string.rv_offline_reason_connected else R.string.rv_offline_reason
+
+@StringRes
+private fun startReason(status: Status): Int =
+    if (status.vpnTrafficPaused) R.string.vpn_failure_traffic_held else R.string.vpn_failure_start_failed
 
 /** A failed start: 連線失敗 over the [reason] and the one [action] that can mend it. */
 private fun started(@StringRes reason: Int, @StringRes action: Int) = Words(RvNoticeKind.Error, R.string.vpn_status_failed, reason, action)

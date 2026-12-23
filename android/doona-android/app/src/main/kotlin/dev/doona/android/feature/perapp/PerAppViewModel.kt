@@ -84,8 +84,8 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
     private var readAgain = false
 
     val uiState: StateFlow<RvPerAppState> =
-        combine(engine.settings, engine.perAppLoaded, installed, local, engine.status) { settings, loaded, apps, local, status ->
-            state(settings.perApp, loaded, apps, local, status)
+        combine(engine.settings, engine.perAppLoaded, installed, local, combine(engine.status, engine.lockdown, ::Pair)) { settings, loaded, apps, local, (status, lockdown) ->
+            state(settings.perApp, loaded, apps, local, status, lockdown)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), current())
 
     fun onAction(action: PerAppAction) {
@@ -176,7 +176,7 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
         installed.value.orEmpty()
     }
 
-    private fun state(saved: PerApp, loaded: Boolean, apps: List<InstalledApp>?, local: Local, status: Status = engine.status.value): RvPerAppState {
+    private fun state(saved: PerApp, loaded: Boolean, apps: List<InstalledApp>?, local: Local, status: Status = engine.status.value, lockdown: Boolean = engine.lockdown.value): RvPerAppState {
         val failure = local.rebuildFailure?.takeIf {
             if (it.trafficHeld) {
                 status is Status.Failed && status.trafficHeld && status.captureRequest == it.captureRequest
@@ -184,7 +184,7 @@ internal class PerAppViewModel(private val engine: Engine, private val installed
                 it.captureRequest == 0L || (status as? Status.Running)?.rebuildFailure == it
             }
         }
-        return rvPerAppState(saved, local.draft, apps, local.query, local.busy, local.saveFailed, loaded, failure, local.readFailed)
+        return rvPerAppState(saved, local.draft, apps, local.query, local.busy, local.saveFailed, loaded, failure, local.readFailed, lockdown)
     }
 
     /** The engine's flows are StateFlows, so the first frame already shows real values. */

@@ -8,8 +8,10 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.doona.android.data.settings.AppSettings
@@ -225,7 +227,7 @@ internal val HONK_REVISION = BuildInfo.HONK_REVISION.take(8)
  * 語言, 偽裝圖示, 更新間隔, 實驗室, DNS, 授權 and each licence's text; 生效設定 opens P4's page, the app's [EffectiveConfigKey].
  * 關於's 隱私 opens the repository's privacy notice in the browser.
  */
-internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<NavKey>, engine: Engine, version: String, onTab: (Int) -> Unit) {
+internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<NavKey>, engine: Engine, version: String, onTab: (Int) -> Unit, onSystemSettings: (SystemSettings) -> Unit = {}) {
     entry<SettingsKey> {
         val nav = remember(backStack) {
             SettingsNav(
@@ -271,7 +273,15 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
         ThemeRoute(rememberSettingsStore(), rvSystemSchemes(), APP_THEME_PREVIEW, onBack = { backStack.pop(key) })
     }
     entry<DnsKey> { key ->
-        DnsRoute(nativeApi(), onBack = { backStack.pop(key) }, onServers = { backStack.push(DnsServersKey) }, onRules = { backStack.push(DnsRulesKey) })
+        val network by engine.network.collectAsStateWithLifecycle()
+        DnsRoute(
+            nativeApi(),
+            onBack = { backStack.pop(key) },
+            onServers = { backStack.push(DnsServersKey) },
+            onRules = { backStack.push(DnsRulesKey) },
+            privateDns = network.privateDns,
+            onNetworkSettings = { onSystemSettings(SystemSettings.Network) },
+        )
     }
     entry<DnsServersKey> { key -> DnsServersRoute(nativeApi(), onBack = { backStack.pop(key) }, onRules = { backStack.push(DnsRulesKey) }) }
     entry<DnsRulesKey> { key ->

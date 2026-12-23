@@ -15,10 +15,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.stateIn
 import java.net.Inet6Address
@@ -38,7 +40,10 @@ class NetworkStateSource internal constructor(
     /** Android detected a sign-in page on a network, which need not be the default. */
     val captivePortal: StateFlow<Boolean>,
     internal val underlying: UnderlyingNetworkHolder = UnderlyingNetworkHolder { null },
-)
+) {
+    /** A sign-in page stands between the device and the internet: with a validated default network, such as mobile data, it stops nothing. */
+    val signIn: Flow<Boolean> = combine(state, captivePortal) { network, portal -> portal && !network.validated }
+}
 
 private val offline = NetworkState()
 private val whileObserved = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0)
@@ -241,17 +246,18 @@ internal fun networkState(context: Context, scope: CoroutineScope): NetworkState
     val seed = connectivity.underlyingDefault()
     val underlyingRef = AtomicReference<Network?>(seed?.first)
     return NetworkStateSource(
-        defaultNetwork(connectivity, underlyingRef).stateIn(scope, SharingStarted.Eagerly, seed?.second?.toState() ?: offline),
+        defaultNetwork(connectivity, underlyingRef).stateIn(scope, SharingStarted.Eagerly, seed?.second ?: offline),
         captivePortals(connectivity).stateIn(scope, whileObserved, false),
         UnderlyingNetworkHolder(underlyingRef::get),
     )
 }
 
-/** The default network and its capabilities, unless it is gone or a VPN; the callback then reports the network under it. */
-private fun ConnectivityManager.underlyingDefault(): Pair<Network, NetworkCapabilities>? {
+/** The default network and its state, unless it is gone or a VPN; the callback then reports the network under it. */
+private fun ConnectivityManager.underlyingDefault(): Pair<Network, NetworkState>? {
     val network = activeNetwork ?: return null
     val capabilities = getNetworkCapabilities(network) ?: return null
-    return (network to capabilities).takeUnless { capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
+    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return null
+    return network to capabilities.toState(getLinkProperties(network).namesPrivateDns())
 }
 
 private fun defaultNetwork(connectivity: ConnectivityManager, underlyingRef: AtomicReference<Network?>) = callbackFlow {
@@ -259,29 +265,41 @@ private fun defaultNetwork(connectivity: ConnectivityManager, underlyingRef: Ato
         // Callbacks arrive on one handler thread. Android can report the loss of the old best network after the new
         // one is up, so only the loss of the current one means offline.
         private var current: Network? = null
+        private var state = offline
 
         // The default can change between the seed in [networkState] and any registration attempt.
         fun seed() {
             val seed = connectivity.underlyingDefault()
             current = seed?.first
             underlyingRef.set(current)
-            trySend(seed?.second?.toState() ?: offline)
+            state = seed?.second ?: offline
+            trySend(state)
         }
 
         override fun onAvailable(network: Network) {
+            if (network != current) state = offline
             current = network
             underlyingRef.set(network)
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            // The link of a new network follows its capabilities.
+            state = networkCapabilities.toState(privateDns = network == current && state.privateDns)
             current = network
             underlyingRef.set(network)
-            trySend(networkCapabilities.toState())
+            trySend(state)
+        }
+
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+            if (network != current) return
+            state = state.copy(privateDns = linkProperties.namesPrivateDns())
+            trySend(state)
         }
 
         override fun onLost(network: Network) {
             if (network != current) return
             current = null
+            state = offline
             underlyingRef.set(null)
             trySend(offline)
         }
@@ -316,11 +334,16 @@ private fun captivePortals(connectivity: ConnectivityManager) = callbackFlow {
         }
     }
     val request = NetworkRequest.Builder().clearCapabilities().addCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL).build()
-    connectivity.registerNetworkCallback(request, callback)
-    awaitClose { connectivity.unregisterNetworkCallback(callback) }
+    // Only a notice reads this: a refused registration means no notice, never a crash.
+    runCatching { connectivity.registerNetworkCallback(request, callback) }
+        .onFailure { Log.w(NETWORK_LOG_TAG, "captive portal callback failed: ${it.javaClass.simpleName}") }
+    awaitClose { val _ = runCatching { connectivity.unregisterNetworkCallback(callback) } }
 }.conflate()
 
-private fun NetworkCapabilities.toState(): NetworkState {
+/** A provider the user named (strict mode). Its name is never kept: only that there is one. */
+private fun LinkProperties?.namesPrivateDns() = this != null && isPrivateDnsActive && privateDnsServerName != null
+
+private fun NetworkCapabilities.toState(privateDns: Boolean): NetworkState {
     if (!hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return offline
     val transport = when {
         hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkTransport.WiFi
@@ -331,5 +354,6 @@ private fun NetworkCapabilities.toState(): NetworkState {
         transport,
         metered = !hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
         validated = hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+        privateDns = privateDns,
     )
 }

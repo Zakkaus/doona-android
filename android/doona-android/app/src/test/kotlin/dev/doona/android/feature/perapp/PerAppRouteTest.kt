@@ -50,7 +50,7 @@ class PerAppRouteTest {
                 return fake.setPerApp(perApp)
             }
         }
-        show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onBack = {}) }
+        show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onVpnSettings = {}, onBack = {}) }
 
         compose.onNodeWithText("Only checked").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("tele")
@@ -76,7 +76,7 @@ class PerAppRouteTest {
                 return Result.failure(RebuildFailedException(failure))
             }
         }
-        show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onBack = {}) }
+        show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onVpnSettings = {}, onBack = {}) }
         compose.onNodeWithText("All but checked").performClick()
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Still using the previous per-app rules").assertExists()
@@ -114,6 +114,7 @@ class PerAppRouteTest {
                 FakeInstalledApps(),
                 onAddSubscription = { calls += "subscription" },
                 onCheckUpdate = { calls += "update" },
+                onVpnSettings = {},
                 onBack = {},
             )
         }

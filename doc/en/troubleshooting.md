@@ -50,7 +50,7 @@ A network change can make doona replace its VPN interface. Until the new one is 
 
 The phone joins public Wi-Fi but cannot get online until you sign in or accept terms on a page called a captive portal.
 
-1. Open Android's **Sign in to Wi-Fi network** notification and complete the sign-in there; doona does not show a sign-in prompt of its own.
+1. Open Android's **Sign in to Wi-Fi network** notification and complete the sign-in there. doona's **Activity** page says that the network needs you to sign in and can open the network settings, but it does not open the sign-in page.
 2. If Android shows no prompt, rejoin the network. On Pixel, open **Settings > Network & internet > Internet** and select the network again. See [Pixel's public Wi-Fi sign-in help][wifi-help].
 3. Once Android finishes signing in, retry your connection. If the sign-in page still won't open, use mobile data or a different network rather than turning off VPN protection.
 

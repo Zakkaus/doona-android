@@ -273,7 +273,14 @@ class ActivityModelTest {
         val notify = ActivitySignals(notifyRefused = true)
         assertEquals(RvActivityNotice.NoNode, activityNotice(true, Status.Stopped, crashOffered = false, allFailed = true, notify))
         assertEquals(RvActivityNotice.NotifyDenied, activityNotice(true, Status.Running(0), crashOffered = false, allFailed = false, notify))
-        assertEquals(ActivityRemedy.Reconnect, RvActivityNotice.ConsentDenied.remedy)
+        // A sign-in page says more than no network; a failure and the empty state say more than either.
+        val portal = ActivitySignals(online = false, signIn = true)
+        assertEquals(RvActivityNotice.SignIn, activityNotice(true, Status.Stopped, crashOffered = true, allFailed = true, portal))
+        assertEquals(RvActivityNotice.SignIn, activityNotice(true, Status.Running(0), crashOffered = false, allFailed = false, portal))
+        assertEquals(RvActivityNotice.CoreStopped, activityNotice(true, failed, crashOffered = false, allFailed = false, portal))
+        assertEquals(RvActivityNotice.NoSubscription, activityNotice(false, Status.Stopped, crashOffered = false, allFailed = false, portal))
+        assertEquals(ActivityRemedy.VpnSettings, RvActivityNotice.ConsentDenied.remedy)
+        assertEquals(ActivityRemedy.NetworkSettings, RvActivityNotice.SignIn.remedy)
         assertEquals(ActivityRemedy.NetworkSettings, RvActivityNotice.Offline.remedy)
         assertEquals(ActivityRemedy.NotifySettings, RvActivityNotice.NotifyDenied.remedy)
     }

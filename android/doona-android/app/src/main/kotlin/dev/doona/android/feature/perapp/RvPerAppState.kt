@@ -19,7 +19,8 @@ internal enum class RvSave { Idle, Saving, Failed }
  * apps (null while they are read), the search [query], the save, whether the last save was stored but the tunnel
  * could not be rebuilt with it ([rebuildFailed]: [rebuildReason] is its notice's second line, [rebuildFix] what can
  * mend the cause), and whether the phone could not list its apps ([readFailed], an empty [installed] then being no
- * claim that it has none).
+ * claim that it has none). [lockdown] is whether the running session is under the system's "Block connections without
+ * VPN" (`Engine.lockdown`).
  */
 @Immutable
 internal data class RvPerAppState(
@@ -33,6 +34,7 @@ internal data class RvPerAppState(
     val rebuildFix: FailureFix,
     val readFailed: Boolean,
     val retryFailure: Status.Failed? = null,
+    val lockdown: Boolean = false,
 ) {
     /** What the page shows: the edits, or the setting as saved. */
     val edited: RvPerApp get() = draft ?: saved
@@ -58,6 +60,14 @@ internal data class RvPerAppState(
 
     /** The phone would not list its apps and none are known: nothing to search or check, which the notice says. */
     val unread: Boolean get() = readFailed && installed.isNullOrEmpty()
+
+    /** The apps the edited policy leaves out would have no network: under [lockdown] doona refuses their direct connections. */
+    val cutsApps: Boolean
+        get() = lockdown && when (edited.policy) {
+            RvAppPolicy.All -> false
+            RvAppPolicy.Only -> true
+            RvAppPolicy.Except -> installed.orEmpty().any { it.packageName in edited.packages }
+        }
 
     /** The edits differ from what is saved, they can be saved, and no save is running. */
     val canSave: Boolean get() = installed != null && edited != saved && !needsApp && save != RvSave.Saving

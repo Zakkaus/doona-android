@@ -176,6 +176,8 @@ class ActivityRvShotTest {
 
     @Test fun consentDeniedLight() = shot("activity-consent-denied", signals = ActivitySignals(vpnRefused = true)) { stop(Status.Stopped) }
 
+    @Test fun hintPortalLight() = shot("hint-portal", signals = ActivitySignals(signIn = true)) { stop(Status.Stopped) }
+
     @Test fun notifyDeniedLight() = shot("activity-notify-denied", signals = ActivitySignals(notifyRefused = true)) { stop(Status.Stopped) }
 
     @Test fun systemStoppedLight() = shot("activity-system-stopped", signals = ActivitySignals(systemStopped = true)) { stop(Status.Stopped) }
@@ -291,7 +293,7 @@ class ActivityRvShotTest {
             vpn.value = signals.vpnRefused
             notifications.value = signals.notifyRefused
         }
-        val model = ActivityViewModel(engine, api, MutableStateFlow(crash), Dispatchers.Unconfined, { RvData.nowEpochMs }, { ZoneOffset.UTC }, flowOf(signals.online), refusals, io = Dispatchers.Unconfined)
+        val model = ActivityViewModel(engine, api, MutableStateFlow(crash), Dispatchers.Unconfined, { RvData.nowEpochMs }, { ZoneOffset.UTC }, flowOf(signals.online), refusals, io = Dispatchers.Unconfined, signIn = flowOf(signals.signIn))
         model.load()
         if (failTest) model.onAction(ActivityAction.TestLatency)
         compose.rvContent(dark, fontScale) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes()) }

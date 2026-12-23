@@ -263,6 +263,54 @@ class NetworkStateSourceTest {
         assertFalse(source.captivePortal.value)
     }
 
+    @Test
+    fun aSignInPageCountsOnlyWithoutAValidatedDefaultNetwork() = runTest {
+        val source = networkState(app, backgroundScope)
+        testScheduler.runCurrent()
+        val defaultCallback = (manager.networkCallbacks - existing).single()
+        val cellular = ShadowNetwork.newInstance(101)
+        var signIn: Boolean? = null
+        backgroundScope.launch { source.signIn.collect { signIn = it } }
+        testScheduler.runCurrent()
+
+        // A network still being validated is not a portal.
+        defaultCallback.onCapabilitiesChanged(wifi, capabilities(NetworkCapabilities.TRANSPORT_WIFI))
+        testScheduler.runCurrent()
+        assertEquals(false, signIn)
+        publishCapabilities(wifi, capabilities(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
+        assertEquals(true, signIn)
+        // Mobile data that works carries the traffic, so the page on Wi-Fi stops nothing.
+        defaultCallback.onCapabilitiesChanged(cellular, capabilities(NetworkCapabilities.TRANSPORT_CELLULAR, NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+        testScheduler.runCurrent()
+        assertEquals(false, signIn)
+    }
+
+    @Test
+    fun onlyANamedPrivateDnsProviderIsReported() = runTest {
+        val state = observeNetwork()
+        val callback = (manager.networkCallbacks - existing).single()
+        val caps = capabilities(NetworkCapabilities.TRANSPORT_WIFI)
+        callback.onAvailable(wifi)
+        callback.onCapabilitiesChanged(wifi, caps)
+        // Automatic: in use, with no provider named.
+        callback.onLinkPropertiesChanged(wifi, privateDns(active = true, server = null))
+        testScheduler.runCurrent()
+        assertFalse(state.value.privateDns)
+        callback.onLinkPropertiesChanged(wifi, privateDns(active = true, server = "dns.example"))
+        callback.onCapabilitiesChanged(wifi, caps)
+        testScheduler.runCurrent()
+        assertTrue("kept when only the capabilities change", state.value.privateDns)
+        callback.onLinkPropertiesChanged(wifi, privateDns(active = false, server = null))
+        testScheduler.runCurrent()
+        assertFalse(state.value.privateDns)
+    }
+
+    /** Private DNS as Android reports it on a link; its setters are hidden from the SDK. */
+    private fun privateDns(active: Boolean, server: String?) = LinkProperties().apply {
+        val _ = ReflectionHelpers.callInstanceMethod<Any?>(this, "setUsePrivateDns", ClassParameter.from(Boolean::class.java, active))
+        val _ = ReflectionHelpers.callInstanceMethod<Any?>(this, "setPrivateDnsServerName", ClassParameter.from(String::class.java, server))
+    }
+
     private fun TestScope.publishCapabilities(network: Network, capabilities: NetworkCapabilities) {
         manager.setNetworkCapabilities(network, capabilities)
         shadowOf(Looper.getMainLooper()).idle()

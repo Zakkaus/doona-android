@@ -110,6 +110,7 @@ internal enum class RvActivityNotice(val route: String) {
     NoSubscription("empty"),
     NoNode("no-node"),
     VpnTaken("vpn-taken"),
+    SignIn("sign-in"),
     Offline("offline"),
     CoreStopped("core-stopped"),
     Crash("crash"),
@@ -125,19 +126,21 @@ internal enum class RvActivityNotice(val route: String) {
 /**
  * Where a notice's one action leads (owner decisions q-fail and q-startfail): what can mend its cause. Only a cause that
  * may pass on its own is retried by connecting again ([Reconnect]); no node leads to 新增訂閱, no allowed app to the
- * per-app list, an incompatible core to the update check.
+ * per-app list, an incompatible core to the update check, a refused VPN consent to the VPN settings, where another
+ * app's always-on VPN, which refuses it without a prompt, is turned off.
  */
-internal enum class ActivityRemedy { AddSubscription, PerApp, CheckUpdate, Reconnect, Retest, ExportReport, NetworkSettings, NotifySettings, Background }
+internal enum class ActivityRemedy { AddSubscription, PerApp, CheckUpdate, Reconnect, Retest, ExportReport, NetworkSettings, VpnSettings, NotifySettings, Background }
 
 internal val RvActivityNotice.remedy: ActivityRemedy
     get() = when (this) {
         RvActivityNotice.NoSubscription, RvActivityNotice.StartNoNodes -> ActivityRemedy.AddSubscription
         RvActivityNotice.StartNoApps -> ActivityRemedy.PerApp
         RvActivityNotice.StartIncompatible -> ActivityRemedy.CheckUpdate
-        RvActivityNotice.StartFailed, RvActivityNotice.CoreStopped, RvActivityNotice.VpnTaken, RvActivityNotice.ConsentDenied -> ActivityRemedy.Reconnect
+        RvActivityNotice.StartFailed, RvActivityNotice.CoreStopped, RvActivityNotice.VpnTaken -> ActivityRemedy.Reconnect
         RvActivityNotice.NoNode -> ActivityRemedy.Retest
         RvActivityNotice.Crash -> ActivityRemedy.ExportReport
-        RvActivityNotice.Offline -> ActivityRemedy.NetworkSettings
+        RvActivityNotice.SignIn, RvActivityNotice.Offline -> ActivityRemedy.NetworkSettings
+        RvActivityNotice.ConsentDenied -> ActivityRemedy.VpnSettings
         RvActivityNotice.NotifyDenied -> ActivityRemedy.NotifySettings
         RvActivityNotice.SystemStopped -> ActivityRemedy.Background
     }

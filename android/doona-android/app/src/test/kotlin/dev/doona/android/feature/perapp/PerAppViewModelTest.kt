@@ -558,4 +558,21 @@ internal class PerAppViewModelTest : PerAppViewModelFixtures() {
         assertEquals(setOf("com.removed.app", chrome), engine.settings.value.perApp.packages)
         assertEquals(2, vm.state.saved.packages.size)
     }
+
+    @Test
+    fun `lockdown cuts off apps only under a policy that leaves some out`() = runTest {
+        val engine = FakeEngine()
+        val vm = collected(engine)
+        fun warned() = RvAppPolicy.entries.filter { policy ->
+            vm.onAction(PerAppAction.SetPolicy(policy))
+            vm.state.cutsApps
+        }
+        assertEquals(emptyList<RvAppPolicy>(), warned())
+        engine.lockdown.value = true
+        assertEquals("no app is checked to stay out", listOf(RvAppPolicy.Only), warned())
+        vm.onAction(PerAppAction.Toggle(chrome, true))
+        assertEquals(listOf(RvAppPolicy.Only, RvAppPolicy.Except), warned())
+        engine.lockdown.value = false
+        assertEquals(emptyList<RvAppPolicy>(), warned())
+    }
 }

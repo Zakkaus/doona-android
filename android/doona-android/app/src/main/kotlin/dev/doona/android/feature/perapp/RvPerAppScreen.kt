@@ -43,7 +43,8 @@ import dev.doona.android.feature.model.RvAppPolicy
 
 /**
  * What the 依 App page does: pick a policy, check an app, check or invert the listed ones, search, save, read the apps again, and mend a tunnel that did
- * not come back after a save: reconnect, add a subscription, leave the notice for the list, or check for an update.
+ * not come back after a save: reconnect, add a subscription, leave the notice for the list, or check for an update. Under
+ * lockdown, open the system's VPN settings.
  */
 internal class RvPerAppActions(
     val policy: (RvAppPolicy) -> Unit,
@@ -57,6 +58,7 @@ internal class RvPerAppActions(
     val checkUpdate: () -> Unit,
     val checkAll: (Set<String>) -> Unit,
     val invert: (Set<String>) -> Unit,
+    val vpnSettings: () -> Unit,
 )
 
 /**
@@ -68,6 +70,7 @@ internal class RvPerAppActions(
  * the tunnel. A save under way shows in 儲存; a failed one and a tunnel that would not come back after one show at
  * the top, as the library's notice card with 重試. While the apps are read, their card is a skeleton of app rows, and the
  * apps fade in over it in place. Apps the phone would not list leave the search and the list out: the notice says so.
+ * With no failure to show, a warning there says when lockdown cuts off the apps the policy leaves out.
  */
 @Composable
 internal fun RvPerAppScreen(state: RvPerAppState, actions: RvPerAppActions, onBack: () -> Unit) =
@@ -100,7 +103,7 @@ internal fun RvPerAppScreen(
         },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
-        RvBannerSlot(failure(state, actions))
+        RvBannerSlot(failure(state, actions) ?: lockdown(state, actions))
         Column(Modifier.fillMaxWidth().padding(horizontal = RvSpace.gutter)) {
             Column(Modifier.testTag(RvPart.BLOCK)) { policies(state, actions) }
             // The search and the apps fold open under a policy that lists them and fold away under 全部, as a node group
@@ -149,6 +152,16 @@ private fun failure(state: RvPerAppState, actions: RvPerAppActions): RvNotice? =
     state.readFailed -> notice(R.string.perapp_read_failed, null, R.string.rv_retry, actions.reload)
 
     else -> null
+}
+
+/**
+ * Under lockdown the apps left out have no network ([RvPerAppState.cutsApps]): a warning, with the system's VPN settings.
+ * Its reason says whose choice it is, so it is never cut.
+ */
+@Composable
+private fun lockdown(state: RvPerAppState, actions: RvPerAppActions): RvNotice? {
+    if (!state.cutsApps) return null
+    return RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_perapp_lockdown), stringResource(R.string.rv_perapp_lockdown_reason), stringResource(R.string.rv_vpn_settings), actions.vpnSettings, reasonMaxLines = Int.MAX_VALUE)
 }
 
 /** The library's error notice; one with no [reason] is its title alone. */

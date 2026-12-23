@@ -55,7 +55,8 @@ internal fun rvPerAppActions(
     checkUpdate: () -> Unit = {},
     checkAll: (Set<String>) -> Unit = {},
     invert: (Set<String>) -> Unit = {},
-) = RvPerAppActions(policy, toggle, query, save, reconnect, addSubscription, editList, reload, checkUpdate, checkAll, invert)
+    vpnSettings: () -> Unit = {},
+) = RvPerAppActions(policy, toggle, query, save, reconnect, addSubscription, editList, reload, checkUpdate, checkAll, invert, vpnSettings)
 
 @Composable
 private fun CheckRow(app: RvApp, checked: Boolean, onToggle: (Boolean) -> Unit) =

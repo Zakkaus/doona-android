@@ -19,19 +19,21 @@ fun PerAppRoute(
     installedApps: InstalledApps,
     onAddSubscription: () -> Unit,
     onCheckUpdate: () -> Unit,
+    onVpnSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     val viewModel: PerAppViewModel = viewModel(factory = PerAppViewModel.factory(engine, installedApps))
-    val system = remember(onAddSubscription, onCheckUpdate) {
-        PerAppSystem(addSubscription = onAddSubscription, checkUpdate = onCheckUpdate)
+    val system = remember(onAddSubscription, onCheckUpdate, onVpnSettings) {
+        PerAppSystem(addSubscription = onAddSubscription, checkUpdate = onCheckUpdate, vpnSettings = onVpnSettings)
     }
     PerAppPage(viewModel, system, onBack)
 }
 
 /**
- * Where the page sends the user to mend a failed rebuild: 訂閱 ([addSubscription]) and the releases page ([checkUpdate]).
+ * Where the page sends the user to mend a failed rebuild: 訂閱 ([addSubscription]) and the releases page ([checkUpdate]);
+ * and the system's VPN settings ([vpnSettings]), where blocking connections without VPN is turned off.
  */
-internal class PerAppSystem(val addSubscription: () -> Unit, val checkUpdate: () -> Unit)
+internal class PerAppSystem(val addSubscription: () -> Unit, val checkUpdate: () -> Unit, val vpnSettings: () -> Unit)
 
 /** The page on [viewModel]'s state, collected while the page is started; the goldens drive their own ViewModel through it. */
 @Composable
@@ -61,6 +63,7 @@ internal fun PerAppPage(viewModel: PerAppViewModel, system: PerAppSystem, onBack
             },
             checkAll = { viewModel.onAction(PerAppAction.CheckAll(it)) },
             invert = { viewModel.onAction(PerAppAction.Invert(it)) },
+            vpnSettings = system.vpnSettings,
         )
     }
     RvPerAppScreen(state, actions, onBack)

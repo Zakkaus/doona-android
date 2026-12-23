@@ -1,5 +1,6 @@
 package dev.doona.android.engine
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -36,6 +37,15 @@ interface Engine {
      * its value is current without a collector.
      */
     val network: StateFlow<NetworkState>
+
+    /** Whether the network waits for the user on a sign-in page (a captive portal), so nothing reaches the internet yet. */
+    val signIn: Flow<Boolean>
+
+    /**
+     * Whether the running session is under the system's "Block connections without VPN", as its service last read it;
+     * false with no session, when nothing can be said.
+     */
+    val lockdown: StateFlow<Boolean>
 
     /** Starts the tunnel. The caller has already obtained VPN consent: `VpnService.prepare` returned null. */
     fun connect()

@@ -225,7 +225,7 @@ internal fun activityModel(
 
 /**
  * The one notice 活動 shows, the first that applies: refused VPN consent while not connected (the user's latest
- * answer); a failed start or stopped tunnel by reason; no subscription (the empty state); no network;
+ * answer); a failed start or stopped tunnel by reason; no subscription (the empty state); a network that waits for a sign-in; no network;
  * a crash log to export; every node failed its test; the system stopped the VPN; last, a refused notification permission, which stops nothing.
  */
 internal fun activityNotice(
@@ -239,6 +239,7 @@ internal fun activityNotice(
     signals.vpnRefused && (status == Status.Stopped || status is Status.Failed) -> RvActivityNotice.ConsentDenied
     status is Status.Failed -> failureNotice(status)
     !hasSubscriptions -> RvActivityNotice.NoSubscription
+    signals.signIn -> RvActivityNotice.SignIn
     !signals.online -> RvActivityNotice.Offline
     crashOffered -> RvActivityNotice.Crash
     allFailed -> RvActivityNotice.NoNode

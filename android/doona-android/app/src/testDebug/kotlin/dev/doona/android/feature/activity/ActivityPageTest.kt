@@ -330,6 +330,7 @@ internal fun activityTestRoutes(
         checkUpdate = to("checkUpdate"),
         exportReport = exportReport,
         networkSettings = to("networkSettings"),
+        vpnSettings = to("vpnSettings"),
         notifySettings = to("notifySettings"),
         background = to("background"),
     )

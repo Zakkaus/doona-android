@@ -92,6 +92,7 @@ class ActivityViewModel internal constructor(
     private val onMode: (HonkRuntimeMode) -> Unit = {},
     private val localNetwork: LocalNetworkAccess = LocalNetworkAccess { true },
     added: Flow<RvSubscription?> = emptyFlow(),
+    signIn: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
     private val catalog = NativeCatalog(api)
     private val routing = NativeRouting(api)
@@ -156,7 +157,7 @@ class ActivityViewModel internal constructor(
     @Volatile
     private var networkUp = true
 
-    private val signals = combine(online.onEach(::networkChanged), refusals.vpn, refusals.notifications, refusals.systemStopped, ::ActivitySignals)
+    private val signals = combine(online.onEach(::networkChanged), refusals.vpn, refusals.notifications, refusals.systemStopped, signIn, ::ActivitySignals)
 
     private val flags = combine(engine.ready, crashOffered, failure, signals, running) { ready, crash, failed, signals, running ->
         Flags(ready, crash, failed, signals, RvActivityAttempt.TestLatency in running)
@@ -311,10 +312,10 @@ class ActivityViewModel internal constructor(
 
         /**
          * 活動 over honk ([api]) with the crash offer it shows ([crashOffered]: `CrashOffer.offered`), whether a network is
-         * up ([online], already steadied by [steadyOnline]; [reachable] reads it unsteadied, for the latency test) and what the user refused on the way to connecting ([refusals]).
+         * up ([online], already steadied by [steadyOnline]; [reachable] reads it unsteadied, for the latency test), whether it waits for a sign-in ([signIn], steadied by [steadySignIn]) and what the user refused on the way to connecting ([refusals]).
          */
-        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit, localNetwork: LocalNetworkAccess, onTested: () -> Unit, added: Flow<RvSubscription?>, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested, onMode = onMode, localNetwork = localNetwork, added = added) }
+        internal fun factory(engine: Engine, api: NativeApi, crashOffered: StateFlow<Boolean>, online: Flow<Boolean>, signIn: Flow<Boolean>, refusals: ConnectRefusals, after: AfterSwitch, onMode: (HonkRuntimeMode) -> Unit, localNetwork: LocalNetworkAccess, onTested: () -> Unit, added: Flow<RvSubscription?>, reachable: suspend () -> Boolean): ViewModelProvider.Factory = viewModelFactory {
+            initializer { ActivityViewModel(engine, api, crashOffered, Dispatchers.Default, System::currentTimeMillis, ZoneId::systemDefault, online, refusals, after = after, reachable = reachable, onTested = onTested, onMode = onMode, localNetwork = localNetwork, added = added, signIn = signIn) }
         }
     }
 }

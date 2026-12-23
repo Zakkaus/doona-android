@@ -28,6 +28,8 @@ class FakeEngine(status: Status = Status.Stopped, traffic: Traffic? = null) : En
 
     /** Unmetered Wi-Fi that Android validated. A test sets another state, such as offline. */
     override val network = MutableStateFlow(NetworkState(NetworkTransport.WiFi, metered = false, validated = true))
+    override val signIn = MutableStateFlow(false)
+    override val lockdown = MutableStateFlow(false)
 
     override fun connect() {
         if (status.value is Status.Running) return

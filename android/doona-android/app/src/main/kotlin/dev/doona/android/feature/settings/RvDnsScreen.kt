@@ -15,6 +15,7 @@ import dev.doona.android.designsystem.rv.RvChevron
 import dev.doona.android.designsystem.rv.RvFootnote
 import dev.doona.android.designsystem.rv.RvInputSheet
 import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvRadioRow
 import dev.doona.android.designsystem.rv.RvSettingsCard
 import dev.doona.android.designsystem.rv.RvSettingsColumn
@@ -88,9 +89,13 @@ private fun DnsCards(first: Boolean, selected: RvDnsUpstream?, custom: String?, 
     }
 }
 
-/** DNS in the app: honk's server, a tap on a preset saves it, 自訂 opens the sheet that saves a typed one. */
+/**
+ * DNS in the app: honk's server, a tap on a preset saves it, 自訂 opens the sheet that saves a typed one. With no failure
+ * to show, a Private DNS provider named in the system ([privateDns]) is said, with [onNetworkSettings]: the phone then
+ * resolves names out of doona's sight, and rules by domain may match nothing.
+ */
 @Composable
-internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
+internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit, onRules: () -> Unit, privateDns: Boolean = false, onNetworkSettings: () -> Unit = {}) {
     val viewModel: DnsViewModel = viewModel(factory = DnsViewModel.factory(api))
     // On start, as the page comes in: it resumes only once its push has ended.
     LifecycleStartEffect(viewModel) {
@@ -104,11 +109,17 @@ internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit,
     RvRejectHaptic(state?.customError)
     val banner = state?.readFailure?.let { readBanner(it, onRetry = { viewModel.refresh() }) }
         ?: state?.presetFailure?.let { (choice, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { viewModel.select(choice) } }
+        ?: privateDnsNotice(onNetworkSettings).takeIf { privateDns && state != null }
     val address = state?.upstream?.address
     val custom = address?.takeIf { state?.pending == null && rvDnsUpstream(it) == null }?.let(DnsViewModel::typed)
     RvDnsScreen(state?.pending ?: rvDnsUpstream(address), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null, editable = state?.writable != null && state.pending == null, saving = state?.pending != null, custom = custom)
     if (state != null) RvDnsCustomSheet(state, viewModel::editCustom, viewModel::saveCustom, viewModel::dismissCustom)
 }
+
+/** Nothing is broken, so an info: the system's choice, and where it is made. */
+@Composable
+private fun privateDnsNotice(onNetworkSettings: () -> Unit) =
+    RvNotice(RvNoticeKind.Info, stringResource(R.string.rv_private_dns), stringResource(R.string.rv_private_dns_reason), stringResource(R.string.rv_network_settings), onNetworkSettings)
 
 /**
  * 自訂: a sheet titled by what it sets, one field for one server address (honk names one upstream), with a preset's as

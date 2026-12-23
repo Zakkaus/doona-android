@@ -79,6 +79,8 @@
     <string name="rv_settings_dns_custom">自定义</string>
     <string name="rv_settings_dns_custom_sub">输入地址</string>
     <string name="rv_settings_dns_footer">DNS 查询按 DNS 规则和上游设置发出。</string>
+    <string name="rv_private_dns">系统已指定私人 DNS</string>
+    <string name="rv_private_dns_reason">doona 可能看不到域名，按域名的规则可能无法匹配。</string>
     <string name="rv_settings_dns_custom_title">自定义 DNS 服务器</string>
     <string name="rv_settings_dns_custom_hint">输入一个 IPv4 地址、IPv6 地址或 DNS URI。</string>
     <string name="rv_settings_dns_custom_invalid">请输入服务器地址，例如 1.1.1.1 或 [2606:4700:4700::1111]:53。</string>
@@ -100,6 +102,8 @@
     <string name="rv_perapp_needs_app">请先选择至少一个应用</string>
     <string name="rv_perapp_rebuild_failed">已保存，但 VPN 无法重新连接</string>
     <string name="rv_perapp_rebuild_kept">仍使用原有的按应用规则</string>
+    <string name="rv_perapp_lockdown">部分应用会无法上网</string>
+    <string name="rv_perapp_lockdown_reason">系统已设置屏蔽未经过 VPN 的连接，doona 也会屏蔽这些连接，因此不使用 doona 的应用无法上网。</string>
     <string name="rv_save_failed">无法保存</string>
     <plurals name="rv_settings_per_app_except">
         <item quantity="other">不代理 %1$d 个应用</item>

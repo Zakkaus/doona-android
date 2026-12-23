@@ -256,6 +256,10 @@ class PerAppAppEnShotTest {
 
     @Test fun readFailedSample() = sample("read-failed")
 
+    @Test
+    @Config(qualifiers = "zh-rTW-w412dp-h915dp-notnight-xhdpi")
+    fun hintLockdownLight() = compose.appShot("lockdown", "app-rv-hint-lockdown-light", dark = false, fontScale = 1f)
+
     /** The sample page in English, as the panels' approved column: the page code is the approved code, moved. */
     private fun sample(state: String, name: String = "perapp-$state") {
         rvAnimatorScale(if (state in BUSY) 0f else 1f)
@@ -283,6 +287,7 @@ private val BUSY = setOf("saving", "loading")
 private fun ComposeContentTestRule.appShot(state: String, golden: String, dark: Boolean, fontScale: Float) {
     rvAnimatorScale(if (state in BUSY) 0f else 1f)
     val fake = rvSampleEngine()
+    if (state == "lockdown") fake.lockdown.value = true
     // The phone: the sample's apps, and for `rebuild-no-apps` the two it is about to lose.
     val phone = PhoneApps(if (state == "rebuild-no-apps") sampleApps + removedApps else sampleApps)
     val saved = if (state == "all") RvPerAppData.saved.copy(policy = RvAppPolicy.All) else RvPerAppData.saved
@@ -312,7 +317,7 @@ private fun ComposeContentTestRule.appShot(state: String, golden: String, dark: 
         else -> phone
     }
     val vm = PerAppViewModel(engine, apps)
-    rvContent(dark, fontScale) { PerAppPage(vm, PerAppSystem({}, {}), onBack = {}) }
+    rvContent(dark, fontScale) { PerAppPage(vm, PerAppSystem({}, {}, {}), onBack = {}) }
     waitForIdle()
     vm.reach(state)
     waitForIdle()

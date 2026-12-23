@@ -79,6 +79,10 @@ internal class DoonaVpnService :
 
     @Volatile
     private var sessionPolicy: VpnPolicy? = null
+        set(value) {
+            field = value
+            engine.sessionLockdown.value = value?.lockdown == true
+        }
 
     /**
      * A second binding on the intent system_server's VPN binds with (Vpn.establish). When this process dies, the tun goes
@@ -266,6 +270,8 @@ internal class DoonaVpnService :
 
     private fun end(ended: Session) {
         letGo()
+        // The policy itself stays: it tells why the VPN stopped.
+        engine.sessionLockdown.value = false
         foreground = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         // Also posted when startForeground was refused, in which case stopForeground leaves it.
@@ -309,6 +315,7 @@ internal class DoonaVpnService :
         letGo()
         // Only the session this instance took: a start requested after this instance stopped itself is not its own.
         if (engine.controller.release(this, policyStopCause(VpnStopCause.ServiceDestroyed))) notifications.markSession(open = false)
+        engine.sessionLockdown.value = false
         super.onDestroy()
     }
 

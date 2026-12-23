@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 
@@ -23,8 +24,8 @@ class ConnectRefusals(killed: Flow<Boolean> = flowOf(false)) {
     val systemStopped = combine(killed, stopAnswered) { stopped, answered -> stopped && !answered }
 }
 
-/** The notices' inputs from outside the engine: whether a network is up, what the user refused, and whether the system stopped the VPN. */
-internal data class ActivitySignals(val online: Boolean = true, val vpnRefused: Boolean = false, val notifyRefused: Boolean = false, val systemStopped: Boolean = false)
+/** The notices' inputs from outside the engine: whether a network is up, what the user refused, whether the system stopped the VPN, and whether the network waits for a sign-in. */
+internal data class ActivitySignals(val online: Boolean = true, val vpnRefused: Boolean = false, val notifyRefused: Boolean = false, val systemStopped: Boolean = false, val signIn: Boolean = false)
 
 /**
  * Whether a network is up, as 活動 shows it: up at first, and down only once [online] has stayed false for [graceMs].
@@ -38,5 +39,8 @@ internal fun steadyOnline(online: Flow<Boolean>, graceMs: Long = OFFLINE_GRACE_M
         emit(up)
     }.onStart { emit(true) }.distinctUntilChanged()
 
-/** How long the network must stay down before 活動 says so. */
+/** Whether the network waits for a sign-in, as 活動 shows it: only once [signIn] has stayed true as long as [steadyOnline] waits, so a handover shows nothing. */
+internal fun steadySignIn(signIn: Flow<Boolean>): Flow<Boolean> = steadyOnline(signIn.map { !it }).map { !it }
+
+/** How long the network must stay down, or wait for a sign-in, before 活動 says so. */
 internal const val OFFLINE_GRACE_MS = 2_000L

@@ -247,6 +247,12 @@ class SettingsAppShotTest {
 
     @Test fun dnsFs200() = compose.app("settings-dns", fontScale = RV_FS200, before = { shows("DNS 規則") }) { DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}) }
 
+    /** Private DNS named in the system: the info over the page. */
+    @Test
+    fun hintDnsLight() = compose.app("hint-dns", dark = false, before = { shows("系統已指定私人 DNS") }) {
+        DnsRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onServers = {}, onRules = {}, privateDns = true)
+    }
+
     /** 自訂 open on the core's two servers, over the page. */
     @Test fun dnsServersLight() = compose.app("settings-dns-servers", dark = false, before = { shows("cloudflare") }) { DnsServersRoute(PolicyHonkFixtures.rvSample(), onBack = {}, onRules = {}) }
 
