@@ -1286,7 +1286,7 @@ dependencies = [
 [[package]]
 name = "honk-config"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -1310,7 +1310,7 @@ dependencies = [
 [[package]]
 name = "honk-core"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "aes-gcm",
  "aho-corasick",
@@ -1378,7 +1378,7 @@ dependencies = [
 [[package]]
 name = "honk-datapath"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "honk-netstack",
 ]
@@ -1386,7 +1386,7 @@ dependencies = [
 [[package]]
 name = "honk-dns"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "anyhow",
  "bytes",
@@ -1407,7 +1407,7 @@ dependencies = [
 [[package]]
 name = "honk-ebpf-common"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "aya-ebpf-bindings",
  "network-types",
@@ -1416,7 +1416,7 @@ dependencies = [
 [[package]]
 name = "honk-io"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "honk-netstack",
  "libc",
@@ -1428,7 +1428,7 @@ dependencies = [
 [[package]]
 name = "honk-matcher"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "aho-corasick",
  "ipnet",
@@ -1440,7 +1440,7 @@ dependencies = [
 [[package]]
 name = "honk-netstack"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "blake3",
  "thiserror",
@@ -1449,7 +1449,7 @@ dependencies = [
 [[package]]
 name = "honk-outbound"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -1500,7 +1500,7 @@ dependencies = [
 [[package]]
 name = "honk-xsk"
 version = "0.1.0"
-source = "git+https://github.com/daeuniverse/honk?rev=c8fe93f9bba7957132ce99c69161a501791afd46#c8fe93f9bba7957132ce99c69161a501791afd46"
+source = "git+https://github.com/daeuniverse/honk?rev=5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a#5952c3b3d23e2b36a43d5d2d05ca7ce3790dbf2a"
 dependencies = [
  "aya-obj",
  "honk-datapath",
