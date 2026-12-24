@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -95,7 +96,7 @@ internal fun PoliciesRoute(
             noSubscription = onAddSubscription.takeIf { ui.empty },
             loading = ui.loading,
             skeletonHeld = held,
-            banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes.config, routes.rules) },
+            banner = ui.failure?.let { policyBanner(it, viewModel::retry, routes) },
             changing = PolicyAction.Mode in ui.running || PolicyAction.MainNode in ui.running,
             profile = ui.profile,
             configRev = ui.configRev,
@@ -131,13 +132,50 @@ internal fun RvPolicyProfile.groupContent(id: String): RvGroupContent? {
  * says why, and opens the configuration ([onConfig]), where the file can be changed by hand.
  */
 @Composable
-private fun policyBanner(failure: PolicyFailure, onRetry: () -> Unit, onConfig: () -> Unit, onRules: () -> Unit): RvNotice = failure.refused?.let { rvDeleteRefusedBanner(it.name, it.rules, onRules) } ?: RvNotice(
+private fun policyBanner(failure: PolicyFailure, onRetry: () -> Unit, routes: RvPolicyRoutes): RvNotice = failure.refused?.let { groupKeptBanner(it, routes) } ?: RvNotice(
     RvNoticeKind.Error,
     stringResource(failure.action.title),
     stringResource(failure.reason ?: failure.code.messageRes()),
     stringResource(if (failure.reason == null) R.string.rv_retry else R.string.rv_config_open),
-    if (failure.reason == null) onRetry else onConfig,
+    if (failure.reason == null) onRetry else routes.config,
 )
+
+/**
+ * The banner of a group honk would not delete: with rules alone, the one DNS servers share; otherwise what uses it, the
+ * first [NAMED_USERS] by name and the rest counted, and the rules when some are among them, else the configuration.
+ */
+@Composable
+private fun groupKeptBanner(users: GroupUsers, routes: RvPolicyRoutes): RvNotice {
+    if (users.rulesOnly) return rvDeleteRefusedBanner(users.name, users.rules, routes.rules)
+    val geoTitle = stringResource(R.string.rv_settings_geodata)
+    val named = buildList {
+        if (users.rules > 0) add(pluralStringResource(R.plurals.rv_group_user_rules, users.rules, users.rules))
+        if (users.fallback) add(stringResource(R.string.rv_policy_rest))
+        users.groups.forEach { add(stringResource(R.string.rv_group_user_group, it)) }
+        users.dnsServers.forEach { add(stringResource(R.string.rv_group_user_dns_server, it)) }
+        users.subscriptions.forEach { add(stringResource(R.string.rv_group_user_subscription, it)) }
+        if (users.downloads) add(stringResource(R.string.rv_geodata_route))
+        if (users.geodata) add(stringResource(R.string.rv_group_user_geodata, geoTitle))
+    }
+    val first = named.take(NAMED_USERS).joinToString(stringResource(R.string.rv_effective_list_separator))
+    val list = if (named.size > NAMED_USERS) stringResource(R.string.rv_group_users_more, first, named.size - NAMED_USERS) else first
+    val (action, open) = if (users.rules > 0) {
+        stringResource(R.string.rv_list_delete_refused_action) to routes.rules
+    } else {
+        stringResource(R.string.rv_config_open) to routes.config
+    }
+    return RvNotice(
+        RvNoticeKind.Error,
+        stringResource(R.string.rv_list_delete_failed_title, users.name),
+        stringResource(R.string.rv_group_delete_refused, list),
+        action,
+        open,
+        titleKeepWords = false,
+    )
+}
+
+/** How many of a kept group's users its banner names, so its reason stays within three lines (LAYOUT-RULES R14). */
+private const val NAMED_USERS = 3
 
 /** What a failed action's banner is titled, as 活動's and the picker's failures are (pv-d M8). */
 @get:StringRes

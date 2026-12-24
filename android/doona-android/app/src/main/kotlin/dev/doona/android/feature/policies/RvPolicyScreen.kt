@@ -392,8 +392,7 @@ private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChang
  * Every other group, in [groups]' order: its kind's glyph, its name over how it picks and how many nodes it has, and the
  * node it uses. In an editable list ([editing]) a long press lifts a row to drag it ([reorder]), each row ends with the
  * remove control, which asks in
- * [RvConfirmSheet] (saying which groups hold it as a member, as it leaves them too), and 新增群組 ends the card; with no
- * group left the card holds the add row alone.
+ * [RvConfirmSheet], and 新增群組 ends the card; with no group left the card holds the add row alone.
  */
 @Composable
 private fun GroupsCard(
@@ -417,13 +416,11 @@ private fun GroupsCard(
         if (editing != null) RvAddRow(stringResource(R.string.rv_group_new), editing.onAdd)
     }
     val target = deleting?.let { id -> profile.groups.firstOrNull { it.id == id } }
-    val holders = target?.let { t -> (listOfNotNull(profile.main) + profile.groups).filter { g -> g.groups.any { it.id == t.id } } }.orEmpty()
     val name = target?.name?.text().orEmpty()
-    val holderNames = holders.map { it.name.text() }.joinToString(stringResource(R.string.rv_effective_list_separator))
     RvConfirmSheet(
         visible = target != null,
         title = stringResource(R.string.rv_list_delete_title, name),
-        body = if (holders.isEmpty()) stringResource(R.string.rv_group_delete_body) else stringResource(R.string.rv_group_delete_body_member, holderNames),
+        body = stringResource(R.string.rv_group_delete_body),
         confirm = stringResource(R.string.rv_rule_delete_confirm),
         dismiss = stringResource(R.string.rv_cancel),
         onConfirm = {

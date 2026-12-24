@@ -73,8 +73,9 @@ interface Engine {
  * reach only with the `ACCESS_LOCAL_NETWORK` permission (ARCH D26). [StorageFull], [WriteFailed]: `state.json` was not
  * written, as the disk or the app's quota is full, or for another I/O error. [Unconfirmed]: a write honk may have
  * taken although it failed, so it is read again before it is sent again. [PublicationDegraded]: honk published a
- * provider's new nodes but runs degraded. honk's own refusals: [InUse], a node a group or proxy chain still uses;
- * [SecretInContent], submitted text that holds honk's listener secret; [ListTooLarge], a node or provider list too large
+ * provider's new nodes but runs degraded. honk's own refusals: [InUse], a node or group something still uses;
+ * [SecretInContent], submitted text that holds honk's listener secret; [DeclaredTwice], a group the configuration
+ * declares more than once; [ListTooLarge], a node or provider list too large
  * for honk to send at all; [ReadFailed], a read honk could not take now, with no change in progress. [Offline]: doona's
  * own, for an action that needs the network while Android reports none. [TunSetting]: a configuration with a TUN option
  * honk cannot run inside Android's VPN. [Refused]: a change honk forbids (403) for a reason with no code of its own.
@@ -108,6 +109,7 @@ enum class ErrorCode {
     PublicationRejected,
     InUse,
     SecretInContent,
+    DeclaredTwice,
     ListTooLarge,
     ReadFailed,
     Offline,
@@ -122,6 +124,7 @@ enum class ErrorCode {
  * [restartSetting]: for a configuration honk refused before writing because a changed setting cannot change while it runs, that setting's path; null otherwise.
  * [operationId]: for a refresh refused because one is running, the running operation, when honk names it.
  * [nativeMessage]: for a request honk refused as invalid (400 or 422), the message of its error, which says what is wrong with the input; null otherwise.
+ * [groupReferences]: for [ErrorCode.InUse] on a group delete, what honk named as still using the group.
  */
 class EngineException(
     val code: ErrorCode,
@@ -131,7 +134,18 @@ class EngineException(
     val subscriptionFetch: SubscriptionFetchDetails? = null,
     val restartSetting: String? = null,
     val nativeMessage: String? = null,
+    val groupReferences: GroupReferences? = null,
 ) : Exception(code.name)
+
+/** What still uses a group: rules by 1-based ordinal, DNS upstreams by name, groups and providers by ID, downloads by setting path. */
+data class GroupReferences(
+    val routingFallback: Boolean,
+    val routingRules: List<Int> = emptyList(),
+    val dnsUpstreams: List<String> = emptyList(),
+    val groups: List<String> = emptyList(),
+    val downloadRoutes: List<String> = emptyList(),
+    val providers: List<String> = emptyList(),
+)
 
 /** The policy was stored, but its rebuild failed. Retry belongs to the capture named by [failure]. */
 class RebuildFailedException(val failure: Status.Failed) : Exception(failure.reason.name)

@@ -4,6 +4,7 @@ package dev.doona.android.feature.policies
 
 import dev.doona.android.R
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.model.RvLabel
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeConfig
@@ -18,19 +19,22 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 /**
- * Group moves and removals use the declared spans supplied by [serveGroupConfig]. A block sharing a line or moving
- * across files is refused; comments immediately above a block move with it.
+ * Group moves use the declared spans supplied by [serveGroupConfig]. A block sharing a line or moving across files is
+ * refused; comments immediately above a block move with it. A removal is honk's own delete.
  */
 class GroupOrderViewModelTest {
     private val honk = PolicyHonkFixtures.rvSample().apply {
@@ -65,51 +69,81 @@ class GroupOrderViewModelTest {
     }
 
     @Test
-    fun `a group still removes alone`() = runTest {
+    fun `a group is removed by honk, and no file is written`() = runTest {
+        honk.on("DELETE", "/api/v1/groups/g-US", 200, """{"deleted":1}""")
         val vm = loaded()
+        fun shown() = vm.uiState.value.profile!!.groups.map { (it.name as RvLabel.Text).text }
+        assertTrue("US" in shown())
+        val left = Json.parseToJsonElement(HonkFixtures.body("groups/rv-sample")).jsonArray.filterNot { it.jsonObject.getValue("id").jsonPrimitive.content == "g-US" }
+        honk.on("GET", "/api/v1/groups", 200, JsonArray(left).toString())
         vm.removeGroup("g-US")
         advanceUntilIdle()
         assertNull(vm.uiState.value.failure)
-        assertEquals(listOf("Proxy", "Auto", "Streaming", "AI", "HK", "TW", "JP", "sg", "kr"), order(replaced()!!))
+        assertFalse("US" in shown())
+        assertEquals(listOf("/api/v1/groups/g-US"), honk.calls.filter { it.method == "DELETE" }.map { it.path })
+        assertNull("nothing was written", replaced())
     }
 
     @Test
-    fun `a group that rules still send to is refused with their number, and nothing is written`() = runTest {
+    fun `a group only rules use is refused with their number`() = runTest {
+        refuse("g-JP", """{"routing_fallback":false,"routing_rules":[3]}""")
+        honk.on("DELETE", "/api/v1/groups/g-HK", 200, """{"deleted":1}""")
         val vm = loaded()
         vm.removeGroup("g-JP")
         advanceUntilIdle()
-        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, null, RulesRefuse("JP", 1)), vm.uiState.value.failure)
-        assertNull("nothing was written", replaced())
+        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, null, GroupUsers("JP", rules = 1)), vm.uiState.value.failure)
         vm.removeGroup("g-HK")
         advanceUntilIdle()
         assertNull("the next change clears it", vm.uiState.value.failure)
     }
 
     @Test
-    fun `a group closing on the line another opens is neither removed nor moved, nor moved past`() = runTest {
+    fun `everything that uses a group is named as the pages name it`() = runTest {
+        refuse("g-JP", """{"routing_fallback":true,"routing_rules":[1,3],"dns_upstreams":["alidns"],"groups":["g-Proxy"],"download_routes":["assets.route","geodata.download"],"providers":["s1"]}""")
+        val vm = loaded()
+        vm.removeGroup("g-JP")
+        advanceUntilIdle()
+        val users = GroupUsers("JP", rules = 2, fallback = true, groups = listOf("Proxy"), dnsServers = listOf("alidns"), subscriptions = listOf("Harbor Cloud"), downloads = true, geodata = true)
+        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, null, users), vm.uiState.value.failure)
+    }
+
+    @Test
+    fun `the Geo data page's download route is kept apart from the file's`() = runTest {
+        refuse("g-JP", """{"routing_fallback":false,"download_routes":["geodata.download"]}""")
+        val vm = loaded()
+        vm.removeGroup("g-JP")
+        advanceUntilIdle()
+        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, null, GroupUsers("JP", geodata = true)), vm.uiState.value.failure)
+    }
+
+    @Test
+    fun `a group declared more than once is refused, not busy`() = runTest {
+        refuse("g-JP", """{"reason":"declared_more_than_once","sources":["source-main"]}""")
+        val vm = loaded()
+        vm.removeGroup("g-JP")
+        advanceUntilIdle()
+        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, R.string.rv_group_declared_twice), vm.uiState.value.failure)
+    }
+
+    @Test
+    fun `a conflict that names nothing is busy`() = runTest {
+        honk.on("DELETE", "/api/v1/groups/g-JP", 409, """{"error":{"code":"state_conflict","message":"m"},"request_id":"r1"}""")
+        val vm = loaded()
+        vm.removeGroup("g-JP")
+        advanceUntilIdle()
+        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Busy), vm.uiState.value.failure)
+    }
+
+    @Test
+    fun `a group closing on the line another opens is not moved, nor moved past`() = runTest {
         serve(PolicyHonkFixtures.namedGroups({ it.replace("        policy: score\n    }\n    TW {", "        policy: score\n    } TW {") }))
         val vm = loaded()
-        vm.removeGroup("g-HK")
-        advanceUntilIdle()
-        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, R.string.rv_group_shared_line), vm.uiState.value.failure)
         vm.moveGroup("g-HK", "g-JP")
         advanceUntilIdle()
         assertEquals(PolicyFailure(PolicyAction.MoveGroup, ErrorCode.Internal, R.string.rv_group_shared_line), vm.uiState.value.failure)
         vm.moveGroup("g-US", "g-HK")
         advanceUntilIdle()
         assertEquals(PolicyFailure(PolicyAction.MoveGroup, ErrorCode.Internal, R.string.rv_group_shared_line), vm.uiState.value.failure)
-        assertNull("nothing was written", replaced())
-    }
-
-    @Test
-    fun `a group preceded by another on the same line is not removed`() = runTest {
-        sendRulesToProxy()
-        val oneLine = Regex("""    HK \{.*?\n    }\n    TW \{.*?\n    }""", RegexOption.DOT_MATCHES_ALL)
-        serve(PolicyHonkFixtures.namedGroups({ oneLine.replace(it, "    HK { policy: score } TW { policy: score }") }))
-        val vm = loaded()
-        vm.removeGroup("g-TW")
-        advanceUntilIdle()
-        assertEquals(PolicyFailure(PolicyAction.RemoveGroup, ErrorCode.Internal, R.string.rv_group_shared_line), vm.uiState.value.failure)
         assertNull("nothing was written", replaced())
     }
 
@@ -148,31 +182,13 @@ class GroupOrderViewModelTest {
     }
 
     @Test
-    fun `a group removes its own comment lines, and a blank line ends them`() = runTest {
-        sendRulesToProxy()
-        serve(PolicyHonkFixtures.namedGroups({ it.replace("    # AI services.\n", "    # AI services.\n\n") }))
-        val vm = loaded()
-        vm.removeGroup("g-Streaming")
-        advanceUntilIdle()
-        assertNull(vm.uiState.value.failure)
-        assertEquals(listOf("Auto {", "# AI services.", "AI {"), outline(replaced()!!).drop(3).take(3))
-        vm.removeGroup("g-AI")
-        advanceUntilIdle()
-        assertNull(vm.uiState.value.failure)
-        assertEquals(listOf("Streaming {", "# AI services.", "# Regions, by node name.", "HK {"), outline(replaced()!!).drop(5).take(4))
-    }
-
-    @Test
-    fun `a CRLF file keeps its line endings when a group moves or goes`() = runTest {
+    fun `a CRLF file keeps its line endings when a group moves`() = runTest {
         val crlf = content().replace("\n", "\r\n")
         serve(PolicyHonkFixtures.namedGroups({ it.replace("\n", "\r\n") }))
         val vm = loaded()
         vm.moveGroup("g-HK", "g-JP")
         advanceUntilIdle()
         assertEquals("only the order changed", crlf.split('\n').sorted(), replaced()!!.split('\n').sorted())
-        vm.removeGroup("g-US")
-        advanceUntilIdle()
-        assertNull(vm.uiState.value.failure)
         assertEquals("no bare LF", replaced()!!.count { it == '\n' }, replaced()!!.windowed(2).count { it == "\r\n" })
     }
 
@@ -184,8 +200,9 @@ class GroupOrderViewModelTest {
         assertNull("the first read", vm.uiState.value.failure)
     }
 
-    /** Every rule goes to Proxy, so no group is held by one. */
-    private fun sendRulesToProxy() = honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample").replace(Regex("""("outbound"\s*:\s*)"(Streaming|AI|TW|JP)"""), "$1\"Proxy"))
+    /** honk refuses to delete group [id] for what [details] name. */
+    private fun refuse(id: String, details: String) =
+        honk.on("DELETE", "/api/v1/groups/$id", 409, """{"error":{"code":"state_conflict","message":"m","details":$details},"request_id":"r1"}""")
 
     private fun serve(config: String) = honk.serveGroupConfig(config)
 

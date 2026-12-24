@@ -2,6 +2,7 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.GroupReferences
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -43,13 +44,12 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     val details = error?.get("details") as? JsonObject
     val nativeCode = error.str("code")
     if (landed(details)) throw EngineException(ErrorCode.Unconfirmed, nativeCode = nativeCode)
-    // A node a group or proxy chain still uses: honk names them, and only removing them there lets it go.
-    val users = listOf("groups", "chains").flatMap { key -> (details?.get(key) as? JsonArray).orEmpty().map { it.jsonPrimitive.content } }
-    if (response.status == 409 && users.isNotEmpty()) throw EngineException(ErrorCode.InUse, users)
+    if (response.status == 409) refuseInUse(details)
     // A probe too large for honk's limits: honk names the group, when one is.
     if (response.status == 413) details.str("group_name")?.let { throw EngineException(ErrorCode.RequestTooLarge, listOf(it), nativeCode = nativeCode) }
     val reason = details.str("reason")
     if (response.status == 409 && reason == "already_exists") throw EngineException(ErrorCode.FileExists)
+    if (response.status == 409 && reason == "declared_more_than_once") throw EngineException(ErrorCode.DeclaredTwice)
     // Text that holds honk's listener secret: sending it again cannot help.
     if (response.status == 403 && reason == "listener_secret_in_content") throw EngineException(ErrorCode.SecretInContent)
     if (response.status == 422) restartSetting(details)?.let { throw EngineException(ErrorCode.InvalidArgument, restartSetting = it, nativeCode = nativeCode) }
@@ -64,7 +64,28 @@ internal fun NativeResponse.expectOk(method: String, path: String, conflict: Err
     )
 }
 
+/** A node or group something still uses: honk names the users, and only removing it there lets it go. */
+private fun refuseInUse(details: JsonObject?) {
+    // Only a group delete says whether the fallback names it.
+    val fallback = details.str("routing_fallback")
+    if (fallback != null) {
+        val references = GroupReferences(
+            routingFallback = fallback.toBoolean(),
+            routingRules = details.strings("routing_rules").map(String::toInt),
+            dnsUpstreams = details.strings("dns_upstreams"),
+            groups = details.strings("groups"),
+            downloadRoutes = details.strings("download_routes"),
+            providers = details.strings("providers"),
+        )
+        throw EngineException(ErrorCode.InUse, groupReferences = references)
+    }
+    val users = details.strings("groups") + details.strings("chains")
+    if (users.isNotEmpty()) throw EngineException(ErrorCode.InUse, users)
+}
+
 private fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject?.strings(key: String): List<String> = (this?.get(key) as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
 
 private fun JsonObject?.diagnostics(): List<JsonObject> = (this?.get("diagnostics") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 

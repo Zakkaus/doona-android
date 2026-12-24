@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -120,6 +121,28 @@ class AppRvPolicyShotTest {
         compose.onAllNodes(hasText(text(R.string.rv_failed_switch_mode)), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(0, it.size) }
     }
 
+    /** A delete honk refuses names the first users of the group, counts the rest, and opens the rules. */
+    @Test
+    @Config(qualifiers = "+h2500dp")
+    fun aGroupStillInUseShowsWhatUsesIt() {
+        val details = """{"routing_fallback":true,"routing_rules":[1,3],"dns_upstreams":["alidns"],"groups":["g-Proxy"],"download_routes":["assets.route"],"providers":["s1"]}"""
+        val honk = PolicyHonkFixtures.rvSample().apply {
+            on("DELETE", "/api/v1/groups/g-JP", 409, """{"error":{"code":"state_conflict","message":"m","details":$details},"request_id":"r1"}""")
+        }
+        var opened = false
+        compose.rvContent(dark = false) { Page({ honk }, routes = RvPolicyRoutes(rules = { opened = true })) }
+        compose.onNodeWithContentDescription("刪除 JP").performScrollTo().performClick()
+        compose.onNode(hasText(text(R.string.rv_rule_delete_confirm)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("策略群組 Proxy", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("另有 3 項", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText(text(R.string.rv_list_delete_refused_action)), useUnmergedTree = true).assertExists()
+        capture("app-rv-policy-delete-refused-light")
+        compose.onNode(hasText(text(R.string.rv_list_delete_refused_action)), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        assertEquals(true, opened)
+    }
+
     /** 新增群組 filled in with a name and a member: 建立 is on, as honk's capabilities (`groups.can_create`) allow it. */
     @Test
     fun addGroupOpensTheFormWithRealMembers() {
@@ -169,13 +192,14 @@ class AppRvPolicyShotTest {
     private fun Page(
         honk: () -> FakeHonk,
         io: CoroutineDispatcher = Dispatchers.Unconfined,
+        routes: RvPolicyRoutes = RvPolicyRoutes(),
     ) {
         val api = remember { honk() }
         val vm = remember { PoliciesViewModel(api, clock = { SAMPLE_NOW }, io = io) }
         // 新增群組 and its 新增成員 are pages of their own over 策略, on its ViewModels, as the app pushes them.
         var page by remember { mutableIntStateOf(0) }
         when (page) {
-            0 -> PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onAddSubscription = {}, onNewGroup = { page = 1 })
+            0 -> PoliciesRoute(vm, onOpenGroup = { _, _ -> }, onAddSubscription = {}, routes = routes, onNewGroup = { page = 1 })
             1 -> GroupNewRoute(vm, api, onBack = { page = 0 }, onPick = {}, onAddMember = { page = 2 }, onConfig = {}, io = io)
             else -> GroupMembersRoute(null, vm, onBack = { page = 1 })
         }

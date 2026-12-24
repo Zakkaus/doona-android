@@ -24,11 +24,20 @@
     <string name="rv_group_new">新增群組</string>
     <string name="rv_list_delete_title">刪除 %1$s？</string>
     <string name="rv_group_delete_body">這個群組會從設定檔移除。</string>
-    <string name="rv_group_delete_body_member">這個群組會從設定檔移除，也不再是 %1$s 的成員。</string>
     <plurals name="rv_list_delete_refused_rules">
         <item quantity="other">還有 %1$d 條規則送往它，未作任何變更。請先修改這些規則。</item>
     </plurals>
     <string name="rv_list_delete_refused_action">檢視規則</string>
+    <string name="rv_group_delete_refused">仍在使用它的項目：%1$s。未作任何變更。</string>
+    <plurals name="rv_group_user_rules">
+        <item quantity="other">%1$d 條規則</item>
+    </plurals>
+    <string name="rv_group_user_group">策略群組 %1$s</string>
+    <string name="rv_group_user_dns_server">DNS 伺服器 %1$s</string>
+    <string name="rv_group_user_subscription">訂閱 %1$s</string>
+    <string name="rv_group_user_geodata">%1$s 的下載路由</string>
+    <string name="rv_group_users_more">%1$s，另有 %2$d 項</string>
+    <string name="rv_group_declared_twice">設定檔中有多個同名群組，未作任何變更。請先移除重複的群組。</string>
     <string name="rv_group_shared_line">這個群組和其他設定寫在同一行，未作任何變更。請在設定檔中修改。</string>
     <string name="rv_group_other_file">這兩個群組在不同的設定檔，未作任何變更。群組只能在自己的設定檔內移動。</string>
     <string name="rv_config_open">開啟設定檔</string>

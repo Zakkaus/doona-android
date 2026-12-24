@@ -24,11 +24,20 @@
     <string name="rv_group_new">新建组</string>
     <string name="rv_list_delete_title">删除 %1$s？</string>
     <string name="rv_group_delete_body">这个组会从配置文件移除。</string>
-    <string name="rv_group_delete_body_member">这个组会从配置文件移除，也不再是 %1$s 的成员。</string>
     <plurals name="rv_list_delete_refused_rules">
         <item quantity="other">还有 %1$d 条规则发往它，未作任何变更。请先修改这些规则。</item>
     </plurals>
     <string name="rv_list_delete_refused_action">查看规则</string>
+    <string name="rv_group_delete_refused">仍在使用它的项目：%1$s。未作任何更改。</string>
+    <plurals name="rv_group_user_rules">
+        <item quantity="other">%1$d 条规则</item>
+    </plurals>
+    <string name="rv_group_user_group">策略组 %1$s</string>
+    <string name="rv_group_user_dns_server">DNS 服务器 %1$s</string>
+    <string name="rv_group_user_subscription">订阅 %1$s</string>
+    <string name="rv_group_user_geodata">%1$s 的下载路由</string>
+    <string name="rv_group_users_more">%1$s，另有 %2$d 项</string>
+    <string name="rv_group_declared_twice">配置文件中有多个同名组，未作任何更改。请先移除重复的组。</string>
     <string name="rv_group_shared_line">这个组和其他配置写在同一行，未作任何变更。请在配置文件中修改。</string>
     <string name="rv_group_other_file">这两个组在不同的配置文件，未作任何变更。组只能在所在的配置文件内移动。</string>
     <string name="rv_config_open">打开配置文件</string>

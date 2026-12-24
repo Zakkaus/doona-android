@@ -2,6 +2,7 @@ package dev.doona.android.honk
 
 import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.GroupReferences
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -30,6 +31,22 @@ class NativeCallsTest {
         assertEquals(ErrorCode.ReadFailed to emptyList<String>(), failure("GET", "/api/v1/x-honk/config/revisions"))
         assertEquals(ErrorCode.Busy to emptyList<String>(), failure("PUT", "/api/v1/groups/g1/selection"))
         assertEquals(ErrorCode.RateLimited to emptyList<String>(), failure("POST", "/api/v1/routing/trace"))
+    }
+
+    @Test
+    fun aGroupStillInUseCarriesEverythingThatNamesIt() {
+        val all = """{"routing_fallback":true,"routing_rules":[1,3],"dns_upstreams":["alidns"],"groups":["g1"],"download_routes":["assets.route"],"providers":["s1"]}"""
+        fake.on("DELETE", "/api/v1/groups/g2", 409, error("state_conflict", all))
+        fake.on("DELETE", "/api/v1/groups/g3", 409, error("state_conflict", """{"routing_fallback":false,"groups":["g1"]}"""))
+
+        assertEquals(GroupReferences(true, listOf(1, 3), listOf("alidns"), listOf("g1"), listOf("assets.route"), listOf("s1")), references("/api/v1/groups/g2"))
+        assertEquals(GroupReferences(false, groups = listOf("g1")), references("/api/v1/groups/g3"))
+    }
+
+    private fun references(path: String): GroupReferences? {
+        val error = runCatching { fake.expect("DELETE", path) }.exceptionOrNull() as EngineException
+        assertEquals(ErrorCode.InUse, error.code)
+        return error.groupReferences
     }
 
     @Test

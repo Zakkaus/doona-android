@@ -93,7 +93,7 @@ class RvPolicyEditShotTest {
             Themed { RvPolicyScreenSample(RULE, {}, groupsEdit = RvListEdit({}, { removed += it }), profile = RvNativeSample.profile) }
         }
         compose.onNodeWithContentDescription("刪除 ${RvNativeSample.TOKYO}").performScrollTo().performClick()
-        compose.onNodeWithText("這個群組會從設定檔移除，也不再是 ${RvNativeSample.JAPAN} 的成員。").assertExists()
+        compose.onNodeWithText("這個群組會從設定檔移除。").assertExists()
         compose.onNodeWithText("刪除").performClick()
         assertEquals(listOf("g-${RvNativeSample.TOKYO}"), removed)
     }

@@ -16,11 +16,22 @@ internal enum class PolicyAction { Read, Mode, Ads, Quic, MainNode, TestAll, Upd
  * the app refused before honk saw it says why in [reason] instead (a group's lines it cannot rewrite alone).
  */
 @Immutable
-internal data class PolicyFailure(val action: PolicyAction, val code: ErrorCode, @StringRes val reason: Int? = null, val refused: RulesRefuse? = null)
+internal data class PolicyFailure(val action: PolicyAction, val code: ErrorCode, @StringRes val reason: Int? = null, val refused: GroupUsers? = null)
 
-/** The group [name] a delete would leave [rules] rules sending traffic to. */
+/** What keeps honk from deleting the group [name]: [rules] rules, the fallback, and the others by the names the pages show. */
 @Immutable
-internal data class RulesRefuse(val name: String, val rules: Int)
+internal data class GroupUsers(
+    val name: String,
+    val rules: Int = 0,
+    val fallback: Boolean = false,
+    val groups: List<String> = emptyList(),
+    val dnsServers: List<String> = emptyList(),
+    val subscriptions: List<String> = emptyList(),
+    val downloads: Boolean = false,
+    val geodata: Boolean = false,
+) {
+    val rulesOnly get() = this == GroupUsers(name, rules) && rules > 0
+}
 
 /**
  * What 策略 shows. [loading] holds the skeleton until the engine is ready and the first profile is read, or that read

@@ -162,6 +162,9 @@ internal class NativeCatalog(private val api: NativeApi) {
         Snapshot(groups, loadedNodes, providers.await())
     }
 
+    /** Removes group [id]; one something still uses fails with [ErrorCode.InUse] and its [EngineException.groupReferences]. */
+    suspend fun removeGroup(id: String) = removed("/api/v1/groups/$id")
+
     /** One group in full; one honk does not have fails with [ErrorCode.NotFound]. */
     fun group(id: String): Group = api.read("GET", "/api/v1/groups/$id", Group.serializer())
 
