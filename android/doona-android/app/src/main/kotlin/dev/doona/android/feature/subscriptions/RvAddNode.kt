@@ -167,7 +167,7 @@ private fun AddNodeSheetBody(
     SheetBanner(readFailure)
     SheetBanner(groupsError)
     if (form != null && form.groups.isNotEmpty() && if (chain) form.chainReady else check.addable) GroupPicks(form, actions.pick)
-    if (!chain) form?.takeIf { it.text.isNotBlank() }?.let { LinkPreview(it.preview) }
+    if (!chain) form?.takeIf { it.text.isNotBlank() }?.let { LinkPreview(it.preview, (check as? RvAddNodeCheck.One)?.name) }
 }
 
 /**
@@ -188,9 +188,12 @@ private fun WatchClipboard(onChange: () -> Unit) {
     }
 }
 
-/** What honk would make of the links, at the sheet's end once something is in the field. */
+/**
+ * What honk would make of the links, at the sheet's end once something is in the field. [storedName] is the name the App
+ * files a single line's node under, shown in place of honk's own; a link honk refuses has none.
+ */
 @Composable
-private fun LinkPreview(preview: RvLinkPreview?) {
+private fun LinkPreview(preview: RvLinkPreview?, storedName: String?) {
     // honk's codes are fixed words; one doona has no text for shows as it is.
     val reason = preview?.code?.let { code -> previewReason(code)?.let { stringResource(it) } ?: code }
     val field = preview?.field
@@ -201,7 +204,7 @@ private fun LinkPreview(preview: RvLinkPreview?) {
     }
     val error = preview?.line?.let { stringResource(R.string.rv_addnode_preview_line, it, detail) }
     RvCard(Modifier.padding(top = RvSpace.cardGap)) {
-        RvStatRow(stringResource(R.string.rv_addnode_preview_name), preview?.name ?: RV_NO_VALUE, valueKeepWords = false)
+        RvStatRow(stringResource(R.string.rv_addnode_preview_name), preview?.name?.let { storedName ?: it } ?: RV_NO_VALUE, valueKeepWords = false)
         RvStatRow(stringResource(R.string.rv_addnode_preview_count), preview?.importable?.toString() ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_addnode_preview_skipped), preview?.skipped?.toString() ?: RV_NO_VALUE)
         RvStatRow(stringResource(R.string.rv_addnode_preview_error), error ?: RV_NO_VALUE, valueKeepWords = false)
