@@ -52,6 +52,8 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+                <!-- The type Android's media store gives a WireGuard .conf file. -->
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- Clash's and sing-box's links that name a subscription to import. http(s) is not claimed. -->
             <intent-filter>
