@@ -83,7 +83,7 @@ internal fun linkedConfs(text: String): String {
     return linked.joinToString("\n")
 }
 
-private fun opensInterface(line: String): Boolean = sectionName(confLine(line.removePrefix(BOM))) == "interface"
+internal fun opensInterface(line: String): Boolean = sectionName(confLine(line.removePrefix(BOM))) == "interface"
 
 /** A .conf line without its comment. */
 private fun confLine(raw: String): String = raw.substringBefore('#').substringBefore(';').trim()

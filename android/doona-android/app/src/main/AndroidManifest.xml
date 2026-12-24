@@ -81,6 +81,8 @@
                 <data android:scheme="hysteria2" />
                 <data android:scheme="hy2" />
                 <data android:scheme="tuic" />
+                <data android:scheme="wireguard" />
+                <data android:scheme="wg" />
             </intent-filter>
         </activity>
         <!-- What the home screen shows (偽裝圖示): one entry of MainActivity for each choice, and only one of them enabled

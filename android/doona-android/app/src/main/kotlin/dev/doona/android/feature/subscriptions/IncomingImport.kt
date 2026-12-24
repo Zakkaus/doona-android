@@ -26,13 +26,16 @@ internal sealed interface IncomingImport {
  * Sorts [raw] by the rules the add sheets apply to what they are given: one link alone is a subscription when it is an
  * http(s) URL ([urlProblem]), or Clash's `clash://install-config?url=…&name=…` or sing-box's
  * `sing-box://import-remote-profile?url=…#name`, which name a subscription to fetch; otherwise every line that is a
- * share link goes to 新增節點, leaving surrounding prose out. The add form applies its own batch limit. Null for a
- * blank text.
+ * share link goes to 新增節點, leaving surrounding prose out. A WireGuard .conf counts as its link ([linkedConfs]); a
+ * text with a .conf that cannot become one goes to 新增節點 as it is. The add form applies its own batch limit. Null for
+ * a blank text.
  */
 internal fun classifyIncoming(raw: String): IncomingImport.Text? {
     val text = raw.trim()
     if (text.isEmpty()) return null
-    val links = text.lineSequence().map(String::trim).filter(::isNodeLink).toList()
+    val lines = linkedConfs(text).lines()
+    if (lines.any(::opensInterface)) return IncomingImport.Nodes(text)
+    val links = lines.map(String::trim).filter(::isNodeLink)
     links.singleOrNull()?.let { link ->
         remoteProfile(link)?.let { return it }
         if (urlProblem(link) == null) return IncomingImport.Subscription(link)

@@ -93,6 +93,14 @@ class WireguardConfTest {
         assertEquals("$VLESS\r\nhello", linkedConfs("$VLESS\r\nhello"))
     }
 
+    @Test
+    fun aSharedConfOpensTheNodeSheet() {
+        assertEquals(IncomingImport.Nodes(wireguardLink(conf)!!), classifyIncoming(conf))
+        assertEquals(IncomingImport.Nodes(wireguardLink(conf)!!), classifyIncoming("my config:\n$conf"))
+        val incomplete = conf.replace(Regex("Endpoint.*"), "").trim()
+        assertEquals(IncomingImport.Nodes(incomplete), classifyIncoming(incomplete))
+    }
+
     private companion object {
         const val VLESS = "vless://id@192.0.2.1:443?type=tcp"
 
