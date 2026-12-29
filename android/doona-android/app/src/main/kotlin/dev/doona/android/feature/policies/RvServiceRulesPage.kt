@@ -114,7 +114,8 @@ internal fun rvServiceRules(rules: List<RvPolicyRule>): Map<String, RvPolicyRule
 
 /**
  * 新增服務規則 (owner-fix2 item 14, the owner's B; doona web's ServiceRulesDialog on a phone, without its help line): the
- * large title, where the new rules go out (出站, the owner's word; owner-fix4 item 30: the [main] group), then web's five
+ * large title, where the new rules go out (出站, the owner's word; owner-fix4 item 30: the [main] group; [noTarget] when
+ * there is none, said over the button), then web's five
  * sections, each a title over a card of services to tick, each row with its brand's mark in the row glyph's disc and tint
  * (the generic glyph where there is none). A service with a rule already ([rules], by code) says where that rule sends and
  * cannot be ticked, as on web. With [onApply], 加入並套用 floats at the bottom, on once a service is ticked; a [banner]
@@ -130,18 +131,24 @@ internal fun RvServiceRulesPage(
     onApply: (() -> Unit)? = null,
     banner: RvNotice? = null,
     busy: Boolean = false,
+    noTarget: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_service_add)
     val row: @Composable (RvService) -> Unit = { ServiceRow(it, rules[it.code], it.code in selected, onToggle) }
     val ticked = selected.any { it !in rules }
+    val why = when {
+        noTarget -> R.string.rv_service_no_group
+        ticked -> null
+        else -> R.string.rv_service_needs
+    }
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
         bottomAction = onApply?.let { apply ->
             {
-                RvActionHint(if (ticked) null else stringResource(R.string.rv_service_needs))
+                RvActionHint(why?.let { stringResource(it) })
                 RvPrimaryButton(stringResource(R.string.rv_service_apply), apply, enabled = ticked && main != null, busy = busy)
             }
         },

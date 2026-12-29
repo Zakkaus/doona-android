@@ -62,14 +62,19 @@ internal class HonkStatementAt(val source: HonkSource, private val start: Int, p
         return source to if (next < 0) content.substring(0, (lineStart - 1).coerceAtLeast(0)) else content.removeRange(lineStart, next + 1)
     }
 
-    /** The file with each of [texts] on a line of its own before the statement, in order. */
-    fun before(texts: List<String>): Pair<HonkSource, String> {
+    /**
+     * The file with each of [texts] on a line of its own before the statement, in order; [base] is the file, or the
+     * file with statements already added below this one. With [above], the lines of the file's paused rules, they go
+     * above the comment lines that describe the statement too, when it starts its line.
+     */
+    fun before(texts: List<String>, base: String = content, above: Set<Int>? = null): Pair<HonkSource, String> {
         // A zero-width span is a section's anchor, before its closing brace: the statements go one level inside it.
         val inner = if (start == end) "$indent    " else indent
         return source to if (leads) {
-            content.replaceRange(lineStart, lineStart, texts.joinToString("") { "$inner$it$ending\n" })
+            val at = if (above == null) lineStart else content.lastIndexOf('\n', top(above)) + 1
+            base.replaceRange(at, at, texts.joinToString("") { "$inner$it$ending\n" })
         } else {
-            content.replaceRange(start, start, texts.joinToString("") { "$ending\n$inner$it" } + "$ending\n$indent")
+            base.replaceRange(start, start, texts.joinToString("") { "$ending\n$inner$it" } + "$ending\n$indent")
         }
     }
 
@@ -210,8 +215,8 @@ internal val HonkFallbackAnchor.place: HonkSourceAt get() = HonkSourceAt("", sou
  * The file with [texts] as new statements of the block at [path]: before [fallback] (the explicit fallback, or the
  * section's anchor), else last in the last file's block, made with whatever levels are missing at the end of the entry file when no file has one.
  */
-internal fun insertStatements(config: HonkConfig, fallback: HonkSourceAt?, texts: List<String>, vararg path: String): Pair<HonkSource, String> {
-    val (source, text) = if (fallback != null) statementAt(config, fallback).before(texts) else appended(config, texts, path)
+internal fun insertStatements(config: HonkConfig, fallback: HonkSourceAt?, texts: List<String>, vararg path: String, above: Set<Int>? = null): Pair<HonkSource, String> {
+    val (source, text) = if (fallback != null) statementAt(config, fallback).before(texts, above = above) else appended(config, texts, path)
     if (!source.writable) throw EngineException(ErrorCode.NonNativeSource)
     return source to text
 }

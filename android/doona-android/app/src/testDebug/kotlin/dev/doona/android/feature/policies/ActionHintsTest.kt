@@ -61,6 +61,13 @@ class ActionHintsTest {
     }
 
     @Test
+    fun serviceRulesWithNowhereToSendSayWhy() {
+        compose.rvContent(dark = false) { RvServiceRulesPage(null, emptyMap(), setOf("steam"), onBack = {}, onApply = {}, noTarget = true) }
+        assertEquals(1, compose.rvCount(rvText(R.string.rv_service_no_group)))
+        compose.onNodeWithText(rvText(R.string.rv_service_apply)).assertIsNotEnabled()
+    }
+
+    @Test
     fun aTemplatePageWithNoTemplateChosenSaysWhatToDo() {
         compose.rvContent(dark = false) {
             RvTemplatePage(emptyList(), null, null, {}, TemplateOptions(blockAds = false, blockQuic = false), {}, onNext = null, onBack = {}, kinds = emptyMap())

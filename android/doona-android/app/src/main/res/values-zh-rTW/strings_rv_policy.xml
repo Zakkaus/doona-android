@@ -223,6 +223,7 @@
     <string name="rv_trace_host">網域或 IP</string>
     <string name="rv_trace_port_bad">請輸入 1 至 65535 的連接埠</string>
     <string name="rv_service_needs">請先選擇至少一項服務</string>
+    <string name="rv_service_no_group">沒有可用的出站，請新增名為 proxy 的策略群組</string>
     <string name="rv_template_needs">請先選擇範本</string>
     <string name="rv_trace_run">測試</string>
     <string name="rv_trace_matched">命中規則</string>
