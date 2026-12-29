@@ -208,6 +208,9 @@ internal object RvMenuSize {
     /** One item: a list row's 58 dp (owner 2026-12-07: no row shorter than Revolut's 58; the popup's 50 was raised). */
     val row = RvSize.rowOneLine
 
+    /** Over and under an item whose lines outgrow [row]. */
+    val wrapPad = 6.dp
+
     /** Above the first item and below the last, inside the panel. */
     val panelPad = 8.dp
 

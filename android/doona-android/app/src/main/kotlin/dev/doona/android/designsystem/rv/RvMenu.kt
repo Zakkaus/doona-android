@@ -74,8 +74,8 @@ internal const val RV_MENU = "rv-menu"
  * own under a hairline, as the More menu sets its last row apart (revolut-UX.md §5). An entry that needs a question
  * first asks it in [RvConfirmSheet] from its [onClick]. Not [enabled] (an action the core cannot do yet), the entry
  * stays in its place at [RvAlpha.DISABLED], takes no press and is no screen-reader action; its [reason] stands under its
- * label, one line in the same [RvMenuSize.row]. A menu of choices marks the one in use [selected], which a screen
- * reader says; its glyph is the caller's check. An entry that stands for an app ([app], its package) draws the app's own
+ * label, on as many lines as it needs, the row growing past [RvMenuSize.row]. A menu of choices marks the one in use
+ * [selected], which a screen reader says; its glyph is the caller's check. An entry that stands for an app ([app], its package) draws the app's own
  * icon in the glyph's place, as the app's rows do.
  */
 @Immutable
@@ -193,14 +193,14 @@ internal fun RvMenuPanel(items: List<RvMenuItem>, onPick: (RvMenuItem) -> Unit, 
                             }
                         },
                     )
-                    .padding(horizontal = RvSpace.rowPadding),
+                    .padding(horizontal = RvSpace.rowPadding, vertical = RvMenuSize.wrapPad),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (item.app == null) RvGlyph(item.icon, RvSize.actionGlyph, if (item.destructive) colors.error else colors.text) else RvAppDisc(item.app, size = RvSize.actionGlyph)
                 Spacer(Modifier.width(RvSpace.rowGap))
                 Column {
                     RvText(item.label, Rv.type.rowTitle, maxLines = Int.MAX_VALUE)
-                    item.reason?.takeUnless { item.enabled }?.let { RvText(it, Rv.type.rowSub, color = colors.textSecondary) }
+                    item.reason?.takeUnless { item.enabled }?.let { RvText(it, Rv.type.rowSub, color = colors.textSecondary, maxLines = Int.MAX_VALUE) }
                 }
             }
         }

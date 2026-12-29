@@ -39,8 +39,8 @@
     <string name="rv_sub_name">Name</string>
     <string name="rv_sub_link">Link</string>
     <string name="rv_sub_delete">Delete subscription</string>
-    <!-- Why 刪除 is held, one line in a menu at 200% font size: 13 characters. -->
-    <string name="rv_sub_delete_included">Included file</string>
+    <!-- Why 刪除 is held: under it in a menu, where it wraps, and in the detail page's delete row. -->
+    <string name="rv_sub_delete_included">Only in the entry file</string>
     <string name="rv_sub_delete_unknown">File not read</string>
     <string name="rv_sub_rename">Rename</string>
     <string name="rv_sub_rename_in_use">Group %1$s filters by this name. Change its filter first.</string>
