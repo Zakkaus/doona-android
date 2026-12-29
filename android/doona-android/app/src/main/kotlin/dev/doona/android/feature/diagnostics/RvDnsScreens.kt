@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
@@ -113,7 +114,7 @@ internal fun RvDnsQueryScreen(
                     onValueChange = onDomain,
                     label = stringResource(R.string.rv_rule_edit_domain),
                     input = RvFieldInputOptions(
-                        keyboard = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
                         onAction = KeyboardActionHandler { submit() },
                     ),
                 )

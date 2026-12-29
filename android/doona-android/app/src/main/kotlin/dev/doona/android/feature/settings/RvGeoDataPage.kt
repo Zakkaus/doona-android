@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.designsystem.rv.RvBanner
@@ -296,7 +297,7 @@ private fun AddUrlSheet(state: GeoDataUiState, actions: GeoDataActions) {
                     onValueChange = { actions.onAdding(typed.copy(text = it)) },
                     label = stringResource(R.string.rv_geodata_url_label),
                     error = if (url.isNotEmpty()) problem?.let { problemText(it, max) } else null,
-                    input = rvDoneInput(actions.onAdd.takeIf { problem == null }),
+                    input = rvDoneInput(actions.onAdd.takeIf { problem == null }, KeyboardType.Uri),
                 )
             }
         }

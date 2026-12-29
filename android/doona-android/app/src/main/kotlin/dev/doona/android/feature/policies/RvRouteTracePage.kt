@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -100,18 +101,29 @@ internal fun RvRouteTracePage(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_trace_title)
+    val focus = LocalFocusManager.current
+    // The answer opens where the keyboard stands.
+    val trace = {
+        focus.clearFocus()
+        onTrace()
+    }
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_trace_run), onTrace, enabled = query.host.isNotBlank() && portValid(query.port), busy = busy) },
+        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_trace_run), trace, enabled = query.host.isNotBlank() && portValid(query.port), busy = busy) },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner, RvSpace.none)
         RvSectionTitle(stringResource(R.string.rv_trace_target), Modifier.padding(horizontal = RvSpace.gutter), first = banner == null)
         RvGutter {
             RvFieldStack {
-                RvTextField(value = query.host, onValueChange = { onQuery(query.copy(host = it)) }, label = stringResource(R.string.rv_trace_host))
+                RvTextField(
+                    value = query.host,
+                    onValueChange = { onQuery(query.copy(host = it)) },
+                    label = stringResource(R.string.rv_trace_host),
+                    input = RvFieldInputOptions(keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri)),
+                )
                 RvTextField(
                     value = query.port,
                     onValueChange = { onQuery(query.copy(port = it)) },

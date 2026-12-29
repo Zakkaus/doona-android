@@ -276,7 +276,7 @@ internal fun RvSearchField(
             Modifier.weight(1f).then(focus?.let { Modifier.focusRequester(it) } ?: Modifier).semantics { contentDescription = hint },
             inputTransformation = text.input,
             textStyle = Rv.type.search.copy(color = colors.text),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             onKeyboardAction = {
                 search.kept = true
                 keyboard?.hide()

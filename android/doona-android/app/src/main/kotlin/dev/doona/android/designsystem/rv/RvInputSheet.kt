@@ -92,10 +92,10 @@ internal fun ColumnScope.RvInputContent(
 
 /** A field whose Done on the keyboard runs [onDone] while there is one (what its sheet can save), felt as the sheet's confirm is. */
 @Composable
-internal fun rvDoneInput(onDone: (() -> Unit)?): RvFieldInputOptions {
+internal fun rvDoneInput(onDone: (() -> Unit)?, keyboardType: KeyboardType = KeyboardType.Unspecified): RvFieldInputOptions {
     val haptic = LocalHapticFeedback.current
     return RvFieldInputOptions(
-        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboard = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
         onAction = {
             onDone?.let {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)

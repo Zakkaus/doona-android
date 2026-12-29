@@ -367,10 +367,10 @@ private fun ValueField(form: RvRuleForm, problem: String?) {
         placeholder = stringResource(if (draft.kind == RvMatchKind.Cidr) R.string.rv_rule_edit_cidr_hint else R.string.rv_rule_edit_domain_hint),
         supporting = if (problem == null) draft.covers(form) else null,
         error = problem?.takeIf { typed },
-        // A domain or keyword types on the URL keyboard; an address range (IPv6 among them) needs letters, `:` and `/`.
+        // The URL keyboard leaves what is typed as it is: a domain, a keyword or an address range.
         input = RvFieldInputOptions(
             enabled = form.enabled,
-            keyboard = KeyboardOptions(keyboardType = if (draft.kind == RvMatchKind.Cidr) KeyboardType.Ascii else KeyboardType.Uri),
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri),
             accept = { it.trim() },
         ),
     )

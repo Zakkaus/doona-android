@@ -13,6 +13,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -132,6 +133,7 @@ internal fun RvSourceField(
                         }
                     },
                 textStyle = style.copy(color = colors.text),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 visualTransformation = SourceMarks(shown, space, inks, style),
                 onTextLayout = { layout = it },
                 interactionSource = source,

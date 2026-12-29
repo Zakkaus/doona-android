@@ -126,7 +126,8 @@ internal fun RvTextField(
             enabled = enabled,
             inputTransformation = text.input,
             textStyle = Rv.type.field.copy(color = colors.text),
-            keyboardOptions = input.keyboard,
+            // Names, addresses and patterns: the keyboard's corrections would change them.
+            keyboardOptions = input.keyboard.copy(autoCorrectEnabled = false),
             onKeyboardAction = input.onAction,
             lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
             interactionSource = source,
