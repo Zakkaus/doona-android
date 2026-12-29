@@ -66,6 +66,7 @@ internal fun ColumnScope.RvInputContent(
         confirmEnabled = hasText,
         confirmBusy = saving,
         dismissEnabled = heldReason == null,
+        hint = heldReason ?: saveReason,
     ) {
         RvTextField(
             value = text,
@@ -86,7 +87,6 @@ internal fun ColumnScope.RvInputContent(
                 },
             ),
         )
-        RvActionHint(heldReason ?: saveReason)
     }
 }
 

@@ -465,7 +465,7 @@ internal fun ColumnScope.RvSheetBody(
     }
 }
 
-/** What [RvConfirmSheet] shows under its head. */
+/** What [RvConfirmSheet] shows under its head; [hint] stands over the two buttons, as there. */
 @Composable
 internal fun ColumnScope.RvConfirmContent(
     body: String?,
@@ -477,9 +477,13 @@ internal fun ColumnScope.RvConfirmContent(
     bodyKeepWords: Boolean = true,
     confirmBusy: Boolean = false,
     dismissEnabled: Boolean = true,
+    hint: String? = null,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    RvSheetBody(body, bodyKeepWords, extra) { RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled, confirmBusy, dismissEnabled) }
+    RvSheetBody(body, bodyKeepWords, extra) {
+        RvActionHint(hint)
+        RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled, confirmBusy, dismissEnabled)
+    }
 }
 
 /** [confirm] as the primary button and [dismiss] under it. */
