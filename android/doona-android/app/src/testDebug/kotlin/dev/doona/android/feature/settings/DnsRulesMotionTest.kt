@@ -3,10 +3,16 @@ package dev.doona.android.feature.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.feature.policies.RvNativeRuleAt
@@ -15,6 +21,7 @@ import dev.doona.android.prototype.rv.policy.RvNativeSample
 import dev.doona.android.prototype.rv.rvChange
 import dev.doona.android.prototype.rv.rvContent
 import dev.doona.android.prototype.rv.rvCount
+import dev.doona.android.prototype.rv.rvText
 import dev.doona.android.prototype.rv.rvWaited
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -104,6 +111,24 @@ class DnsRulesMotionTest {
         compose.rvContent(dark = false) { RvDnsRuleEditPage(draft, {}, RvNativeSample.upstreams, RvNativeRuleAt(0, 0), {}, {}, {}) }
         compose.onNodeWithText("請先選擇 DNS 伺服器").assertExists()
         compose.onNodeWithText(APPLY).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aRunningWriteTurnsTheWholeFormOffAndSaysWhy() {
+        compose.rvContent(dark = false) { RvDnsRuleEditPage(RvNativeSample.dnsQuery, {}, RvNativeSample.upstreams, RvNativeRuleAt(1, 2), {}, {}, {}, busy = true) }
+        compose.onNodeWithText(rvText(R.string.rv_reason_busy)).assertExists()
+        // 依據's slider, 動作's, a server, 刪除規則 and 位置.
+        val controls = listOf(
+            rvText(R.string.rv_policy_match_keyword),
+            rvText(rvDnsActionLabel(RvDnsList.Query, RvDnsAction.Reject)),
+            RvNativeSample.upstreams.last().name,
+            rvText(R.string.rv_rule_edit_delete),
+            rvText(R.string.rv_rule_edit_move_down),
+        )
+        controls.forEach { name ->
+            compose.onAllNodes(hasText(name)).onFirst().assertExists()
+            compose.onAllNodes(hasText(name) and hasClickAction() and isEnabled()).assertCountEquals(0)
+        }
     }
 
     private fun titleId(title: String) = compose.onAllNodesWithText(title)[0].fetchSemanticsNode().id

@@ -77,10 +77,10 @@ private fun Block(selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
 
 /**
  * The DNS servers a DNS rule can send to: each of the config's [upstreams] by its name over its address, [selected]
- * marked; the whole row picks it.
+ * marked; the whole row picks it. While not [enabled] no other can be picked.
  */
 @Composable
-internal fun RvDnsServerCard(upstreams: List<RvDnsServer>, selected: String?, onSelect: (String) -> Unit) {
+internal fun RvDnsServerCard(upstreams: List<RvDnsServer>, selected: String?, enabled: Boolean = true, onSelect: (String) -> Unit) {
     RvSettingsRadioCard {
         upstreams.forEach { upstream ->
             val chosen = upstream.name == selected
@@ -89,6 +89,7 @@ internal fun RvDnsServerCard(upstreams: List<RvDnsServer>, selected: String?, on
                 upstream.name,
                 chosen,
                 upstream.address,
+                enabled,
                 titleKeepWords = false,
                 subtitleKeepWords = false,
                 onSelect = { onSelect(upstream.name) },

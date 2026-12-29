@@ -36,7 +36,8 @@ internal data class RvDnsRuleDraft(val list: RvDnsList, val match: RvRuleDraft, 
  * A DNS rule's page, in the rule page's grammar ([RvRuleFormPage]): 依據 as there (a query matches its name, a response
  * its addresses; a match the form cannot represent opens as its source lines), then 動作 as a slider over the list's
  * three actions with one line on what the chosen one does, and for an upstream the config's DNS servers to pick from
- * ([upstreams]); the card of 啟用 and 刪除規則, then 位置. A [banner] heads the page and [busy] shows a running write as on the rule page. Before the
+ * ([upstreams]); the card of 啟用 and 刪除規則, then 位置. A [banner] heads the page; a running write ([busy]) turns every
+ * control off and says why over the button, as on the rule page. Before the
  * first read ([draft] null) the page is the [list]'s title, a failed read's banner alone under it, and the form fades
  * in under the same title once read.
  */
@@ -57,7 +58,7 @@ internal fun RvDnsRuleEditPage(
 ) {
     val title = stringResource(if (list == RvDnsList.Query) R.string.rv_dns_query_title else R.string.rv_dns_response_title)
     val form = draft?.let { shown ->
-        RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0)
+        RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0, enabled = !busy)
     }
     // An upstream action needs a server of the list: a draft may still name one that a read again no longer has.
     val missing = draft?.action == RvDnsAction.Upstream && upstreams.none { it.name == draft.upstream }
@@ -75,15 +76,15 @@ internal fun RvDnsRuleEditPage(
 @Composable
 private fun DnsAction(draft: RvDnsRuleDraft, form: RvRuleForm, onChange: (RvDnsRuleDraft) -> Unit, upstreams: List<RvDnsServer>, at: RvNativeRuleAt, toggles: @Composable () -> Unit) {
     if (draft.list == RvDnsList.Response && at.statement == null) {
-        RvGutter { RvMatchFamily(form.draft, form.onChange) }
+        RvGutter { RvMatchFamily(form.draft, form.onChange, form.enabled) }
     }
     RvSectionTitle(stringResource(R.string.rv_dns_action), Modifier.padding(horizontal = RvSpace.gutter))
-    ActionField(draft) { action -> onChange(draft.copy(action = action, upstream = draft.upstream ?: upstreams.firstOrNull()?.name)) }
+    ActionField(draft, form.enabled) { action -> onChange(draft.copy(action = action, upstream = draft.upstream ?: upstreams.firstOrNull()?.name)) }
     RvItems(listOf(if (draft.action == RvDnsAction.Upstream) DnsPart.Servers else DnsPart.Gap), { it }) { part ->
         when (part) {
             DnsPart.Servers -> Column {
                 RvSectionTitle(stringResource(R.string.rv_config_dns_servers), Modifier.padding(horizontal = RvSpace.gutter))
-                RvGutter { RvDnsServerCard(upstreams, draft.upstream) { onChange(draft.copy(upstream = it)) } }
+                RvGutter { RvDnsServerCard(upstreams, draft.upstream, form.enabled) { onChange(draft.copy(upstream = it)) } }
                 Spacer(Modifier.height(RvSpace.cardGap))
             }
 
@@ -99,10 +100,10 @@ private enum class DnsPart { Servers, Gap }
 
 /** The list's three actions on the slider, and the line under it on what the chosen one does. */
 @Composable
-private fun ActionField(draft: RvDnsRuleDraft, onAction: (RvDnsAction) -> Unit) {
+private fun ActionField(draft: RvDnsRuleDraft, enabled: Boolean, onAction: (RvDnsAction) -> Unit) {
     val actions = draft.list.actions
     Column(Modifier.padding(horizontal = RvSpace.gutter)) {
-        RvSegmented(actions.map { stringResource(rvDnsActionLabel(draft.list, it)) }, actions.indexOf(draft.action), { onAction(actions[it]) })
+        RvSegmented(actions.map { stringResource(rvDnsActionLabel(draft.list, it)) }, actions.indexOf(draft.action), { onAction(actions[it]) }, enabled = enabled)
         val line = stringResource(line(draft.list, draft.action))
         RvControlLine(line, Modifier.rvInkStart(line, Rv.type.rowSub))
     }
