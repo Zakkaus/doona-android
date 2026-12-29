@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -249,13 +250,17 @@ internal fun SubAddRoute(
     SubscriptionHttpWarning(state.confirmHttp, viewModel::confirmHttp, viewModel::dismissHttp)
 }
 
+/**
+ * The plain-HTTP question, whose yes reads [confirm]; [unchecked] when the file could not be checked and only may contain
+ * such a subscription.
+ */
 @Composable
-internal fun SubscriptionHttpWarning(visible: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun SubscriptionHttpWarning(visible: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit, unchecked: Boolean = false, @StringRes confirm: Int = R.string.rv_add_http_confirm) {
     RvConfirmSheet(
         visible = visible,
-        title = stringResource(R.string.rv_add_http_title),
-        body = stringResource(R.string.rv_add_http_body),
-        confirm = stringResource(R.string.rv_add_http_confirm),
+        title = stringResource(if (unchecked) R.string.rv_add_http_unchecked_title else R.string.rv_add_http_title),
+        body = stringResource(if (unchecked) R.string.rv_add_http_unchecked_body else R.string.rv_add_http_body),
+        confirm = stringResource(confirm),
         dismiss = stringResource(R.string.rv_cancel),
         onConfirm = onConfirm,
         onDismiss = onDismiss,

@@ -267,7 +267,7 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
             onChange = { onChange(state.copy(ipv6Off = it)) },
         )
         RvSwitchRow(R.drawable.rv_sym_link, stringResource(R.string.rv_settings_close_on_switch), state.closeOnSwitch, onChange = { onChange(state.copy(closeOnSwitch = it)) })
-        if (state.notificationsBlocked) {
+        if (state.dropAlertsBlocked) {
             NotificationsBlockedRow(stringResource(R.string.rv_settings_notify_drop), routes.notifySettings)
         } else {
             RvSwitchRow(R.drawable.rv_settings_ic_notifications, stringResource(R.string.rv_settings_notify_drop), state.notifyOnDrop, onChange = { onChange(state.copy(notifyOnDrop = it)) })
@@ -277,7 +277,7 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
 }
 
 /**
- * A notification switch while Android blocks doona's notifications: whatever it was set to, nothing is posted, so it
+ * A notification switch while Android blocks its notifications: whatever it was set to, nothing is posted, so it
  * is a row that says so and opens the system's notification settings, as 永遠開啟 opens the VPN settings.
  */
 @Composable
@@ -290,7 +290,7 @@ private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState
     RvSettingsCard {
         // The interval's row has a second line; 自動更新 has one only with honk's switch, so it goes last (owner, 2026-12-01).
         RvSettingsNavRow(stringResource(R.string.rv_settings_update_interval), R.drawable.rv_sym_schedule, routes.interval, rvIntervalLabel(state.subscriptionInterval))
-        if (state.notificationsBlocked) {
+        if (state.remindersBlocked) {
             NotificationsBlockedRow(stringResource(R.string.rv_settings_sub_reminders), routes.notifySettings)
         } else {
             RvSwitchRow(

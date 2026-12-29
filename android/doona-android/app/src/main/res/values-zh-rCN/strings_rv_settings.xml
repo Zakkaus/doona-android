@@ -105,7 +105,7 @@
     <string name="rv_perapp_loading">正在加载应用…</string>
     <string name="rv_perapp_needs_app">请先选择至少一个应用</string>
     <string name="rv_perapp_rebuild_failed">已保存，但 VPN 无法重新连接</string>
-    <string name="rv_perapp_rebuild_kept">仍使用原有的按应用规则</string>
+    <string name="rv_perapp_rebuild_kept">新的按应用规则可能尚未生效</string>
     <string name="rv_perapp_lockdown">部分应用会无法上网</string>
     <string name="rv_perapp_lockdown_reason">系统已设置屏蔽未经过 VPN 的连接，doona 也会屏蔽这些连接，因此不使用 doona 的应用无法上网。</string>
     <string name="rv_save_failed">无法保存</string>

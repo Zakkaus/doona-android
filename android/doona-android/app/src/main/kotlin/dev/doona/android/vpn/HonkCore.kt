@@ -18,6 +18,7 @@ internal interface HonkCore {
 
     /**
      * Starts the data path on the tun. [tunFd] is borrowed: the caller owns it and honk duplicates it for its own use.
+     * A negative one stands for no tun, for a call that only asks honk in recovery for its startup error.
      * [dns] is the default network's resolvers, comma-separated, as [dev.doona.android.data.network.honkDnsServers]
      * formats them (used for `AppDirect` wire DNS forwarding of [virtualDnsIps]). Every socket honk opens to the
      * outside goes through [protector] first, honk asks [owners] for the app behind each new connection while the

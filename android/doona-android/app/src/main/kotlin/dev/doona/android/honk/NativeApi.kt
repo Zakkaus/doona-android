@@ -14,8 +14,11 @@ interface NativeApi {
      */
     fun stream(path: String, lastEventId: String?): NativeStream = throw UnsupportedOperationException("no streams")
 
-    /** The origins of the plain-HTTP subscriptions in a dae config [text], as honk parses it. */
-    fun daeHttpOrigins(text: String): List<String> = throw UnsupportedOperationException("no config parser")
+    /**
+     * The origins of the plain-HTTP subscriptions in a dae config [text], as honk parses it; null when the text could not
+     * be checked and may name one.
+     */
+    fun daeHttpOrigins(text: String): List<String>? = throw UnsupportedOperationException("no config parser")
 }
 
 /**

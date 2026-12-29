@@ -71,6 +71,7 @@ import dev.doona.android.feature.settings.rvLicenseEntries
 import dev.doona.android.honk.NativeSettings
 import dev.doona.android.vpn.QuickTile
 import dev.doona.android.vpn.QuickTileResult
+import dev.doona.android.vpn.VpnNotifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -173,7 +174,15 @@ internal class ActivitySettingsSystem(private val activity: Activity, private va
         }
     }
 
-    override fun notificationsAllowed(): Boolean = activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    override fun dropAlertsAllowed(): Boolean = channelAllowed(VpnNotifications.DROP_CHANNEL)
+
+    override fun remindersAllowed(): Boolean = channelAllowed(SubscriptionReminders.CHANNEL)
+
+    // The user cannot have turned off a channel that does not exist yet.
+    private fun channelAllowed(id: String): Boolean {
+        val manager = activity.getSystemService(NotificationManager::class.java)
+        return manager.areNotificationsEnabled() && manager.getNotificationChannel(id)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     override fun openNotificationSettings() {
         try {

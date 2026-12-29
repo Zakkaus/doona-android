@@ -71,7 +71,13 @@ class QuickTile(private val store: DataStore<Preferences>, private val scope: Co
     val state: StateFlow<Boolean?> = added.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** Stores [added] on the process-wide scope, so a tile service destroyed right after its callback still saves it. */
-    fun record(added: Boolean): Job = scope.launch { store.edit { it[ADDED] = added } }
+    fun record(added: Boolean): Job = scope.launch {
+        try {
+            store.edit { it[ADDED] = added }
+        } catch (e: IOException) {
+            VpnLog.warn("quick tile: not saved (${e.javaClass.simpleName})")
+        }
+    }
 
     /**
      * Asks the system to add the tile: its dialog, over the app, which must be in the foreground. An added tile is

@@ -250,13 +250,14 @@ internal class TunnelHarness(
     startBoundMs: Long = TunnelController.START_BOUND_MS,
     stopDeadlineMs: Long = TunnelController.STOP_DEADLINE_MS,
     ipv6Off: suspend () -> Boolean = { false },
+    restoreMode: suspend () -> Unit = {},
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val core = FakeCore()
     val host = FakeHost()
     val controller = TunnelController(
         core = core,
-        opener = CoreOpener(core, dir, Dispatchers.IO, testHonkFiles()),
+        opener = CoreOpener(core, dir, Dispatchers.IO, testHonkFiles(), restoreMode = restoreMode),
         perApp = perApp,
         scope = scope,
         killProcess = killProcess,

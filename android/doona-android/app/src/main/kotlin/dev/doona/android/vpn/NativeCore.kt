@@ -22,7 +22,7 @@ internal object NativeCore : HonkCore, NativeApi {
 
     private external fun daeHttpOriginsJson(text: String): String
 
-    override fun daeHttpOrigins(text: String): List<String> = nativeJson.decodeFromString(daeHttpOriginsJson(text))
+    override fun daeHttpOrigins(text: String): List<String>? = nativeJson.decodeFromString(daeHttpOriginsJson(text))
 
     external override fun open(dataDir: String, crashDir: String, configPath: String, workerThreads: Int, resolver: HostResolver?): String?
 

@@ -47,6 +47,8 @@
     <string name="rv_add_import">新增</string>
     <string name="rv_add_http_title">未加密的 HTTP 訂閱</string>
     <string name="rv_add_http_body">網址中的權杖與訂閱內容將以明文傳輸。若支援 HTTPS，請改用 HTTPS 網址。</string>
+    <string name="rv_add_http_unchecked_title">可能有未加密的 HTTP 訂閱</string>
+    <string name="rv_add_http_unchecked_body">無法檢查這個檔案。若其中有 HTTP 訂閱，網址中的權杖與訂閱內容將以明文傳輸。</string>
     <string name="rv_add_http_confirm">仍要新增</string>
     <string name="rv_add_importing">正在新增…</string>
     <string name="rv_add_downloaded">已下載 %1$s</string>

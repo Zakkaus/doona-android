@@ -8,7 +8,7 @@ internal interface Tun : Closeable {
     val fd: Int
 }
 
-/** What a tun is built from; per-app policy changes hot-swap inside honk without rebuilding the tun. */
+/** What a tun is built from. The per-app policy is no part of it: honk swaps it hot or starts again on the same tun. */
 internal data class TunSetup(val ipv6Off: Boolean, val mtu: Int, val nat64: Ipv6Prefix?)
 
 /** Whether [next] and the user's [userOff] ask for another IPv6 choice than this tun was built with; a lost network asks for none. */

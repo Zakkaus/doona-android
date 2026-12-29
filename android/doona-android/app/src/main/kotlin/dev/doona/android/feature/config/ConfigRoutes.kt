@@ -121,7 +121,13 @@ internal fun ConfigOverviewRoute(viewModel: ConfigOverviewViewModel, onBack: () 
             ?: writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retryWrite) },
     )
     val pending = imported as? RvConfigImport.AwaitingHttpConsent
-    SubscriptionHttpWarning(pending != null, { pending?.let(viewModel::confirmHttpImport) }, { pending?.let(viewModel::importSeen) })
+    SubscriptionHttpWarning(
+        pending != null,
+        { pending?.let(viewModel::confirmHttpImport) },
+        { pending?.let(viewModel::importSeen) },
+        unchecked = pending?.unchecked == true,
+        confirm = R.string.rv_config_import,
+    )
 }
 
 /** 新增檔案 left [path] with no include loading it: the include to add to [entry], and 開啟設定檔 on it ([onOpen]). */

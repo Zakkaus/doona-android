@@ -26,7 +26,7 @@ The VPN stops unexpectedly and you have to open doona to reconnect.
 
 1. Connect in doona once and approve Android's VPN request if prompted.
 2. On Pixel, open **Settings > Network & internet > VPN**. Tap the gear next to **doona** and turn on **Always-on VPN**. You can also turn on [**Block connections without VPN**][lockdown]. See [Android Help][vpn-help].
-3. Check **Activity** in doona for **Connected**. The app accepts starts from Android and retries if the VPN engine stops during a session started by Android. A manually started session does not retry after an engine stop.
+3. Check **Activity** in doona for **Connected**. The app accepts starts from Android, and retries if the VPN engine stops during a session, whether you or Android started it.
 
 ## VPN is off after a reboot
 

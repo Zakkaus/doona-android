@@ -3,6 +3,7 @@ package dev.doona.android.vpn
 import dev.doona.android.data.geo.GeoAssets
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.feature.policies.HonkTemplates
+import dev.doona.android.honk.NativeResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,9 +36,11 @@ internal sealed interface CoreState {
  * Opens honk once per process, on [io] (plan D2): its data directory is `honk/` under [noBackupDir], beside the core's
  * `crash/`. [performanceMode] is read as honk opens, and counts as off when the read fails; honk keeps the thread count
  * it gave until the process ends. [restoreMode] runs once honk is ready and before anything can start the tunnel (and
- * when leaving recovery); honk preserves mode natively across live config reloads. [resolvers] are the network's DNS
- * servers and [resolver] is Android's underlying-network host resolver (`Network.getAllByName`), both given at open for
- * standby subscription/geodata downloads.
+ * when leaving recovery); one that failed runs once more at each start of the tunnel ([modeRestored]), until it succeeds
+ * or honk takes a mode the user picked ([pickMode]). honk preserves mode natively across live config
+ * reloads. [resolvers] are the network's DNS servers and [resolver] is Android's
+ * underlying-network host resolver (`Network.getAllByName`), both given at open for standby subscription/geodata
+ * downloads.
  */
 internal class CoreOpener(
     private val core: HonkCore,
@@ -54,6 +57,9 @@ internal class CoreOpener(
     private val _state = MutableStateFlow<CoreState?>(null)
     private val _appliedPerformanceMode = MutableStateFlow<Boolean?>(null)
     val appliedPerformanceMode = _appliedPerformanceMode.asStateFlow()
+
+    @Volatile
+    private var modePending = false // honk has not taken the saved mode yet, nor one the user picked since.
 
     /** Null until `open` returned. */
     val state: StateFlow<CoreState?> = _state.asStateFlow()
@@ -75,7 +81,12 @@ internal class CoreOpener(
             if (_state.value !is CoreState.Recovery) return@withLock false
             val now = try {
                 withContext(io) {
-                    guarded("state", HonkState.RECOVERY) { core.state() }.also { if (it != HonkState.RECOVERY) guarded("mode", Unit) { restoreMode() } }
+                    guarded("state", HonkState.RECOVERY) { core.state() }.also {
+                        if (it != HonkState.RECOVERY) {
+                            modePending = true
+                            restoreSavedMode()
+                        }
+                    }
                 }
             } catch (_: LinkageError) {
                 disable()
@@ -89,6 +100,29 @@ internal class CoreOpener(
             }
         }
         if (recovered) onRecovered()
+    }
+
+    /** False when honk refused the saved mode, once more now; true in recovery, where no mode is restored yet. */
+    suspend fun modeRestored(): Boolean {
+        refresh()
+        if (modePending) mutex.withLock { if (modePending) withContext(io) { restoreSavedMode() } }
+        return !modePending
+    }
+
+    /**
+     * [send]s a mode the user picked, one at a time with the restoration of the saved one. Once honk takes it, the saved
+     * one is no longer to be restored, whether or not the pick is stored.
+     */
+    suspend fun pickMode(send: () -> NativeResponse): NativeResponse {
+        refresh() // The restoration owed when honk left recovery comes before the pick, not over it.
+        return mutex.withLock { send().also { if (it.status in 200..299) modePending = false } }
+    }
+
+    private suspend fun restoreSavedMode() {
+        guarded("mode", Unit) {
+            restoreMode()
+            modePending = false
+        }
     }
 
     private suspend fun openCore(): CoreState = try {
@@ -107,7 +141,10 @@ internal class CoreOpener(
             }
         }
         if (opened !is CoreState.Failed) resolvers()?.let { guarded("resolvers", Unit) { core.networkChanged(it) } }
-        if (opened == CoreState.Ready) guarded("mode", Unit) { restoreMode() }
+        if (opened == CoreState.Ready) {
+            modePending = true
+            restoreSavedMode()
+        }
         if (opened != CoreState.Ready) VpnLog.warn(if (opened is CoreState.Failed) "open: Failed" else "open: Recovery")
         opened
     } catch (_: LinkageError) {

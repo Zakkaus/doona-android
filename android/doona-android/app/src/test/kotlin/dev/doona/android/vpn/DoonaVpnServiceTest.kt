@@ -21,7 +21,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
 import dev.doona.android.data.network.route
 import dev.doona.android.data.settings.AppSettings
+import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.FailureReason
+import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.trafficHeld
 import dev.doona.android.engine.vpnTrafficPaused
@@ -117,6 +119,49 @@ class DoonaVpnServiceTest {
             assertEquals(Service.START_NOT_STICKY, service.onStartCommand(stop, 0, 8))
             assertEquals(8, shadowOf(service).stopSelfResultId)
         }
+    }
+
+    @Test
+    fun aSystemStartDuringDisconnectRunsOnceTheSessionHasEnded() = withService { service, app, engine ->
+        val start = Intent(VpnService.SERVICE_INTERFACE)
+        service.onStartCommand(start, 0, 7)
+        engine.awaitSession { it.status is Status.Running }
+        whileStopping(app, engine) { assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(start, 0, 8)) }
+        runBlockingWithMainLooper { withTimeout(5_000) { engine.status.first { it is Status.Running } } }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("only the first start is over", 7, shadowOf(service).stopSelfResultId)
+    }
+
+    @Test
+    fun aSystemStartWhileAFailedSessionStopsRunsOnceItHasEnded() = withService { service, app, engine ->
+        val start = Intent(VpnService.SERVICE_INTERFACE)
+        service.onStartCommand(start, 0, 7)
+        engine.awaitSession { it.status is Status.Running }
+        runBlockingWithMainLooper { engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("gone"))) }
+        val release = CountDownLatch(1)
+        app.core.stopGate = release
+        val stopping = try {
+            engine.controller.syncAppRouting(failOnNoAllowed = true)
+            engine.awaitSession { it.status == Status.Stopping }.also {
+                assertTrue("no disconnect: the request stands", engine.controller.currentRequest != 0L)
+                assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(start, 0, 8))
+            }
+        } finally {
+            release.countDown()
+        }
+        runBlockingWithMainLooper { withTimeout(5_000) { engine.controller.session.first { it.request > stopping.generation } } }
+    }
+
+    @Test
+    fun aStopOfAnotherSessionKeepsTheWaitingSystemStart() = withService { service, app, engine ->
+        val start = Intent(VpnService.SERVICE_INTERFACE)
+        service.onStartCommand(start, 0, 7)
+        val stale = DoonaVpnService.stopIntent(service, engine.awaitSession { it.status is Status.Running }.request + 1)
+        whileStopping(app, engine) {
+            service.onStartCommand(start, 0, 8)
+            assertEquals(Service.START_STICKY, service.onStartCommand(stale, 0, 9))
+        }
+        runBlockingWithMainLooper { withTimeout(5_000) { engine.status.first { it is Status.Running } } }
     }
 
     @Test
@@ -244,11 +289,7 @@ class DoonaVpnServiceTest {
         assertEquals(0, shadowOf(service).stopSelfId)
         assertEquals(0, shadowOf(service).stopSelfResultId)
 
-        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
-        val other = ShadowNetwork.newInstance(200)
-        @Suppress("DEPRECATION") // Robolectric adds a network with its legacy info.
-        manager.addNetwork(other, ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_VPN, 0, true, true))
-        manager.setNetworkCapabilities(other, internet(NetworkCapabilities.TRANSPORT_VPN))
+        addOtherVpn(app)
 
         assertEquals(Status.Failed(FailureReason.Revoked), engine.awaitSession { it.status is Status.Failed }.status)
         assertEquals("OtherVpn", lastVpnStopCause(AppEvents.snapshot()))
@@ -403,6 +444,15 @@ class DoonaVpnServiceTest {
     }
 
     @Test
+    fun theRestartAfterProcessDeathLeavesAnotherVpnUp() = withService { service, app, _ ->
+        addOtherVpn(app)
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+        assertEquals(0, app.establishCalls)
+        assertEquals(1, shadowOf(service).stopSelfResultId)
+    }
+
+    @Test
     fun aBackgroundRestartDeniedForegroundPostsAnExplanationWithDropAlertsOff() = withService { service, app, engine ->
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         runBlockingWithMainLooper { AppSettings.get(app).setNotifyOnDrop(false) }
@@ -495,6 +545,14 @@ class DoonaVpnServiceTest {
                 assertEquals(3, app.core.networks.size)
             }
         }
+    }
+
+    private fun addOtherVpn(app: TestVpnApplication) {
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        val other = ShadowNetwork.newInstance(200)
+        @Suppress("DEPRECATION") // Robolectric adds a network with its legacy info.
+        manager.addNetwork(other, ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_VPN, 0, true, true))
+        manager.setNetworkCapabilities(other, internet(NetworkCapabilities.TRANSPORT_VPN))
     }
 
     private fun internet(transport: Int): NetworkCapabilities = ShadowNetworkCapabilities.newInstance().also { caps ->

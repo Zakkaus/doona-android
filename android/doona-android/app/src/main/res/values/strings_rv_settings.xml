@@ -118,7 +118,7 @@
     <string name="rv_perapp_loading">Loading apps…</string>
     <string name="rv_save_failed">Could not save</string>
     <string name="rv_perapp_rebuild_failed">Saved, but the VPN could not reconnect</string>
-    <string name="rv_perapp_rebuild_kept">Still using the previous per-app rules</string>
+    <string name="rv_perapp_rebuild_kept">The new per-app rules may not be in use yet</string>
     <string name="rv_perapp_lockdown">Some apps will have no network</string>
     <string name="rv_perapp_lockdown_reason">The system is set to block connections without VPN, and doona blocks them too, so apps that do not use doona cannot get online.</string>
     <string name="rv_lab_restart_hint">Takes effect after the app restarts</string>

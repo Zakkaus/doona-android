@@ -1,5 +1,8 @@
 package dev.doona.android.app
 
+import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModelProvider
@@ -31,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
@@ -104,6 +108,17 @@ class AppSettingsStoreTest {
         assertEquals(false, settings.notifyOnDrop.reaches(false))
         assertEquals(true, settings.performanceMode.reaches(true))
         assertEquals(true, settings.ipv6Off.reaches(true))
+    }
+
+    @Test
+    fun `a notification channel turned off in Android blocks its own switch only`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).get()
+        val reminders = NotificationChannel(SubscriptionReminders.CHANNEL, "reminders", NotificationManager.IMPORTANCE_NONE)
+        activity.getSystemService(NotificationManager::class.java).createNotificationChannel(reminders)
+
+        val system = ActivitySettingsSystem(activity, tile)
+        assertEquals(false, system.remindersAllowed())
+        assertEquals(true, system.dropAlertsAllowed())
     }
 
     @Test

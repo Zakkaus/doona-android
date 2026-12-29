@@ -75,7 +75,7 @@ class RvSettingsShotTest {
     @Test
     @Config(qualifiers = LONG_PAGE)
     fun settingsNotificationsBlocked() = compose.rvShot("settings-notify-blocked", dark = false, before = { assertWhole() }) {
-        RvSettingsScreenSample(rvSampleSettings().copy(notificationsBlocked = true), onChange = {}, onOpenTheme = {})
+        RvSettingsScreenSample(rvSampleSettings().copy(dropAlertsBlocked = true, remindersBlocked = true), onChange = {}, onOpenTheme = {})
     }
 
     @Test

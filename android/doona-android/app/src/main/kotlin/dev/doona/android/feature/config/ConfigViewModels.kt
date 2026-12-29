@@ -110,7 +110,7 @@ internal class ConfigOverviewViewModel(
     private val api: NativeApi,
     private val now: () -> Long = System::currentTimeMillis,
     reads: CoroutineDispatcher = Dispatchers.IO,
-    private val httpOrigins: (String) -> List<String> = api::daeHttpOrigins,
+    private val httpOrigins: (String) -> List<String>? = api::daeHttpOrigins,
 ) : ConfigReadViewModel<RvConfigState>(reads) {
     private val _imported = MutableStateFlow<RvConfigImport?>(null)
     private var importing: Job? = null
@@ -129,8 +129,9 @@ internal class ConfigOverviewViewModel(
     fun import(open: () -> InputStream?) = importAction { native ->
         val limits = native.importLimits()
         val text = open()?.use { readImport(it, limits.readBytes) } ?: return@importAction RvConfigImport.Failed(null)
-        if (httpOrigins(text).any(::needsHttpConsent)) {
-            RvConfigImport.AwaitingHttpConsent(text, limits)
+        val origins = httpOrigins(text)
+        if (origins == null || origins.any(::needsHttpConsent)) {
+            RvConfigImport.AwaitingHttpConsent(text, limits, unchecked = origins == null)
         } else {
             importOutcome(native.importEntry(text, limits))
         }
@@ -320,7 +321,8 @@ private val INCLUDE_OPEN = Regex("""include\s*\{""")
 private val INLINE_INCLUDE = Regex("""include\s*\{(.*)\}""")
 
 internal sealed interface RvConfigImport {
-    class AwaitingHttpConsent(val text: String, val limits: HonkImportLimits) : RvConfigImport
+    /** [unchecked]: the text could not be checked, so it only may name a plain-HTTP subscription. */
+    class AwaitingHttpConsent(val text: String, val limits: HonkImportLimits, val unchecked: Boolean) : RvConfigImport
 
     data object Done : RvConfigImport
 

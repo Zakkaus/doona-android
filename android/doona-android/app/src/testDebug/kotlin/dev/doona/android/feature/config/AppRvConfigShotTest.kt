@@ -18,6 +18,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -124,7 +126,7 @@ class AppRvConfigShotTest {
         warning.assertDoesNotExist()
         assertEquals(0, api.calls.count { it.method == "PUT" })
         compose.runOnIdle { vm.import { public.byteInputStream() } }
-        compose.onNodeWithText("Add anyway").performClick()
+        compose.onAllNodesWithText("Import configuration").onLast().performClick()
         compose.runOnIdle { assertEquals(1, api.calls.count { it.method == "PUT" }) }
 
         compose.runOnIdle { vm.import { safe.byteInputStream() } }

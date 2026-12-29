@@ -126,7 +126,15 @@ class ServiceEngine internal constructor(
         val state = opener.open()
         when (state) {
             CoreState.Ready -> Unit
-            CoreState.Recovery -> notices().showRecovery(restoreOffer())
+
+            // One at a time with the restores: after one took honk out of recovery, even one whose answer was lost, there
+            // is nothing left to offer.
+            CoreState.Recovery -> restores.withLock {
+                val offer = restoreOffer()
+                opener.refresh()
+                if (opener.state.value == CoreState.Recovery) notices().showRecovery(offer)
+            }
+
             is CoreState.Failed -> Unit
         }
         opener.state.collect { opened ->

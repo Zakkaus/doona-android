@@ -55,7 +55,8 @@ internal class NativeRuntime(private val api: NativeApi) {
         /** The most samples one history read returns; a longer window comes thinned to these. */
         const val MAX_POINTS = 600
 
-        private const val MODE = "/api/v1/x-honk/runtime/mode"
+        /** Where the mode is read and written. */
+        const val MODE = "/api/v1/x-honk/runtime/mode"
     }
 }
 

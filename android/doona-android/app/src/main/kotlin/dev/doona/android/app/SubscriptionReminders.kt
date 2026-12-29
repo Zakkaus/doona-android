@@ -120,8 +120,8 @@ internal class SubscriptionReminders(
             .build()
     }
 
-    private companion object {
+    companion object {
         const val CHANNEL = "subscription-reminders"
-        const val ID = 3
+        private const val ID = 3
     }
 }

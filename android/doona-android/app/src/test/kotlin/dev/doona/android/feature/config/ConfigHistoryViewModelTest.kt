@@ -431,6 +431,20 @@ class ConfigHistoryViewModelTest {
     }
 
     @Test
+    fun aFileThatCouldNotBeCheckedAsksBeforeItIsImported() {
+        honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/valid"))
+        honk.on("PUT", "/api/v1/config/sources/source-f1", 202, HonkFixtures.body("config-replace/queued"))
+        val vm = ConfigOverviewViewModel(honk, reads = Dispatchers.Unconfined, httpOrigins = { null })
+        vm.import { "global {}".byteInputStream() }
+        val pending = vm.imported.value as RvConfigImport.AwaitingHttpConsent
+        assertTrue(pending.unchecked)
+        assertTrue(honk.calls.none { it.method != "GET" })
+        vm.confirmHttpImport(pending)
+        assertEquals(RvConfigImport.Done, vm.imported.value)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
     fun aLateCancelledReadCannotPublishItsValueOrFailure() = runTest {
         val queued = ArrayDeque<Runnable>()
         val reads = object : CoroutineDispatcher() {

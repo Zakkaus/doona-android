@@ -38,6 +38,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
@@ -73,6 +74,10 @@ internal class DoonaVpnService :
 
     @Volatile
     private var pendingId = 0
+
+    // A system start that waits for the previous session to end, unless a disconnect comes first.
+    @Volatile
+    private var waitingId = 0
 
     // Starts and notifications run on main; establishment and per-app saves run on the command lane.
     private val policyLock = Any()
@@ -146,9 +151,9 @@ internal class DoonaVpnService :
             ACTION_REFRESH -> handleRefresh()
             ACTION_RESTORE -> handleRestore(intent)
         }
-        if (openingId == 0) stopPendingStart()
+        stopUnlessStarting()
         // A revoke invalidates the request now but keeps the service until end() reports its outcome.
-        return if (openingId != 0 && engine.controller.currentRequest != 0L) restart else START_NOT_STICKY
+        return if (waitingId != 0 || (openingId != 0 && engine.controller.currentRequest != 0L)) restart else START_NOT_STICKY
     }
 
     private fun handleUserStart(intent: Intent, startId: Int) {
@@ -158,8 +163,10 @@ internal class DoonaVpnService :
 
     // The restart START_STICKY asks for: this process's predecessor died in a session the user started and never
     // stopped. Without consent nothing connects, and the death notice Application.onCreate posts tells of the drop.
+    // Nor does it while another app's VPN is up: with consent given before, prepare() would disconnect that one.
     private fun handleStickyRestart(startId: Int) {
-        if (!session.open && VpnService.prepare(this) == null && session.startSystem(this, ::goForeground)) opened(startId)
+        if (session.open || connectivity.otherVpnUp() || VpnService.prepare(this) != null) return
+        if (session.startSystem(this, foreground = ::goForeground)) opened(startId)
     }
 
     // The notification permission came after the foreground start, so the notification was dropped: post it again.
@@ -173,13 +180,29 @@ internal class DoonaVpnService :
     }
 
     private fun handleSystemStart(startId: Int): Int {
-        if (session.startSystem(this) { request -> if (session.open) null else goForeground(request) }) {
+        var stopping = false
+        val started = session.startSystem(this, onStopping = { stopping = true }) { request -> if (stopping || session.open) null else goForeground(request) }
+        if (stopping) return startOnceEnded(startId)
+        if (started) {
             opened(startId)
             // Android redelivers the system start after process death; an explicit stop cancels it.
             return START_REDELIVER_INTENT
         }
         if (session.open) refreshVpnPolicy()
         return START_STICKY
+    }
+
+    // The controller takes no start while a session ends, and Android does not repeat this one.
+    private fun startOnceEnded(startId: Int): Int {
+        waitingId = startId
+        scope.launch {
+            engine.status.first { it != Status.Stopping }
+            if (waitingId != startId) return@launch
+            waitingId = 0
+            handleSystemStart(startId)
+            stopUnlessStarting()
+        }
+        return START_REDELIVER_INTENT
     }
 
     // The save already has a routing swap queued. If it sees lockdown first, wait for the rebuild instead.
@@ -203,6 +226,8 @@ internal class DoonaVpnService :
     }
 
     private fun stopRequestedSession(intent: Intent) {
+        // Once a disconnect is under way the current request is 0, but the session's number still names the one that ends.
+        if (session.open && intent.identifier == stopKey(session.generation)) waitingId = 0
         val request = engine.controller.currentRequest
         if (request != 0L && intent.identifier == stopKey(request)) {
             engine.controller.stop(VpnStopCause.Notification, request)
@@ -254,8 +279,13 @@ internal class DoonaVpnService :
 
     override fun cancelRestart() {
         openingId = 0
+        waitingId = 0
         notifications.markSession(open = false)
         stopPendingStart()
+    }
+
+    private fun stopUnlessStarting() {
+        if (openingId == 0 && waitingId == 0) stopPendingStart()
     }
 
     private fun stopPendingStart() {
@@ -286,7 +316,7 @@ internal class DoonaVpnService :
             } finally {
                 if (openingId == owner) {
                     openingId = 0
-                    stopPendingStart()
+                    stopUnlessStarting()
                 }
             }
         }
@@ -358,7 +388,11 @@ internal class DoonaVpnService :
 
     // Android answers only the app that owns the running VPN, so a lookup outside one finds no owner.
     override val owners = ConnectionOwners { protocol, localIp, localPort, remoteIp, remotePort ->
-        if (!engine.needsOwnerLookup()) return@ConnectionOwners Process.INVALID_UID
+        if (!engine.needsOwnerLookup()) {
+            engine.controller.ownersSkipped = true
+            // A save that did not see the mark yet has already asked for owners.
+            if (!engine.needsOwnerLookup()) return@ConnectionOwners Process.INVALID_UID
+        }
         try {
             connectionOwnerUid(protocol, localIp, localPort, remoteIp, remotePort, connectivity::getConnectionOwnerUid)
         } catch (_: SecurityException) {
@@ -395,7 +429,7 @@ internal class DoonaVpnService :
             builder.addAddress(ipv6(TunRoutes.ADDRESS6), TunRoutes.PREFIX6)
             (TunRoutes.IPV6 + listOfNotNull(nat64)).forEach { builder.addRoute(it.inetAddress, it.length) }
         }
-        // Keep doona's own sockets permanently excluded; all user per-app rules hot-swap inside honk.
+        // Keep doona's own sockets permanently excluded; the user's per-app rules are honk's and never reach the builder.
         try {
             builder.addDisallowedApplication(packageName)
         } catch (_: PackageManager.NameNotFoundException) {
@@ -475,11 +509,16 @@ internal class DoonaVpnService :
 
         private fun restoreKey(offer: RestoreOffer, request: Long) = "${offer.head}:${offer.target}:$request"
 
-        /** Reject offers from a previous process, where request numbers belonged to different sessions. */
+        /**
+         * The offer [restoreIntent] made and its request, or null when the extras are not the ones it named. An offer from
+         * a previous process still restores, but names no request: request numbers there belonged to different sessions.
+         */
         internal fun restoreRequest(intent: Intent): Pair<RestoreOffer, Long>? {
             val offer = RestoreOffer(intent.getLongExtra(EXTRA_HEAD, 0), intent.getLongExtra(EXTRA_TARGET, 0))
             val request = intent.getLongExtra(EXTRA_REQUEST, VpnNotifications.NO_REQUEST)
-            return if (intent.identifier == "$processId:${restoreKey(offer, request)}") offer to request else null
+            val (process, key) = intent.identifier?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return null
+            if (key != restoreKey(offer, request)) return null
+            return offer to if (process == processId) request else VpnNotifications.NO_REQUEST
         }
 
         /** 還原上一版 as [offer] made it, for the user's start [request] honk refused, or [VpnNotifications.NO_REQUEST]. */

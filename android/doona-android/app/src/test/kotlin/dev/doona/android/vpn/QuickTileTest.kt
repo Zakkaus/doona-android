@@ -12,6 +12,7 @@ import android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,8 +30,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
 import java.io.IOException
 
+@RunWith(AndroidJUnit4::class)
 class QuickTileTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -86,12 +89,20 @@ class QuickTileTest {
 
     @Test
     fun aStoreThatCannotBeReadReadsAsNotAdded() = runBlocking {
-        val unreadable = object : DataStore<Preferences> {
-            override val data: Flow<Preferences> = flow { throw IOException("disk") }
+        assertFalse(QuickTile(BrokenStore(), scope).added.first())
+    }
 
-            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("disk")
-        }
-        assertFalse(QuickTile(unreadable, scope).added.first())
+    @Test
+    fun aStoreThatCannotBeWrittenDoesNotFailTheReport() = runBlocking {
+        val report = QuickTile(BrokenStore(), scope).record(true)
+        report.join()
+        assertFalse("an IOException left the launch", report.isCancelled)
+    }
+
+    private class BrokenStore : DataStore<Preferences> {
+        override val data: Flow<Preferences> = flow { throw IOException("disk") }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("disk")
     }
 
     private companion object {

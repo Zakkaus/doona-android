@@ -79,11 +79,11 @@ class PerAppRouteTest {
         show { PerAppRoute(engine, FakeInstalledApps(), onAddSubscription = {}, onCheckUpdate = {}, onVpnSettings = {}, onBack = {}) }
         compose.onNodeWithText("All but checked").performClick()
         compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithText("Still using the previous per-app rules").assertExists()
+        compose.onNodeWithText("The new per-app rules may not be in use yet").assertExists()
         compose.onNodeWithText(NOTICE).assertDoesNotExist()
 
         compose.runOnIdle { fake.status.value = Status.Running(2) }
-        compose.onNodeWithText("Still using the previous per-app rules").assertDoesNotExist()
+        compose.onNodeWithText("The new per-app rules may not be in use yet").assertDoesNotExist()
     }
 
     /**

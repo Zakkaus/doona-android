@@ -26,7 +26,7 @@ VPN 意外停止後，必須開啟 doona 才能重新連線。
 
 1. 在 doona 中連線一次；如果 Android 詢問是否允許建立 VPN 連線，請同意。
 2. 在 Pixel 上開啟 **設定 > 網路和網際網路 > VPN**，輕觸 **doona** 旁的齒輪圖示，開啟 **一律開啟的 VPN**，也可以開啟[**封鎖沒有 VPN 的連線**][lockdown]。請參閱 [Android 說明][vpn-help]。
-3. 確認 doona 的 **活動** 顯示 **已連線**。doona 接受由 Android 發起的啟動；在 Android 啟動的工作階段中，VPN 引擎停止後 doona 會重試。手動啟動的工作階段在引擎停止後不會重試。
+3. 確認 doona 的 **活動** 顯示 **已連線**。doona 接受由 Android 發起的啟動；VPN 引擎在工作階段中停止後，不論由你還是 Android 啟動，doona 都會重試。
 
 ## 重新開機後 VPN 沒有開啟
 

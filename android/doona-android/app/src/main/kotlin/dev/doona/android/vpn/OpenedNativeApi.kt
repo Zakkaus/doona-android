@@ -2,16 +2,23 @@ package dev.doona.android.vpn
 
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeResponse
+import dev.doona.android.honk.NativeRuntime
 import dev.doona.android.honk.NativeStream
 import kotlinx.coroutines.runBlocking
 
-/** Blocking like NativeApi: no management call races the initial import or retries an incompatible library. */
+/**
+ * Blocking like NativeApi: no management call races the initial import or retries an incompatible library, and no write
+ * of the mode races the restoration of the saved one ([CoreOpener.pickMode]).
+ */
 internal class OpenedNativeApi(private val opener: CoreOpener, private val load: () -> NativeApi) : NativeApi {
-    override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse = opened { it.call(method, path, body, headers) }
+    override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse = opened { api ->
+        val send = { api.call(method, path, body, headers) }
+        if (method == "PUT" && path == NativeRuntime.MODE) runBlocking { opener.pickMode(send) } else send()
+    }
 
     override fun stream(path: String, lastEventId: String?): NativeStream = opened { it.stream(path, lastEventId) }
 
-    override fun daeHttpOrigins(text: String): List<String> = opened { it.daeHttpOrigins(text) }
+    override fun daeHttpOrigins(text: String): List<String>? = opened { it.daeHttpOrigins(text) }
 
     private inline fun <T> opened(use: (NativeApi) -> T): T {
         val state = opener.state.value?.takeIf { it == CoreState.Ready || it == CoreState.Recovery } ?: runBlocking { opener.open() }

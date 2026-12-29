@@ -64,10 +64,16 @@ internal fun SettingsRoute(
 internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, nav: SettingsNav, version: String, onTab: (Int) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Asked of the system off the main thread (a binder call), when the page resumes, first time and each return: the user may
-    // have changed it in the system settings meanwhile. Until it answers the row shows allowed, so no frame waits for it.
-    var notificationsBlocked by remember(system) { mutableStateOf(false) }
+    // have changed it in the system settings meanwhile. Until it answers the rows show allowed, so no frame waits for it.
+    var dropAlertsBlocked by remember(system) { mutableStateOf(false) }
+    var remindersBlocked by remember(system) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val refreshNotifications = { scope.launch { notificationsBlocked = !withContext(Dispatchers.Default) { system.notificationsAllowed() } } }
+    val refreshNotifications = {
+        scope.launch {
+            dropAlertsBlocked = !withContext(Dispatchers.Default) { system.dropAlertsAllowed() }
+            remindersBlocked = !withContext(Dispatchers.Default) { system.remindersAllowed() }
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onResume() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshNotifications() }
     val routes = remember(viewModel, system, nav, version) {
@@ -111,7 +117,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     val drawn = state.settings
     // The page's switches send the state they were drawn from, so the ViewModel writes only the field turned.
     RvSettingsScreen(
-        drawn?.copy(notificationsBlocked = notificationsBlocked),
+        drawn?.copy(dropAlertsBlocked = dropAlertsBlocked, remindersBlocked = remindersBlocked),
         // A shell that could not read its version shows a dash, as every row with no value does.
         version.ifBlank { RV_NO_VALUE },
         { change -> drawn?.let { viewModel.onChange(it, change) } },

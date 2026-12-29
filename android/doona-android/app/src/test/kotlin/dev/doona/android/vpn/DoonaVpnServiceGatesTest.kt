@@ -1,5 +1,6 @@
 package dev.doona.android.vpn
 
+import android.app.Service
 import android.content.Intent
 import android.net.Network
 import android.net.VpnService
@@ -11,7 +12,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
+import dev.doona.android.testing.runBlockingWithMainLooper
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -34,6 +37,7 @@ import org.robolectric.shadows.ShadowParcelFileDescriptor
 import org.robolectric.shadows.ShadowVpnService
 import java.io.FileDescriptor
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
@@ -91,6 +95,64 @@ class DoonaVpnServiceGatesTest {
         assertTrue(engine.needsOwnerLookup())
         assertThrows(UninitializedPropertyAccessException::class.java) {
             service.owners.owner(OsConstants.IPPROTO_TCP, localIp, 41001, remoteIp, 443)
+        }
+    }
+
+    @Test
+    fun aSaveRebuildsWhenHonkHoldsConnectionsItWasToldNoOwnerFor() {
+        val lifecycle = Robolectric.buildService(DoonaVpnService::class.java).create()
+        val app = lifecycle.get().application as TestVpnApplication
+        val engine = app.container.engine as ServiceEngine
+        val localIp = byteArrayOf(172.toByte(), 19, 0, 1)
+        val remoteIp = byteArrayOf(192.toByte(), 0, 2, 1)
+        try {
+            lifecycle.get().onStartCommand(Intent(VpnService.SERVICE_INTERFACE), 0, 1)
+            runBlockingWithMainLooper {
+                engine.controller.session.first { it.status is Status.Running }
+                engine.perAppLoaded.first { it }
+            }
+            assertEquals(Process.INVALID_UID, checkNotNull(app.core.owners).owner(OsConstants.IPPROTO_TCP, localIp, 41001, remoteIp, 443))
+
+            assertTrue(runBlockingWithMainLooper { engine.setPerApp(PerApp(AppPolicy.ExceptListed)) }.isSuccess)
+            assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start"), app.core.events)
+            assertEquals("the tun stays", 1, app.establishCalls)
+
+            assertTrue(runBlockingWithMainLooper { engine.setPerApp(PerApp(AppPolicy.ExceptListed, setOf("excluded"))) }.isSuccess)
+            assertEquals("the new start knows every owner", 2, app.core.starts.size)
+        } finally {
+            lifecycle.destroy()
+        }
+    }
+
+    @Test
+    fun aDisconnectWhileAFailedSessionStopsCancelsTheWaitingSystemStart() {
+        val lifecycle = Robolectric.buildService(DoonaVpnService::class.java).create()
+        val service = lifecycle.get()
+        val app = service.application as TestVpnApplication
+        val engine = app.container.engine as ServiceEngine
+        val start = Intent(VpnService.SERVICE_INTERFACE)
+        val release = CountDownLatch(1)
+        try {
+            service.onStartCommand(start, 0, 7)
+            runBlockingWithMainLooper {
+                engine.controller.session.first { it.status is Status.Running }
+                engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("gone")))
+            }
+            app.core.stopGate = release
+            engine.controller.syncAppRouting(failOnNoAllowed = true)
+            runBlockingWithMainLooper { engine.status.first { it == Status.Stopping } }
+            assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(start, 0, 8))
+            engine.disconnect()
+            val stopping = engine.controller.session.value
+            release.countDown()
+            runBlockingWithMainLooper {
+                engine.status.first { it == Status.Stopped }
+                delay(200)
+            }
+            assertEquals("no session followed", stopping.generation, engine.controller.session.value.generation)
+        } finally {
+            release.countDown()
+            lifecycle.destroy()
         }
     }
 

@@ -2,8 +2,15 @@ package dev.doona.android.vpn
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.data.geo.GeoAssets
+import dev.doona.android.engine.Mode
+import dev.doona.android.honk.FakeHonk
+import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeRuntime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,15 +139,50 @@ class CoreOpenerTest {
     }
 
     @Test
-    fun `the mode is restored before honk counts as ready and a failure to leaves it ready`() {
+    fun `the mode is restored before honk counts as ready and a failure leaves it ready to try again`() {
         val seen = mutableListOf<CoreState?>()
+        var refused = true
         lateinit var opener: CoreOpener
         opener = CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), restoreMode = {
             seen += opener.state.value
-            throw IOException("no such node")
+            if (refused) throw IOException("no such node")
         })
         assertEquals(CoreState.Ready, runBlocking { opener.open() })
         assertEquals(listOf<CoreState?>(null), seen)
+        assertFalse(runBlocking { opener.modeRestored() })
+        refused = false
+        repeat(2) { assertTrue(runBlocking { opener.modeRestored() }) }
+        assertEquals(listOf(null, CoreState.Ready, CoreState.Ready), seen)
+    }
+
+    @Test
+    fun `a mode the user picks is written after the restoration under way and ends the wait for the saved one`() = runBlocking {
+        val honk = FakeHonk().apply { on("PUT", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule")) }
+        val restoring = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var restores = 0
+        val opener = CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), restoreMode = {
+            if (++restores == 2) {
+                restoring.complete(Unit)
+                release.await()
+                honk.call("PUT", HonkFixtures.MODE_PATH, "saved")
+            }
+            throw IOException("no answer")
+        })
+        opener.open()
+        val starting = launch(Dispatchers.IO) { opener.modeRestored() }
+        restoring.await()
+        // The instance every page writes through.
+        val picking = launch(Dispatchers.IO) { NativeRuntime(OpenedNativeApi(opener) { honk }).setMode(Mode.Direct) }
+        delay(200)
+        assertTrue("the pick waits", honk.calls.isEmpty())
+        release.complete(Unit)
+        starting.join()
+        picking.join()
+        assertEquals(2, honk.calls.size)
+        assertEquals("the pick comes last", "saved", honk.calls.first().body)
+        assertTrue(opener.modeRestored())
+        assertEquals(2, restores)
     }
 
     @Test

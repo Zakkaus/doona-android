@@ -49,6 +49,8 @@
     <string name="rv_add_import">Add</string>
     <string name="rv_add_http_title">Unencrypted HTTP subscription</string>
     <string name="rv_add_http_body">The URL token and subscription contents will be sent without encryption. Use HTTPS if available.</string>
+    <string name="rv_add_http_unchecked_title">Possible unencrypted HTTP subscription</string>
+    <string name="rv_add_http_unchecked_body">This file could not be checked. If it contains an HTTP subscription, its URL token and contents will be sent without encryption.</string>
     <string name="rv_add_http_confirm">Add anyway</string>
     <string name="rv_add_importing">Adding…</string>
     <string name="rv_add_downloaded">Downloaded %1$s</string>

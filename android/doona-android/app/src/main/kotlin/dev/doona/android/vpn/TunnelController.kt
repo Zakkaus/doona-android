@@ -65,6 +65,8 @@ internal class TunnelController(
     private val replaceFence = ReplaceFence(lock)
     private var coreRunning = false // Touched only by run().
 
+    @Volatile var ownersSkipped = false // honk was told no owner since its last start, and keeps that answer while the connection lasts.
+
     @Volatile var policyNeedsOwnerLookup = false
         private set
 
@@ -159,12 +161,12 @@ internal class TunnelController(
         requestStart()
     }
 
-    /** Takes a system start without an app request. Invokes [foreground] outside [lock] to avoid Binder IPC under lock. */
-    fun startSystem(host: TunHost, foreground: (Long) -> VpnStartBlock? = { null }): Long? {
+    /** Takes a system start without an app request; [onStopping], under [lock]: one that a stopping session keeps out. Invokes [foreground] outside [lock] to avoid Binder IPC under lock. */
+    fun startSystem(host: TunHost, onStopping: () -> Unit = {}, foreground: (Long) -> VpnStartBlock? = { null }): Long? {
         val (reserved, targetRequest) = synchronized(lock) {
             val canStart = _status.value.ended && !_session.value.recovering
             systemOwned = systemOwned || canStart || _status.value.active
-            if (!canStart) return@synchronized null to request
+            if (!canStart) return@synchronized (null to request).also { if (_status.value == Status.Stopping) onStopping() }
             request = ++generation
             foregroundGeneration = generation
             this.host = host
@@ -265,12 +267,10 @@ internal class TunnelController(
     /** Rebuilds with the current IPv6 choice and NAT64 route, keeping a usable capture until replacement. */
     fun rebuild() = rebuild { it.active }
 
-    /** Hot-swaps a running policy or rebuilds a held tunnel, as decided on the command lane. */
+    /** Hot-swaps a running policy, or rebuilds a held tunnel and one the swap cannot serve, as decided on the command lane. */
     fun syncAppRouting(awaitResult: Boolean = false, failOnNoAllowed: Boolean = false): Deferred<Status.Failed?>? = synchronized(lock) {
         if (host == null) return null
-        val deferred = if (awaitResult) CompletableDeferred<Status.Failed?>() else null
-        commands.trySend(TunnelCommand.SyncAppRouting(deferred, failOnNoAllowed))
-        deferred
+        (if (awaitResult) CompletableDeferred<Status.Failed?>() else null).also { commands.trySend(TunnelCommand.SyncAppRouting(it, failOnNoAllowed)) }
     }
 
     /** Waits for the last rebuild of the same request; stopping or starting a new session is not a rebuild failure. */
@@ -429,8 +429,7 @@ internal class TunnelController(
             if (g != generation) return
             if (laneTun != null && runningSinceMs != null) {
                 if (failure.error != null) heldStartError = failure.error
-                val status = Status.Failed(failure.reason, trafficHeld = true, routesCovered = networkTracker.coversNat64(), captureRequest = request)
-                publish(g, status, startError = heldStartError)
+                publish(g, Status.Failed(failure.reason, trafficHeld = true, routesCovered = networkTracker.coversNat64(), captureRequest = request), startError = heldStartError)
             } else {
                 closeTun()
                 if (runningSinceMs != null) VpnLog.stop(VpnStopCause.EngineFailure)
@@ -483,16 +482,17 @@ internal class TunnelController(
             stopCore()
         }
         if (!isCurrent(g)) return null
-        // A restore can finish before opener.refresh(). In recovery only startTunnel returns honk's startup error.
+        // In recovery only startTunnel returns honk's startup error. It gets no tun: a restore can finish meanwhile, before the mode and the policy are in.
         val inRecovery = opener.state.value == CoreState.Recovery && core.state() == HonkState.RECOVERY
+        if (!opener.modeRestored()) return StartFailure(FailureReason.StartFailed)
         if (!inRecovery) installAppRoutingPolicy(policy)
+        ownersSkipped = false
         coreRunning = true // If JNI throws, stop must confirm it reclaimed its duplicate.
-        val error = core.startTunnel(tun.fd, mtu, snapshot.servers.joinToString(","), noIpv6, host.protector, host.owners, host.hostResolver, TunRoutes.DNS)
+        val error = core.startTunnel(if (inRecovery) -1 else tun.fd, mtu, snapshot.servers.joinToString(","), noIpv6, host.protector, host.owners, host.hostResolver, TunRoutes.DNS)
         if (error != null) {
             coreRunning = false
             return StartFailure(FailureReason.StartFailed, coreStartError(error))
         }
-        // A restore raced the start: leave coreRunning set so finishFailedStart stops the policy-free capture.
         if (inRecovery) return StartFailure(FailureReason.StartFailed)
         val now = System.currentTimeMillis()
         capturedAtMs = now
@@ -515,19 +515,20 @@ internal class TunnelController(
         val activeHost = synchronized(lock) { host }
         // Only a per-app save requests a result. Its rebuild reads the saved policy, so don't also swap it.
         val lockdownRebuild = if (command.result != null) activeHost?.refreshVpnPolicyForSave() else null
-        if (lockdownRebuild != null || activeHost == null || !coreRunning) {
-            val g = lockdownRebuild ?: rebuild { it.trafficHeld }
-            val result = command.result ?: return
-            if (g == null) result.complete(null) else scope.launch { result.complete(awaitRebuilt(g)) }
-            return
-        }
-        val failure = pushAppRoutingPolicy(::installAppRoutingPolicy, opener, activeHost, perApp)
+        if (lockdownRebuild != null || activeHost == null || !coreRunning) return answerRebuilt(command, lockdownRebuild ?: rebuild { it.trafficHeld })
+        val (failure, restart) = pushAppRoutingPolicy(::installAppRoutingPolicy, opener, activeHost, ownersSkipped, perApp)
+        if (restart) return answerRebuilt(command, rebuild())
         when {
             failure == FailureReason.NoAllowedApps && command.failOnNoAllowed -> close({ it is Status.Running && host === activeHost }, Status.Failed(FailureReason.NoAllowedApps), VpnStopCause.EngineFailure)
             failure == FailureReason.IncompatibleCore -> coreStopped(_session.value, FailureReason.IncompatibleCore)
             else -> setRebuildFailure(failure)
         }
         command.result?.complete(failure?.let { Status.Failed(it, captureRequest = currentRequest) })
+    }
+
+    private fun answerRebuilt(command: TunnelCommand.SyncAppRouting, g: Long?) {
+        val result = command.result ?: return
+        if (g == null) result.complete(null) else scope.launch { result.complete(awaitRebuilt(g)) }
     }
 
     private fun setRebuildFailure(reason: FailureReason?) = synchronized(lock) {
@@ -565,8 +566,7 @@ internal class TunnelController(
     }
 
     private fun closeTun() {
-        val tun = laneTun
-        laneTun = null
+        val tun = laneTun.also { laneTun = null }
         heldStartError = null
         tun?.close()
     }

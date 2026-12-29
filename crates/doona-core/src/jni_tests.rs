@@ -57,12 +57,30 @@ fn valid_geo_asset_path_accepts_custom_minimal_geosite_and_rejects_corrupt() {
 fn an_unquoted_probe_with_a_brace_does_not_hide_a_public_subscription() {
     let text = "global { tcp_check_url: http://probe.example/{path }\n\
                 subscription { feed: 'http://feed.example/sub' }";
-    assert_eq!(http_origins(text), ["http://feed.example"]);
+    assert_eq!(
+        http_origins(text),
+        Some(vec!["http://feed.example".to_owned()])
+    );
 }
 
 #[test]
 fn a_malformed_subscription_url_has_no_http_origin() {
     let text =
         "subscription {\n  broken: 'http://[invalid/sub'\n  feed: 'http://feed.example/sub'\n}";
-    assert_eq!(http_origins(text), ["http://feed.example"]);
+    assert_eq!(
+        http_origins(text),
+        Some(vec!["http://feed.example".to_owned()])
+    );
+}
+
+#[test]
+fn a_file_that_does_not_parse_cannot_be_checked_for_http_addresses() {
+    let text =
+        "subscription {\nfeed: 'http://feed.example/sub'\n}\ngroup {\n g {\n policy: honk\n }\n}";
+    assert!(honk_config::parser::parse_dae_config(text).is_err());
+    assert_eq!(http_origins(text), None);
+    assert_eq!(
+        http_origins(&text.replace("http://", "https://")),
+        Some(Vec::new())
+    );
 }

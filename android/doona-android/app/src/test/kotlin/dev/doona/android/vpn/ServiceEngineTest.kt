@@ -74,6 +74,11 @@ class ServiceEngineTest {
     /** How often 設定無法使用 was taken away, and how often a refused foreground start was told. */
     private val dismissed = AtomicInteger()
     private val startsRefused = AtomicInteger()
+
+    @Volatile private var onDismiss: () -> Unit = {}
+
+    /** Runs before each call the engine makes to honk's API. */
+    @Volatile private var onApi: () -> Unit = {}
     private val notices = object : EngineNotices {
         override fun showRecovery(offer: RestoreOffer?) {
             recoveries += offer
@@ -81,6 +86,7 @@ class ServiceEngineTest {
 
         override fun dismissUnusable() {
             dismissed.incrementAndGet()
+            onDismiss()
         }
 
         override fun showStartRefused() {
@@ -138,7 +144,7 @@ class ServiceEngineTest {
             perAppSettings,
             MutableStateFlow(NetworkState()),
             { dispatch(it) },
-            { honk },
+            { honk.also { onApi() } },
             { notices },
             Dispatchers.IO,
             scope,
@@ -298,6 +304,31 @@ class ServiceEngineTest {
         assertTrue("nothing read before honk opened", honk.calls.isEmpty())
         engine.launch(Dispatchers.IO.limitedParallelism(1))
         eventually({ activations() }, 1)
+    }
+
+    @Test
+    fun aRestoreThatEndsTheRecoveryLeavesNoNoticeBehind() = runBlocking {
+        core.state = HonkState.RECOVERY
+        onDismiss = { core.state = HonkState.STANDBY }
+        engine.restore(OFFER, VpnNotifications.NO_REQUEST)
+        delay(200)
+        engine.launch(Dispatchers.IO.limitedParallelism(1))
+        withTimeout(5_000) { engine.ready.first { it } }
+        assertEquals(1, dismissed.get())
+        assertTrue(recoveries.isEmpty())
+    }
+
+    @Test
+    fun aRestoreWhoseAnswerWasLostLeavesNoNoticeBehindOnceHonkLeftRecovery() = runBlocking {
+        core.state = HonkState.RECOVERY
+        honk.on("GET", "/api/v1/operations/op-config-01", 500, "{}")
+        onApi = { if (activations() == 1) core.state = HonkState.STANDBY }
+        engine.restore(OFFER, VpnNotifications.NO_REQUEST)
+        delay(200)
+        engine.launch(Dispatchers.IO.limitedParallelism(1))
+        withTimeout(5_000) { engine.ready.first { it } }
+        assertEquals("the restore did not end as one that ran", 0, dismissed.get())
+        assertTrue(recoveries.isEmpty())
     }
 
     @Test

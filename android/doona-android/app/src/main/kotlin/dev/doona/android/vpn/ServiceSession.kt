@@ -27,7 +27,9 @@ internal data class Session(
  * is an equal value. The generation of the start the service took can. Confined to the main thread.
  */
 internal class ServiceSession(private val controller: TunnelController) {
-    private var generation = NONE
+    /** The start this instance took, which is the session's request until it ends, or [NONE]. */
+    var generation = NONE
+        private set
 
     /** True while a session this instance started has not ended. */
     val open: Boolean get() = generation != NONE
@@ -39,8 +41,8 @@ internal class ServiceSession(private val controller: TunnelController) {
         return true
     }
 
-    fun startSystem(host: TunHost, foreground: (Long) -> VpnStartBlock? = { null }): Boolean {
-        generation = controller.startSystem(host, foreground) ?: return false
+    fun startSystem(host: TunHost, onStopping: () -> Unit = {}, foreground: (Long) -> VpnStartBlock? = { null }): Boolean {
+        generation = controller.startSystem(host, onStopping, foreground) ?: return false
         return true
     }
 

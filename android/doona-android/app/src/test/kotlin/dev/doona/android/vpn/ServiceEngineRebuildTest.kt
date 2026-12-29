@@ -83,12 +83,17 @@ class ServiceEngineRebuildTest {
     }
 
     @Test
-    fun aFailedHotSwapRecordsTheFailureReportedToTheSave() = runBlocking {
+    fun aFailedHotSwapRebuildsBecauseHonkMayAlreadyRunTheNewPolicy() = runBlocking {
         start(engine, Dispatchers.IO.limitedParallelism(1))
         core.replacePolicyThrows = IllegalStateException()
         val failure = engine.setPerApp(PerApp(AppPolicy.ExceptListed)).exceptionOrNull() as RebuildFailedException
-        assertEquals(FailureReason.StartFailed, failure.failure.reason)
-        assertEquals(failure.failure, (engine.status.value as Status.Running).rebuildFailure)
+        assertEquals(Status.Failed(FailureReason.StartFailed, trafficHeld = true, captureRequest = requested.single()), failure.failure)
+        assertEquals(failure.failure, engine.status.value)
+        assertEquals("stop", core.events.last { it != "replaceAppRoutingPolicy" })
+
+        core.replacePolicyThrows = null
+        assertTrue(engine.setPerApp(PerApp(AppPolicy.ExceptListed)).isSuccess)
+        assertTrue(engine.status.value is Status.Running)
     }
 
     @Test

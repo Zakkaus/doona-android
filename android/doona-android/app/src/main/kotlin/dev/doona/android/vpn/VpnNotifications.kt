@@ -354,7 +354,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     companion object {
         const val ID = 1
         private const val CHANNEL = "vpn"
-        private const val DROP_CHANNEL = "vpn-drop"
+        const val DROP_CHANNEL = "vpn-drop"
         private const val DROP_ID = 2
         private const val MIN_UPDATE_MS = 2_000L
         private const val OUTBOUND_MS = 5_000L

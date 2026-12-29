@@ -17,7 +17,7 @@ use jni::errors::{ErrorPolicy, Result};
 use jni::objects::{IntoAuto as _, JIntArray, JMap, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
 use jni::{Env, NativeMethod, jni_sig, jni_str, native_method};
-use std::os::fd::BorrowedFd;
+use std::os::fd::{AsFd as _, BorrowedFd};
 use std::path::{Path, PathBuf};
 use std::sync::Once;
 
@@ -196,22 +196,27 @@ fn start_tunnel<'local>(
     let owners = bridge::owners(env, &owners)?;
     let network_resolver = optional_resolver(env, &resolver)?;
     let virtual_dns_ips = optional_string(env, &virtual_dns_ips)?.unwrap_or_default();
-    let failed = if tun_fd < 0 {
-        Some(engine::internal("no tun descriptor"))
-    } else {
+    let no_tun;
+    let tun = if tun_fd >= 0 {
         // SAFETY: the caller keeps `tun_fd` open for this call; honk gets its own duplicate.
-        let tun = unsafe { BorrowedFd::borrow_raw(tun_fd) };
-        engine::start_tunnel(
-            tun,
-            mtu,
-            &dns,
-            ipv6_off,
-            protector,
-            owners,
-            network_resolver,
-            &virtual_dns_ips,
-        )
+        unsafe { BorrowedFd::borrow_raw(tun_fd) }
+    } else if let Ok(null) = std::fs::File::open("/dev/null") {
+        // honk in recovery answers its startup error without using it; out of it, there is nothing to capture.
+        no_tun = null;
+        no_tun.as_fd()
+    } else {
+        return null_or(env, Some(engine::internal("no tun descriptor")));
     };
+    let failed = engine::start_tunnel(
+        tun,
+        mtu,
+        &dns,
+        ipv6_off,
+        protector,
+        owners,
+        network_resolver,
+        &virtual_dns_ips,
+    );
     null_or(env, failed)
 }
 
@@ -347,17 +352,23 @@ fn dae_http_origins<'local>(
     env.new_string(serde_json::json!(origins).to_string())
 }
 
-// This parses the picked file only; honk's store resolves includes during validation.
-fn http_origins(text: &str) -> Vec<String> {
+// This parses the picked file only; honk's store resolves includes during validation. None: the file does not parse on
+// its own and names an http:// address, so whether that is a subscription could not be checked. honk accepts a
+// subscription's scheme in lower case only.
+fn http_origins(text: &str) -> Option<Vec<String>> {
     use honk_config::parser::parse_dae_config_with_detailed_diagnostics;
 
-    parse_dae_config_with_detailed_diagnostics(text, &mut Vec::new())
-        .into_iter()
-        .flat_map(|config| config.subscriptions)
-        .filter_map(|subscription| url::Url::parse(&subscription.url).ok())
+    let Ok(config) = parse_dae_config_with_detailed_diagnostics(text, &mut Vec::new()) else {
+        return (!text.contains("http://")).then(Vec::new);
+    };
+    let origins = config
+        .subscriptions
+        .iter()
+        .filter_map(|s| url::Url::parse(&s.url).ok())
         .filter(|url| url.scheme() == "http")
         .map(|url| url.origin().ascii_serialization())
-        .collect()
+        .collect();
+    Some(origins)
 }
 
 #[allow(deprecated)]

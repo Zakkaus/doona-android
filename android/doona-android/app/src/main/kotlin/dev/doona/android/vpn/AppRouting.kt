@@ -42,30 +42,40 @@ internal data class ResolvedAppPolicy(val mode: Int, val uids: IntArray) {
     }
 }
 
-/** Resolves and hot-swaps [perApp] with [install]; returns null on success or the failure reason. */
+/** How [pushAppRoutingPolicy] ended: null [failure] on success; [rebuild] when only a restart of honk settles which policy it runs. */
+internal data class PolicyPush(val failure: FailureReason? = null, val rebuild: Boolean = false)
+
+/**
+ * Resolves and hot-swaps [perApp] with [install]. honk publishes a policy before it ends the connections the policy
+ * moves, so a swap that failed can have left either one running and asks for a rebuild; a policy that could not be read
+ * never reached honk and asks for none.
+ */
 internal suspend fun pushAppRoutingPolicy(
     install: (ResolvedAppPolicy) -> Unit,
     opener: CoreOpener,
     host: TunHost,
+    ownersSkipped: Boolean,
     perApp: suspend () -> PerApp,
-): FailureReason? {
+): PolicyPush {
     val policy = try {
         ResolvedAppPolicy.resolve(perApp(), host.selfPackage, host::packageUid)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        return FailureReason.StartFailed
-    } ?: return FailureReason.NoAllowedApps
+        return PolicyPush(FailureReason.StartFailed)
+    } ?: return PolicyPush(FailureReason.NoAllowedApps)
+    // honk never asks again for a connection it was told no owner for, so a swap would leave a listed app's open ones.
+    if (ownersSkipped && policy.mode != ResolvedAppPolicy.MODE_NONE) return PolicyPush(FailureReason.StartFailed, rebuild = true)
     return try {
         install(policy)
-        null
+        PolicyPush()
     } catch (e: CancellationException) {
         throw e
     } catch (_: LinkageError) {
         opener.disable()
-        FailureReason.IncompatibleCore
+        PolicyPush(FailureReason.IncompatibleCore)
     } catch (e: Exception) {
         VpnLog.warn("replaceAppRoutingPolicy failed: ${e.javaClass.simpleName}")
-        FailureReason.StartFailed
+        PolicyPush(FailureReason.StartFailed, rebuild = true)
     }
 }

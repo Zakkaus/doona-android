@@ -51,6 +51,9 @@ class TunnelControllerTest {
 
     @Volatile
     private var perAppError: IOException? = null
+
+    @Volatile
+    private var modeError: IOException? = null
     private val killed = CountDownLatch(1)
     private val harness = TunnelHarness(
         { folder.root },
@@ -58,6 +61,7 @@ class TunnelControllerTest {
         killProcess = { killed.countDown() },
         startBoundMs = 300,
         stopDeadlineMs = 200,
+        restoreMode = { modeError?.let { throw it } },
     )
     private val scope get() = harness.scope
     private val core get() = harness.core
@@ -163,6 +167,7 @@ class TunnelControllerTest {
         assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus(Status::ended))
         assertEquals(core.startError, controller.session.value.startError)
         assertEquals(listOf("start"), core.events)
+        assertEquals("no tun for a restore that finishes meanwhile", -1, core.starts.single().tunFd)
     }
 
     @Test
@@ -398,6 +403,28 @@ class TunnelControllerTest {
         start()
         assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus { it is Status.Failed })
         assertTrue(host.tuns.isEmpty() && core.events.isEmpty())
+    }
+
+    @Test
+    fun aStartWithoutTheSavedModeFailsBeforeHonkRuns() {
+        modeError = IOException("no such node")
+        start()
+        assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus { it is Status.Failed })
+        assertTrue(core.events.isEmpty())
+        assertTrue(host.tuns.single().closed)
+
+        modeError = null
+        startRunning()
+    }
+
+    @Test
+    fun anUnreadablePolicyOfASaveDoesNotRestartHonk() = runBlocking {
+        startRunning()
+        val generation = controller.session.value.generation
+        perAppError = IOException("corrupt")
+        assertEquals(FailureReason.StartFailed, checkNotNull(controller.syncAppRouting(awaitResult = true)).await()?.reason)
+        assertEquals("no rebuild was asked for", generation, controller.session.value.generation)
+        assertEquals(listOf("replaceAppRoutingPolicy", "start"), core.events)
     }
 
     @Test

@@ -81,8 +81,11 @@ internal enum class TileAnswer { Added, Kept, Failed }
 internal interface SettingsSystem {
     fun openVpnSettings()
 
-    /** Whether Android lets doona post notifications; the user can turn them off in the system settings at any time. */
-    fun notificationsAllowed(): Boolean = true
+    /** Whether Android lets doona post disconnection alerts; the user can turn off all notifications or these alone at any time. */
+    fun dropAlertsAllowed(): Boolean = true
+
+    /** As [dropAlertsAllowed], for 訂閱提醒. */
+    fun remindersAllowed(): Boolean = true
 
     /** The app's notification page in the system settings, where notifications turned off can be allowed again. */
     fun openNotificationSettings() {}
