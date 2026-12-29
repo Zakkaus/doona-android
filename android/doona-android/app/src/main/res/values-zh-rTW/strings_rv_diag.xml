@@ -55,7 +55,7 @@
     <string name="rv_diag_cache_2">快取狀態</string>
     <string name="rv_diag_entries">條目</string>
     <string name="rv_diag_capacity">容量</string>
-    <string name="rv_diag_caches_positive_answers_negative_answers">快取範圍：正向回答、負向回答；僅存於記憶體，重新啟動後清空</string>
+    <string name="rv_diag_caches_positive_answers_negative_answers">快取範圍：正向回答、負向回答</string>
     <string name="rv_diag_flows">流程記錄</string>
     <string name="rv_diag_all_protocols">全部協定</string>
     <string name="rv_diag_all_states">全部狀態</string>
@@ -142,7 +142,7 @@
     <string name="rv_diag_revision">第 %d 版</string>
     <string name="rv_diag_ttl">TTL %d 秒</string>
     <plurals name="rv_diag_cache_caption">
-        <item quantity="other">%s 筆快取項目 / 僅存於記憶體，重新啟動後清空</item>
+        <item quantity="other">%s 筆快取項目</item>
     </plurals>
     <string name="rv_diag_expires">到期 %s</string>
     <string name="rv_diag_stale_until">逾期可用至 %s</string>

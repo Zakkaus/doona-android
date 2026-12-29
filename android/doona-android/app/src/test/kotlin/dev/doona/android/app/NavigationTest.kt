@@ -435,6 +435,6 @@ private val GROUP = listOf<NavKey>(ActivityKey, PoliciesKey, GroupKey("g-Proxy")
 private const val TEST_GROUP = "Test this group"
 
 /** 策略's line under its mode switch, in the mode the test app's honk runs (規則), there once the profile is read. */
-private const val POLICIES = "Matches follow the rules, the rest the fallback"
+private const val POLICIES = "Rules route traffic; the rest follows the fallback"
 
 private const val READ_MS = 5_000L

@@ -62,7 +62,7 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
     /** The answer to GET [path] where what this honk added or wrote changes it, or null where the sample's stands. */
     private fun read(path: String): NativeResponse? = when {
         path == NODES -> NativeResponse(200, appended(sample.call("GET", path, null).body, "nodes", added))
-        path == PROVIDERS -> NativeResponse(200, appended(sample.call("GET", path, null).body, "providers", listOf(INLINE_PROVIDER)))
+        path == PROVIDERS -> NativeResponse(200, appended(declared(sample.call("GET", path, null).body), "providers", listOf(INLINE_PROVIDER)))
         path == CONFIG -> NativeResponse(200, config())
         path == RELOAD -> NativeResponse(200, HonkFixtures.body("operations/reload-complete"))
         path.startsWith("$GROUPS/") -> NativeResponse(200, members(sample.call("GET", path, null).body, path.removePrefix("$GROUPS/")))
@@ -132,6 +132,10 @@ internal class InlineHonk(private val regionOf: (String) -> String? = { null }) 
         }
         return NativeResponse(200, body.toString())
     }
+
+    /** The sample's subscriptions as this configuration's main file declares them. */
+    private fun declared(providers: String): String =
+        providers.replace(Regex("(\"content_sha256\": *)\"[0-9a-f]+\""), "$1\"${sources.getValue("source-main").hashCode()}\"")
 
     private fun config(): String = buildJsonObject {
         putJsonArray("sources") {

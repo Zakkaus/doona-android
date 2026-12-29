@@ -55,7 +55,7 @@
     <string name="rv_diag_cache_2">缓存状态</string>
     <string name="rv_diag_entries">条目</string>
     <string name="rv_diag_capacity">容量</string>
-    <string name="rv_diag_caches_positive_answers_negative_answers">缓存范围：正向应答、负向应答；仅存于内存，重新启动后清空</string>
+    <string name="rv_diag_caches_positive_answers_negative_answers">缓存范围：正向应答、负向应答</string>
     <string name="rv_diag_flows">流程记录</string>
     <string name="rv_diag_all_protocols">全部协议</string>
     <string name="rv_diag_all_states">全部状态</string>
@@ -142,7 +142,7 @@
     <string name="rv_diag_revision">第 %d 版</string>
     <string name="rv_diag_ttl">TTL %d 秒</string>
     <plurals name="rv_diag_cache_caption">
-        <item quantity="other">%s 条缓存项 / 仅存于内存，重新启动后清空</item>
+        <item quantity="other">%s 条缓存项</item>
     </plurals>
     <string name="rv_diag_expires">到期 %s</string>
     <string name="rv_diag_stale_until">过期后可用至 %s</string>

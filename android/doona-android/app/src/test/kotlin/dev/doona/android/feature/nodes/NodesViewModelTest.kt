@@ -263,7 +263,7 @@ class NodesViewModelTest {
 
     @Test
     fun aQrCodeClosedBeforeItsLinkComesStaysClosed() = runTest {
-        val api = HonkFixtures.rvSample().apply { on("GET", "/api/v1/x-honk/nodes/$TOKYO/share-link", 200, """{"link":"socks5://a.example:1080"}""") }
+        val api = HonkFixtures.rvSample().apply { on("GET", "/api/v1/x-honk/nodes/$TOKYO/share-link", 200, HonkFixtures.body("share-link/node-hk-01")) }
         val vm = collected(api, io = StandardTestDispatcher(testScheduler))
         advanceUntilIdle()
         vm.showQr(TOKYO, "picker")

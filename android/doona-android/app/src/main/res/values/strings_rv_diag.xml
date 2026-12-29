@@ -55,7 +55,7 @@
     <string name="rv_diag_cache_2">Cache</string>
     <string name="rv_diag_entries">Entries</string>
     <string name="rv_diag_capacity">Capacity</string>
-    <string name="rv_diag_caches_positive_answers_negative_answers">Caches positive answers, negative answers; held in memory only, cleared on restart</string>
+    <string name="rv_diag_caches_positive_answers_negative_answers">Caches positive answers, negative answers</string>
     <string name="rv_diag_flows">Flows</string>
     <string name="rv_diag_all_protocols">All protocols</string>
     <string name="rv_diag_all_states">All states</string>
@@ -142,8 +142,8 @@
     <string name="rv_diag_revision">Version %d</string>
     <string name="rv_diag_ttl">TTL %d s</string>
     <plurals name="rv_diag_cache_caption">
-        <item quantity="one">%s entry / in memory only, cleared on restart</item>
-        <item quantity="other">%s entries / in memory only, cleared on restart</item>
+        <item quantity="one">%s entry</item>
+        <item quantity="other">%s entries</item>
     </plurals>
     <string name="rv_diag_expires">expires %s</string>
     <string name="rv_diag_stale_until">stale until %s</string>

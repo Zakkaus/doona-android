@@ -4,7 +4,7 @@
     <string name="rv_policy_update_subscriptions">更新订阅</string>
     <string name="rv_policy_mode_direct">直接连接，屏蔽规则和所有模式都生效的规则除外</string>
     <string name="rv_policy_mode_global">经由主节点，屏蔽规则和所有模式都生效的规则除外</string>
-    <string name="rv_policy_mode_rule">匹配规则的按规则，其余按 fallback 设置</string>
+    <string name="rv_policy_mode_rule">按规则分流，其余按 fallback 设置</string>
     <string name="rv_policy_groups">策略组</string>
     <string name="rv_policy_group_auto">自动</string>
     <string name="rv_policy_kind_select">手动选择</string>
