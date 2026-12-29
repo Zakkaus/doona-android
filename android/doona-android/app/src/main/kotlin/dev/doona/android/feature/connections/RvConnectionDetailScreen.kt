@@ -70,7 +70,8 @@ import dev.doona.android.honk.wide
  * draws for it, which opens the quick rule from this connection; and 關閉連線 alone in the last card with its glyph in
  * the error hue, as 訂閱's 刪除訂閱. The bar holds only the back disc: nothing on the page belongs in a menu. Opened
  * before the list is read ([connection] null), the page has the same bar over its skeleton, or a failed read's [banner]
- * under 連線, and the connection's own parts fade in in its place once it is.
+ * under 連線, and the connection's own parts fade in in its place once it is. A later failed read's [banner] stands
+ * over the cards.
  */
 @Composable
 internal fun RvConnectionDetail(
@@ -95,7 +96,8 @@ internal fun RvConnectionDetail(
                     }
                 } else {
                     Header(connection, titleBlock, insets)
-                    RvGutter { StatsCard(connection, nowEpochMs) }
+                    // A failed read leaves the connection as last read, under the banner that says so.
+                    RvGutter(banner = banner) { StatsCard(connection, nowEpochMs) }
                     RvSectionTitle(stringResource(R.string.rv_conn_path), Modifier.padding(horizontal = RvSpace.gutter))
                     RvGutter {
                         PathCard(connection)

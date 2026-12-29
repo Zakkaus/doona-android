@@ -104,7 +104,7 @@ internal fun RvTrafficScreen(state: RvTrafficState, onRange: (Int) -> Unit, onBa
             Ranges(range) { range = it }
         }
         Column(Modifier.padding(horizontal = RvSpace.gutter)) {
-            RvSectionTitle(stringResource(R.string.rv_this_connection))
+            RvSectionTitle(stringResource(R.string.rv_stats_since_start))
             ConnectionCard(state.session, state.chart?.range ?: range, upload, format)
         }
     }
@@ -128,9 +128,9 @@ private fun Ranges(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 /**
- * Revolut's Key stats card for this connection: the shown direction's peak over the chart's [range], named by it, and its
- * average over the whole session (its bytes over its seconds), the totals each way and how long it has run; a dash for
- * each without a [session].
+ * Revolut's Key stats card since honk started, which outlasts a reconnect: the shown direction's peak over the chart's
+ * [range], named by it, and its average over honk's counters (their bytes over their seconds), the totals each way and
+ * how long they have run; a dash for each without a [session].
  */
 @Composable
 private fun ConnectionCard(session: RvTrafficSession?, range: Int, upload: Boolean, format: RvFormat) {

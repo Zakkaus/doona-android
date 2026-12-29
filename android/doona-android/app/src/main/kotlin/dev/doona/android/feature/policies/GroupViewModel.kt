@@ -113,7 +113,7 @@ internal class GroupViewModel(
         val current = local.value
         val choice = (current.pending ?: RvApplyChoice(shown.tcpId, shown.udpId, current.apart)).tapped(member, current.apply)
         perform(GroupAction.Select, choice) {
-            withContext(io) { after.switch(RouteSwitch.Member(groupId, member, network)) { catalog.select(groupId, member, network) } }
+            withContext(io) { after.switch(RouteSwitch.Member(groupId, member, network, group)) { catalog.select(groupId, member, network) } }
         }
     }
 
@@ -136,11 +136,11 @@ internal class GroupViewModel(
             val clear = on && score && (selection.tcp?.pinned == true || selection.udp?.pinned == true)
             val next = withContext(io) {
                 if (clear) {
-                    after.switch(RouteSwitch.Member(groupId, null, SelectionNetwork.Both)) { catalog.clearSelection(groupId, SelectionNetwork.Both) }
+                    after.switch(RouteSwitch.Member(groupId, null, SelectionNetwork.Both, group)) { catalog.clearSelection(groupId, SelectionNetwork.Both) }
                 } else if (!on && group.networksDiffer) {
                     val member = tcp ?: throw EngineException(ErrorCode.Busy)
                     val network = if (score) SelectionNetwork.Both else SelectionNetwork.Udp
-                    after.switch(RouteSwitch.Member(groupId, member, network)) { catalog.select(groupId, member, network) }
+                    after.switch(RouteSwitch.Member(groupId, member, network, group)) { catalog.select(groupId, member, network) }
                 }
                 readGroup()
             }

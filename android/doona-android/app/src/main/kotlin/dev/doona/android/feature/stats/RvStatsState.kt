@@ -14,7 +14,8 @@ import dev.doona.android.feature.model.RvSubscription
  * - [today]: honk's bytes and opened connections by the local hour so far, or null while honk stores no usage or its
  *   read failed. Its connections are null on a day with hours from before honk counted them.
  * - [subscriptions]: the quota and expiry of honk's providers.
- * - [nodes] and [selectedId]: honk's nodes with their last probe, and the node the main group's TCP selection ends on.
+ * - [nodes] and [selectedId]: honk's nodes with their last probe, and the node the main group's TCP selection ends on, or
+ *   in Global mode the node of its available pin; null in Direct and in Global with no available pin.
  * - [nowHour]: the local time of day in hours (10.4 at 10:24), where today's running total ends.
  * - [split]: the bytes that went direct against the rest since honk started, labelled so (q-direct-proxy); null (the
  *   card's empty state) before any byte or any read.

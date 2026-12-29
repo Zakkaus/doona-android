@@ -20,10 +20,9 @@
     <string name="rv_chart_summary">起始值 %1$s，最低值 %2$s，峰值 %3$s</string>
     <string name="rv_chart_previous">上一筆樣本</string>
     <string name="rv_chart_next">下一筆樣本</string>
-    <string name="rv_this_connection">本次連線</string>
     <string name="rv_downloaded">已下載</string>
     <string name="rv_uploaded">已上傳</string>
-    <string name="rv_connected_for">連線時長</string>
+    <string name="rv_connected_for">運作時間</string>
     <string name="rv_duration">%1$d 小時 %2$d 分</string>
     <string name="rv_range_1m">1 分</string>
     <string name="rv_range_5m">5 分</string>
@@ -45,6 +44,7 @@
     <string name="rv_main_node_none">尚無主策略群組，無法設定主節點</string>
     <string name="rv_main_node_outside">此節點不在主策略群組內</string>
     <string name="rv_main_node_hint_some">點選可設為主節點，淡色節點不在主策略群組</string>
+    <string name="rv_global_node_hint">點選節點可設為全域節點</string>
     <string name="rv_main_node_no_node">所選群組尚無節點</string>
     <string name="rv_direct_note">直接連線，封鎖規則和所有模式都生效的規則除外</string>
     <string name="rv_rule_streaming">串流</string>

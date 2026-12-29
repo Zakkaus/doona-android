@@ -1,7 +1,9 @@
 package dev.doona.android.feature.stats
 
+import dev.doona.android.engine.Mode
 import dev.doona.android.feature.activity.HonkProfile
 import dev.doona.android.feature.activity.honkActivityNodes
+import dev.doona.android.feature.activity.outboundLeaf
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
 import dev.doona.android.feature.model.RV_DIRECT
@@ -17,6 +19,7 @@ import dev.doona.android.honk.Group
 import dev.doona.android.honk.GroupScore
 import dev.doona.android.honk.GroupSelection
 import dev.doona.android.honk.HealthState
+import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.HonkUsage
 import dev.doona.android.honk.OutboundKind
 import dev.doona.android.honk.OutboundTraffic
@@ -44,6 +47,7 @@ internal class StatsInput(
     val outbounds: List<OutboundTraffic>? = null,
     val usage: HonkUsage? = null,
     val waiting: Boolean = false,
+    val mode: HonkRuntimeMode? = null,
 )
 
 /**
@@ -57,13 +61,17 @@ internal fun rvStatsState(input: StatsInput, places: NodePlaces = CoreNodePlaces
     val providers = profile?.providers.orEmpty().filter { it.kind == ProviderKind.Subscription }
     val now = Instant.ofEpochMilli(input.nowEpochMs).atZone(input.zone)
     val main = profile?.groups?.firstOrNull { it.name == profile.mainGroup }
+    val groups = profile?.groups.orEmpty().associateBy { it.id }
+    val mode = input.mode?.engineMode
+    val pin = input.mode?.target?.takeIf { mode == Mode.Global && it.available }
     val days = input.usage?.let { rvUsageDays(it, input.zone) }
     return RvStatsState(
         range = input.range,
         today = days?.let { rvUsageToday(it, now) },
         subscriptions = providers.map { rvSubscription(it) },
         nodes = nodes,
-        selectedId = main?.runtime?.selection?.tcp?.resolvedLeafNodeId,
+        // The rules' node in Rule mode alone: Global marks only its available pin, Direct and an unread mode nothing.
+        selectedId = outboundLeaf(pin, groups::get) { main.takeIf { mode == Mode.Rule } },
         split = input.outbounds?.let(::rvSplit),
         nowEpochMs = input.nowEpochMs,
         nowHour = now.toLocalTime().toSecondOfDay().toFloat() / SECONDS_PER_HOUR,

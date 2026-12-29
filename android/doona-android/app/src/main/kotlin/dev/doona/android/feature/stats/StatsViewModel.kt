@@ -5,13 +5,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.activity.HonkProfile
 import dev.doona.android.feature.activity.readHonkProfile
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.retested
 import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
 import dev.doona.android.feature.subscriptions.refreshInTurn
 import dev.doona.android.feature.subscriptions.refreshOrJoin
+import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.HonkUsage
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
@@ -43,13 +47,13 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 
 /** What [StatsViewModel] has read so far, [usage] the last answer with the days it covers, and whether its first read is still under way. */
-private class StatsRead(val profile: HonkProfile?, val outbounds: List<OutboundTraffic>?, val usage: Pair<Int, HonkUsage>?, val waiting: Boolean)
+private class StatsRead(val profile: HonkProfile?, val outbounds: List<OutboundTraffic>?, val usage: Pair<Int, HonkUsage>?, val waiting: Boolean, val mode: HonkRuntimeMode?)
 
 /**
- * The 統計 page: reads honk's profile ([api]: providers, nodes, groups, rules), its bytes per outbound and its bytes per
- * hour by [load] and maps them with [rvStatsState] by the chips' picks (the range, the subscription) and the local days
- * of [zone] on [work]. While the page is shown only the bytes per hour are read again, every [USAGE_MS], so 今日
- * follows a download; the rest waits for a tool to run. A read that fails keeps the
+ * The 統計 page: reads honk's mode, its profile ([api]: providers, nodes, groups, rules), its bytes per outbound and its
+ * bytes per hour by [load] and maps them with [rvStatsState] by the chips' picks (the range, the subscription) and the local days
+ * of [zone] on [work]. While the page is shown only the bytes per hour and per outbound are read again, every
+ * [USAGE_MS], so 今日 and 分流比例 follow a download; the rest waits for a tool to run. A read that fails keeps the
  * last answer. The usage cards draw a range only when the last answer covers its days. The tools probe every group's members and ungrouped user nodes and refresh every
  * provider, then read the profile again; a tool that fails leaves its [failure] until it next succeeds. A week starts on
  * [firstDay], the locale's.
@@ -70,6 +74,7 @@ internal class StatsViewModel(
     private val outbounds = MutableStateFlow<List<OutboundTraffic>?>(null)
     private val usage = MutableStateFlow<Pair<Int, HonkUsage>?>(null)
     private val profile = MutableStateFlow<HonkProfile?>(null)
+    private val mode = MutableStateFlow<HonkRuntimeMode?>(null)
     private var reading: Job? = null
     private var watching: Job? = null
     private var started = false
@@ -90,22 +95,27 @@ internal class StatsViewModel(
         }
     }
 
-    /** [usage], read again every [USAGE_MS] while collected; matches ServiceEngine's foreground usage cadence. */
+    private suspend fun readOutbounds() {
+        withContext(io) { runCatching { runtime.outbounds() } }.onSuccess { outbounds.value = it }
+    }
+
+    /** [usage], read again with [outbounds] every [USAGE_MS] while collected; matches ServiceEngine's foreground usage cadence. */
     private val liveUsage: Flow<Pair<Int, HonkUsage>?> = channelFlow {
         launch {
             while (true) {
                 delay(USAGE_MS)
                 readUsage(usageDays())
+                readOutbounds()
             }
         }
         usage.collect { send(it) }
     }.distinctUntilChanged()
 
-    private val read = combine(profile, outbounds, liveUsage, waiting) { profile, outbounds, usage, waiting -> StatsRead(profile, outbounds, usage, waiting) }
+    private val read = combine(profile, outbounds, liveUsage, waiting, mode) { profile, outbounds, usage, waiting, mode -> StatsRead(profile, outbounds, usage, waiting, mode) }
 
     val uiState: StateFlow<RvStatsState> = combine(read, range, subscription) { read, range, subscription ->
         val usage = read.usage?.takeIf { it.first >= usageDays(range) }?.second
-        rvStatsState(StatsInput(read.profile, clock(), zone(), range, subscription, firstDay(), read.outbounds, usage, read.waiting))
+        rvStatsState(StatsInput(read.profile, clock(), zone(), range, subscription, firstDay(), read.outbounds, usage, read.waiting, read.mode))
     }
         .flowOn(work)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), rvStatsState(StatsInput(null, clock(), zone(), firstDay = firstDay(), waiting = true)))
@@ -139,8 +149,9 @@ internal class StatsViewModel(
         reading?.cancel()
         watching?.cancel()
         reading = viewModelScope.launch {
+            withContext(io) { runCatching { runtime.mode() } }.onSuccess { mode.value = it }
             withContext(io) { runCatching { readHonkProfile(catalog, routing) } }.onSuccess { profile.value = it }
-            withContext(io) { runCatching { runtime.outbounds() } }.onSuccess { outbounds.value = it }
+            readOutbounds()
             readUsage(usageDays())
             waiting.value = false
             if (started && profile.value.refreshing()) {
@@ -164,10 +175,13 @@ internal class StatsViewModel(
         subscription.value = id
     }
 
-    /** 測試所有節點: a probe of every group's members. */
+    /** 測試所有節點: a probe of every group's members, nodes Android's local network refusal failed tested again once access is allowed ([retested]). */
     fun testAll() = attempt(StatsTool.TestAll) {
         val snapshot = profile.value
-        runCatching { probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes()) }.exceptionOrNull()?.let { StatsFailure(StatsTool.TestAll, it.errorCode()) }
+        runCatching {
+            val results = probes.groups(snapshot?.groups ?: catalog.groups(), snapshot?.nodes ?: catalog.nodes())
+            if (localNetwork.retested(results, catalog, probes, io).refused) throw EngineException(ErrorCode.LocalNetwork)
+        }.exceptionOrNull()?.let { StatsFailure(StatsTool.TestAll, it.errorCode()) }
     }
 
     /** 更新全部訂閱: each provider refreshed in turn ([refreshInTurn]); the first that failed names the banner. */

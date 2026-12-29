@@ -9,6 +9,8 @@ import dev.doona.android.honk.ActivityHonkFixtures.scoring
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.HonkModeTarget
+import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.HonkUsage
 import dev.doona.android.honk.HonkUsageBucket
 import dev.doona.android.honk.NativeCatalog
@@ -39,7 +41,18 @@ class StatsMappingTest {
         firstDay: DayOfWeek = DayOfWeek.MONDAY,
         outbounds: List<OutboundTraffic>? = null,
         usage: HonkUsage? = null,
-    ) = StatsInput(profile, SAMPLE_NOW, zone, range, subscriptionId, firstDay, outbounds, usage)
+        mode: HonkRuntimeMode = HonkRuntimeMode("rule", writable = true, target = null),
+    ) = StatsInput(profile, SAMPLE_NOW, zone, range, subscriptionId, firstDay, outbounds, usage, mode = mode)
+
+    @Test
+    fun `the marker follows Global's pin, and Direct has none`() {
+        val pin = HonkModeTarget("node", "n-0001938e00000000", "Hong Kong 01", available = true)
+        assertEquals(pin.id, rvStatsState(input(mode = HonkRuntimeMode("global", writable = true, target = pin))).selectedId)
+        assertNull(rvStatsState(input(mode = HonkRuntimeMode("direct", writable = true, target = pin))).selectedId)
+        // A pin Global cannot use marks nothing: not the rules' node, which Global does not send through.
+        val gone = HonkModeTarget(pin.kind, pin.id, pin.name, available = false)
+        assertNull(rvStatsState(input(mode = HonkRuntimeMode("global", writable = true, target = gone))).selectedId)
+    }
 
     @Test
     fun `the sample's providers, nodes and main node, without daily data`() {

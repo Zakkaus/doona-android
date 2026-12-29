@@ -203,6 +203,69 @@ class NodesViewModelTest {
     }
 
     @Test
+    fun aPickOver活動InGlobalModePinsGlobalAndLeavesTheMainGroupsChoice() = runTest {
+        val global = HonkFixtures.body("runtime-mode/rv-sample-global")
+        val api = HonkFixtures.rvSample().apply {
+            on("GET", HonkFixtures.MODE_PATH, 200, global)
+            on("PUT", HonkFixtures.MODE_PATH, 200, global)
+        }
+        val vm = collected(api)
+        var picked = 0
+        vm.pickInMode(TOKYO, SelectionNetwork.Both) { picked++ }
+        val put = api.calls.single { it.method == "PUT" }
+        assertEquals(HonkFixtures.MODE_PATH, put.path)
+        assertEquals("""{"mode":"global","target":{"kind":"node","id":"$TOKYO"}}""", put.body)
+        assertEquals(1, picked)
+    }
+
+    @Test
+    fun aPickOver活動WritesNothingWhileTheModeIsUnread() = runTest {
+        val api = HonkFixtures.rvSample().apply {
+            on("GET", HonkFixtures.MODE_PATH, 503, ERROR)
+            on("PUT", "/api/v1/groups/g-Proxy/selection", 200, HonkFixtures.SELECTED)
+        }
+        val vm = collected(api)
+        vm.pickInMode(TOKYO, SelectionNetwork.Both) {}
+        assertTrue(api.calls.none { it.method == "PUT" })
+        assertEquals(NodesAction.Read, vm.ui.value.failure?.action)
+    }
+
+    @Test
+    fun aRetriedGlobalPickDoesNotSwitchHonkBackToGlobal() = runTest {
+        val api = HonkFixtures.rvSample().apply {
+            on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rv-sample-global"))
+            on("PUT", HonkFixtures.MODE_PATH, 409, ERROR)
+        }
+        val vm = collected(api)
+        var picked = 0
+        vm.pickInMode(TOKYO, SelectionNetwork.Both) { picked++ }
+        api.on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule"))
+        vm.retry(onPicked = { picked++ })
+        assertEquals("the first attempt's alone", 1, api.calls.count { it.method == "PUT" })
+        assertEquals(0, picked)
+    }
+
+    @Test
+    fun oneGlobalPickIsWrittenAtATimeAndNoneForTheCurrentPin() = runTest {
+        val global = HonkFixtures.body("runtime-mode/rv-sample-global")
+        val api = HonkFixtures.rvSample().apply {
+            on("GET", HonkFixtures.MODE_PATH, 200, global)
+            on("PUT", HonkFixtures.MODE_PATH, 200, global)
+        }
+        val vm = collected(api, io = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        var picked = 0
+        vm.pickInMode("g-Proxy", SelectionNetwork.Both) { picked++ }
+        advanceUntilIdle()
+        assertTrue("already the pin", api.calls.none { it.method == "PUT" })
+        assertEquals(1, picked)
+        vm.pickInMode(TOKYO, SelectionNetwork.Both) {}
+        vm.pickInMode(HK2, SelectionNetwork.Both) {}
+        advanceUntilIdle()
+        assertEquals(1, api.calls.count { it.method == "PUT" })
+    }
+
+    @Test
     fun aFailedPickStaysUntilRetrySucceedsAndThenCloses() = runTest {
         val api = HonkFixtures.rvSample().apply { on("PUT", "/api/v1/groups/g-Proxy/selection", 409, ERROR) }
         val vm = collected(api)

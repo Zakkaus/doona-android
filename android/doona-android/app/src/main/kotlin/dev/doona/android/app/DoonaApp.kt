@@ -5,6 +5,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -138,7 +139,7 @@ internal fun DoonaApp(
     var seenGroup by remember { mutableStateOf<RvGroupContent?>(null) }
     val onTab: (Int) -> Unit = { backStack.selectTab(it) }
     // Held beside the root 活動 rather than in an entry: the pull-down and every 節點 page read one catalog, mapped once.
-    val nodes: NodesViewModel = viewModel(factory = NodesViewModel.factory(nativeApi(), localNetwork(), afterSwitch(), nodeListSettings()))
+    val nodes: NodesViewModel = viewModel(factory = NodesViewModel.factory(nativeApi(), localNetwork(), afterSwitch(), nodeListSettings(), saveMode()))
     NodesHaptics(nodes)
     if (destination == ActivityKey || destination == NodesKey || destination is NodeKey || destination == MainNodeChoiceKey || destination == NodeSearchKey) {
         LaunchedEffect(nodes) { nodes.load() }
@@ -299,7 +300,11 @@ internal fun DoonaApp(
             }
             entry<NodeKey> { key -> NodeRoute(nodes, key.nodeId, onBack = { backStack.pop(key) }) }
             entry<NodeSearchKey> { key ->
-                NodeSearchRoute(nodes, onClose = { backStack.pop(key) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode)
+                // Only the search opened from 活動 picks as its picker does; kept, as the page is drawn after it left the stack.
+                val fromActivity = remember(key) { backStack.getOrNull(backStack.indexOf(key) - 1) == ActivityKey }
+                // A failed Global pick ends with the search it was made in, however that page leaves.
+                DisposableEffect(key) { onDispose { if (key !in backStack) nodes.endGlobalPick() } }
+                NodeSearchRoute(nodes, onClose = { backStack.pop(key) }, onDetail = { backStack.push(NodeKey(it)) }, onAdd = { backStack.push(SubAddKey) }, onAddNode = addNode, pinsGlobal = fromActivity)
             }
             entry<ConnectionsKey> {
                 ConnectionsRoute(connections(), (status as? Status.Running)?.sinceEpochMs, onOpen = { backStack.push(ConnectionKey(it)) }, onTab = onTab, off = status.awayLabel ?: R.string.rv_conn_off_title)

@@ -20,10 +20,9 @@
     <string name="rv_chart_summary">起始值 %1$s，最低值 %2$s，峰值 %3$s</string>
     <string name="rv_chart_previous">上一个样本</string>
     <string name="rv_chart_next">下一个样本</string>
-    <string name="rv_this_connection">本次连接</string>
     <string name="rv_downloaded">已下载</string>
     <string name="rv_uploaded">已上传</string>
-    <string name="rv_connected_for">连接时长</string>
+    <string name="rv_connected_for">运行时间</string>
     <string name="rv_duration">%1$d 小时 %2$d 分</string>
     <string name="rv_range_1m">1 分</string>
     <string name="rv_range_5m">5 分</string>
@@ -45,6 +44,7 @@
     <string name="rv_main_node_none">尚无主策略组，无法设置主节点</string>
     <string name="rv_main_node_outside">此节点不在主策略组内</string>
     <string name="rv_main_node_hint_some">点按可设为主节点，灰色节点不在主策略组</string>
+    <string name="rv_global_node_hint">点按节点可设为全局节点</string>
     <string name="rv_main_node_no_node">所选策略组尚无节点</string>
     <string name="rv_direct_note">直接连接，屏蔽规则和所有模式都生效的规则除外</string>
     <string name="rv_rule_streaming">流媒体</string>

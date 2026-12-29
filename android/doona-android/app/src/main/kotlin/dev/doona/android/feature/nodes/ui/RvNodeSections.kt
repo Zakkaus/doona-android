@@ -200,17 +200,19 @@ internal fun RvNodePickRow(
     // A node no member of the main group carries cannot be picked: its row is faded and is no button. Its long press,
     // its menu's TalkBack actions and its info mark stay.
     val canPick = !pickInMenu || LocalRvRowActions.current.canPick(node.id)
+    // While the page takes no pick a row keeps its look but offers no tap.
+    val picks = canPick && (!pickInMenu || LocalRvRowActions.current.picks)
     // Each row is a layer of its own: a row composed after the others records itself, not the whole card again.
     RvMenuAnchor(rvNodeMenu(node, mainForBoth, onPick.takeIf { pickInMenu }, onDetail), Modifier.graphicsLayer {}) { menu, actions ->
         val longPress = menu ?: { onDetail(node.id) }
-        // A disabled row takes no press, so the long press is the row's own.
-        val hold = if (canPick) Modifier else Modifier.pointerInput(node.id) { detectTapGestures(onLongPress = { longPress() }) }
+        // A row with no tap takes no press, so the long press is the row's own.
+        val hold = if (picks) Modifier else Modifier.pointerInput(node.id) { detectTapGestures(onLongPress = { longPress() }) }
         RvRow(
             { if (mark != null) mark(current) else RvNodeDisc(node, RvNodesSize.rowFlag, Modifier.rvSharedFlag(node.id), current = current) },
             title,
             rvNodeSubtitle(node, lead, placeLabel = label),
             hold.rvNodeCurrentState(current).then(actions),
-            onClick = { onPick(node.id) },
+            onClick = { onPick(node.id) }.takeIf { picks },
             enabled = canPick,
             onLongClick = longPress,
             titleKeepWords = false,

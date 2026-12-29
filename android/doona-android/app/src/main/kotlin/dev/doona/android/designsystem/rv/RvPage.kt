@@ -474,7 +474,9 @@ internal fun RvBarSpacer(insets: WindowInsets, top: Dp = RvChrome.barTop) {
  * the title's line box. An optional [control] row on the page (filter chips, a status chip) sits [RvSpace.controlGap] under
  * that block and [RvSpace.controlGap] over what follows, as Revolut's Analytics sets its chips; without one, the first card
  * or section title follows [RvSpace.headerGap] under the block and adds nothing above itself ([RvSectionTitle]'s `first`).
- * [titleBlock] is the modifier [RvScrollPage] hands its content.
+ * [titleBlock] is the modifier [RvScrollPage] hands its content. The title keeps one line unless the page asks for
+ * [titleLines] (a node's page, for its name); a title that is a name of the user's or a server's takes [keepWords] false
+ * ([RvText]).
  */
 @Composable
 internal fun RvPageHeader(
@@ -484,13 +486,15 @@ internal fun RvPageHeader(
     mark: (@Composable () -> Unit)? = null,
     caption: (@Composable ColumnScope.() -> Unit)? = null,
     control: (@Composable () -> Unit)? = null,
+    keepWords: Boolean = true,
+    titleLines: Int = 1,
 ) {
     RvBarSpacer(insets)
     Spacer(Modifier.height(RvChrome.largeTitleTop))
     mark?.let {
         Box(Modifier.padding(start = RvSpace.gutter, bottom = RvSpace.markToTitle).testTag(RvPart.MARK)) { it() }
     }
-    RvText(text = title, style = Rv.type.largeTitle, modifier = titleBlock.padding(horizontal = RvSpace.gutter).testTag(RvPart.TITLE).semantics { heading() })
+    RvText(text = title, style = Rv.type.largeTitle, modifier = titleBlock.padding(horizontal = RvSpace.gutter).testTag(RvPart.TITLE).semantics { heading() }, maxLines = titleLines, keepWords = keepWords)
     caption?.let {
         Column(
             Modifier.padding(start = RvSpace.gutter, top = RvSpace.noteGap, end = RvSpace.gutter).testTag(RvPart.CAPTION),

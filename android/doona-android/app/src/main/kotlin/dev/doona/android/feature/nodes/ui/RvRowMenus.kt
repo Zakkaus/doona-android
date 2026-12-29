@@ -17,7 +17,9 @@ import dev.doona.android.feature.model.RvSubscription
  * [deleteSubscription] removes it, [deleteNode] asks to delete a node added by hand (設定檔內). The default does nothing
  * and offers no menu, as in the goldens and previews. [carried] are the nodes a pick can make the
  * main one (those a member of the main group carries); a row of any other node is faded, a tap on it picks nothing, and
- * its menu shows 設為主節點 disabled, as the node's page does. Null: every node.
+ * its menu shows 設為主節點 disabled, as the node's page does. Null: every node. With [setsMain] false (the Global picker,
+ * whose pick is not the main node) no menu offers 設為主節點. With [picks] false (a picker waiting on a read or a write) a
+ * row keeps its look but offers no tap, and 設為主節點 is disabled.
  */
 @Immutable
 internal class RvRowActions(
@@ -29,6 +31,8 @@ internal class RvRowActions(
     val showQr: ((String) -> Unit)? = null,
     val deleteNode: ((String) -> Unit)? = null,
     val carried: Set<String>? = null,
+    val setsMain: Boolean = true,
+    val picks: Boolean = true,
 ) {
     /** Whether a pick can make [nodeId] the main node. */
     fun canPick(nodeId: String): Boolean = carried?.contains(nodeId) != false
@@ -57,7 +61,7 @@ internal fun rvNodeMenu(node: RvNode, current: Boolean, use: ((String) -> Unit)?
     val qr = stringResource(R.string.rv_menu_show_qr)
     val deleteLabel = stringResource(R.string.rv_node_delete)
     return buildList {
-        if (use != null && !current) add(RvMenuItem(setMain, R.drawable.rv_nodes_ic_check_circle, enabled = actions.canPick(node.id)) { use(node.id) })
+        if (use != null && !current && actions.setsMain) add(RvMenuItem(setMain, R.drawable.rv_nodes_ic_check_circle, enabled = actions.picks && actions.canPick(node.id)) { use(node.id) })
         if (test != null) add(RvMenuItem(testLabel, R.drawable.rv_sym_speed) { test(node.id) })
         add(RvMenuItem(detailsLabel, R.drawable.rv_sym_info) { details(node.id) })
         actions.copyLink?.let { copyLink -> add(RvMenuItem(copy, R.drawable.rv_sym_ios_share, enabled = node.shareable) { copyLink(node.id) }) }

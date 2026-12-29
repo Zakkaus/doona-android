@@ -26,6 +26,7 @@ import dev.doona.android.honk.memberStability
  * oldest first, as long as its history), and whether the main group's TCP and UDP choices differ ([split]). A static node
  * has no subscription: its [RvNode.subscriptionId] is empty, and the lists show it under 設定檔內. [main] is the main group
  * as the group page maps it (its member groups, the nodes its members carry), and [udpMemberId] the member UDP selects.
+ * [global] is whether honk runs in Global mode, and [pin] the group or node Global is then pinned to.
  */
 @Immutable
 internal data class NodesState(
@@ -37,7 +38,20 @@ internal data class NodesState(
     val udpId: String = currentId,
     val main: RvPolicyGroup? = null,
     val udpMemberId: String = "",
+    val global: Boolean = false,
+    val pin: String? = null,
 ) {
+    /**
+     * What the picker over 活動 and search mark: with Global pinned to a node or to another group than the main one, the
+     * pin on both networks, not the main group's choice.
+     */
+    val picking: NodesState
+        get() {
+            val id = pin?.takeIf { it != main?.id } ?: return this
+            val leaf = main?.nodeOf(id)?.id ?: id
+            return copy(currentId = leaf, udpId = leaf, split = false, main = main?.choosing(id), udpMemberId = id)
+        }
+
     /** One node by id, or null where the catalog no longer has it. */
     fun node(id: String): RvNode? = nodes.firstOrNull { it.id == id }
 
@@ -66,7 +80,14 @@ internal data class NodesUi(
     val nowEpochMs: Long = 0L,
     val updating: Set<String> = emptySet(),
     val selecting: Boolean = false,
-)
+    /** A pick over 活動 would write nothing now: a read is running, or a write of Global's pin. */
+    val waiting: Boolean = false,
+    /** Why honk's mode could not be read, if it could not. */
+    val modeError: ErrorCode? = null,
+) {
+    /** The banner of the pickers that pin Global: an unread mode is a failed read, shown without a tap. */
+    val pickingFailure: NodesFailure? get() = modeError?.let { NodesFailure(NodesAction.Read, it) } ?: failure
+}
 
 /**
  * An action that failed, with honk's reason: a node switch, a latency test, the read of the nodes, a row menu's update

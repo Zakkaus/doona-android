@@ -46,6 +46,7 @@ import dev.doona.android.feature.policies.RvApplyChoice
 import dev.doona.android.feature.qr.RvQrSheet
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.SelectionNetwork
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 
 /*
@@ -112,35 +113,51 @@ internal fun NodeRoute(viewModel: NodesViewModel, nodeId: String, onBack: () -> 
 }
 
 /**
- * The search page (brief rv-gestures G7): the picker with its field focused; a pick makes the node the main one and,
- * once the core has switched, closes. A failed pick leaves the page open under its banner.
+ * The search page (brief rv-gestures G7): the picker with its field focused; a pick makes the node the main one and, once
+ * the core has switched, closes. Opened from 活動 ([pinsGlobal]), in Global mode it pins Global instead. A failed pick
+ * leaves the page open under its banner.
  */
 @Composable
-internal fun NodeSearchRoute(viewModel: NodesViewModel, onClose: () -> Unit, onDetail: (String) -> Unit, onAdd: () -> Unit, onAddNode: () -> Unit) {
+internal fun NodeSearchRoute(viewModel: NodesViewModel, onClose: () -> Unit, onDetail: (String) -> Unit, onAdd: () -> Unit, onAddNode: () -> Unit, pinsGlobal: Boolean = false) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     var applyTo by rememberSaveable { mutableStateOf(RvApplyTo.Both) }
-    val apply = applyTo.takeIf { ui.state.split }
-    NodesLocals(viewModel, ui) {
+    // The mode may have changed on 活動 or 策略 since the last read.
+    LaunchedEffect(viewModel) {
+        // A Global pick of 活動's picker is never made again from another page's search.
+        if (!pinsGlobal) viewModel.endGlobalPick()
+        viewModel.load()
+    }
+    val state = if (pinsGlobal) ui.state.picking else ui.state
+    val global = pinsGlobal && state.global
+    val waiting = pinsGlobal && ui.waiting
+    val failure = if (pinsGlobal) ui.pickingFailure else ui.failure
+    // Global's pin is one for both networks.
+    val apply = applyTo.takeIf { state.split && !global }
+    val pick: (String) -> Unit = {
+        if (pinsGlobal) viewModel.pickInMode(it, apply.network(), onClose) else viewModel.pick(it, apply.network(), onClose)
+    }
+    NodesLocals(viewModel, ui, global = global, picks = !waiting) {
         RvNodePicker(
-            ui.state.nodes,
-            ui.state.subscriptions,
-            ui.state.currentId,
+            state.nodes,
+            state.subscriptions,
+            state.currentId,
             ui.nowEpochMs,
-            onPick = { viewModel.pick(it, apply.network(), onClose) },
+            onPick = pick,
             onDetail = onDetail,
             onClose = onClose,
             searchPage = true,
-            banner = ui.failure?.let { nodesBanner(it, viewModel, onClose) },
-            caption = mainCaption(ui),
-            alsoCurrent = ui.state.current,
+            banner = failure?.let { nodesBanner(it, viewModel, onClose) },
+            caption = mainCaption(ui, global = global),
+            alsoCurrent = state.current,
             score = ui.score,
             apply = apply,
             onApply = { applyTo = it },
             onAdd = onAdd,
             onAddNode = onAddNode,
             loading = !ui.loaded,
-            selecting = ui.selecting,
-            memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network(), onClose) },
+            // Before the first read the skeleton is the wait.
+            selecting = ui.selecting || (waiting && ui.loaded),
+            memberGroups = memberGroups(state, pick.takeUnless { waiting }),
         )
     }
 }
@@ -155,6 +172,8 @@ internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSear
     var sort by viewModel.sort
     var applyTo by rememberSaveable { mutableStateOf(RvApplyTo.Both) }
     val apply = applyTo.takeIf { ui.state.split }
+    // A Global pick of 活動's picker is never made again from 規則's page.
+    LaunchedEffect(viewModel) { viewModel.endGlobalPick() }
     NodesLocals(viewModel, ui) {
         RvNodePickerPage(
             ui.state.nodes,
@@ -185,8 +204,8 @@ internal fun MainNodeRoute(viewModel: NodesViewModel, onBack: () -> Unit, onSear
 
 /**
  * 活動 with the node picker it pulls down (ARCH D30), hosted inside 活動's entry and not on the back stack, so 活動 keeps
- * its state while the picker covers it. A pick switches the main node and, once the core has switched, closes the picker;
- * a failed pick leaves it open under its banner. A long press or the row's info mark opens the node's page ([onDetail]);
+ * its state while the picker covers it. A pick switches the main node, or in Global mode Global's pin, and, once the core
+ * has switched, closes the picker; a failed pick leaves it open under its banner. A long press or the row's info mark opens the node's page ([onDetail]);
  * with no node, the empty state's 新增訂閱 runs [onAdd]. [activity] is 活動's route, given the pull's look.
  */
 @Composable
@@ -200,31 +219,35 @@ internal fun NodesPull(
 ) {
     // 活動 can test the nodes while the picker is away: it reads them again as it comes out.
     LaunchedEffect(viewModel, state) { snapshotFlow { state.drawn }.filter { it }.collect { viewModel.load() } }
+    // A failed Global pick and its 重試 end with the picker.
+    LaunchedEffect(viewModel, state) { snapshotFlow { state.open }.drop(1).filter { !it }.collect { viewModel.endGlobalPick() } }
     RvPullDown(state, activity) { motion ->
         val ui by viewModel.ui.collectAsStateWithLifecycle()
         var applyTo by rememberSaveable { mutableStateOf(RvApplyTo.Both) }
-        val apply = applyTo.takeIf { ui.state.split }
-        NodesLocals(viewModel, ui, shown = state.drawn) {
+        val picking = ui.state.picking
+        val apply = applyTo.takeIf { picking.split && !picking.global }
+        val pick: (String) -> Unit = { viewModel.pickInMode(it, apply.network(), motion.close) }
+        NodesLocals(viewModel, ui, shown = state.drawn, global = picking.global, picks = !ui.waiting) {
             RvNodePicker(
-                ui.state.nodes,
-                ui.state.subscriptions,
-                ui.state.currentId,
+                picking.nodes,
+                picking.subscriptions,
+                picking.currentId,
                 ui.nowEpochMs,
-                onPick = { viewModel.pick(it, apply.network(), motion.close) },
+                onPick = pick,
                 onDetail = onDetail,
                 onClose = motion.close,
                 stretch = motion.stretch,
-                banner = ui.failure?.let { nodesBanner(it, viewModel, motion.close) },
-                caption = mainCaption(ui),
-                alsoCurrent = ui.state.current,
+                banner = ui.pickingFailure?.let { nodesBanner(it, viewModel, motion.close) },
+                caption = mainCaption(ui, global = picking.global),
+                alsoCurrent = picking.current,
                 score = ui.score,
                 apply = apply,
                 onApply = { applyTo = it },
                 onAdd = onAdd,
                 onAddNode = onAddNode,
                 loading = !ui.loaded,
-                selecting = ui.selecting,
-                memberGroups = memberGroups(ui.state) { viewModel.pick(it, apply.network(), motion.close) },
+                selecting = ui.selecting || ui.waiting && ui.loaded,
+                memberGroups = memberGroups(picking, pick.takeUnless { ui.waiting }),
             )
         }
     }
@@ -233,18 +256,22 @@ internal fun NodesPull(
 /**
  * The main group's member groups for a picker, as the group's page lists them (null with none) but with the groups that
  * have a node to send through first and the [RvMemberGroup.empty] ones last, each set in its given order: a tap selects
- * that group by its own member id ([onPick]), so two groups that end on one node are two choices.
+ * that group by its own member id ([onPick]), so two groups that end on one node are two choices. With no [onPick] (the
+ * page takes no pick now) a tap selects nothing and is not offered.
  */
-private fun memberGroups(state: NodesState, onPick: (String) -> Unit): RvPickerGroups? {
+private fun memberGroups(state: NodesState, onPick: ((String) -> Unit)?): RvPickerGroups? {
     val main = state.main?.takeIf { it.groups.isNotEmpty() } ?: return null
     val choice = RvApplyChoice(main.selectedId, state.udpMemberId, state.split)
     return RvPickerGroups(main.groups.sortedBy { it.empty }) { groups ->
         // A member group picked is confirmed under the finger, as a node picked in the picker is.
         val haptic = LocalHapticFeedback.current
-        MemberGroupsCard(groups, choice, main.kind == RvGroupKind.Score) {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onPick(it)
+        val tap: ((String) -> Unit)? = onPick?.let { pick ->
+            { id: String ->
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                pick(id)
+            }
         }
+        MemberGroupsCard(groups, choice, main.kind == RvGroupKind.Score, onTap = tap)
     }
 }
 
@@ -253,13 +280,15 @@ private fun memberGroups(state: NodesState, onPick: (String) -> Unit): RvPickerG
  * ([LocalRvUpdating]) and the rows' menus' actions ([LocalRvRowActions]) on [viewModel]: 設為主節點 (for a node a member
  * of the main group carries), 測試延遲, 複製分享連結, 顯示 QR 碼 (whose sheet is drawn here), and a subscription's 更新 and
  * 刪除. A pull-down picker not [shown] follows no test or update, as [RvPullDown] keeps it (a busy bar would run in each row).
+ * A picker whose pick pins Global ([global]) takes every node and offers no 設為主節點; one waiting on a read or a write
+ * ([picks] false) takes no pick.
  */
 @Composable
-private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean = true, content: @Composable () -> Unit) {
-    val carried = ui.state.carried
+private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean = true, global: Boolean = false, picks: Boolean = true, content: @Composable () -> Unit) {
+    val carried = ui.state.carried.takeUnless { global }
     val haptic = LocalHapticFeedback.current
     val copy = rememberCopy()
-    val actions = remember(viewModel, carried, copy, haptic) {
+    val actions = remember(viewModel, carried, global, picks, copy, haptic) {
         RvRowActions(
             useNode = { viewModel.pick(it) { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } },
             testNode = viewModel::testNode,
@@ -268,6 +297,8 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
             copyLink = { id -> viewModel.copyLink(id, copy) },
             showQr = viewModel::showQr,
             carried = carried,
+            setsMain = !global,
+            picks = picks,
         )
     }
     CompositionLocalProvider(
@@ -290,15 +321,18 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
 /**
  * The line under the title: what a pick does, and why faded rows take none. With no main group (a hand-edited profile
  * may have none) no node can be the main one, which is why every row is faded (q-p3a-nomain); while the main group
- * carries only some nodes, the hint also says the faded ones are outside it.
+ * carries only some nodes, the hint also says the faded ones are outside it. A pick that pins Global ([global]) says so;
+ * it takes every node, main group or not.
  */
 @Composable
-private fun mainCaption(ui: NodesUi): String {
+private fun mainCaption(ui: NodesUi, global: Boolean = false): String {
     val carried = ui.state.carried
+    val some = ui.state.nodes.any { it.id !in carried }
     return stringResource(
         when {
+            global -> R.string.rv_global_node_hint
             ui.loaded && ui.state.main == null -> R.string.rv_main_node_none
-            ui.state.nodes.any { it.id !in carried } -> R.string.rv_main_node_hint_some
+            some -> R.string.rv_main_node_hint_some
             else -> R.string.rv_main_node_hint
         },
     )
@@ -306,7 +340,8 @@ private fun mainCaption(ui: NodesUi): String {
 
 /**
  * The banner of a failed action: what failed over the engine's reason, and 重試 on [viewModel], as the group page's (pv-d
- * M8); a pick retried runs [onPicked] once honk has switched, as the page's own pick does.
+ * M8); a pick retried runs [onPicked] once honk has switched, as the page's own pick does. A failed read, the unread
+ * mode's included, is read again.
  */
 @Composable
 private fun nodesBanner(failure: NodesFailure, viewModel: NodesViewModel, onPicked: () -> Unit = {}): RvNotice {
@@ -320,7 +355,7 @@ private fun nodesBanner(failure: NodesFailure, viewModel: NodesViewModel, onPick
         },
         stringResource(if (failure.action == NodesAction.Share) shareReason(failure.code) else failure.code.messageRes()),
         stringResource(R.string.rv_retry),
-        { viewModel.retry(onPicked, copy) },
+        { if (failure.action == NodesAction.Read) viewModel.load() else viewModel.retry(onPicked, copy) },
     )
 }
 

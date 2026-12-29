@@ -153,7 +153,7 @@ internal class PoliciesViewModel(
             val member = groups[main.id]?.let { memberFor(it, picked, groups) } ?: picked
             local.update { it.copy(choices = mapOf(main.id to member)) }
             perform(PolicyAction.MainNode) {
-                after.switch(RouteSwitch.Member(main.id, member, SelectionNetwork.Both)) { NativeCatalog(api).select(main.id, member, SelectionNetwork.Both) }
+                after.switch(RouteSwitch.Member(main.id, member, SelectionNetwork.Both, groups[main.id])) { NativeCatalog(api).select(main.id, member, SelectionNetwork.Both) }
             }
         }
     }

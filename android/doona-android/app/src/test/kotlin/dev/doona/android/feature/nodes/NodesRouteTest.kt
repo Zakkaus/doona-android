@@ -103,6 +103,8 @@ class NodesRouteTest {
 
             "/api/v1/operations/op-refresh" -> ok(succeeded(provider(providers.first())))
 
+            HonkFixtures.MODE_PATH -> ok(HonkFixtures.body("runtime-mode/rule"))
+
             else -> NativeResponse(404, ERROR)
         }
 

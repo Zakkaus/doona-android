@@ -1,6 +1,7 @@
 package dev.doona.android.prototype.rv
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -12,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -48,6 +50,8 @@ import dev.doona.android.designsystem.rv.Rv
 import dev.doona.android.designsystem.rv.RvCaption
 import dev.doona.android.designsystem.rv.RvChrome
 import dev.doona.android.designsystem.rv.RvPart
+import dev.doona.android.designsystem.rv.RvPullDown
+import dev.doona.android.designsystem.rv.RvPullState
 import dev.doona.android.designsystem.rv.RvRangeRow
 import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.RvSearchField
@@ -55,6 +59,7 @@ import dev.doona.android.designsystem.rv.RvSegmented
 import dev.doona.android.designsystem.rv.RvSheetHead
 import dev.doona.android.designsystem.rv.RvSheetLayout
 import dev.doona.android.designsystem.rv.RvSourceField
+import dev.doona.android.designsystem.rv.rememberRvPullState
 import dev.doona.android.designsystem.rv.rvPress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,7 +75,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * A focused clickable draws a 2 dp primary outline under keyboard or D-pad focus and never for a touch (owner, 2026-11-25,
  * q-a11y-focus). Switch Access moves accessibility focus, which emits no FocusInteraction, so the outline does not show
- * there; the system draws its own switch highlight. The sheet's scrim takes no focus at all.
+ * there; the system draws its own switch highlight. The sheet's scrim takes no focus at all, nor does 活動 under the
+ * open node picker.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -168,6 +174,36 @@ class RvFocusTest {
         scrim.performSemanticsAction(SemanticsActions.OnClick)
         scrim.performTouchInput { click(Offset(1f, 1f)) }
         compose.runOnIdle { assertEquals(2, dismissed) }
+    }
+
+    @Test
+    fun theOpenNodePickerTakesTheKeyboardAndScreenReaderFromActivity() {
+        lateinit var state: RvPullState
+        lateinit var focus: FocusManager
+        var underFocused = false
+        compose.rvContent(dark = false) {
+            focus = LocalFocusManager.current
+            input = LocalInputModeManager.current
+            state = rememberRvPullState()
+            RvPullDown(state, activity = { Box(Modifier.size(56.dp).onFocusChanged { underFocused = it.isFocused }.testTag("under").clickable {}) }) {
+                Box(Modifier.size(56.dp).testTag("over").clickable {})
+            }
+        }
+        compose.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        compose.onNodeWithTag("under").performSemanticsAction(SemanticsActions.RequestFocus).assertIsFocused()
+        compose.runOnIdle { state.reveal() }
+        compose.waitForIdle()
+        compose.runOnIdle { assertFalse("活動 loses the focus it had", underFocused) }
+        compose.onAllNodesWithTag("under").assertCountIs(0, "a screen reader no longer finds 活動's controls")
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Next) }
+        compose.onNodeWithTag("over").assertIsFocused()
+        compose.runOnIdle { assertFalse("Tab does not go under the picker", underFocused) }
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Previous) }
+        compose.onNodeWithTag("over").assertIsFocused()
+        compose.runOnIdle { assertFalse("Shift+Tab does not go under the picker", underFocused) }
+        compose.runOnIdle { state.close() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("under").performSemanticsAction(SemanticsActions.RequestFocus).assertIsFocused()
     }
 
     private companion object {

@@ -191,6 +191,8 @@ private fun Header(node: RvNode, current: Boolean, titleBlock: Modifier, insets:
         insets,
         // The flag of the row this page was opened from grows into this one (rule 4).
         mark = { RvFlag(node.place.flag, RvSize.headerDisc, Modifier.rvSharedFlag(node.id)) },
+        keepWords = false,
+        titleLines = 2,
     )
     // The header's gap without a control row is the control row's upper gap, so only the row and its lower gap fold.
     RvItems(if (chips.any) listOf(chips) else emptyList(), { CHIPS }) { shown ->

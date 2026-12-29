@@ -337,16 +337,16 @@ class NavigationTest {
         val tile = hasClickAction() and hasText(download, substring = true)
         compose.waitUntil(READ_MS) { compose.onAllNodes(tile).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(tile).performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText("This connection").assertExists()
+        compose.onNodeWithText("Since start").assertExists()
     }
 
     @Test
     fun `流量詳情 opens on its key and back returns to 活動`() {
         compose.setContent { SeedTheme { DoonaApp(FakeEngine(), FakeInstalledApps(), onConnect = {}, start = listOf(ActivityKey, TrafficKey())) } }
-        compose.onNodeWithText("This connection").assertExists()
+        compose.onNodeWithText("Since start").assertExists()
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("This connection").assertDoesNotExist()
+        compose.onNodeWithText("Since start").assertDoesNotExist()
     }
 
     @Test

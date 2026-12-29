@@ -2,6 +2,7 @@ package dev.doona.android.prototype.rv
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -32,6 +34,7 @@ import dev.doona.android.designsystem.rv.LocalRvTesting
 import dev.doona.android.designsystem.rv.RV_OWN_LINE_SCALE
 import dev.doona.android.designsystem.rv.RvChartSize
 import dev.doona.android.designsystem.rv.RvFormat
+import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPart
 import dev.doona.android.designsystem.rv.RvRowPart
 import dev.doona.android.designsystem.rv.RvSettingsRow
@@ -357,6 +360,18 @@ class RvLargeTextTest {
             val end = compose.onNodeWithTag("end$i", useUnmergedTree = true).fetchSemanticsNode()
             assertEquals("$text: the end's centre on the first line", line, end.positionInRoot.y + end.size.height / 2f, 1f)
         }
+    }
+
+    /** A node's page asks for a second line, which its node's name needs at this size; every other header keeps one. */
+    @Test
+    fun aPageTitleTakesASecondLineOnlyWhereThePageAsks() {
+        large {
+            Column {
+                RvPageHeader("Hong Kong IEPL 01", Modifier, WindowInsets(0, 0, 0, 0), keepWords = false, titleLines = 2)
+                RvPageHeader("Hong Kong IEPL 01", Modifier, WindowInsets(0, 0, 0, 0))
+            }
+        }
+        assertEquals(listOf(2, 1), compose.onAllNodesWithTag(RvPart.TITLE).fetchSemanticsNodes().map { layout(it).lineCount })
     }
 
     /** The text nodes under [node], in the unmerged tree. */

@@ -124,6 +124,17 @@ class AppRvConnectionsShotTest {
     }
 
     @Test
+    fun aFailedReadShowsItsBannerOverTheConnectionLastRead() {
+        compose.rvContent(dark = false) { ConnectionRoute(model, YOUTUBE, session = 1L, onBack = {}, onNewRule = {}) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            honk.on("GET", LIST_PATH, 503, "{}")
+            model.refresh.trySend(Unit)
+        }
+        compose.onNodeWithText(rvText(R.string.rv_retry)).assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = WHOLE_LIST)
     fun listLight() = compose.rvShot("connections", dark = false, prefix = APP, before = {
         onNodeWithText("gemini.google.com", substring = true).assertIsDisplayed()

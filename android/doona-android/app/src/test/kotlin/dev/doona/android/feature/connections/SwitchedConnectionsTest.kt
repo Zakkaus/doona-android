@@ -5,6 +5,7 @@ package dev.doona.android.feature.connections
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkConnection
 import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -39,6 +40,35 @@ class SwitchedConnectionsTest {
     @Test
     fun aClearedPinTakesEveryConnectionThroughTheGroup() {
         assertEquals(listOf("old", "new", "old-udp", "nested"), chosen(null, SelectionNetwork.Both))
+    }
+
+    @Test
+    fun aConnectionSentDirectIsMatchedByTheGroupRoutingChose() = runTest {
+        val rows = listOf("here" to "Proxy", "elsewhere" to "Video").joinToString(",") { (id, outbound) ->
+            """{"id":"$id","dst":"192.0.2.1:443","outbound":"$outbound","chain":[],"started_at":null}"""
+        }
+        val honk = FakeHonk().apply {
+            on("GET", "/api/v1/connections?limit=1000&detail=full", 200, """{"tcp":[$rows],"udp":[],"truncated":false,"total_tcp":2,"total_udp":0}""")
+            on(
+                "GET",
+                "/api/v1/groups/main",
+                200,
+                """{"id":"main","name":"Proxy","icon":null,"policy":{"kind":"selector","native":"selector"},"members":[],""" +
+                    """"runtime":{"selection":{"tcp":{"member_id":"tokyo","source":"override"},"udp":null},"health":[]},""" +
+                    """"capabilities":{"can_select":true,"can_override":false}}""",
+            )
+            on("DELETE", "/api/v1/connections/here", 204, "")
+        }
+        val before = NativeCatalog(honk).group("main")
+        val close = CloseSwitched(honk, flowOf(true), this, StandardTestDispatcher(testScheduler))
+        close.switch(RouteSwitch.Member("main", "tokyo", SelectionNetwork.Both, before)) {}
+        advanceUntilIdle()
+        assertEquals("the member did not change", emptyList<String>(), honk.calls.filter { it.method == "DELETE" }.map { it.path })
+        // A later pick of the member used before does not spare what the earlier switch left behind.
+        close.switch(RouteSwitch.Member("main", "osaka", SelectionNetwork.Both, before)) {}
+        close.switch(RouteSwitch.Member("main", "tokyo", SelectionNetwork.Both, before)) {}
+        advanceUntilIdle()
+        assertEquals(listOf("/api/v1/connections/here"), honk.calls.filter { it.method == "DELETE" }.map { it.path })
     }
 
     @Test

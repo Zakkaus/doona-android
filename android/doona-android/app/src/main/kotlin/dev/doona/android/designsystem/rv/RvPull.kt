@@ -3,6 +3,7 @@ package dev.doona.android.designsystem.rv
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -26,6 +27,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -47,6 +52,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.util.lerp
@@ -268,13 +274,23 @@ internal fun RvPullDown(state: RvPullState, activity: @Composable (RvPullLook) -
     val hole = remember { Path() }
     val page = Rv.colors.page
     val sized = Modifier.onSizeChanged { state.height = it.height.toFloat() }
+    // While the picker covers 活動, its controls are neither a screen reader's nor a keyboard's: the focus it had is
+    // cleared, and focus on its way back in goes to the picker; going backward (Shift+Tab) it stays where it was.
+    val pickerFocus = remember { FocusRequester() }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(state.drawn) { if (state.drawn) focus.clearFocus() }
+    val covered = if (state.drawn) Modifier.clearAndSetSemantics {} else Modifier
+    val under = covered.focusProperties {
+        if (state.drawn) onEnter = { if (requestedFocusDirection == FocusDirection.Previous) cancelFocusChange() else pickerFocus.requestFocus() }
+    }.focusGroup()
     Box(Modifier.fillMaxSize().then(sized).then(state.opening.catching).then(state.opening.nested)) {
-        Box(Modifier.fillMaxSize().rvGlassSource(blurred)) { activity(look) }
+        Box(Modifier.fillMaxSize().rvGlassSource(blurred).then(under)) { activity(look) }
         // The pull's frames draw 活動 again only as a texture: 活動 itself records nothing while it holds still under the
         // pull, and the GPU blurs its quarter-size copy again at the pull's radius.
         // The pill stays sharp only until the page comes out: the page fades in over it, and would show it through.
         Box(Modifier.fillMaxSize().drawBehind { wash(blurred, if (state.shown.value > 0f) Rect.Zero else state.anchor.translate(-blurred.origin), state.look, hole, page) })
-        if (state.warm) PickerBox(state, Modifier.graphicsLayer { scaleOut(state.shown.value, state.anchor.translate(-blurred.origin)) }) { picker(motion) }
+        val grown = Modifier.focusRequester(pickerFocus).focusGroup().graphicsLayer { scaleOut(state.shown.value, state.anchor.translate(-blurred.origin)) }
+        if (state.warm) PickerBox(state, grown) { picker(motion) }
         if (state.moving) GrabLayer(state)
     }
 }

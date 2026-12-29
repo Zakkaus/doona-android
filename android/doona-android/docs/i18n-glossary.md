@@ -34,7 +34,7 @@ screen (`values-zh-rTW/strings_rv*.xml`); the change is not applied. See
 | Traffic | Traffic | 流量 | 流量 | `act.traffic` | `rv_traffic_title`, `rv_stats_quota` |
 | Upload | Upload | 上傳 | 上传 | `ui.upload` | `ui_upload` |
 | Download | Download | 下載 | 下载 | `ui.download` | `ui_download` |
-| Connection | Connection | 連線 | 连接 | `nav.connections` | `rv_nav_connections`, `rv_this_connection` |
+| Connection | Connection | 連線 | 连接 | `nav.connections` | `rv_nav_connections` |
 | Connections | Connections | 連線 | 连接 | `nav.connections` | `act_active`, `rv_conn_summary` |
 | Disconnect | Disconnect | 中斷連線 | 断开连接 | `event.disconnected` | `vpn_action_disconnect`, `vpn_failed_title` |
 | DNS | DNS | DNS | DNS | `nav.dns` | `rv_settings_dns_server` |

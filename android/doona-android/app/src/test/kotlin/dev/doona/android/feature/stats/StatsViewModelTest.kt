@@ -1,6 +1,8 @@
 package dev.doona.android.feature.stats
 
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.honk.ActivityHonkFixtures
 import dev.doona.android.honk.ActivityHonkFixtures.empty
 import dev.doona.android.honk.ActivityHonkFixtures.refusingProbes
@@ -34,9 +36,13 @@ class StatsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** 統計 over [honk], its profile read once and its page collected, as the route shows it. */
-    private fun TestScope.shown(honk: FakeHonk = ActivityHonkFixtures.sample(), io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)): StatsViewModel {
+    private fun TestScope.shown(
+        honk: FakeHonk = ActivityHonkFixtures.sample(),
+        io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
+        access: LocalNetworkAccess = LocalNetworkAccess { true },
+    ): StatsViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
-        val vm = StatsViewModel(honk, clock = { SAMPLE_NOW }, zone = { ZoneOffset.UTC }, work = work, io = io)
+        val vm = StatsViewModel(honk, clock = { SAMPLE_NOW }, zone = { ZoneOffset.UTC }, work = work, io = io, localNetwork = access)
         vm.start()
         backgroundScope.launch(work) { vm.uiState.collect {} }
         return vm
@@ -55,6 +61,17 @@ class StatsViewModelTest {
         advanceTimeBy(60_000 + 1)
         assertEquals(1, honk.reads("/api/v1/providers"))
         assertEquals(1 + 12, honk.reads(ActivityHonkFixtures.USAGE_TODAY_PATH))
+    }
+
+    @Test
+    fun `the split follows a download while shown`() = runTest {
+        val honk = ActivityHonkFixtures.sample()
+        honk.on("GET", HonkExamples.OUTBOUNDS_PATH, UNAVAILABLE, HonkExamples.UNAVAILABLE)
+        val vm = shown(honk)
+        assertNull(vm.uiState.value.split)
+        honk.on("GET", HonkExamples.OUTBOUNDS_PATH, OK, HonkExamples.fixture("runtime/outbounds-sample.json"))
+        advanceTimeBy(StatsViewModel.USAGE_MS + 1)
+        assertNotNull(vm.uiState.value.split)
     }
 
     @Test
@@ -104,6 +121,23 @@ class StatsViewModelTest {
         assertNull(vm.failure.value)
         assertEquals(1, honk.posts(ActivityHonkFixtures.PROBES_PATH) - probes)
         assertEquals(3, honk.reads("/api/v1/providers"))
+    }
+
+    @Test
+    fun `a test Android refused on the local network asks for access, and says so when declined`() = runTest {
+        val result = """{"member_id":"n-1","resolved_leaf_node_id":"n-1","kind":"http","transport":"tcp","state":"unavailable","latency_ms":null,"observed_at":"2026-11-22T10:20:00Z","error":"probe_failed","socket_error":{"dialed_ip":"192.168.1.20","os_error":"permission_denied"}}"""
+        val honk = ActivityHonkFixtures.sample().apply {
+            on("POST", ActivityHonkFixtures.PROBES_PATH, ACCEPTED, HonkFixtures.body("probes/queued"))
+            on("GET", "/api/v1/operations/op-01HZX4K8W9", OK, """{"operation_id":"op-01HZX4K8W9","kind":"probe","status":"succeeded","result":{"results":[$result]},"error":null}""")
+        }
+        val access = LocalNetworkAccess { false }
+        val vm = shown(honk, access = access)
+        vm.testAll()
+        advanceTimeBy(2_001)
+        assertEquals(LocalNetworkPrompt.Ask, access.prompt.value)
+        access.declined()
+        advanceTimeBy(1)
+        assertEquals(ErrorCode.LocalNetwork, vm.failure.value?.code)
     }
 
     @Test
