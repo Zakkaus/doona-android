@@ -12,6 +12,7 @@ import dev.doona.android.feature.subscriptions.rvSubscription
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.GroupSelection
 import dev.doona.android.honk.HealthObservation
+import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkRules
 import dev.doona.android.honk.Node
 import dev.doona.android.honk.Provider
@@ -104,7 +105,7 @@ internal enum class NodesAction { Select, Test, Read, Update, Remove, Share }
  * [places]. honk keeps each node's last probe only, so [NodesState.testedAt] holds that probe's time when the history
  * shows it. The current nodes are what the main group's TCP and UDP selections end on, through nested groups as honk
  * resolves them; with no main group no node is the current one. A test just run here gives its results as [tested], by node.
- * [groups], by id, give the main group's member groups.
+ * [groups], by id, give the main group's member groups; [files] say which file declares a subscription.
  */
 internal fun nodesState(
     nodes: List<Node>,
@@ -113,6 +114,7 @@ internal fun nodesState(
     places: NodePlaces,
     tested: Map<String, HealthObservation> = emptyMap(),
     groups: Map<String, Group> = emptyMap(),
+    files: HonkConfig? = null,
 ): NodesState {
     val byId = providers.associateBy { it.id }
     val tcp = main?.runtime?.selection?.tcp
@@ -124,7 +126,7 @@ internal fun nodesState(
     return NodesState(
         nodes = rows,
         // honk always lists its inline provider; its nodes are 設定檔內, not a subscription.
-        subscriptions = providers.filter { it.kind != ProviderKind.Inline }.map { rvSubscription(it) },
+        subscriptions = providers.filter { it.kind != ProviderKind.Inline }.map { rvSubscription(it, files) },
         currentId = tcpId,
         testedAt = nodes.zip(rows).associate { (node, row) -> node.id to if (row.history.isEmpty()) emptyList() else listOfNotNull((tested[node.id] ?: node.latestProbe)?.observedAt?.let(::epochMs)) },
         split = tcp?.memberId != udp?.memberId || tcpId != udpId,

@@ -37,7 +37,11 @@
     <string name="rv_sub_name">名称</string>
     <string name="rv_sub_link">链接</string>
     <string name="rv_sub_delete">删除订阅</string>
+    <!-- Why 刪除 is held, one line in a menu at 200% font size: 6 characters. -->
+    <string name="rv_sub_delete_included">在引入文件中</string>
+    <string name="rv_sub_delete_unknown">文件未读取</string>
     <string name="rv_sub_rename">重命名</string>
+    <string name="rv_sub_rename_in_use">策略组 %1$s 的筛选条件使用这个名称，请先修改。</string>
     <string name="rv_save">保存</string>
     <string name="rv_add_clipboard">使用剪贴板的链接</string>
     <string name="rv_add_import">添加</string>

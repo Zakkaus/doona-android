@@ -1,8 +1,10 @@
 package dev.doona.android.prototype.rv.nodes
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvSpace
 import dev.doona.android.feature.model.RvNodeSort
+import dev.doona.android.feature.nodes.LocalRvHideFailed
 import dev.doona.android.honk.ProbeStability
 import dev.doona.android.prototype.rv.Utc
 import dev.doona.android.prototype.rv.data.RvData
@@ -132,6 +135,41 @@ class RvNodeListShotTest {
         val other = RvData.nodes.last().copy(stability = ProbeStability(attempts = 10, successes = 9, jitterMs = 2.0))
         compose.rvContent(dark = false) { RvNodePickerPageSample(listOf(node, other), RvData.subscriptions, RvData.CURRENT_ID, RvNodeSort.Stability, onSort = {}, onPick = {}, onBack = {}, onTest = {}, onSearch = {}) }
         compose.onNodeWithText("穩定 7/10").assertExists()
+    }
+
+    /** 節點's 隱藏測試失敗的節點 holds here too: New York 05, the one node whose last test failed, is counted instead of listed. */
+    @Test
+    fun aFailedNodeIsHiddenAndCountedAsOnTheNodesPage() {
+        val failed = RvData.nodes.single { it.timedOut }
+        compose.rvContent(dark = false) {
+            CompositionLocalProvider(LocalRvHideFailed provides remember { mutableStateOf(true) }) { Picker(RvNodeSort.Latency) }
+        }
+        compose.onNodeWithText(failed.name).assertDoesNotExist()
+        compose.onNodeWithText("顯示已隱藏的 1 個節點").assertExists()
+    }
+
+    /** With no two nodes tested twice, 依穩定性 cannot be picked, and the menu says what it needs. */
+    @Test
+    fun theOrderMenuSaysWhyStabilityIsOff() {
+        val nodes = RvData.nodes.map { it.copy(stability = null) }
+        compose.rvContent(dark = false) { RvNodePickerPageSample(nodes, RvData.subscriptions, RvData.CURRENT_ID, RvNodeSort.Latency, onSort = {}, onPick = {}, onBack = {}, onTest = {}, onSearch = {}) }
+        compose.onNodeWithText(rvText(R.string.rv_nodes_by_latency)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(rvText(R.string.rv_nodes_stability_needs), useUnmergedTree = true).assertExists()
+    }
+
+    /** Hidden nodes are none 穩定 can compare: with one node left in the list the order falls back to 依延遲. */
+    @Test
+    fun hiddenNodesDoNotCountForStability() {
+        val tested = ProbeStability(attempts = 10, successes = 7, jitterMs = 4.0)
+        val failed = RvData.nodes.single { it.timedOut }.copy(stability = tested)
+        val nodes = listOf(RvData.nodes.first { !it.timedOut }.copy(stability = tested), failed)
+        compose.rvContent(dark = false) {
+            CompositionLocalProvider(LocalRvHideFailed provides remember { mutableStateOf(true) }) {
+                RvNodePickerPageSample(nodes, RvData.subscriptions, RvData.CURRENT_ID, RvNodeSort.Stability, onSort = {}, onPick = {}, onBack = {}, onTest = {}, onSearch = {})
+            }
+        }
+        compose.onNodeWithText(rvText(R.string.rv_nodes_by_latency)).assertExists()
     }
 
     /** One subscription of six sample nodes: four answered, one timed out, one never tested, and a long name. */

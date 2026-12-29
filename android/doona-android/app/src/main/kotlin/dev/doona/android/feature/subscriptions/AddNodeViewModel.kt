@@ -159,9 +159,11 @@ internal class AddNodeViewModel(
         val mine = opened
         previewing = viewModelScope.launch {
             delay(previewDelayMs)
+            val names = catalogNodes.value?.second.orEmpty()
+            val duplicates = addNodeRows(addNodeLines(text), names).second.duplicate.size
             val read = attempt {
                 withContext(io) {
-                    if (api.capabilities().flag("x-honk", "node_link_preview", "available")) rvLinkPreview(catalog.previewLinks(previewText(text))) else null
+                    if (api.capabilities().flag("x-honk", "node_link_preview", "available")) rvLinkPreview(catalog.previewLinks(previewText(text, names)), duplicates) else null
                 }
             }.getOrNull()
             local.update { state ->

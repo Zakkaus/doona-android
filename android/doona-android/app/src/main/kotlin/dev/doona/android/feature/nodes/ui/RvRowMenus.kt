@@ -72,7 +72,8 @@ internal fun rvNodeMenu(node: RvNode, current: Boolean, use: ((String) -> Unit)?
 
 /**
  * A subscription row's menu: 更新, and 刪除 set apart, which runs [onDelete] to ask its question (the row's
- * [RvConfirmSheet]) where the sample can delete. 編輯 is left out: the picker has no subscription editor to open.
+ * [RvConfirmSheet]) where the sample can delete, held with its reason under it as [RvSubscription.deleteHeld] says.
+ * 編輯 is left out: the picker has no subscription editor to open.
  */
 @Composable
 internal fun rvSubscriptionMenu(sub: RvSubscription, onDelete: () -> Unit): List<RvMenuItem> {
@@ -80,8 +81,9 @@ internal fun rvSubscriptionMenu(sub: RvSubscription, onDelete: () -> Unit): List
     val update = actions.updateSubscription ?: return emptyList()
     val updateLabel = stringResource(R.string.rv_menu_update)
     val deleteLabel = stringResource(R.string.rv_menu_delete)
+    val held = sub.deleteHeld?.let { stringResource(it) }
     return buildList {
         add(RvMenuItem(updateLabel, R.drawable.rv_stats_ic_sync) { update(sub.id) })
-        if (actions.deleteSubscription != null) add(RvMenuItem(deleteLabel, R.drawable.rv_sym_delete, destructive = true, separated = true, onClick = onDelete))
+        if (actions.deleteSubscription != null) add(RvMenuItem(deleteLabel, R.drawable.rv_sym_delete, destructive = true, separated = true, enabled = held == null, reason = held, onClick = onDelete))
     }
 }

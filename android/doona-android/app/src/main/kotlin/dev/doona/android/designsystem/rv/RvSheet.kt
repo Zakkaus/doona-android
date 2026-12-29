@@ -397,8 +397,9 @@ private fun Modifier.underNext(by: Dp): Modifier = layout { measurable, constrai
  * [onDismissRequest], by default [onDismiss]; a question whose secondary pill means no, while closing it means not yet,
  * passes its own. While it closes it keeps the words it last showed open: what it asked about may already be gone (a
  * deleted subscription). [onGone] as [RvSheet]'s. [pinBody] holds [body] in the head over [control], for a sheet whose
- * switch changes those words. [actionFirst] as [RvSheetHead]'s. [pinActions] pins the two buttons at the sheet's foot
- * under [hint], why [confirm] is off ([RvActionHint]), while [extra] scrolls above them. [hideFromRecents] as [RvSheet]'s.
+ * switch changes those words. [actionFirst] as [RvSheetHead]'s. [hint], why [confirm] is off, stands over the two buttons
+ * ([RvActionHint]); [pinActions] pins them at the sheet's foot, while [extra] scrolls above. [hideFromRecents] as [RvSheet]'s.
+ * [confirmBusy] while what [confirm] started runs ([RvPrimaryButton]'s `busy`).
  */
 @Composable
 internal fun RvConfirmSheet(
@@ -420,6 +421,7 @@ internal fun RvConfirmSheet(
     pinActions: Boolean = false,
     hint: String? = null,
     hideFromRecents: Boolean = false,
+    confirmBusy: Boolean = false,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val words = remember { ShownWords(title, body) }
@@ -427,20 +429,13 @@ internal fun RvConfirmSheet(
         words.title = title
         words.body = body
     }
-    val foot: (@Composable ColumnScope.() -> Unit)? = if (pinActions) {
-        {
-            RvActionHint(hint)
-            RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled)
-        }
-    } else {
-        null
+    val buttons: @Composable ColumnScope.() -> Unit = {
+        RvActionHint(hint)
+        RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled, confirmBusy)
     }
+    val foot = buttons.takeIf { pinActions }
     RvSheet(visible, onDismissRequest, RvSheetHead(words.title, titleKeepWords, control, words.body.takeIf { pinBody }, actionFirst, foot), onGone, hideFromRecents = hideFromRecents) {
-        if (pinActions) {
-            RvSheetBody(words.body.takeIf { !pinBody }, bodyKeepWords, extra)
-        } else {
-            RvConfirmContent(words.body.takeIf { !pinBody }, confirm, dismiss, onConfirm, onDismiss, confirmEnabled, bodyKeepWords, extra = extra)
-        }
+        RvSheetBody(words.body.takeIf { !pinBody }, bodyKeepWords, extra, buttons.takeIf { !pinActions })
     }
 }
 

@@ -6,9 +6,11 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.PersistableBundle
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvTesting
 import dev.doona.android.designsystem.rv.LocalRvTestingNodes
+import dev.doona.android.designsystem.rv.LocalRvUnder
 import dev.doona.android.designsystem.rv.LocalRvUpdating
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
@@ -48,6 +51,7 @@ import dev.doona.android.honk.Node
 import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import java.util.UUID
 
 /*
  * The 節點 pages on the one [NodesViewModel] that 活動's entry holds (plan 2.2): the routing builds it there with
@@ -282,20 +286,30 @@ private fun memberGroups(state: NodesState, onPick: ((String) -> Unit)?): RvPick
  * 刪除. A pull-down picker not [shown] follows no test or update, as [RvPullDown] keeps it (a busy bar would run in each row).
  * A picker whose pick pins Global ([global]) takes every node and offers no 設為主節點; one waiting on a read or a write
  * ([picks] false) takes no pick.
+ * A QR code belongs to the page it was asked from: closed, left or under another page, it drops the code, its request and
+ * its failure, and so does the page that comes to the front.
  */
 @Composable
 private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean = true, global: Boolean = false, picks: Boolean = true, content: @Composable () -> Unit) {
     val carried = ui.state.carried.takeUnless { global }
     val haptic = LocalHapticFeedback.current
     val copy = rememberCopy()
-    val actions = remember(viewModel, carried, global, picks, copy, haptic) {
+    val activity = LocalActivity.current
+    val page = rememberSaveable { UUID.randomUUID().toString() }
+    val front = shown && !LocalRvUnder.current()
+    DisposableEffect(viewModel, page, front) {
+        viewModel.leaveQr { (it == page) != front }
+        // A rotation is no leaving: the page comes back with its code.
+        onDispose { if (activity?.isChangingConfigurations != true) viewModel.leaveQr { it == page } }
+    }
+    val actions = remember(viewModel, carried, global, picks, copy, haptic, page) {
         RvRowActions(
             useNode = { viewModel.pick(it) { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } },
             testNode = viewModel::testNode,
             updateSubscription = viewModel::update,
             deleteSubscription = viewModel::remove,
             copyLink = { id -> viewModel.copyLink(id, copy) },
-            showQr = viewModel::showQr,
+            showQr = { id -> viewModel.showQr(id, page) },
             carried = carried,
             setsMain = !global,
             picks = picks,
@@ -310,8 +324,8 @@ private fun NodesLocals(viewModel: NodesViewModel, ui: NodesUi, shown: Boolean =
         LocalRvNodeSort provides viewModel.sort,
     ) {
         content()
-        // One sheet for the one view model: a pull-down picker not drawn leaves it to the page in front.
-        if (shown) {
+        // One sheet for the one view model: a page not in front leaves it to the one that is.
+        if (front) {
             val qr by viewModel.shown.collectAsStateWithLifecycle()
             RvQrSheet(qr, copy, viewModel::closeQr)
         }

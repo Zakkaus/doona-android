@@ -549,6 +549,17 @@ class AddNodeViewModelTest {
     }
 
     @Test
+    fun aNamePastedTwiceCountsOnceInThePreview() = runTest {
+        val vm = model()
+        vm.open()
+        vm.edit("socks5://203.0.113.9:1080#Office\nsocks5://203.0.113.10:1080#Office")
+        advanceUntilIdle()
+        assertEquals(RvAddNodeCheck.Many(1, RvSkipped(duplicate = listOf(2))), vm.sheet.check)
+        assertEquals(1, vm.sheet.preview?.importable)
+        assertEquals(1, vm.sheet.preview?.skipped)
+    }
+
+    @Test
     fun linkPreviewCarriesSkippedFieldName() {
         val preview = HonkNodeLinkPreview(
             importable = emptyList(),

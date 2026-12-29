@@ -5,6 +5,8 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.fake.FakeEngine
 import dev.doona.android.feature.activity.ActivityAction
 import dev.doona.android.feature.activity.ActivityViewModel
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.feature.model.CoreNodePlaces
@@ -18,6 +20,7 @@ import dev.doona.android.honk.ColdSamples
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.SelectionNetwork
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -294,6 +297,56 @@ class NodesViewModelTest {
     }
 
     @Test
+    fun picksReachHonkInTheOrderTheyWereMade() = runTest {
+        val api = HonkFixtures.rvSample().apply { on("PUT", "/api/v1/groups/g-Proxy/selection", 200, HonkFixtures.SELECTED) }
+        val slow = CompletableDeferred<Unit>()
+        val after = AfterSwitch { route, change ->
+            if ((route as RouteSwitch.Member).memberId == TOKYO) slow.await()
+            change()
+        }
+        val vm = NodesViewModel(api, UnconfinedTestDispatcher(testScheduler), clock = { NOW }, after = after).also { it.load() }
+        vm.pick(TOKYO)
+        vm.pick(HK2)
+        slow.complete(Unit)
+        advanceUntilIdle()
+        val members = api.calls.filter { it.method == "PUT" }.map { Json.parseToJsonElement(it.body!!).jsonObject.getValue("member_id").jsonPrimitive.content }
+        assertEquals(listOf(TOKYO, HK2), members)
+    }
+
+    @Test
+    fun aTestAskedBeforeTheFirstReadIsNotRun() = runTest {
+        val api = probing(HonkFixtures.rvSample())
+        val vm = collected(api, io = StandardTestDispatcher(testScheduler))
+        vm.test()
+        assertNull(vm.ui.value.testing)
+        advanceUntilIdle()
+        assertTrue(vm.ui.value.loaded)
+        assertEquals(0, api.calls.count { it.path == "/api/v1/probes" })
+    }
+
+    @Test
+    fun aQrCodeClosedBeforeItsLinkComesStaysClosed() = runTest {
+        val api = HonkFixtures.rvSample().apply { on("GET", "/api/v1/x-honk/nodes/$TOKYO/share-link", 200, """{"link":"socks5://a.example:1080"}""") }
+        val vm = collected(api, io = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
+        vm.showQr(TOKYO, "picker")
+        vm.closeQr()
+        advanceUntilIdle()
+        assertNull(vm.shown.value)
+    }
+
+    @Test
+    fun aQrCodesFailureGoesWithThePageItWasAskedFrom() = runTest {
+        val api = HonkFixtures.rvSample().apply { on("GET", "/api/v1/x-honk/nodes/$TOKYO/share-link", 503, ERROR) }
+        val vm = collected(api)
+        vm.showQr(TOKYO, "picker")
+        vm.leaveQr { it == "page" }
+        assertEquals(NodesAction.Share, vm.ui.value.failure?.action)
+        vm.leaveQr { it == "picker" }
+        assertNull(vm.ui.value.failure)
+    }
+
+    @Test
     fun aTestProbesTheGroupThatHoldsEveryNodeAndShowsAsRunningUntilHonkHasTheResults() = runTest {
         val api = probing(HonkFixtures.rvSample())
         val vm = collected(api, io = StandardTestDispatcher(testScheduler))
@@ -485,6 +538,12 @@ class NodesViewModelTest {
             on("POST", "/api/v1/providers/s1/refresh", 409, ERROR)
             on("DELETE", "/api/v1/providers/s2", 200, """{"deleted":1}""")
         }
+        // Its file not read, honk is not asked to delete.
+        collected(api).remove("s2")
+        assertTrue(api.calls.none { it.method == "DELETE" })
+
+        api.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample"))
+        api.calls.clear()
         val vm = collected(api)
         vm.update("s1")
         assertEquals(NodesFailure(NodesAction.Update, ErrorCode.Busy, "Harbor Cloud", providerId = "s1"), vm.ui.value.failure)
@@ -517,6 +576,7 @@ class NodesViewModelTest {
         val b = "/api/v1/providers/s2"
         val removed = """{"deleted":1}"""
         val api = HonkFixtures.rvSample().apply {
+            on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample"))
             on("DELETE", a, 409, ERROR)
             on("DELETE", b, 200, removed)
             on("POST", "$b/refresh", 202, HonkFixtures.body("operations/provider-refresh-accepted"))

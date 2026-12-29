@@ -106,9 +106,10 @@ internal fun RvInlineCard(nodes: List<RvNode>, actions: RvInlineActions) {
  * 鏈式節點 switch pinned in its head, then a banner when 掃描 gave nothing or honk could not add. The link tab's field has
  * its label's line to itself, with 掃描 ([onScan]; none without a camera), 貼上 and 匯入 at its end (貼上 while the clipboard
  * may hold text, adding it on lines of its own; 匯入 picks a file); it grows with its links, one a line, and says under it how many it will
- * add or why it cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. 新增 waits
- * for an add already sent. The 鏈式節點 tab asks for the chain's name and its hops, picked in order from [hopNodes]
- * ([ChainHops]). Links carry passwords, so Android's recents show no picture of it.
+ * add or why it cannot. Once it can add, 加入群組, honk's groups to check for the new nodes; then 新增 and 取消. While
+ * an add runs 新增 is busy under 正在新增…, and the switch, the fields and the choices are held. The 鏈式節點 tab asks for the chain's
+ * name and its hops, picked in order from [hopNodes] ([ChainHops]). Links carry passwords, so Android's recents show no
+ * picture of it.
  */
 @Composable
 internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, readFailure: RvNotice? = null, hopNodes: List<RvNode> = emptyList(), onScan: (() -> Unit)? = null) {
@@ -137,12 +138,19 @@ internal fun RvAddNodeSheet(sheet: RvAddNodeSheet?, actions: RvInlineActions, re
             }
         },
         onDismiss = actions.close,
-        confirmEnabled = (if (chain) unnamed || form.chainReady else check.addable) && form?.adding != true,
-        control = { RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) }) },
+        confirmEnabled = if (chain) unnamed || form.chainReady else check.addable,
+        confirmBusy = form?.adding == true,
+        control = { RvSegmented(listOf(stringResource(R.string.rv_sub_link), stringResource(R.string.rv_node_chain)), if (chain) 1 else 0, { actions.tab(it == 1) }, enabled = form?.adding != true) },
         pinBody = true,
         actionFirst = !chain,
         pinActions = chain,
-        hint = if (chain) chainHint(form) else null,
+        hint = if (form?.adding == true) {
+            stringResource(R.string.rv_add_importing)
+        } else if (chain) {
+            chainHint(form)
+        } else {
+            null
+        },
         hideFromRecents = true,
         extra = { AddNodeSheetBody(form, check, actions, readFailure, groupsError, hopNodes, nameAsked, nameFocus, onScan) },
     )
@@ -319,7 +327,8 @@ private fun chainHint(form: RvAddNodeSheet): String? =
 
 /**
  * 鏈式節點's form: the chain's name, then [hopNodes] as 節點's rows; a tap makes a node the next hop (its line says which,
- * entry first) or no longer one. Past the last hop honk takes, the other rows take no tap.
+ * entry first) or no longer one. Past the last hop honk takes, the other rows take no tap; while the chain is added, none
+ * does.
  */
 @Composable
 private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: RvInlineActions, nameAsked: Boolean, nameFocus: FocusRequester) {
@@ -340,9 +349,13 @@ private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: Rv
         input = RvFieldInputOptions(enabled = !sheet.adding),
     )
     if (hopNodes.isEmpty()) return
-    // 節點's rows with no menu; once every hop is chosen only a chosen one takes a tap.
-    val full = sheet.hops.size >= CHAIN_HOPS.last
-    CompositionLocalProvider(LocalRvRowActions provides RvRowActions(carried = if (full) sheet.hops.toSet() else null)) {
+    // 節點's rows with no menu; once every hop is chosen only a chosen one takes a tap, and none does while the chain is added.
+    val tappable = when {
+        sheet.adding -> emptySet<String>()
+        sheet.hops.size >= CHAIN_HOPS.last -> sheet.hops.toSet()
+        else -> null
+    }
+    CompositionLocalProvider(LocalRvRowActions provides RvRowActions(carried = tappable)) {
         RvCard(Modifier.padding(top = RvSpace.cardGap)) {
             hopNodes.forEachIndexed { order, node ->
                 val at = sheet.hops.indexOf(node.id)

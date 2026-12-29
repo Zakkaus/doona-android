@@ -34,7 +34,10 @@ internal data class SubAddLocal(
     val scanProblem: RvScanProblem? = null,
     val sharedFileLimitKiB: Int? = null,
     val pendingHttp: ImportRequest? = null,
-)
+) {
+    /** The import the fields describe. */
+    val request: ImportRequest get() = ImportRequest(link.trim(), name.trim().ifEmpty { null }, rvAgentOf(userAgent), interval)
+}
 
 /**
  * The update interval a new subscription gets unless the page chooses one ([seconds], null until read), and whether
@@ -55,6 +58,24 @@ internal fun rvAddPhase(own: Long?, import: ImportState, lanAsking: Boolean): Rv
     return import.added?.let { RvAddPhase.Done(it, import.degraded) } ?: RvAddPhase.Editing
 }
 
+/**
+ * [rvAddPhase] for the fields as typed: a failure belongs to the request that failed, so it goes once a field no longer
+ * makes that request. A name in use stays until the name changes, a link already added until the link or the User-Agent
+ * does.
+ */
+internal fun subAddPhase(local: SubAddLocal, import: ImportState, lanAsking: Boolean): RvAddPhase {
+    val phase = rvAddPhase(local.own, import, lanAsking)
+    if (phase !is RvAddPhase.Failed) return phase
+    val typed = local.request
+    val failed = import.request
+    val same = when {
+        phase.nameTaken -> typed.providerName == failed?.providerName
+        phase.linkTaken -> typed.url == failed?.url && typed.userAgent == failed.userAgent
+        else -> typed == failed
+    }
+    return if (same) phase else RvAddPhase.Editing
+}
+
 internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boolean, default: SubAddDefault) = RvAddState(
     link = local.link,
     name = local.name,
@@ -63,7 +84,7 @@ internal fun subAddState(local: SubAddLocal, import: ImportState, lanAsking: Boo
     defaultInterval = default.seconds,
     intervalOffered = default.offered,
     clipboardHasLink = local.clipboardHasLink,
-    phase = rvAddPhase(local.own, import, lanAsking),
+    phase = subAddPhase(local, import, lanAsking),
     scanProblem = local.scanProblem,
     sharedFileLimitKiB = local.sharedFileLimitKiB,
     confirmHttp = local.pendingHttp != null,
@@ -123,20 +144,14 @@ internal class SubAddViewModel(
         }
     }
 
-    /**
-     * The fields as typed. A new name leaves behind the import refused for the old one, and so does a new link one refused
-     * as already added; the error goes with it.
-     */
+    /** The fields as typed; the last import's failure shows only while they make the same request ([subAddPhase]). */
     fun edit(state: RvAddState) = local.update {
-        val failed = rvAddPhase(it.own, imports.state.value, lanAsking = false) as? RvAddPhase.Failed
-        val renamed = (state.name != it.name && failed?.nameTaken == true) || (state.link != it.link && failed?.linkTaken == true)
         it.copy(
             link = state.link,
             name = state.name,
             userAgent = state.userAgent,
             interval = state.interval,
             scanProblem = null,
-            own = it.own.takeUnless { renamed },
             pendingHttp = null,
         )
     }
@@ -188,15 +203,14 @@ internal class SubAddViewModel(
     fun retryWithClashMeta() {
         val typed = local.value
         val last = imports.state.value
-        val failed = rvAddPhase(typed.own, last, lanAsking = false) as? RvAddPhase.Failed ?: return
+        val failed = subAddPhase(typed, last, lanAsking = false) as? RvAddPhase.Failed ?: return
         if (!failed.failure.suggestsClash || rvAgentOf(typed.userAgent) == CLASH_META_AGENT) return
         submit(typed.copy(userAgent = CLASH_META_AGENT), consentedUrl = last.request?.url)
     }
 
     private fun submit(typed: SubAddLocal, consentedUrl: String? = null) {
-        val url = typed.link.trim()
-        if (imports.state.value.busy || urlProblem(url) != null || !rvNameValid(typed.name) || !rvAgentValid(typed.userAgent)) return
-        val request = ImportRequest(url, typed.name.trim().ifEmpty { null }, rvAgentOf(typed.userAgent), typed.interval)
+        val request = typed.request
+        if (imports.state.value.busy || urlProblem(request.url) != null || !rvNameValid(typed.name) || !rvAgentValid(typed.userAgent)) return
         local.update { it.copy(userAgent = typed.userAgent) }
         if (needsHttpConsent(request.url) && request.url != consentedUrl) {
             local.update { it.copy(pendingHttp = request) }

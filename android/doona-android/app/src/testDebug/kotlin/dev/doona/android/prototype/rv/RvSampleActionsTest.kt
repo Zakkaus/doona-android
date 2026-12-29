@@ -135,7 +135,7 @@ class RvSampleActionsTest {
         val import = { compose.onAllNodes(hasText(rvText(R.string.rv_add_import)) and hasClickAction()).onLast() }
         tap(import())
         compose.onAllNodes(hasText(rvText(R.string.rv_addnode))).onFirst().assertExists()
-        import().assertIsNotEnabled()
+        import().assert(hasContentDescription(rvText(R.string.rv_a11y_busy)))
         afterTheDelay()
         assertEquals("the sheet has closed", 0, compose.onAllNodes(hasText(rvText(R.string.rv_addnode))).fetchSemanticsNodes().size)
     }

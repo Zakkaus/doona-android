@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.designsystem.rv.LocalRvTesting
+import dev.doona.android.designsystem.rv.LocalRvTestingNodes
 import dev.doona.android.designsystem.rv.RvGlide
 import dev.doona.android.designsystem.rv.RvLatencyChange
 import dev.doona.android.designsystem.rv.RvMotion
@@ -72,7 +73,7 @@ class RvListsMotionTest {
     fun turningAnimationsOffLandsTheStaggeredResultsAtOnce() {
         compose.rvContent(dark = false) {
             CompositionLocalProvider(LocalRvTesting provides testing) {
-                // Far down a list, each result waits several of its fades for its turn.
+                // Far down a list, each result waits for the last turn of the stagger.
                 Column { repeat(ROWS) { RvLatencyChange(LATENCY_MS + it, null, order = it * SPREAD) } }
             }
         }
@@ -82,7 +83,31 @@ class RvListsMotionTest {
         assertTrue("the last rows still wait for their turn", compose.rvTagged(RvPart.BUSY) > 0)
         animationsOff()
         compose.mainClock.advanceTimeBy(RvMotion.FADE_MS.toLong())
-        assertEquals("every result has landed, long before the last one's turn", 0, compose.rvTagged(RvPart.BUSY))
+        assertEquals("every result has landed", 0, compose.rvTagged(RvPart.BUSY))
+    }
+
+    /** Row 500 of a list: tested alone it lands at once; tested with every node it waits the last turn of the stagger, not the rows above it. */
+    @Test
+    fun aRowFarDownTheListLandsWithTheFirstOnes() {
+        compose.rvContent(dark = false) {
+            Column {
+                CompositionLocalProvider(LocalRvTestingNodes provides if (testing) setOf(ALONE) else emptySet()) {
+                    RvLatencyChange(ALONE_MS, null, order = FAR, node = ALONE)
+                }
+                CompositionLocalProvider(LocalRvTesting provides testing) { RvLatencyChange(LATENCY_MS, null, order = FAR) }
+            }
+        }
+        assertEquals("both rows show their test", 2, compose.rvTagged(RvPart.BUSY))
+        compose.mainClock.autoAdvance = false
+        compose.rvChange { testing = false }
+        val turn = RvMotion.STAGGER_ROWS.toLong() * RvMotion.STAGGER_MS
+        compose.mainClock.advanceTimeBy(turn / 2)
+        // The bars fade out as the results come in, so the figures tell: the row tested alone has its own, the other none yet.
+        assertEquals("the row tested alone has landed", 1, results(ALONE_MS))
+        assertEquals("the row of the whole test still waits", 0, results(LATENCY_MS))
+        compose.mainClock.advanceTimeBy(turn + 2L * RvMotion.FADE_MS)
+        assertEquals("both results have landed", 0, compose.rvTagged(RvPart.BUSY))
+        assertEquals("the last row's too", 1, results(LATENCY_MS))
     }
 
     @Test
@@ -173,12 +198,18 @@ class RvListsMotionTest {
         scale.factor = 0f
     }
 
+    /** How many rows show [ms] as their result: the merged tree, where the room a busy bar holds for it has no words. */
+    private fun results(ms: Int) = compose.rvCount("$ms 毫秒")
+
     private fun rows() = RvData.nodes.sumOf { compose.rvCount(it.name, unmerged = true) }
 
     private companion object {
         const val ROWS = 8
         const val SPREAD = 10
+        const val FAR = 500
+        const val ALONE = "alone"
         const val LATENCY_MS = 40
+        const val ALONE_MS = 75
         const val TOP = 4
         const val QUERY = "香港"
         const val CROP_DP = 640

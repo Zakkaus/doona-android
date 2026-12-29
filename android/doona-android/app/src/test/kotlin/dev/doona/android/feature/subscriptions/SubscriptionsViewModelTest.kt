@@ -1,10 +1,13 @@
 package dev.doona.android.feature.subscriptions
 
+import dev.doona.android.R
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.engine.SubscriptionFetchStage
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeResponse
 import dev.doona.android.honk.ProviderList
 import dev.doona.android.honk.nativeJson
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +36,7 @@ import org.junit.Test
 /** 訂閱 on honk's RV sample profile ([HonkFixtures.rvSample]). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubscriptionsViewModelTest {
-    private val honk = HonkFixtures.rvSample()
+    private val honk = HonkFixtures.rvSample().apply { on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample")) }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -198,6 +201,44 @@ class SubscriptionsViewModelTest {
         list().updateAll()
         advanceUntilIdle()
         assertEquals(listOf("/api/v1/providers/s1/refresh", "/api/v1/providers/s2/refresh"), honk.calls.filter { it.method == "POST" }.map { it.path })
+    }
+
+    @Test
+    fun `update all shows what the first update brought before the next one runs`() = runTest {
+        refreshes("s1", "provider-refresh-s1")
+        refreshes("s2", "provider-refresh-s1")
+        // Only the refresh itself brings the 40: the list still reads 32.
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-s1").replaceFirst("\"node_count\": 32", "\"node_count\": 40"))
+        lateinit var vm: SubscriptionsViewModel
+        var shown = 0
+        val api = object : NativeApi by honk {
+            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+                if (path == "/api/v1/providers/s2/refresh") shown = vm.uiState.value.page.subscriptions.first().nodes
+                return honk.call(method, path, body, headers)
+            }
+        }
+        vm = SubscriptionsViewModel(api, clock = { NOW }, io = StandardTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.load()
+        advanceUntilIdle()
+        vm.updateAll()
+        advanceUntilIdle()
+        assertEquals(40, shown)
+    }
+
+    @Test
+    fun `a subscription in an included file, or in one not read, is not deleted`() = runTest {
+        val included = """{"id":"source-feeds","path":"feeds.dae","kind":"include","content_sha256":"f1","content":"","writable":true,"line_count":1,"loaded_at":"2026-11-22T06:00:00Z"}"""
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replaceFirst("\"sources\": [", "\"sources\": [$included,"))
+        honk.on("GET", "/api/v1/providers", 200, HonkFixtures.body("providers/rv-sample").replaceFirst(Regex(""""source_id":"source-main","content_sha256":"\w+""""), """"source_id":"source-feeds","content_sha256":"f1""""))
+        val vm = list()
+        assertEquals(listOf(R.string.rv_sub_delete_included, null), vm.uiState.value.page.subscriptions.map { it.deleteHeld })
+        vm.confirmDelete("s1")
+        honk.on("GET", "/api/v1/config", 503, HonkFixtures.body("errors/temporarily-unavailable"))
+        val unread = list()
+        assertEquals(List(2) { R.string.rv_sub_delete_unknown }, unread.uiState.value.page.subscriptions.map { it.deleteHeld })
+        unread.confirmDelete("s2")
+        assertTrue(honk.calls.none { it.method == "DELETE" })
     }
 
     @Test

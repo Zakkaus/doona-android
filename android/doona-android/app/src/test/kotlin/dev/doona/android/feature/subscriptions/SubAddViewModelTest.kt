@@ -268,6 +268,47 @@ class SubAddViewModelTest {
     }
 
     @Test
+    fun `a corrected link another subscription has leaves the failed one in place`() = runTest {
+        val taken = "https://sub.other.example/sub"
+        val created = honk.provide()
+        val other = JsonObject(created + mapOf("id" to JsonPrimitive("s1"), "name" to JsonPrimitive("Other"), "url_redacted" to JsonPrimitive(taken)))
+        honk.on("GET", "/api/v1/providers", 200, """{"providers":[$created,$other],"next_cursor":null}""")
+        honk.on("POST", "/api/v1/providers/s9/refresh", 503, HonkFixtures.body("errors/temporarily-unavailable"))
+        val vm = page()
+        vm.edit(vm.uiState.value.copy(link = LINK, name = "Harbor"))
+        vm.import()
+        advanceUntilIdle()
+        honk.on("POST", "/api/v1/providers", 422, CONFLICT)
+        vm.type(taken)
+        vm.import()
+        advanceUntilIdle()
+        assertEquals("honk itself is asked", taken, sent("url"))
+        assertTrue(honk.calls.none { it.method == "DELETE" })
+        assertTrue((vm.uiState.value.phase as RvAddPhase.Failed).linkTaken)
+    }
+
+    @Test
+    fun `a failure goes once a field changes, and its retry with it`() = runTest {
+        val created = honk.provide()
+        val refused = Json.parseToJsonElement("""{"code":"fetch_failed","message":"refused","details":{"stage":"http_status_rejected","http_status":403}}""")
+        honk.on("GET", "/api/v1/providers", 200, """{"providers":[${JsonObject(created + ("last_error" to refused))}],"next_cursor":null}""")
+        honk.on("GET", "/api/v1/operations/op-refresh", 200, HonkFixtures.body("operations/provider-refresh-failed"))
+        val vm = page()
+        vm.type()
+        vm.import()
+        advanceUntilIdle()
+        val failed = vm.uiState.value.phase
+        assertEquals(RvAddPhase.Failed(RvAddFailure.Refused(403), "s9"), failed)
+        vm.type("https://sub.example/other")
+        assertEquals(RvAddPhase.Editing, vm.uiState.value.phase)
+        vm.retryWithClashMeta()
+        advanceUntilIdle()
+        assertTrue(adds().size == 1 && honk.calls.none { it.method == "PATCH" || it.method == "DELETE" })
+        vm.type()
+        assertEquals(failed, vm.uiState.value.phase)
+    }
+
+    @Test
     fun `the refusals honk gives an add show their reasons and keep what was typed`() = runTest {
         honk.on("GET", "/api/v1/providers", 200, """{"providers":[],"next_cursor":null}""")
         val answers = listOf(
@@ -332,11 +373,13 @@ class SubAddViewModelTest {
     fun `a corrected link can reuse the name of its failed provider`() = runTest {
         for (name in listOf(null, "Harbor")) {
             val catalog = ProvidersHonk()
+            val writes = mutableListOf<String>()
             val api = object : NativeApi by catalog {
                 override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse =
                     if (method == "GET" && path == "/api/v1/operations/op-p1") {
                         NativeResponse(200, HonkFixtures.body("operations/provider-refresh-failed").replace("op-refresh", "op-p1"))
                     } else {
+                        if (method != "GET") writes += "$method $path"
                         catalog.call(method, path, body, headers)
                     }
             }
@@ -351,6 +394,11 @@ class SubAddViewModelTest {
             testScheduler.runCurrent()
             assertEquals(name ?: "sub.example", imports.state.value.added?.name)
             assertEquals(JsonPrimitive(corrected), catalog.providers.values.single()["url_redacted"])
+            assertEquals(
+                "the failed one is deleted once honk has the new one",
+                listOf("POST /api/v1/providers", "DELETE /api/v1/providers/p1", "PATCH /api/v1/x-honk/providers/p2", "POST /api/v1/providers/p2/refresh"),
+                writes.drop(2),
+            )
         }
     }
 

@@ -192,7 +192,8 @@ internal fun String.daeQuoted(): String = when {
     else -> "'$this'"
 }
 
-private fun String.unquoted(): String = if (length >= 2 && first() in QUOTES && last() == first()) substring(1, length - 1) else this
+/** [this] without the quotes around it, if any. */
+internal fun String.unquoted(): String = if (length >= 2 && first() in QUOTES && last() == first()) substring(1, length - 1) else this
 
 private val QUOTES = setOf('\'', '"')
 

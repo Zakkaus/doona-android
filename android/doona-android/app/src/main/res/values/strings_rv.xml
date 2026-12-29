@@ -4,6 +4,8 @@
     <string name="rv_connect">Connect</string>
     <string name="rv_disconnect">Disconnect</string>
     <string name="rv_test_latency">Test latency</string>
+    <!-- Under the main node page's title while 測試延遲 is off: the nodes are not read yet. -->
+    <string name="rv_test_latency_unread">Testing starts once the nodes are read</string>
     <string name="rv_more">More</string>
     <string name="rv_action_mode">Mode</string>
     <string name="rv_action_latency">Latency</string>

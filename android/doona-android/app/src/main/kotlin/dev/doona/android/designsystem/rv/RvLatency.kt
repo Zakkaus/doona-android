@@ -88,8 +88,8 @@ internal val LocalRvTestingNodes = compositionLocalOf { emptySet<String>() }
  * A node's latency as a trailing value (19 sp semibold, as [RvLatencyText] writes it) over its change since the test
  * before ([RvDelta], 17 sp). While a test runs ([LocalRvTesting], or one of [node]'s own in [LocalRvTestingNodes]) a busy
  * bar stands in for both, at the end of the room they take: the row's text keeps its width and its lines through the
- * test. When the test ends the result fades in [order] × [RvMotion.STAGGER_MS] after the list's first, so the results run
- * down the list, and any later change cross-fades.
+ * test. When the test ends the result fades in, after a test of every node in its turn by [order] ([rvLatencyWaiting]),
+ * and any later change cross-fades.
  */
 @Composable
 internal fun RvLatencyChange(latencyMs: Int?, changeMs: Int?, timedOut: Boolean = false, order: Int = 0, node: String? = null) {
@@ -105,18 +105,23 @@ internal fun RvLatencyChange(latencyMs: Int?, changeMs: Int?, timedOut: Boolean 
 
 /**
  * Whether [node]'s row still shows its test: from the test's start ([LocalRvTesting], or [node] in [LocalRvTestingNodes])
- * until [order] × [RvMotion.STAGGER_MS] after its end, so the results run down the list. Animations turned off mid-wait,
- * the result lands at once.
+ * until its end. After a test of every node a result waits [order] × [RvMotion.STAGGER_MS] more, so the first
+ * [RvMotion.STAGGER_ROWS] run down the list and the rest land together; a node tested alone, or animations turned off
+ * mid-wait, lands at once.
  */
 @Composable
 internal fun rvLatencyWaiting(order: Int, node: String?): Boolean {
     val motion = Rv.motion
-    val testing = LocalRvTesting.current || node in LocalRvTestingNodes.current
+    val all = LocalRvTesting.current
+    val testing = all || node in LocalRvTestingNodes.current
     var waiting by remember { mutableStateOf(testing) }
+    // Whether the test it shows is one of every node: a node tested alone has no other result to come after.
+    var staggers by remember { mutableStateOf(all) }
     // Only while what it shows lags the test: a row at rest launches nothing, and a list has one per row.
     if (waiting != testing) {
         LaunchedEffect(testing, motion.instant) {
-            if (!testing && !motion.instant) delay(order.toLong() * RvMotion.STAGGER_MS)
+            if (testing) staggers = all
+            if (!testing && staggers && !motion.instant) delay(order.coerceAtMost(RvMotion.STAGGER_ROWS).toLong() * RvMotion.STAGGER_MS)
             waiting = testing
         }
     }

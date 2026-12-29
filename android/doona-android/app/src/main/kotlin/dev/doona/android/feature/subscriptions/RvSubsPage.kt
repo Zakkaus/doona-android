@@ -102,7 +102,8 @@ internal class RvSubsActions(
  * subscription cards once they are loaded, as the list's last row while [extraShown] (leaving, it draws what it last
  * showed); [extraKeepsPage] keeps the page for it when there is no subscription (nodes
  * added by hand), with nothing to update. [banner] (what the last add or node delete did) takes the banner's place first.
- * With [removable] each subscription's row ends with the remove control, which asks in the same sheet; 新增 stays
+ * With [removable] each subscription's row ends with the remove control (its place empty for one declared in an included
+ * file, whose 刪除 says why), which asks in the same sheet; 新增 stays
  * the bottom button (owner, q-add-primary 2026-11-26).
  */
 @Composable
@@ -146,7 +147,7 @@ internal fun RvSubsPage(
             Box(Modifier.rvYields(empty)) {
                 RvSkeletonCards(loading, { SubsSkeleton(state.subscriptions) }) {
                     RvItems(rows, { if (it is RvSubscription) it.id else EXTRA }, RvSpace.cardGap) { row ->
-                        if (row is RvSubscription) SubscriptionCard(row, actions, state.nowEpochMs, if (removable) RvRowRemove { actions.delete(row.id) } else null) else extra?.invoke()
+                        if (row is RvSubscription) SubscriptionCard(row, actions, state.nowEpochMs, if (removable) RvRowRemove({ actions.delete(row.id) }.takeIf { row.deleteHeld == null }) else null) else extra?.invoke()
                     }
                 }
             }
@@ -257,7 +258,7 @@ internal fun rvAgentFailedBanner(code: ErrorCode, onRetry: () -> Unit) = RvNotic
  */
 @Composable
 private fun SubscriptionCard(sub: RvSubscription, actions: RvSubsActions, nowEpochMs: Long, remove: RvRowRemove?) {
-    val menu = rvSubscriptionMenu(onUpdate = { actions.update(sub.id) }, onEdit = { actions.open(sub.id) }, onDelete = { actions.delete(sub.id) })
+    val menu = rvSubscriptionMenu(onUpdate = { actions.update(sub.id) }, onEdit = { actions.open(sub.id) }, onDelete = { actions.delete(sub.id) }, deleteHeld = sub.deleteHeld)
     val updating = sub.id in LocalRvUpdating.current
     RvCard {
         RvLongPressMenu(menu, onClick = { actions.open(sub.id) }) { press ->
@@ -340,10 +341,21 @@ internal fun rvNodesUpdated(sub: RvSubscription): String {
     return stringResource(R.string.rv_subs_nodes_updated, nodes, rememberRvFormat().time(at))
 }
 
-/** A subscription's menu: 更新, 編輯, then 刪除 set apart, its glyph in the error hue. */
+/**
+ * A subscription's menu: 更新, 編輯, then 刪除 set apart, its glyph in the error hue, held with its reason under it while
+ * [deleteHeld] has one ([RvSubscription.deleteHeld]).
+ */
 @Composable
-internal fun rvSubscriptionMenu(onUpdate: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit): List<RvMenuItem> = listOf(
+internal fun rvSubscriptionMenu(onUpdate: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, deleteHeld: Int? = null): List<RvMenuItem> = listOf(
     RvMenuItem(stringResource(R.string.rv_menu_update), R.drawable.rv_stats_ic_sync, onClick = onUpdate),
     RvMenuItem(stringResource(R.string.rv_menu_edit), R.drawable.rv_sym_edit, onClick = onEdit),
-    RvMenuItem(stringResource(R.string.rv_menu_delete), R.drawable.rv_sym_delete, destructive = true, separated = true, onClick = onDelete),
+    RvMenuItem(
+        stringResource(R.string.rv_menu_delete),
+        R.drawable.rv_sym_delete,
+        destructive = true,
+        separated = true,
+        enabled = deleteHeld == null,
+        reason = deleteHeld?.let { stringResource(it) },
+        onClick = onDelete,
+    ),
 )

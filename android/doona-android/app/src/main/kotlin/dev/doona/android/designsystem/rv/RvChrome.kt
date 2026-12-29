@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
@@ -345,20 +346,21 @@ private fun RvKeyboardBack(search: SearchKey, onClose: (() -> Unit)?) {
 /**
  * A top bar's round action (活動's 統計 and 訂閱): a 44 dp glass disc with the soft shadow and, in dark, its rim, in a 48 dp
  * target, with a disc's press ([rvDiscPress]); [label] is for the screen reader. While [busy] (策略's 更新 while the
- * subscriptions update) the glyph fades through to [RvBusy], as a hero action's does.
+ * subscriptions update) the glyph fades through to [RvBusy], as a hero action's does. Not [enabled], its glyph fades and
+ * it takes no press; the page says why.
  */
 @Composable
-internal fun RvGlassButton(glass: RvGlass, @DrawableRes icon: Int, label: String, onClick: () -> Unit, busy: Boolean = false) {
+internal fun RvGlassButton(glass: RvGlass, @DrawableRes icon: Int, label: String, onClick: () -> Unit, busy: Boolean = false, enabled: Boolean = true) {
     Box(
         Modifier
             .minimumInteractiveComponentSize()
-            .rvDiscPress(Modifier.size(RvChrome.control).rvControl(glass, CircleShape), onClick)
+            .rvDiscPress(Modifier.size(RvChrome.control).rvControl(glass, CircleShape), onClick, enabled)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         RvFadeThrough(busy, "busy") { working ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (working) RvBusy(Modifier.width(RvChrome.controlGlyph)) else RvGlyph(icon, RvChrome.controlGlyph, Rv.colors.text)
+                if (working) RvBusy(Modifier.width(RvChrome.controlGlyph)) else RvGlyph(icon, RvChrome.controlGlyph, Rv.colors.text, if (enabled) Modifier else Modifier.alpha(RvAlpha.DISABLED))
             }
         }
     }

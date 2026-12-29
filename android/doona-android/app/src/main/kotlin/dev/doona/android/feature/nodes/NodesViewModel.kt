@@ -21,13 +21,16 @@ import dev.doona.android.feature.model.byNode
 import dev.doona.android.feature.policies.memberFor
 import dev.doona.android.feature.qr.RvShownLink
 import dev.doona.android.feature.subscriptions.REFRESH_POLL_MS
+import dev.doona.android.feature.subscriptions.declares
 import dev.doona.android.feature.subscriptions.refreshOrJoin
 import dev.doona.android.honk.Group
 import dev.doona.android.honk.HealthObservation
+import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkModePin
 import dev.doona.android.honk.HonkRuntimeMode
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
+import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeProbes
 import dev.doona.android.honk.NativeRouting
 import dev.doona.android.honk.NativeRuntime
@@ -46,6 +49,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -77,6 +82,12 @@ class NodesViewModel internal constructor(
     private var reading: Job? = null
     private var watching: Job? = null
 
+    /** honk's configuration files, read again once a subscription is declared in none of them. */
+    @Volatile private var files: HonkConfig? = null
+
+    /** The share link on its way to 顯示 QR 碼's sheet. */
+    private var sharing: Job? = null
+
     /** The subscriptions whose update was asked here, which [NodesHaptics] follows. */
     internal val asked: StateFlow<Set<String>> = updating
 
@@ -102,6 +113,9 @@ class NodesViewModel internal constructor(
 
     /** Whether the last share link asked for was for 顯示 QR 碼 rather than the clipboard, so 重試 does the same. */
     private var lastShareShown = false
+
+    /** The picker or page the last 顯示 QR 碼 was asked from, until that page is left. */
+    private var qrPage: String? = null
     private val shownLink = MutableStateFlow<RvShownLink?>(null)
 
     /** The share link 顯示 QR 碼's sheet draws, while it is open; never saved or logged. */
@@ -113,6 +127,9 @@ class NodesViewModel internal constructor(
      */
     private var lastPick: Pick? = null
     private val pending = MutableStateFlow<Pick?>(null)
+
+    /** Picks reach honk one after another, in the order they were made, so honk ends on the last one, which the pages show. */
+    private val switching = Mutex()
 
     private class Pick(val nodeId: String, val network: SelectionNetwork, val member: String, val global: Boolean) {
         /** A Global pick whose picker or search has closed: its failure is not kept. */
@@ -200,7 +217,9 @@ class NodesViewModel internal constructor(
         val answer = runCatching { NativeRuntime(api).mode() }
         val mode = answer.getOrNull()
         val global = mode?.engineMode == Mode.Global
-        val state = nodesState(nodes, providers, mainGroup(groups, NativeRouting(api).rules()), places, tested, groups.associateBy { it.id })
+        // Without the files 刪除 is held.
+        if (!files.declares(providers)) files = runCatching { NativeConfig(api).config() }.getOrNull()
+        val state = nodesState(nodes, providers, mainGroup(groups, NativeRouting(api).rules()), places, tested, groups.associateBy { it.id }, files)
             .copy(global = global, pin = mode?.target?.id.takeIf { global })
         val scoring = groups.filter { it.policy.kind == PolicyKind.Score }
         val marks = scoring.takeIf { it.isNotEmpty() }?.let {
@@ -244,20 +263,25 @@ class NodesViewModel internal constructor(
         viewModelScope.launch {
             var stale = false
             val done = attempt(NodesAction.Select) {
-                withContext(io) {
-                    if (global) {
-                        stale = !pinGlobal(HonkModePin(if (nodeId in groups) "group" else "node", nodeId))
-                    } else if (main != null) {
-                        after.switch(RouteSwitch.Member(main, member, network, groups[main])) { catalog.select(main, member, network) }
+                switching.withLock {
+                    withContext(io) {
+                        if (global) {
+                            stale = !pinGlobal(HonkModePin(if (nodeId in groups) "group" else "node", nodeId))
+                        } else if (main != null) {
+                            after.switch(RouteSwitch.Member(main, member, network, groups[main])) { catalog.select(main, member, network) }
+                        }
                     }
                 }
             }
-            // A pick a later one superseded does not close the page while the later one is still switching.
-            if (done && lastPick === pick) {
-                lastPick = null
+            if (done) {
+                // A pick a later one superseded does not close the page while the later one is still switching.
+                val last = lastPick === pick
+                if (last) lastPick = null
                 load()
-                if (!stale) onPicked()
-                reading?.join()
+                if (last) {
+                    if (!stale) onPicked()
+                    reading?.join()
+                }
             }
             dropEnded(pick)
             if (global) writingGlobal.value = false
@@ -298,7 +322,7 @@ class NodesViewModel internal constructor(
      * Probes every group's nodes, then every node in no group on its own; the rows show the test running until honk has recorded
      * the results. The read after it shows each node's own result ([byNode]). Nodes Android's local network refusal
      * failed are tested again once access is allowed ([retested]); refused, the test fails with [ErrorCode.LocalNetwork]
-     * and its results still show.
+     * and its results still show. Does nothing before the first read, while the pages' 測試延遲 is off.
      */
     fun test() = probe(null)
 
@@ -307,15 +331,15 @@ class NodesViewModel internal constructor(
 
     private fun probe(nodeId: String?) {
         if (running.value != null) return
+        val known = read.value
+        if (nodeId == null && known == null) return
         lastTest = nodeId
         running.value = nodeId?.let(::setOf).orEmpty()
-        val groups = read.value?.groups.orEmpty()
-        val nodes = read.value?.nodes.orEmpty()
         viewModelScope.launch {
             try {
                 var tested = emptyMap<String, HealthObservation>()
                 attempt(NodesAction.Test) {
-                    val results = withContext(io) { if (nodeId != null) probes.node(nodeId) else probes.groups(groups, nodes) }
+                    val results = withContext(io) { if (nodeId != null) probes.node(nodeId) else probes.groups(known?.groups.orEmpty(), known?.nodes.orEmpty()) }
                     val probed = localNetwork.retested(results, catalog, probes, io)
                     tested = probed.results.byNode()
                     if (probed.refused) throw EngineException(ErrorCode.LocalNetwork)
@@ -340,8 +364,9 @@ class NodesViewModel internal constructor(
         }
     }
 
-    /** Deletes provider [id], once its row's sheet has asked. */
+    /** Deletes provider [id], once its row's sheet has asked; nothing is sent while its 刪除 is held. */
     fun remove(id: String) {
+        if (read.value?.state?.subscriptions?.firstOrNull { it.id == id }?.deleteHeld != null) return
         viewModelScope.launch {
             if (attempt(NodesAction.Remove, providerId = id) { withContext(io) { catalog.removeProvider(id) } }) load()
         }
@@ -357,17 +382,28 @@ class NodesViewModel internal constructor(
         viewModelScope.launch { attempt(NodesAction.Share) { put(withContext(io) { catalog.shareLink(id) }) } }
     }
 
-    /** As [copyLink], for 顯示 QR 碼: the link goes to its sheet ([shown]), with the node's name; a failure is the same banner. */
-    fun showQr(id: String) {
+    /** As [copyLink], for 顯示 QR 碼 on [page]: the link goes to its sheet ([shown]), with the node's name; a failure is the same banner. */
+    fun showQr(id: String, page: String) {
         lastShare = id
         lastShareShown = true
+        qrPage = page
         val name = read.value?.state?.node(id)?.name.orEmpty()
-        viewModelScope.launch { attempt(NodesAction.Share) { shownLink.value = RvShownLink(name, withContext(io) { catalog.shareLink(id) }) } }
+        sharing?.cancel()
+        sharing = viewModelScope.launch { attempt(NodesAction.Share) { shownLink.value = RvShownLink(name, withContext(io) { catalog.shareLink(id) }) } }
     }
 
-    /** Closes 顯示 QR 碼's sheet; the link goes with it. */
+    /** Closes 顯示 QR 碼's sheet; the link goes with it, and one still on its way is dropped. */
     fun closeQr() {
+        sharing?.cancel()
         shownLink.value = null
+    }
+
+    /** [closeQr], with the failure and its 重試, once the page the QR code was asked from is [left]. */
+    internal fun leaveQr(left: (String) -> Boolean) {
+        if (qrPage?.let(left) != true) return
+        qrPage = null
+        closeQr()
+        if (lastShareShown) failure.update { last -> last?.takeUnless { it.action == NodesAction.Share } }
     }
 
     /**
@@ -382,7 +418,7 @@ class NodesViewModel internal constructor(
             NodesAction.Read -> load()
             NodesAction.Update -> failed.providerId?.let(::update)
             NodesAction.Remove -> failed.providerId?.let(::remove)
-            NodesAction.Share -> lastShare?.let { if (lastShareShown) showQr(it) else copyLink(it, put) }
+            NodesAction.Share -> lastShare?.let { id -> if (lastShareShown) qrPage?.let { showQr(id, it) } else copyLink(id, put) }
         }
     }
 

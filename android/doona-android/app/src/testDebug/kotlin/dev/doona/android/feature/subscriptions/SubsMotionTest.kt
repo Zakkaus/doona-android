@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -80,6 +81,25 @@ class SubsMotionTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals("until it has gone", 0, compose.rvCount(LINK))
+    }
+
+    @Test
+    fun aChainBeingAddedIsBusyAndHoldsItsTabsAndHops() {
+        var taps = 0
+        val nodes = RvData.nodes.take(2)
+        val sheet = RvAddNodeSheet(chain = true, name = CHAIN, hops = nodes.map { it.id }, adding = true)
+        compose.rvContent(dark = false) { RvAddNodeSheet(sheet, RvInlineActions(confirmAdd = { taps++ }, hop = { taps++ }), hopNodes = nodes) }
+        compose.onNode(hasText(LINK_ROW)).assertIsNotEnabled()
+        compose.onNode(hasText(nodes.first().name)).performClick()
+        compose.onNode(hasText(IMPORT) and hasClickAction()).assertIsEnabled().performClick()
+        assertEquals("no hop changed and no second add", 0, taps)
+        assertEquals("the pinned hint says so", 1, compose.rvCount(IMPORTING))
+    }
+
+    @Test
+    fun aLinkBeingAddedSaysSoOverItsButtons() {
+        compose.rvContent(dark = false) { RvAddNodeSheet(RvAddNodeSheet(text = LINK, adding = true), RvInlineActions()) }
+        assertEquals(1, compose.rvCount(IMPORTING))
     }
 
     @Test

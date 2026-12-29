@@ -12,6 +12,44 @@ internal fun daeJoined(text: String, joins: List<Pair<HonkSpan, List<String>>>):
     // From the bottom up: each adds lines, which would move the spans below it.
     joins.sortedByDescending { it.first.startLine }.fold(text) { current, (span, names) -> daeGroup(current, span)?.withNodes(names) ?: current }
 
+/**
+ * The first group of [text] with a `subtag(…)` filter, negated or not, that names a subscription [name] but not one
+ * named [renamed]; null for none.
+ */
+internal fun daeSubtagUser(text: String, name: String, renamed: String): String? {
+    // Each brace ends its line, so that a block written on a single line reads as any other.
+    val lines = text.lines().flatMap { line ->
+        val code = daeCode(line)
+        val braces = daeBraces(code)
+        code.indices.joinToString("") {
+            if (braces[it] == '{') {
+                "{\n"
+            } else if (braces[it] == '}') {
+                "\n}\n"
+            } else {
+                code[it].toString()
+            }
+        }.lines()
+    }
+    return daeChildren(lines.joinToString("\n"), "group").firstOrNull { (_, at) ->
+        lines.slice(at).flatMap { SUBTAG.findAll(daeCode(it)) }.any { filter -> filter.groupValues[1].let { it.takes(name) && !it.takes(renamed) } }
+    }?.first?.unquoted()
+}
+
+/** Whether one of these `subtag` arguments takes [name]: the name itself, a `keyword:` in it or a `regex:` found in it. */
+private fun String.takes(name: String): Boolean = SUBTAG_ARGUMENT.findAll(this).any { argument ->
+    val (kind, written) = argument.destructured
+    val value = written.trim().unquoted()
+    when (kind) {
+        "keyword:" -> value in name
+        "regex:" -> runCatching { Regex(value).containsMatchIn(name) }.getOrDefault(false)
+        else -> value == name
+    }
+}
+
+private val SUBTAG = Regex("""\bsubtag\(((?:'[^']*'|"[^"]*"|[^'")])*)\)""")
+private val SUBTAG_ARGUMENT = Regex("""\s*(keyword:|regex:)?\s*('[^']*'|"[^"]*"|[^,'"\s][^,'"]*)""")
+
 /** One group's block: its body's [lines][body], between the line that opens it and the one that closes it. */
 internal class DaeGroup internal constructor(private val lines: List<String>, private val body: IntRange) {
     private val filters = body.filter { daeCode(lines[it]).let { code -> code.startsWith("filter") && code.drop(FILTER.length).trimStart().startsWith(":") } }

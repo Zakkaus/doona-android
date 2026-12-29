@@ -545,6 +545,8 @@ class NodesRouteTest {
             page = it
             compose.waitForIdle()
             compose.onNodeWithText("Add subscription").assertDoesNotExist()
+            if (it == 1) compose.onNodeWithContentDescription("Test latency").assertIsNotEnabled()
+            if (it == 1) compose.onNodeWithText("Testing starts once the nodes are read").assertExists()
         }
         io.release()
         compose.waitForIdle()

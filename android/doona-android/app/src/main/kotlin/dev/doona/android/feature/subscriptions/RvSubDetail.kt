@@ -51,7 +51,7 @@ import dev.doona.android.feature.settings.rvIntervalLabel
 
 /**
  * A subscription's page: which sheet is open, if any, the name or User-Agent being typed into it or the download [route], the code of the last rename the core refused ([renameFailed], why
- * under the field until the name changes), and the last update, User-Agent, interval, route or delete it refused
+ * under the field until the name changes; [renameUser] is the group whose filter held it), and the last update, User-Agent, interval, route or delete it refused
  * ([failed], a banner saying why over the page until the next try).
  */
 @Immutable
@@ -62,6 +62,7 @@ internal data class RvSubDetailState(
     val renameFailed: ErrorCode? = null,
     val failed: RvSubDetailFailure? = null,
     val route: String? = null,
+    val renameUser: String? = null,
 )
 
 /** What the core refused on a subscription's page, with its [code] for why; 重試 asks for the same again. */
@@ -101,7 +102,7 @@ internal const val ROUTE_DIRECT = "direct"
  * chosen; 儲存 sends a changed one. [cleared] says honk dropped the nodes after an edit,
  * with 立即更新. 訂閱 with the name
  * (重新命名 in a sheet with a field) and the link's host, which copies the link through [onCopyLink] when set; then 刪除訂閱 alone in its card, its glyph in the error hue,
- * asking in the confirm sheet. 立即更新 floats at the bottom, busy where it stands while [updating] (decision 2026-11-30), so no second update is sent. A saved name goes to [onRename], a confirmed delete to [onDelete].
+ * asking in the confirm sheet, or held with where to delete it for a subscription declared in an included file. 立即更新 floats at the bottom, busy where it stands while [updating] (decision 2026-11-30), so no second update is sent. A saved name goes to [onRename], a confirmed delete to [onDelete].
  * Before [sub] is read the page is its title over a stat row's skeleton, and the page fades in over it; a failed read
  * shows [readFailure] alone.
  */
@@ -164,7 +165,7 @@ internal fun RvSubDetail(
         onConfirm = rename,
         onDismiss = close,
         confirmEnabled = canRename,
-    ) { RvRenameField(state.name, state.renameFailed, onDone = rename.takeIf { canRename }) { onChange(state.copy(name = it, renameFailed = null)) } }
+    ) { RvRenameField(state.name, state.renameFailed, state.renameUser, onDone = rename.takeIf { canRename }) { onChange(state.copy(name = it, renameFailed = null, renameUser = null)) } }
     RvConfirmSheet(
         visible = state.sheet == RvSubSheet.UserAgent,
         title = stringResource(R.string.rv_sub_user_agent),
@@ -254,7 +255,8 @@ private fun SubDetailBody(
             RvRow({ RvIconDisc(R.drawable.rv_sym_link) }, stringResource(R.string.rv_sub_link), sub.host, onClick = onCopyLink?.takeIf { sub.host.isNotEmpty() }, subtitleKeepWords = false)
         }
         RvCard {
-            RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_sub_delete), null, onClick = { onChange(state.copy(sheet = RvSubSheet.Delete)) })
+            val held = sub.deleteHeld?.let { stringResource(it) }
+            RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_sub_delete), held, onClick = { onChange(state.copy(sheet = RvSubSheet.Delete)) }, enabled = held == null)
         }
     }
 }
@@ -299,13 +301,15 @@ internal fun rvIntervalFailedBanner(code: ErrorCode, retry: () -> Unit) = RvNoti
 
 /**
  * The rename sheet's field: the sheet's title names it, so it has no label of its own (Addendum 3). A name the core
- * would refuse shows the inline error, as does a rename the core refused ([failed], saying why). Done on the keyboard
+ * would refuse shows the inline error, as does a rename the core refused ([failed], saying why) and one not sent because
+ * the filter of the group [user] names the subscription. Done on the keyboard
  * runs [onDone] while there is one (a name the sheet can save), felt as the sheet's 儲存 is (RvInputContent).
  */
 @Composable
-internal fun RvRenameField(name: String, failed: ErrorCode? = null, onDone: (() -> Unit)? = null, onName: (String) -> Unit) {
+internal fun RvRenameField(name: String, failed: ErrorCode? = null, user: String? = null, onDone: (() -> Unit)? = null, onName: (String) -> Unit) {
     val error = when {
         !rvNameValid(name) -> stringResource(R.string.rv_sub_name_invalid)
+        user != null -> stringResource(R.string.rv_sub_rename_in_use, user)
         failed != null -> rvReasonLine(failed, stringResource(R.string.rv_sub_rename_failed_reason))
         else -> null
     }

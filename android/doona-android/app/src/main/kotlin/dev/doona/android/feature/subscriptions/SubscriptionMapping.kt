@@ -1,11 +1,13 @@
 package dev.doona.android.feature.subscriptions
 
+import dev.doona.android.R
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.engine.SubscriptionFetchStage
 import dev.doona.android.feature.model.RvSubFormat
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.model.protocolName
+import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.epochMs
 import dev.doona.android.honk.errorCode
@@ -15,8 +17,10 @@ import dev.doona.android.honk.fetchDetails
  * Used is known only when honk received both upload and download in the `subscription-userinfo` header. The format is
  * that of the last body honk accepted, and [RvSubscription.userAgent] the one honk fetches with, its default included.
  * The link is reduced to its host: `url_redacted` masks only honk's listener secrets, and the rest of a link carries its token.
+ * [RvSubscription.deleteHeld] is null only when [files], honk's configuration files as read with the provider, say the
+ * main one declares it.
  */
-internal fun rvSubscription(provider: Provider): RvSubscription = RvSubscription(
+internal fun rvSubscription(provider: Provider, files: HonkConfig? = null): RvSubscription = RvSubscription(
     id = provider.id,
     name = provider.name,
     nodes = provider.nodeCount,
@@ -29,7 +33,16 @@ internal fun rvSubscription(provider: Provider): RvSubscription = RvSubscription
     userAgent = provider.userAgent,
     lastFetchError = provider.lastError?.errorCode(),
     lastFetchDetails = provider.lastError?.fetchDetails(),
+    deleteHeld = when (provider.source?.let { files?.source(it.sourceId, it.sha256) }?.id) {
+        null -> R.string.rv_sub_delete_unknown
+        files?.main?.id -> null
+        else -> R.string.rv_sub_delete_included
+    },
 )
+
+/** Whether these files, as last read, are still the ones that declare [providers]. */
+internal fun HonkConfig?.declares(providers: List<Provider>): Boolean =
+    providers.all { p -> p.source?.let { this?.source(it.sourceId, it.sha256) != null } != false }
 
 /** honk's `format`: null for a subscription never fetched, and for a format this build does not know. */
 internal fun rvSubFormat(format: String?): RvSubFormat? = when (format) {

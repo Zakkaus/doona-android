@@ -1,5 +1,6 @@
 package dev.doona.android.feature.subscriptions
 
+import dev.doona.android.R
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
 import dev.doona.android.engine.SubscriptionFetchStage
@@ -93,6 +94,42 @@ class SubDetailViewModelTest {
         honk.on("PATCH", "/api/v1/x-honk/providers/s9", 409, HonkFixtures.body("errors/state-conflict"))
         vm.rename("Lantern Net")
         assertEquals(ErrorCode.DuplicateProviderName, vm.uiState.value.sheet.renameFailed)
+    }
+
+    @Test
+    fun `honk edits a subscription written as a bare link in its main file`() = runTest {
+        honk.on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/db-store"))
+        honk.on("GET", "/api/v1/config", 200, config { it.replace(ENTRY, "https://sub.harbor-cloud.example/sub") })
+        assertEquals(listOf(true, true), detail().uiState.value.run { listOf(editable, entryEditable) })
+    }
+
+    @Test
+    fun `a rename is not sent while a group's filter names the subscription`() = runTest {
+        honk.on("GET", "/api/v1/config", 200, config { it.replaceFirst("group {\n", "group {\n    'My Group' {\n        filter: subtag('Harbor Cloud')\n    }\n") })
+        val vm = detail()
+        vm.rename("Harbor 2")
+        assertEquals(RvSubDetailState(RvSubSheet.Rename, "Harbor 2", renameFailed = ErrorCode.InUse, renameUser = "My Group"), vm.uiState.value.sheet)
+        assertTrue(honk.calls.none { it.method == "PUT" })
+    }
+
+    @Test
+    fun `a rename is not sent when the configuration cannot be read`() = runTest {
+        honk.on("GET", "/api/v1/capabilities", 200, HonkFixtures.body("capabilities/db-store"))
+        honk.on("PATCH", "/api/v1/x-honk/providers/s1", 200, edited("s1", nodes = 32, cleared = false))
+        val vm = detail()
+        honk.on("GET", "/api/v1/config", 503, BUSY)
+        vm.rename("Harbor 2")
+        assertEquals(RvSubDetailState(RvSubSheet.Rename, "Harbor 2", renameFailed = ErrorCode.Busy), vm.uiState.value.sheet)
+        assertTrue(honk.calls.none { it.method == "PATCH" })
+    }
+
+    @Test
+    fun `a subscription whose file is not known is not deleted`() = runTest {
+        honk.on("GET", "/api/v1/config", 503, BUSY)
+        val vm = detail()
+        assertEquals(R.string.rv_sub_delete_unknown, vm.uiState.value.sub?.deleteHeld)
+        vm.delete()
+        assertTrue(honk.calls.none { it.method == "DELETE" })
     }
 
     @Test

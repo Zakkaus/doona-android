@@ -50,12 +50,12 @@ import dev.doona.android.feature.nodes.ui.rvShownOrder
 /**
  * The main node's picker, pushed from 規則's 主節點 card: the back disc and 測試延遲 in the bar, 主節點 as the large title
  * over what the choice does, the search pill and every node picker's 訂閱 and 排序 chips (ruling q-p3c-mainchips), then
- * the node list, the 訂閱 chip's pick only. A tap picks the node and stays, the
- * check moving to it. The order is the caller's ([sort], [onSort]), so the page keeps its last choice across visits;
- * the search pill opens the search page ([onSearch]).
+ * the node list, the 訂閱 chip's pick only, without the failed nodes while 節點's 隱藏測試失敗的節點 is on (a card at the end
+ * counts them and lists them again). A tap picks the node and stays, the check moving to it. The order is the caller's
+ * ([sort], [onSort]), so the page keeps its last choice across visits; the search pill opens the search page ([onSearch]).
  * With no node (no subscription) the order has nothing to order and the list gives way to the empty state, whose 新增訂閱
  * runs [onAdd]. A subscription's end date reads as of [nowEpochMs]. A failed pick or test shows its [banner] under the
- * title. While the main group's networks are apart ([apply] not null) 套用到 stands over the list (decision 2026-11-25
+ * title. While [loading] 測試延遲 is off, and the line under the title says why. While the main group's networks are apart ([apply] not null) 套用到 stands over the list (decision 2026-11-25
  * 14:37) and the node of each network is checked ([currentId], [alsoCurrent]). The main group's member groups
  * ([memberGroups], the group page's card) stand over the list, as on the group's page. A long press on a node opens its
  * menu (as [RvNodeGroups]), 詳情 opening the node's page through [onDetail].
@@ -91,20 +91,25 @@ internal fun RvNodePickerPage(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val picked = rvPicked(chosen, nodes)
     val titles = rememberRvNodeTitles()
-    val order = rvShownOrder(sort, rvComparable(nodes, picked))
-    val groups = remember(nodes, subscriptions, order, picked, titles) { rvNodeGroups(nodes.filter { inPicked(it, picked) }, subscriptions, order, titles) }
-    RvScrollPage(title, insets, onBack = onBack, actions = { glass -> RvGlassButton(glass, R.drawable.rv_sym_speed, test, onTest) }) { titleBlock ->
+    var hideFailed by rememberRvHideFailed()
+    val (hidden, listed) = remember(nodes, picked, hideFailed) { nodes.filter { inPicked(it, picked) }.partition { hideFailed && it.timedOut } }
+    val comparable = rvComparable(listed, null)
+    val order = rvShownOrder(sort, comparable)
+    val groups = remember(listed, subscriptions, order, titles) { rvNodeGroups(listed, subscriptions, order, titles) }
+    // 測試延遲 has no node to test before the first read; a failed one says so in its banner.
+    val line = if (loading && banner == null) stringResource(R.string.rv_test_latency_unread) else caption
+    RvScrollPage(title, insets, onBack = onBack, actions = { glass -> RvGlassButton(glass, R.drawable.rv_sym_speed, test, onTest, enabled = !loading) }) { titleBlock ->
         // Before the catalog is read the controls stand (their labels are known) over the list's skeleton.
         val empty = !loading && nodes.isEmpty()
         val controls: (@Composable () -> Unit)? = if (rvNoChips(empty, loading, banner)) {
             null
         } else {
             {
-                val (subChip, orderChip) = rvNodeChips(subscriptions, nodes, picked, sort, { chosen = it }, onSort)
+                val (subChip, orderChip) = rvNodeChips(subscriptions, nodes, picked, sort, { chosen = it }, onSort, comparable)
                 RvNodePickerControls(subChip, orderChip, onSearch)
             }
         }
-        RvPageHeader(title, titleBlock, insets, caption = caption?.let { line -> { RvCaption(line) } }, control = controls)
+        RvPageHeader(title, titleBlock, insets, caption = line?.let { line -> { RvCaption(line) } }, control = controls)
         RvBannerSlot(banner)
         RvBusySlot(selecting)
         // The list's skeleton fades into the list (or the empty state) in its place, under the same controls and scroll;
@@ -114,6 +119,10 @@ internal fun RvNodePickerPage(
                 if (!empty && !loading) {
                     RvMainChoices(apply, onApply, memberGroups)
                     RvNodeGroups(groups, currentId, order, nowEpochMs, alsoCurrent, score, onDetail, onPick)
+                    if (hidden.isNotEmpty()) {
+                        if (groups.isNotEmpty()) Spacer(Modifier.height(RvSpace.cardGap))
+                        RvGutter { HiddenCard(hidden.size) { hideFailed = false } }
+                    }
                 }
             }
         }

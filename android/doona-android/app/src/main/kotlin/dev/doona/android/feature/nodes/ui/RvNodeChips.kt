@@ -34,7 +34,8 @@ internal fun rvNodeChips(
     val subs = listOf(RvMenuItem(all, R.drawable.rv_sym_rss_feed) { onSubscription(null) }) +
         subscriptions.filter { it.id in given }.map { sub -> RvMenuItem(sub.name, R.drawable.rv_sym_rss_feed) { onSubscription(sub.id) } } +
         listOfNotNull(RvMenuItem(ours, R.drawable.rv_sym_link) { onSubscription(RV_INLINE) }.takeIf { RV_INLINE in given })
-    val orders = RvNodeSort.entries.map { sort -> RvMenuItem(stringResource(sort.label), sort.glyph(), enabled = comparable || sort != RvNodeSort.Stability) { onOrder(sort) } }
+    val tooFew = stringResource(R.string.rv_nodes_stability_needs)
+    val orders = RvNodeSort.entries.map { sort -> RvMenuItem(stringResource(sort.label), sort.glyph(), enabled = comparable || sort != RvNodeSort.Stability, reason = tooFew) { onOrder(sort) } }
     val picked = when (subscription) {
         null -> all
         RV_INLINE -> ours

@@ -112,7 +112,7 @@ internal sealed interface RvAddPhase {
         val nameTaken: Boolean get() = providerId == null && failure == RvAddFailure.NotSaved(ErrorCode.DuplicateProviderName)
 
         /** Refused for its link, which another subscription has: the user changes the link. */
-        val linkTaken: Boolean get() = providerId == null && failure == RvAddFailure.NotSaved(ErrorCode.DuplicateProviderUrl)
+        val linkTaken: Boolean get() = failure == RvAddFailure.NotSaved(ErrorCode.DuplicateProviderUrl)
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.doona.android.feature.model
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.SubscriptionFetchDetails
@@ -9,6 +10,8 @@ import java.math.BigInteger
  * A subscription: its name, the nodes it gave, when it was refreshed, its quota used of total, when it ends, if it does,
  * the host of its link (the page shows only the host: the rest of a link carries its token), how its body is written,
  * and the User-Agent honk fetches it with. The refresh time and the format are both null while it has never been fetched.
+ * [deleteHeld] says why 刪除 is held, null when it is not: honk deletes only from the main file, so a subscription
+ * declared in an included file, or in one not known yet, keeps it unavailable.
  */
 @Immutable
 internal data class RvSubscription(
@@ -24,6 +27,7 @@ internal data class RvSubscription(
     val userAgent: String? = null,
     val lastFetchError: ErrorCode? = null,
     val lastFetchDetails: SubscriptionFetchDetails? = null,
+    @param:StringRes val deleteHeld: Int? = null,
 ) {
     /** What is left, never below nothing when a subscription has gone over its quota. */
     val leftBytes: BigInteger? = if (totalBytes != null && usedBytes != null) (totalBytes - usedBytes).max(BigInteger.ZERO) else null

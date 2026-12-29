@@ -29,7 +29,6 @@ import dev.doona.android.designsystem.rv.RvItems
 import dev.doona.android.designsystem.rv.RvLatencyChange
 import dev.doona.android.designsystem.rv.RvLatencyText
 import dev.doona.android.designsystem.rv.RvMenuAnchor
-import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.designsystem.rv.RvNodesSize
 import dev.doona.android.designsystem.rv.RvPlace
 import dev.doona.android.designsystem.rv.RvRangeRow
@@ -142,8 +141,8 @@ private fun PlaceRow(place: RvPlace, count: Int) {
 
 /**
  * 節點's row as a choice: the flag (checked when [current]), name, protocol and place, latency over its change, or under
- * 穩定 over how many of its tests answered. A test's result lands as in every picker ([rvLatencyWaiting]): [order] ×
- * [RvMotion.STAGGER_MS] after the card's first, fading in where the busy bar stood.
+ * 穩定 over how many of its tests answered. A test's result lands as in every picker, in its turn by [order]
+ * ([rvLatencyWaiting]), fading in where the busy bar stood.
  */
 @Composable
 internal fun RvNodeRow(node: RvNode, current: Boolean, sort: RvNodeSort, lead: String?, order: Int, onDetail: ((String) -> Unit)?, onPick: (String) -> Unit) {

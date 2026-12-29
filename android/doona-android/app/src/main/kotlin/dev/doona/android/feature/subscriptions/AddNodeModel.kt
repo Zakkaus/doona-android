@@ -169,13 +169,19 @@ internal fun addNodeTally(check: RvAddNodeCheck): Pair<Int, RvSkipped>? = when (
 
 /**
  * The part of [text] an add reads, which is what honk previews: through the last of its first [ADD_NODE_LINES] links, a
- * WireGuard .conf as its link ([linkedConfs]).
+ * WireGuard .conf as its link ([linkedConfs]). A line the add skips for its name ([addNodeRows], [names] in the catalog)
+ * is left blank: honk would count it, and the field already says it is a duplicate.
  */
-internal fun previewText(text: String): String = linkedConfs(text).lines().take(addNodeLines(text).lastOrNull()?.line ?: 0).joinToString("\n")
+internal fun previewText(text: String, names: Set<String>): String {
+    val lines = addNodeLines(text)
+    val duplicate = addNodeRows(lines, names).second.duplicate.toSet()
+    return linkedConfs(text).lines().take(lines.lastOrNull()?.line ?: 0).mapIndexed { i, line -> if (i + 1 in duplicate) "" else line }.joinToString("\n")
+}
 
 /**
  * What honk's preview reads in the field: the first importable node's [name], how many it can import and how many lines
- * it skips, and the first skipped line with its diagnostic [code] and optional schema [field].
+ * are skipped, those [previewText] blanks for their name included, and the first line honk skips with its diagnostic
+ * [code] and optional schema [field].
  */
 @Immutable
 internal data class RvLinkPreview(
@@ -187,9 +193,10 @@ internal data class RvLinkPreview(
     val field: String? = null,
 )
 
-internal fun rvLinkPreview(preview: HonkNodeLinkPreview): RvLinkPreview {
+/** honk's [preview] of [previewText], which left out [duplicates] lines. */
+internal fun rvLinkPreview(preview: HonkNodeLinkPreview, duplicates: Int = 0): RvLinkPreview {
     val first = preview.skipped.firstOrNull()
-    return RvLinkPreview(preview.importable.firstOrNull()?.name, preview.importableCount, preview.skippedCount, first?.line, first?.code, first?.field)
+    return RvLinkPreview(preview.importable.firstOrNull()?.name, preview.importableCount, preview.skippedCount + duplicates, first?.line, first?.code, first?.field)
 }
 
 /** The names of honk's [groups] that hold any of [ids], in honk's order and as honk has them. */

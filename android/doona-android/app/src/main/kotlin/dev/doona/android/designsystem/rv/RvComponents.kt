@@ -136,9 +136,9 @@ private fun Modifier.rvClick(source: MutableInteractionSource?, indication: Indi
  * out and allocates nothing. Rows and pills keep [rvPressIndication].
  */
 @Composable
-internal fun Modifier.rvDiscPress(fill: Modifier, onClick: () -> Unit): Modifier {
+internal fun Modifier.rvDiscPress(fill: Modifier, onClick: () -> Unit, enabled: Boolean = true): Modifier {
     val source = remember { MutableInteractionSource() }
-    return rvDiscLook(fill, source).clickable(source, indication = null, role = Role.Button, onClick = onClick)
+    return rvDiscLook(fill, source).clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
 }
 
 /** [rvDiscPress]'s look alone, read from [source], for a disc whose press a larger target takes ([RvAction]). */

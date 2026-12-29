@@ -79,4 +79,13 @@ class DaeGroupsTest {
         assertEquals(text.lines().size + 2, lines.size)
         assertEquals(text, daeJoined(text, emptyList()))
     }
+
+    @Test
+    fun aGroupOnOneLineAndANegatedFilterUseASubscriptionsName() {
+        assertEquals("hk", daeSubtagUser(text, "airport", "other"))
+        val oneLine = "group {\n    'My Group' { filter: !subtag('air{port') }\n}\n"
+        assertEquals("My Group", daeSubtagUser(oneLine, "air{port", "other"))
+        assertEquals("Proxy", daeSubtagUser("group { hk { policy: select } Proxy { filter: subtag(feed) } } # all", "feed", "other"))
+        assertNull(daeSubtagUser(oneLine, "feed", "other"))
+    }
 }

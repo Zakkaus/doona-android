@@ -8,8 +8,11 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.attempt
 import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.localnetwork.LocalNetworkAccess
+import dev.doona.android.feature.model.RvSubscription
+import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeCatalog
+import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.OperationStatus
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.ProviderKind
@@ -57,9 +60,9 @@ internal data class SubsLocal(
 /**
  * 訂閱: honk's subscription providers mapped to the page ([listed] null until the first read ends), with the updates
  * the user started or honk reports running, the banner of the last one that failed (or of a provider whose last fetch failed, by honk's
- * `last_error`), the delete question, and the banner of a delete honk refused.
+ * `last_error`), the delete question, and the banner of a delete honk refused. [files] say which file declares each.
  */
-internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: Long): SubsUiState {
+internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: Long, files: HonkConfig? = null): SubsUiState {
     val providers = listed.orEmpty().filter { it.kind == ProviderKind.Subscription }
     val ids = providers.map { it.id }.toSet()
     val updating = (local.updating intersect ids) + providers.filter { it.refreshing }.map { it.id }
@@ -67,7 +70,7 @@ internal fun subsUiState(listed: List<Provider>?, local: SubsLocal, nowEpochMs: 
     val failed = local.failed?.takeIf { it.id in ids } ?: reported
     return SubsUiState(
         page = RvSubsState(
-            providers.map { rvSubscription(it) },
+            providers.map { rvSubscription(it, files) },
             nowEpochMs,
             failed,
             local.deletingId?.takeIf { it in ids },
@@ -93,10 +96,14 @@ internal class SubscriptionsViewModel(
     private val catalog = NativeCatalog(api)
     private val providers = MutableStateFlow<List<Provider>?>(null)
     private val local = MutableStateFlow(SubsLocal())
+    private val config = NativeConfig(api)
+
+    /** honk's configuration files, read again once a subscription is declared in none of them. */
+    private val files = MutableStateFlow<HonkConfig?>(null)
     private var reading: Job? = null
 
     val uiState: StateFlow<SubsUiState> =
-        combine(providers, local) { providers, local -> subsUiState(providers, local, clock()) }
+        combine(providers, local, files) { providers, local, files -> subsUiState(providers, local, clock(), files) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), subsUiState(providers.value, local.value, clock()))
 
     /** Reads the providers again; a failed read keeps the list last read (none before the first). */
@@ -109,6 +116,8 @@ internal class SubscriptionsViewModel(
                 local.update { it.seen(list) }
             }
             local.update { it.copy(readError = read.exceptionOrNull()?.errorCode()) }
+            // Until the files are read 刪除 is held.
+            if (!files.value.declares(read.getOrNull().orEmpty())) withCatalog { config.config() }.onSuccess { files.value = it }
             if (read.getOrNull()?.any { it.refreshing } == true) {
                 delay(REFRESH_POLL_MS)
                 load()
@@ -136,7 +145,10 @@ internal class SubscriptionsViewModel(
         }
     }
 
-    /** Updates every subscription, one after another, as honk runs one refresh of each at a time; [answered] once, at the end. */
+    /**
+     * Updates every subscription, one after another, as honk runs one refresh of each at a time; each card shows what its
+     * update brought as its bar ends. [answered] once, at the end.
+     */
     fun updateAll(answered: (Boolean) -> Unit = {}) {
         val ids = providers.value.orEmpty().filter { it.kind == ProviderKind.Subscription }.map { it.id }.filterNot { it in local.value.updating }
         if (ids.isEmpty()) return
@@ -144,6 +156,7 @@ internal class SubscriptionsViewModel(
         viewModelScope.launch {
             val first = refreshInTurn(ids) { id ->
                 val result = withCatalog { refreshOrJoin(api, id, localNetwork) }
+                result.onSuccess { now -> providers.update { list -> list?.map { if (it.id == now.id) now else it } } }
                 local.update { it.failed(id, result.exceptionOrNull()) }
                 result.getOrThrow()
             }
@@ -157,10 +170,12 @@ internal class SubscriptionsViewModel(
 
     /**
      * Deletes [id] after the question (重試 on the banner, again). A refusal leaves it in the list, with the banner saying
-     * why.
+     * why. Nothing is sent while 刪除 is held ([RvSubscription.deleteHeld]).
      */
     fun confirmDelete(id: String) {
-        local.update { it.copy(deletingId = null, deleteFailed = null) }
+        local.update { it.copy(deletingId = null) }
+        if (providers.value?.firstOrNull { it.id == id }?.let { rvSubscription(it, files.value).deleteHeld } != null) return
+        local.update { it.copy(deleteFailed = null) }
         viewModelScope.launch {
             val code = withCatalog { removeProvider(id) }.exceptionOrNull()?.errorCode()
             if (code != null) local.update { it.copy(deleteFailed = RvSubFailure(id, code)) }
@@ -193,33 +208,36 @@ internal suspend fun <T> refreshInTurn(items: List<T>, refresh: suspend (T) -> U
 /**
  * [refreshAsking], except that a refresh honk refuses because one is running waits for that one and takes its outcome:
  * the operation honk names, or for one it does not name (its own interval's) the provider until it stops refreshing.
+ * Returns the provider as that refresh left it.
  */
-internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, localNetwork: LocalNetworkAccess) {
+internal suspend fun NativeCatalog.refreshOrJoin(api: NativeApi, id: String, localNetwork: LocalNetworkAccess): Provider {
     val started = TimeSource.Monotonic.markNow()
-    attempt { refreshJoining(api, id, localNetwork) }.onFailure {
+    return attempt { refreshJoining(api, id, localNetwork) }.onFailure {
         AppEvents.subscriptionFailure(SubscriptionOperation.Refresh, it, started.elapsedNow().inWholeMilliseconds)
     }.getOrThrow()
 }
 
-private suspend fun NativeCatalog.refreshJoining(api: NativeApi, id: String, localNetwork: LocalNetworkAccess) {
+private suspend fun NativeCatalog.refreshJoining(api: NativeApi, id: String, localNetwork: LocalNetworkAccess): Provider {
     try {
-        refreshAsking(id, localNetwork)
+        return refreshAsking(id, localNetwork)
     } catch (busy: EngineException) {
         if (busy.code != ErrorCode.Busy) throw busy
         val running = busy.operationId ?: return followRefreshing(id, busy)
         val operation = unconfirmed { api.finished("/api/v1/operations/$running") }
         if (operation.status == OperationStatus.Failed) throw failure(operation, id)
+        return unconfirmed { provider(id) }
     }
 }
 
 /** Waits while honk reports [id] refreshing, then takes its `last_error`; [busy] when it reports no refresh. */
-private suspend fun NativeCatalog.followRefreshing(id: String, busy: EngineException) {
+private suspend fun NativeCatalog.followRefreshing(id: String, busy: EngineException): Provider {
     var provider = runCatching { provider(id) }.getOrNull()?.takeIf { it.refreshing } ?: throw busy
     while (provider.refreshing) {
         delay(REFRESH_POLL_MS)
         provider = unconfirmed { provider(id) }
     }
     provider.lastError?.let { throw it.catalogException() }
+    return provider
 }
 
 /** [id]'s update ended: a [failure] shows the banner with its code, until the next update starts. */

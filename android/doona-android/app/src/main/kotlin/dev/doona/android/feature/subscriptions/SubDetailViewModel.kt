@@ -15,6 +15,7 @@ import dev.doona.android.honk.NativeCatalog
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.Provider
 import dev.doona.android.honk.daeSubscription
+import dev.doona.android.honk.daeSubtagUser
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -128,14 +129,13 @@ internal class SubDetailViewModel(
                 return@launch
             }
             val files = withCatalog { config.config() }.getOrNull()
-            // The entry and its file, where honk says the provider is declared.
-            val declared = provider.source?.let { at ->
-                files?.source(at.sourceId, at.sha256)?.let { file -> daeSubscription(file.content, at.span.startLine)?.let { file to it } }
-            }
+            // The file, where honk says the provider is declared.
+            val file = provider.source?.let { files?.source(it.sourceId, it.sha256) }
+            // Its entry, where doona can read it: honk also edits one written as a bare link.
+            val entry = provider.source?.let { at -> file?.let { daeSubscription(it.content, at.span.startLine) } }
             // Unknown, the page keeps to rewriting the entry, which works wherever it is declared.
-            val editable = declared != null && declared.first.id == files?.main?.id && withCatalog { canEditProviders() }.getOrDefault(false)
+            val editable = file != null && file.id == files?.main?.id && withCatalog { canEditProviders() }.getOrDefault(false)
             val groups = withCatalog { summaries() }.getOrDefault(emptyList())
-            val entry = declared?.second
             // The entry's own route names a group; honk's names it by id, and says what applies when the entry sets none.
             val route = entry?.route ?: when (provider.download?.route) {
                 ROUTE_DIRECT -> ROUTE_DIRECT
@@ -149,7 +149,7 @@ internal class SubDetailViewModel(
             }
             id = provider.id
             link = provider.urlRedacted
-            read.value = SubRead(fetched(rvSubscription(provider)), editable = editable, route = route, groups = groups.map { it.name }, entryEditable = editable || declared?.first?.writable == true, interval = provider.updateInterval, refreshing = provider.refreshing)
+            read.value = SubRead(fetched(rvSubscription(provider, files)), editable = editable, route = route, groups = groups.map { it.name }, entryEditable = editable || (entry != null && file?.writable == true), interval = provider.updateInterval, refreshing = provider.refreshing)
             watch(provider)
         }
     }
@@ -199,16 +199,21 @@ internal class SubDetailViewModel(
 
     /**
      * Renames the provider's entry; a refusal (a name already in use, which honk's reload rejects, among them) opens
-     * the sheet again on [name] with why under it.
+     * the sheet again on [name] with why under it. So does a group whose filter names the subscription, with nothing
+     * written: honk saves such a rename, and the group's filter no longer finds the subscription. Files that cannot be
+     * read refuse it too, as nothing says whether a group does.
      */
     fun rename(name: String) {
         val shown = read.value.sub
         // The same name: nothing to write, and no new configuration version.
         if (shown?.name == name) return
-        renamedFrom = shown
+        fun refuse(why: ErrorCode, user: String? = null) = sheet.update { it.copy(sheet = RvSubSheet.Rename, name = name, renameFailed = why, renameUser = user) }
         viewModelScope.launch {
-            save(buildJsonObject { put("name", name) }, follow = name) { it.renamed(name) }
-                .onFailure { e -> sheet.update { it.copy(sheet = RvSubSheet.Rename, name = name, renameFailed = e.errorCode()) } }
+            val files = withCatalog { config.config() }.getOrElse { e -> return@launch refuse(e.errorCode()) }.files
+            val user = shown?.let { sub -> files.firstNotNullOfOrNull { daeSubtagUser(it.content, sub.name, name) } }
+            if (user != null) return@launch refuse(ErrorCode.InUse, user)
+            renamedFrom = shown
+            save(buildJsonObject { put("name", name) }, follow = name) { it.renamed(name) }.onFailure { e -> refuse(e.errorCode()) }
         }
     }
 
@@ -262,14 +267,18 @@ internal class SubDetailViewModel(
     }
 
     /**
-     * Deletes through honk (重試 on the banner, again); a refusal shows the banner over the page, saying why.
+     * Deletes through honk (重試 on the banner, again); a refusal shows the banner over the page, saying why. Nothing is
+     * sent while 刪除 is held ([RvSubscription.deleteHeld]).
      */
-    fun delete() = call({ error ->
-        val code = error.errorCode()
-        // A delete honk did not confirm may have landed: the read finds out.
-        if (code == ErrorCode.NotFound || code == ErrorCode.Unconfirmed) load()
-        RvSubDetailFailure.Delete(code)
-    }) { withCatalog { removeProvider(id) }.onSuccess { read.update { it.copy(gone = true) } } }
+    fun delete() {
+        if (read.value.sub?.deleteHeld != null) return
+        call({ error ->
+            val code = error.errorCode()
+            // A delete honk did not confirm may have landed: the read finds out.
+            if (code == ErrorCode.NotFound || code == ErrorCode.Unconfirmed) load()
+            RvSubDetailFailure.Delete(code)
+        }) { withCatalog { removeProvider(id) }.onSuccess { read.update { it.copy(gone = true) } } }
+    }
 
     /**
      * [fields] through honk's edit when it makes one, else [source] of the provider's entry and a read by its name
@@ -283,7 +292,8 @@ internal class SubDetailViewModel(
         stopReading()
         id = edit.provider.id
         link = edit.provider.urlRedacted
-        read.value = SubRead(fetched(rvSubscription(edit.provider)), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, entryEditable = read.value.entryEditable, interval = edit.provider.updateInterval, refreshing = edit.provider.refreshing)
+        // honk edits only what its main file declares, which it also deletes.
+        read.value = SubRead(fetched(rvSubscription(edit.provider).copy(deleteHeld = null)), editable = true, cleared = edit.nodesCleared, route = read.value.route, groups = read.value.groups, entryEditable = read.value.entryEditable, interval = edit.provider.updateInterval, refreshing = edit.provider.refreshing)
         watch(edit.provider)
     }
 

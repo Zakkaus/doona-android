@@ -74,9 +74,10 @@ internal data class ImportState(
  * that is left during a slow import must neither lose it nor let the page it returns to start a second one that also
  * commits. The import adds a provider to honk on [io] and runs in [scope], which outlives every page. honk requires a
  * name, so a request with none is named by its link's host; a name already in use fails with
- * [ErrorCode.DuplicateProviderName]. A failed first fetch can be retried on its provider. A corrected link replaces
- * an unfetched provider of the same name; other failed providers stay in the list. A create whose operation was lost
- * is looked up by its name, not sent again.
+ * [ErrorCode.DuplicateProviderName]. A failed first fetch can be retried on its provider, with another User-Agent or
+ * interval too. A corrected link replaces an unfetched provider of the same name, which is deleted only once honk has
+ * added the new one; other failed providers stay in the list. A create whose operation was lost is looked up by its
+ * name, not sent again.
  */
 internal class SubscriptionImports(
     private val api: NativeApi,
@@ -164,14 +165,32 @@ internal class SubscriptionImports(
             val original = checkNotNull(previous.providerRequest).copy(name = request.name)
             if (original == request) return kept
             if (kept.updatedAt == null) {
-                if (original.copy(userAgent = request.userAgent) == request) {
-                    return editProvider(kept.id, buildJsonObject { put("user_agent", request.userAgent) }).provider
+                if (original.url != request.url) return replaced(kept.id, request, interval)
+                val edited = buildJsonObject {
+                    if (original.userAgent != request.userAgent) put("user_agent", request.userAgent)
+                    if (original.interval != request.interval && interval != null) put("update_interval", interval)
                 }
-                removeProvider(kept.id)
+                return if (edited.isEmpty()) kept else editProvider(kept.id, edited).provider
             }
         }
         if (previous.providerId != null) current.update { it.copy(providerId = null, providerRequest = null) }
-        val name = request.providerName
+        return created(request.providerName, request, lostCreate, interval)
+    }
+
+    /**
+     * Adds [request] in place of the provider [failed], which has its name: under a free name first, so that a link honk
+     * refuses leaves [failed] as it is, and under its own once [failed] is deleted.
+     */
+    private suspend fun NativeCatalog.replaced(failed: String, request: ImportRequest, interval: Int?): Provider {
+        val names = providers().map { it.name }
+        val free = generateSequence(1) { it + 1 }.map { "import-$it" }.first { it !in names }
+        val added = created(free, request, lostCreate = false, interval)
+        current.update { it.copy(providerId = added.id, providerRequest = request) }
+        removeProvider(failed)
+        return editProvider(added.id, buildJsonObject { put("name", request.providerName) }).provider
+    }
+
+    private suspend fun NativeCatalog.created(name: String, request: ImportRequest, lostCreate: Boolean, interval: Int?): Provider {
         val listed = { providers().firstOrNull { it.kind == ProviderKind.Subscription && it.name == name } }
         return (if (lostCreate) listed() else null) ?: try {
             addProvider(name, request.url, request.userAgent, interval)

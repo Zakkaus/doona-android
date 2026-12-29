@@ -302,6 +302,9 @@ internal class ProvidersHonk(val gate: CountDownLatch? = null) : NativeApi {
         method == "GET" && path.startsWith(PROVIDER) -> providers[path.removePrefix(PROVIDER)]?.let { NativeResponse(200, it.toString()) }
             ?: NativeResponse(404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
 
+        // Its main file declares them all.
+        method == "GET" && path == "/api/v1/config" -> NativeResponse(200, HonkFixtures.body("config/rv-sample"))
+
         method == "GET" && path == "/api/v1/nodes" -> {
             val nodes = providers.filterValues { it["node_count"] == JsonPrimitive(1) }.keys.joinToString(",") { id ->
                 """{"id":"n-$id","name":"node-$id","protocol":"vless","stream_transport":"tcp","provider_id":"$id","subscription_tag":"$id","group_ids":[],"health":[]}"""
@@ -331,6 +334,13 @@ internal class ProvidersHonk(val gate: CountDownLatch? = null) : NativeApi {
             val loaded = JsonObject(providers.getValue(id) + mapOf("node_count" to JsonPrimitive(1), "updated_at" to JsonPrimitive("2026-11-22T06:00:00Z"), "status" to JsonPrimitive("ok")))
             providers[id] = loaded
             NativeResponse(200, """{"operation_id":"op-$id","kind":"provider_refresh","status":"succeeded","created_at":"2026-11-22T06:00:00Z","started_at":"2026-11-22T06:00:00Z","finished_at":"2026-11-22T06:00:00Z","result":$loaded,"error":null}""")
+        }
+
+        method == "PATCH" && path.startsWith("/api/v1/x-honk/providers/") -> {
+            val id = path.substringAfterLast('/')
+            val edited = JsonObject(providers.getValue(id) + Json.parseToJsonElement(body!!).jsonObject)
+            providers[id] = edited
+            NativeResponse(200, """{"provider":$edited,"nodes_cleared":false}""")
         }
 
         method == "DELETE" && path.startsWith(PROVIDER) -> {
