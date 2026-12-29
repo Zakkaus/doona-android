@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
@@ -121,6 +122,15 @@ class AppRvGroupEditShotTest {
         assertEquals(listOf("config.dae"), opened)
     }
 
+    /** honk takes no group with a node's name. */
+    @Test
+    fun aNodesNameIsTaken() {
+        val nodes = HonkFixtures.body("nodes/rv-sample").replace("\"Taipei 01\"", "\"taipei-01\"")
+        compose.rvContent(dark = false) { Page(writable = true, nodes = nodes) }
+        compose.onNode(hasSetTextAction()).performTextReplacement("taipei-01")
+        compose.onNodeWithText(text(R.string.rv_group_name_node_taken), useUnmergedTree = true).assertExists()
+    }
+
     private fun text(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
     private fun shot(screen: String, dark: Boolean, then: () -> Unit = {}, content: @Composable () -> Unit) {
@@ -138,11 +148,14 @@ class AppRvGroupEditShotTest {
         RvGroupEditPage(name, members, RV_NEW_GROUP, RV_NEW_GROUP, {}, {}, {}, {}, {}, onName = {}, available = listOf(RvGroupMember("g-Proxy", "Proxy", group = true)), onMembers = {}, creating = true, canCreate = true)
 
     @Composable
-    private fun Page(onOpenSource: (String) -> Unit = {}, writable: Boolean = false) {
+    private fun Page(onOpenSource: (String) -> Unit = {}, writable: Boolean = false, nodes: String = HonkFixtures.body("nodes/rv-sample")) {
         val vm = remember {
             var group = HonkFixtures.body("groups/rv-sample-g-Streaming").replace("\"final_outbound\": null", "\"final_outbound\": \"direct\"")
             if (writable) group = group.replace("\"mutable_config\": [", "\"mutable_config\": [\"name\", \"member_ids\", \"exit\", ")
-            val honk = PolicyHonkFixtures.rvSample().apply { on("GET", "/api/v1/groups/g-Streaming", 200, group) }
+            val honk = PolicyHonkFixtures.rvSample().apply {
+                on("GET", "/api/v1/groups/g-Streaming", 200, group)
+                on("GET", "/api/v1/nodes", 200, nodes)
+            }
             GroupEditViewModel(honk, "g-Streaming", io = Dispatchers.Unconfined)
         }
         // A picker is a page of its own over the editor, as the app pushes it.

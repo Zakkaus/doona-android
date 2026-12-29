@@ -59,6 +59,7 @@
     <string name="rv_config_file_remove_label">Remove the include of %1$s</string>
     <string name="rv_list_create_failed_title">Could not create %1$s</string>
     <string name="rv_group_name_taken">A group already has this name.</string>
+    <string name="rv_group_name_node_taken">A node already has this name.</string>
     <string name="rv_group_name_invalid">Use one word without quotes, brackets, colons or #, and not direct, block or routing.</string>
     <string name="rv_group_create_failed">Could not create group</string>
     <string name="rv_dns_server_new">Add server</string>

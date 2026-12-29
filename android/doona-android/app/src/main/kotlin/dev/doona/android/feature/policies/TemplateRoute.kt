@@ -66,8 +66,9 @@ internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onR
 
 /**
  * The review before [templateId] replaces the rules, and its 套用, on the app's [nativeApi]: on success [onApplied] (back
- * to 策略); a failure shows as the page's banner with 重試, which applies again. Until honk's config is read the page
- * waits as its skeleton.
+ * to 策略); a failure shows as the page's banner with 重試, which applies again. A review honk's check refused shows why
+ * in that banner, its 套用 off, and 重試 reads and checks again. Until honk's config is read the page waits as its
+ * skeleton.
  */
 @Composable
 internal fun TemplateImpactRoute(templateId: String, options: TemplateOptions, onBack: () -> Unit, onApplied: () -> Unit) {
@@ -88,11 +89,12 @@ internal fun TemplateImpactRoute(viewModel: TemplateImpactViewModel, onBack: () 
             onApplied()
         }
     }
-    RvRejectHaptic(ui.failure?.takeIf { impact != null })
+    RvRejectHaptic(ui.failure?.takeIf { ui.valid })
     val banner = ui.failure?.let {
         // A flat table's refusal comes while the review is made, yet nothing failed to read.
         val title = if (impact == null && it != ErrorCode.FlatDns) R.string.rv_template_read_failed else R.string.rv_template_apply_failed
-        RvNotice(RvNoticeKind.Error, stringResource(title), stringResource(if (impact == null) it.readMessageRes() else it.messageRes()), stringResource(R.string.rv_retry), if (impact == null) viewModel::load else apply)
+        val reason = ui.failureMessage ?: stringResource(if (impact == null) it.readMessageRes() else it.messageRes())
+        RvNotice(RvNoticeKind.Error, stringResource(title), reason, stringResource(R.string.rv_retry), if (ui.valid) apply else viewModel::load)
     }
     RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner, applying = ui.applying) {
         if (ui.diffs.isNotEmpty()) RvGutter { ui.diffs.forEach { RvSourceDiff(it, onOpen = null) } }

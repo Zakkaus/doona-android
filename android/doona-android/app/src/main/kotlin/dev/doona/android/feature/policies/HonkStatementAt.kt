@@ -35,13 +35,24 @@ internal class HonkStatementAt(val source: HonkSource, private val start: Int, p
     /** The statement as written, on one line, its comments dropped. */
     val code: String get() = content.substring(start, end).lines().map(::daeCode).filter(String::isNotEmpty).joinToString(" ")
 
-    /** The file with [text] in place of the statement, the comment after it kept. */
-    fun replaced(text: String): Pair<HonkSource, String> = source to content.replaceRange(start, end, text)
+    /** The indent of the statement on a line of its own: one level inside the line it shares with an opening brace. */
+    private val ownIndent = if (leads) indent else "$indent    "
+
+    /**
+     * The file with [text] in place of the statement, the comment after it kept. A [text] that is a comment (a paused
+     * rule) gets a line of its own, apart from a brace the statement shares its line with.
+     */
+    fun replaced(text: String): Pair<HonkSource, String> {
+        val comment = text.startsWith("#")
+        val before = if (comment && !leads) "$ending\n$ownIndent" else ""
+        val after = if (comment && !trails) "$ending\n$indent" else ""
+        return source to content.replaceRange(start, end, before + text + after)
+    }
 
     /** The file with the statement as one [marker] comment line, the comments inside it on lines of their own above. */
     fun commented(marker: String): Pair<HonkSource, String> {
         val inner = content.substring(start, end).lines().mapNotNull { it.trim().removePrefix(daeCode(it)).trim().ifEmpty { null } }
-        return replaced(inner.joinToString("") { "$it$ending\n$indent" } + marker + code)
+        return replaced(inner.joinToString("") { "$it$ending\n$ownIndent" } + marker + code)
     }
 
     /** The file without the statement, its lines too when it has them to itself. */
@@ -85,6 +96,35 @@ internal class HonkStatementAt(val source: HonkSource, private val start: Int, p
         if (other.source.id != source.id) throw EngineException(ErrorCode.InvalidArgument)
         val lines = content.split('\n')
         return source to linesMoved(lines, withCommentsAbove(lines, rows, rules), withCommentsAbove(lines, other.rows, rules))
+    }
+
+    /**
+     * [movedLinesPast] for statements that may share a line with a brace or another statement: only the statement's own
+     * text moves then, to a line of its own, and what shares its line stays.
+     */
+    fun draggedPast(other: HonkStatementAt, rules: Set<Int>): Pair<HonkSource, String> {
+        if (leads && trails && other.leads && other.trails) return movedLinesPast(other, rules)
+        if (other.source.id != source.id) throw EngineException(ErrorCode.InvalidArgument)
+        val from = top(rules)
+        val until = start + text.length
+        val moved = content.substring(from, until)
+        val line = "$ending\n" + if (other.leads) other.indent else ownIndent
+        val cut = if (leads && trails) content.lastIndexOf('\n', from) + 1 until content.indexOf('\n', end) + 1 else from until until
+        return source to if (other.start > start) {
+            val at = other.start + other.text.length
+            content.replaceRange(at, at, line + moved + if (other.trails) "" else line).removeRange(cut)
+        } else {
+            val at = other.top(rules)
+            content.removeRange(cut).replaceRange(at, at, (if (other.leads) "" else line) + moved + line)
+        }
+    }
+
+    /** Where the statement starts, with the comment lines above it when it starts its line. */
+    private fun top(rules: Set<Int>): Int {
+        if (!leads) return start
+        val lines = content.split('\n')
+        val first = withCommentsAbove(lines, rows, rules).first
+        return lines.take(first).sumOf { it.length + 1 } + lines[first].takeWhile(Char::isWhitespace).length
     }
 
     /** The 0-based lines the statement is written on. */

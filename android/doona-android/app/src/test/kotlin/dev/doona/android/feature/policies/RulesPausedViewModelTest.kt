@@ -1,5 +1,6 @@
 package dev.doona.android.feature.policies
 
+import androidx.lifecycle.SavedStateHandle
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
@@ -206,6 +207,61 @@ class RulesPausedViewModelTest {
 
         assertEquals(0, honk.calls.count { it.method == "PUT" })
         assertEquals(emptyList<Any>(), vm.uiState.value.pending)
+    }
+
+    @Test
+    fun `a paused rule under a rule on the line of its block's brace is found`() {
+        inlineFirstRule()
+
+        assertEquals(listOf(62), pausedRules(NativeConfig(honk).config()).map { it.source.line })
+    }
+
+    @Test
+    fun `a rule on the line of its block's brace is dragged without the brace`() = runTest {
+        val inline = inlineFirstRule()
+        RulesViewModel(honk, io = io).move(0, 2)
+
+        assertEquals(inline.take(60) + "routing { " + inline.slice(61..62) + before[60] + inline.drop(63), written())
+    }
+
+    @Test
+    fun `停用 gives a rule on the line of its block's brace a comment line of its own`() = runTest {
+        val inline = inlineFirstRule()
+        RulesViewModel(honk, io = io).toggle(0)
+
+        assertEquals(inline.take(60) + "routing { " + "    # doona:paused ${before[60].trim()}" + inline.drop(61), written())
+    }
+
+    @Test
+    fun `the held rules are held again after the process died, until 捨棄`() = runTest {
+        val saved = SavedStateHandle()
+        fun restored() = SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) })
+        val vm = RulesViewModel(honk, io = io, saved = saved)
+        vm.hold(RvRuleDraft(RvMatchKind.Suffix, "a.example", RV_DIRECT))
+        vm.hold(RvRuleDraft(RvMatchKind.Cidr, "203.0.113.0/24", RV_BLOCK, must = true))
+
+        fun RulesViewModel.shown() = uiState.value.pending.map { rule ->
+            (rule.match as RvRuleMatch.Value).let { listOf(it.kind, it.value, rule.group?.name, rule.end, rule.state) }
+        }
+        assertEquals(2, vm.shown().size)
+        assertEquals(vm.shown(), RulesViewModel(honk, io = io, saved = restored()).shown())
+        vm.discard()
+        assertEquals(emptyList<Any>(), RulesViewModel(honk, io = io, saved = restored()).uiState.value.pending)
+    }
+
+    /** Serves the file with its first rule (line 61) on the line of `routing {`; its lines. */
+    private fun inlineFirstRule(): List<String> {
+        val inline = before.toMutableList().also {
+            it[58] = ""
+            it[59] = ""
+            it[60] = "routing { ${before[60].trim()}"
+        }
+        val quoted = { lines: List<String> -> Json.encodeToString(String.serializer(), lines.joinToString("\n")) }
+        honk.on("GET", "/api/v1/config", 200, config.replace(quoted(before), quoted(inline)).also { check(it != config) })
+        val rules = HonkFixtures.body("rules/rv-sample-hand").replaceFirst("\"column\": 5", "\"column\": 11")
+            .replaceFirst("\"start_column\": 5", "\"start_column\": 11").replaceFirst("\"end_column\": 136", "\"end_column\": 142")
+        honk.on("GET", "/api/v1/rules", 200, rules)
+        return inline
     }
 
     /** The text of config.dae the one PUT wrote, by line. */

@@ -93,7 +93,9 @@ internal fun withoutBlockQuic(config: HonkConfig, rules: HonkRules): Pair<HonkSo
 }
 
 /** Whether 封鎖廣告's DNS rule is among honk's running request rules. */
-internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expression == ADS } || dns.routing.any { it.expression == ADS }
+internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { isAds(it.expression) } || dns.routing.any { isAds(it.expression) }
+
+private fun isAds(expression: String): Boolean = refusesGeosite(expression, ADS_CATEGORY)
 
 /**
  * The file and new text for 封鎖廣告: on takes up the paused rule, or puts one first in the running DNS requests, or in
@@ -103,14 +105,11 @@ internal fun blocksAds(dns: HonkDnsRules): Boolean = dns.request.any { it.expres
 internal fun adsEdit(config: HonkConfig, dns: HonkDnsRules, on: Boolean): Pair<HonkSource, String>? {
     if (dns.flat) return if (on == blocksAds(dns)) null else throw EngineException(ErrorCode.FlatDns)
     if (!on) {
-        val at = dns.request.firstOrNull { it.expression == ADS }?.source ?: return null
-        val source = config.sources.firstOrNull { it.id == at.sourceId } ?: throw EngineException(ErrorCode.Busy)
-        val lines = source.content.lines()
-        if (daeCode(lines.getOrNull(at.line - 1).orEmpty()) != ADS) throw EngineException(ErrorCode.Busy)
-        return source to lines.filterIndexed { index, _ -> index != at.line - 1 }.joinToString("\n")
+        val at = dns.request.firstOrNull { isAds(it.expression) }?.source ?: return null
+        return statementAt(config, at).removed()
     }
     if (blocksAds(dns)) return null
-    pausedDnsRules(config, "request").firstOrNull { it.expression == ADS }?.let { return statementAt(config, it.source).replaced(ADS) }
+    pausedDnsRules(config, "request").firstOrNull { isAds(it.expression) }?.let { return statementAt(config, it.source).replaced(ADS) }
     val at = dns.request.lastOrNull { it.source != null }?.source
     if (at == null) {
         val main = config.main
@@ -208,7 +207,8 @@ private const val QUIC_MATCH = "l4proto(udp) && dport(443)"
 private const val QUIC = "$QUIC_MATCH -> block"
 
 /** 封鎖廣告: ad domains get an empty answer. */
-private const val ADS = "qname(geosite:category-ads-all) -> reject"
+private const val ADS_CATEGORY = "category-ads-all"
+private const val ADS = "qname(geosite:$ADS_CATEGORY) -> reject"
 
 private const val ROUTING = "routing"
 private const val GEOSITE = "geosite:"

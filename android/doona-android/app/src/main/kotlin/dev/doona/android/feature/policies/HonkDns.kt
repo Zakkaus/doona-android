@@ -53,7 +53,7 @@ internal fun honkUpstreams(config: HonkConfig, read: HonkDnsUpstreams): List<Hon
     }
 }.sortedWith(compareBy<HonkUpstream> { config.sources.indexOf(it.source) }.thenBy { it.start })
 
-/** The server most queries go to: the one the running request fallback names. */
+/** The declared server most queries go to: the one the running request fallback names ([fallbackName]). */
 internal fun fallbackUpstream(upstreams: List<HonkUpstream>, dns: HonkDnsRules): HonkUpstream? {
     val name = fallbackName(dns)
     return upstreams.firstOrNull { it.name == name }
@@ -66,7 +66,8 @@ internal fun fallbackBuiltIn(api: NativeApi): Boolean {
     return routing.dnsUpstreams().upstreams.any { it.name == name && it.source == null }
 }
 
-private fun fallbackName(dns: HonkDnsRules): String? {
+/** The server or named resolver the running request fallback sends to; null when it sends to none, as `reject` does. */
+internal fun fallbackName(dns: HonkDnsRules): String? {
     val flat = dns.routing.lastOrNull { it.isFallback }
     return if (flat != null) flat.stages.firstNotNullOfOrNull(::stageTarget) else dns.request.lastOrNull { it.isFallback }?.upstream
 }
@@ -218,7 +219,7 @@ private fun upstreamLine(name: String, address: String, via: String?): String {
     return "$name: ${address.daeQuoted()}$route"
 }
 
-private const val DEFAULT_UPSTREAM = "default"
+internal const val DEFAULT_UPSTREAM = "default"
 internal const val BUILT_IN_UPSTREAM = "$DEFAULT_UPSTREAM: 'udp://223.5.5.5:53'"
 
 private val DNS_FALLBACK = Regex("""^(?:fallback|default):\s*\S""")

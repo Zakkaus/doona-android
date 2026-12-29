@@ -92,6 +92,8 @@ internal fun PoliciesRoute(
                 update = viewModel::updateSubscriptions,
                 search = routes.search,
                 config = routes.config,
+                blockAds = viewModel::blockAds,
+                blockQuic = viewModel::blockQuic,
             ),
             noSubscription = onAddSubscription.takeIf { ui.empty },
             loading = ui.loading,

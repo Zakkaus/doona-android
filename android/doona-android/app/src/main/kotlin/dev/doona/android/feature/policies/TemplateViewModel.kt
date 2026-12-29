@@ -105,25 +105,27 @@ internal class TemplateViewModel(private val api: NativeApi, private val io: Cor
 internal data class TemplateOptions(val blockAds: Boolean, val blockQuic: Boolean)
 
 /**
- * What the template review shows: the review, null until honk's config is read, a failed 套用's reason, and the changed
- * files and their diffs. [valid] requires a successful check from honk.
+ * What the template review shows: the review, null until honk's config is read, why honk's check refused it (in honk's
+ * words, [failureMessage], where it gave any) or 套用 failed, and the changed files and their diffs. [valid] requires a
+ * successful check from honk; 套用 waits for one ([writable]).
  */
 internal data class TemplateImpactUiState(
     val impact: RvImpact? = null,
     val failure: ErrorCode? = null,
+    val failureMessage: String? = null,
     val edits: List<Pair<HonkSource, String>> = emptyList(),
     val sourceHashes: Map<String, String> = emptyMap(),
     val diffs: List<RvDiffFile> = emptyList(),
     val valid: Boolean = false,
     val applying: Boolean = false,
 ) {
-    val writable: Boolean get() = edits.isNotEmpty() && edits.all { it.first.writable }
+    val writable: Boolean get() = valid && edits.isNotEmpty() && edits.all { it.first.writable }
 }
 
 /**
  * The review before the template [templateId] replaces the rules, and its 套用: what honk says the text 套用 would write
  * changes ([rvTemplateImpact]) and each file's line diff, with 範本's two [options]. Applying uses the reviewed source hashes; a conflict
- * requires a fresh review, and a text honk's check refuses is not written.
+ * requires a fresh review, and a text honk's check refuses shows why and is not written.
  */
 internal class TemplateImpactViewModel(
     private val api: NativeApi,
@@ -163,6 +165,8 @@ internal class TemplateImpactViewModel(
                     )
                     TemplateImpactUiState(
                         impact,
+                        failure = ErrorCode.InvalidArgument.takeIf { checked?.valid == false },
+                        failureMessage = checked?.diagnostics?.firstOrNull { it.level == "error" }?.message?.takeIf { it.isNotBlank() },
                         edits = edits,
                         sourceHashes = config.files.associate { it.id to it.sha256 },
                         diffs = edits.mapNotNull { (source, candidate) -> rvLineDiff(source.path, source.content, candidate)?.firstOrNull() },
@@ -202,11 +206,6 @@ internal class TemplateImpactViewModel(
     fun apply(onApplied: () -> Unit) {
         val review = state.value
         if (!review.writable) return
-        if (!review.valid) {
-            // Nothing is written; 重試 reads and checks again.
-            if (review.failure == null) state.update { it.copy(failure = ErrorCode.InvalidArgument) } else load()
-            return
-        }
         if (applying?.isActive == true) return
         state.update { it.copy(applying = true) }
         applying = viewModelScope.launch {

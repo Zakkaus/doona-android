@@ -5,7 +5,6 @@ package dev.doona.android.feature.policies
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.feature.model.RvNodeSort
-import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvRuleSource
 import dev.doona.android.honk.FakeHonk
@@ -35,6 +34,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -58,8 +58,8 @@ class PoliciesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** `WhileSubscribed` only follows honk's mode while someone collects, as the screen does. */
-    private fun TestScope.collected(api: NativeApi = honk, onMode: (HonkRuntimeMode) -> Unit = {}) =
-        PoliciesViewModel(api, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler), onMode = onMode).also { vm ->
+    private fun TestScope.collected(onMode: (HonkRuntimeMode) -> Unit = {}) =
+        PoliciesViewModel(honk, clock = { NOW }, io = UnconfinedTestDispatcher(testScheduler), onMode = onMode).also { vm ->
             vm.load()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
             advanceUntilIdle()
@@ -132,7 +132,8 @@ class PoliciesViewModelTest {
         val state = vm.uiState.value.state
         assertNull(state.mode)
         assertFalse(state.modeWritable)
-        vm.onChange(state.copy(mode = RvRouteMode.Global, blockQuic = true))
+        vm.onChange(state.copy(mode = RvRouteMode.Global))
+        vm.blockQuic(true)
         advanceUntilIdle()
         // The other change still goes to honk; the mode does not.
         assertEquals(listOf("PUT /api/v1/config/sources/source-main"), writes())
@@ -152,7 +153,7 @@ class PoliciesViewModelTest {
         val vm = collected()
         val reads = honk.calls.count { it.path == "/api/v1/config" }
 
-        vm.onChange(vm.uiState.value.state.copy(blockQuic = true))
+        vm.blockQuic(true)
         advanceUntilIdle()
 
         assertEquals(listOf("PUT /api/v1/config/sources/source-main"), writes())
@@ -160,7 +161,7 @@ class PoliciesViewModelTest {
         assertTrue(put.headers.getValue("If-Match").startsWith("\""))
         val routing = replaced().lines().dropWhile { it.trim() != "routing {" }
         assertEquals("l4proto(udp) && dport(443) -> block", routing[1].trim())
-        assertEquals(reads + 1, honk.calls.count { it.path == "/api/v1/config" })
+        assertEquals("one read for the write, one after it", reads + 2, honk.calls.count { it.path == "/api/v1/config" })
         assertNull(vm.uiState.value.failure)
     }
 
@@ -186,26 +187,39 @@ class PoliciesViewModelTest {
         honk.on("GET", "/api/v1/rules", 200, JsonObject(rules + ("rules" to JsonArray(listOf(rule) + rules.getValue("rules").jsonArray))).toString())
 
         val vm = collected()
-        vm.onChange(vm.uiState.value.state.copy(blockQuic = false))
+        vm.blockQuic(false)
         advanceUntilIdle()
 
         assertEquals(text.replace(quic, ""), replaced())
     }
 
     @Test
-    fun retryingAdsKeepsAConcurrentSourceEdit() = runTest {
-        val text = retryAfterConcurrentWrite(PolicyAction.Ads) { it.copy(blockAds = false) }
+    fun adsKeepAConcurrentSourceEdit() = runTest {
+        val text = afterConcurrentWrite { it.blockAds(false) }
         assertFalse(text.contains("qname(geosite:category-ads-all) -> reject"))
     }
 
     @Test
-    fun retryingQuicKeepsAConcurrentSourceEdit() = runTest {
-        val text = retryAfterConcurrentWrite(PolicyAction.Quic) { it.copy(blockQuic = true) }
+    fun quicKeepsAConcurrentSourceEdit() = runTest {
+        val text = afterConcurrentWrite { it.blockQuic(true) }
         val routing = text.lines().dropWhile { it.trim() != "routing {" }
         assertEquals("l4proto(udp) && dport(443) -> block", routing[1].trim())
     }
 
-    private fun TestScope.retryAfterConcurrentWrite(action: PolicyAction, toggle: (RvPolicyState) -> RvPolicyState): String {
+    @Test
+    fun aSwitchWritesNothingWhenTheConfigurationCannotBeRead() = runTest {
+        val vm = collected()
+        honk.on("GET", "/api/v1/config", 503, HonkFixtures.body("errors/snapshot-unavailable"))
+
+        vm.blockAds(false)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), writes())
+        assertNotNull(vm.uiState.value.failure)
+    }
+
+    /** What [switch] writes once another editor changed the file after the page read it. */
+    private fun TestScope.afterConcurrentWrite(switch: (PoliciesViewModel) -> Unit): String {
         val profile = Json.parseToJsonElement(HonkFixtures.body("config/rv-sample")).jsonObject
         val main = profile.getValue("sources").jsonArray.single().jsonObject
         val oldSha = main.getValue("content_sha256").jsonPrimitive.content
@@ -215,35 +229,58 @@ class PoliciesViewModelTest {
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
         val source = JsonObject(main + mapOf("content" to JsonPrimitive(text), "content_sha256" to JsonPrimitive(sha), "bytes" to JsonPrimitive(bytes.size)))
         val revised = JsonObject(profile + mapOf("sources" to JsonArray(listOf(source)), "revision" to JsonPrimitive("18")))
-        val api = object : NativeApi by honk {
-            override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
-                if (method == "PUT" && path == "/api/v1/config/sources/source-main") {
-                    if (headers["If-Match"] == "\"$sha\"") {
-                        honk.on(method, path, 202, HonkFixtures.body("config-replace/queued"))
-                    } else {
-                        honk.on(method, path, 412, HonkFixtures.body("errors/stale-revision"))
-                    }
-                }
-                return honk.call(method, path, body, headers)
-            }
-        }
-        val vm = collected(api)
-        val before = vm.uiState.value.state
+        val vm = collected()
         honk.on("GET", "/api/v1/config", 200, revised.toString())
         honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace(oldSha, sha))
         honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample").replace(oldSha, sha))
 
-        vm.onChange(toggle(before))
+        switch(vm)
         advanceUntilIdle()
-        assertEquals(PolicyFailure(action, ErrorCode.Busy), vm.uiState.value.failure)
-        assertEquals(before, vm.uiState.value.state)
-        assertEquals("\"$oldSha\"", honk.calls.single { it.method == "PUT" }.headers["If-Match"])
-
-        vm.retry()
-        advanceUntilIdle()
-        assertEquals(listOf("\"$oldSha\"", "\"$sha\""), honk.calls.filter { it.method == "PUT" }.map { it.headers["If-Match"] })
+        assertEquals("\"$sha\"", honk.calls.single { it.method == "PUT" }.headers["If-Match"])
         assertNull(vm.uiState.value.failure)
         return replaced().also { assertTrue(it.endsWith(concurrentEdit)) }
+    }
+
+    @Test
+    fun bothSwitchesLandWhenTheSecondIsTurnedBeforeTheFirstWriteEnds() = runTest {
+        val vm = PoliciesViewModel(hashChecked(), clock = { NOW }, io = StandardTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.load()
+        advanceUntilIdle()
+
+        vm.blockAds(false)
+        vm.blockQuic(true)
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.failure)
+        assertEquals(2, writes().size)
+        assertFalse(replaced().contains("qname(geosite:category-ads-all) -> reject"))
+        val routing = replaced().lines().dropWhile { it.trim() != "routing {" }
+        assertEquals("l4proto(udp) && dport(443) -> block", routing[1].trim())
+    }
+
+    /** [honk] taking a write only on its file's current hash, and giving the file as last written. */
+    private fun hashChecked(): NativeApi = object : NativeApi by honk {
+        private val profile = Json.parseToJsonElement(HonkFixtures.body("config/rv-sample")).jsonObject
+        private val main = profile.getValue("sources").jsonArray.single().jsonObject
+        private val first = main.getValue("content_sha256").jsonPrimitive.content
+        private var sha = first
+
+        override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
+            if (method == "PUT" && path == "/api/v1/config/sources/source-main") {
+                if (headers["If-Match"] == "\"$sha\"") {
+                    val text = Json.parseToJsonElement(body!!).jsonObject.getValue("content")
+                    sha = MessageDigest.getInstance("SHA-256").digest(text.jsonPrimitive.content.encodeToByteArray()).toHexString()
+                    val source = JsonObject(main + mapOf("content" to text, "content_sha256" to JsonPrimitive(sha)))
+                    honk.on("GET", "/api/v1/config", 200, JsonObject(profile + ("sources" to JsonArray(listOf(source)))).toString())
+                    honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace(first, sha))
+                    honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample").replace(first, sha))
+                } else {
+                    honk.on(method, path, 412, HonkFixtures.body("errors/stale-revision"))
+                }
+            }
+            return honk.call(method, path, body, headers)
+        }
     }
 
     @Test

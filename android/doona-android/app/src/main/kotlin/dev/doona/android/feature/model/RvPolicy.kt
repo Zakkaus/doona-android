@@ -139,8 +139,8 @@ internal class RvPolicyRule(
 
 /**
  * The page's own state: the mode (null while honk publishes none), whether honk takes a mode switch now ([modeWritable]), the group or node 全域 is pinned
- * to ([globalTarget], by id; null leaves 全域's list on the main group's choice), the two switches, each selector's choice
- * where the user changed it, and the order of 全域's node list, kept here so the tab shows its last choice when the user
+ * to ([globalTarget], by id; null leaves 全域's list on the main group's choice), the two switches, whether 封鎖廣告 can be
+ * switched ([adsWritable]; not in a flat DNS table), each selector's choice where the user changed it, and the order of 全域's node list, kept here so the tab shows its last choice when the user
  * comes back.
  */
 @Immutable
@@ -152,6 +152,7 @@ internal data class RvPolicyState(
     val nodeSort: RvNodeSort = RvNodeSort.Latency,
     val globalTarget: String? = null,
     val modeWritable: Boolean = true,
+    val adsWritable: Boolean = true,
 ) {
     fun group(group: RvPolicyGroup): RvPolicyGroup = choices[group.id]?.let(group::choosing) ?: group
 

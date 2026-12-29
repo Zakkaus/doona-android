@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -119,6 +120,13 @@ class AppRvPolicyShotTest {
         compose.waitForIdle()
         assertEquals(2, honk.calls.count { it.method == "PUT" && it.path == HonkFixtures.MODE_PATH })
         compose.onAllNodes(hasText(text(R.string.rv_failed_switch_mode)), useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals(0, it.size) }
+    }
+
+    /** 封鎖廣告 cannot be written in a flat DNS table: its row is off and says why. */
+    @Test
+    fun aFlatDnsTableTurnsBlockAdsOffWithItsReason() {
+        compose.rvContent(dark = false) { Page(PolicyHonkFixtures::flatDns) }
+        compose.onNode(hasText(text(R.string.rv_policy_block_ads)) and hasText(text(R.string.rv_reason_flat_dns))).assertIsNotEnabled()
     }
 
     /** A delete honk refuses names the first users of the group, counts the rest, and opens the rules. */

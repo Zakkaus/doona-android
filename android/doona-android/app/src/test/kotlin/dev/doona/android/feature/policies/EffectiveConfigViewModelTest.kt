@@ -3,6 +3,7 @@
 package dev.doona.android.feature.policies
 
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
@@ -82,6 +83,23 @@ class EffectiveConfigViewModelTest {
         honk.on("GET", "/api/v1/config", 200, sample.replace("'udp://1.1.1.1:53' -> Proxy", "'udp://1.1.1.1:53'"))
 
         assertEquals(RvLabel.Res(R.string.mode_direct), collected().uiState.value.config?.dnsVia)
+    }
+
+    @Test
+    fun `a declared default whose declaration cannot be read shows no route, not 直連`() = runTest {
+        val sample = HonkFixtures.body("config/rv-sample")
+        honk.on("GET", "/api/v1/config", 200, sample.replace("cloudflare: 'udp://1.1.1.1:53' -> Proxy", "default: 'udp://1.1.1.1:53' -> Proxy Backup"))
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("cloudflare", "default"))
+
+        assertEquals(RvLabel.Text(RV_NO_VALUE), collected().uiState.value.config?.dnsVia)
+    }
+
+    @Test
+    fun `a flat fallback to a named resolver shows the resolver, not 直連`() = runTest {
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/flat-dns"))
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/flat-dns"))
+
+        assertEquals(RvLabel.Text("checked"), collected().uiState.value.config?.dnsVia)
     }
 
     @Test

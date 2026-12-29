@@ -68,6 +68,13 @@ internal data class RvRuleDraft(val kind: RvMatchKind, val value: String, val ta
         }
 }
 
+/** Rules as saved state keeps them, five plain values each, and back ([toRuleDrafts]). */
+internal fun List<RvRuleDraft>.toSaved(): List<Any> = flatMap { listOf(it.kind.name, it.value, it.targetId, it.enabled, it.must) }
+
+internal fun List<Any>.toRuleDrafts(): List<RvRuleDraft> = chunked(5).map {
+    RvRuleDraft(RvMatchKind.valueOf(it[0] as String), it[1] as String, it[2] as String, it[3] as Boolean, it[4] as Boolean)
+}
+
 /**
  * A native honk statement on its page: its place, [index] of [count] in its list, and with [statement] the lines as
  * written, for a match the form cannot represent (config plan: such a form opens its exact source instead). A statement
@@ -104,6 +111,7 @@ private val DOMAIN = Regex("""[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*""")
  * new place); a match the form cannot represent is shown as its source lines instead of the slider, and a line opens
  * the editor there ([onOpenSource]). A new rule ([adding]) adds 拒絕 and 所有模式都生效 too, and over the kind slider
  * the DNS response page's choice of 網域 or 位址 (owner, q-rule-new-kinds 2026-11-29); with [holds] its button is 暫存.
+ * While a write runs ([busy]) the button shows it under one line saying why the form, 刪除規則 and 位置 are off.
  * A [banner] (a write honk did not take, a failed read) heads the page. Before the first read ([draft] null) the page is
  * its title, a failed read's banner alone under it, and the form fades in under the same title once read.
  */
@@ -125,11 +133,11 @@ internal fun RvRuleEditPage(
 ) {
     val title = stringResource(if (adding) R.string.rv_policy_new_rule else R.string.rv_rule_edit_title)
     val must = adding || native != null
-    val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply, deletable = !adding) }
+    val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply, deletable = !adding, enabled = !busy) }
     RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy) { toggles ->
         RvSectionTitle(stringResource(R.string.rv_policy_send_to), Modifier.padding(horizontal = RvSpace.gutter))
         RvGutter {
-            draft?.let { shown -> RvTargetCard(targets, shown.targetId, block = must) { onChange(shown.copy(targetId = it)) } }
+            draft?.let { shown -> RvTargetCard(targets, shown.targetId, block = must, enabled = !busy) { onChange(shown.copy(targetId = it)) } }
             toggles()
         }
     }
@@ -138,7 +146,7 @@ internal fun RvRuleEditPage(
 /**
  * What a rule's page shows around its action: the [title], the [draft]'s match, and with [must] the 所有模式都生效 row
  * under 啟用; [privateLine] says what a private range covers in this list; [apply] names the bottom button; a rule not
- * saved yet is not [deletable].
+ * saved yet is not [deletable]; unless [enabled] (a write runs) every control is off, with the reason over the button.
  */
 @Immutable
 internal class RvRuleForm(
@@ -151,6 +159,7 @@ internal class RvRuleForm(
     @param:StringRes val suffixLine: Int = R.string.rv_rule_raw_suffix_line,
     @param:StringRes val apply: Int = R.string.rv_policy_apply,
     val deletable: Boolean = true,
+    val enabled: Boolean = true,
 )
 
 /**
@@ -206,7 +215,7 @@ internal fun RvRuleFormPage(
                     }
                     if (!sourceOnly) {
                         action { Toggles(form) { confirming = true } }
-                        form.native?.let { Position(it, onMove) }
+                        form.native?.let { Position(it, form.enabled, onMove) }
                     }
                 }
             }
@@ -228,12 +237,15 @@ internal fun RvRuleFormPage(
     )
 }
 
-/** 套用, off while the value is wrong or a [hint] says over the button what else is missing. */
+/**
+ * 套用, [busy] while a write runs, and off while the value is wrong or a [hint] says over the button what else is missing;
+ * over a form that is off (a write runs) the button says why.
+ */
 @Composable
 private fun Apply(form: RvRuleForm, onApply: () -> Unit, busy: Boolean, hint: String?) {
     // A statement the form shows as source keeps its match, so only the form's own value can hold 套用 back.
     val valid = form.native?.statement != null || form.draft.problem == null
-    RvActionHint(hint)
+    RvActionHint(if (form.enabled) hint else stringResource(R.string.rv_reason_busy))
     RvPrimaryButton(stringResource(form.apply), onApply, enabled = valid && hint == null, busy = busy)
 }
 
@@ -242,17 +254,22 @@ private fun Apply(form: RvRuleForm, onApply: () -> Unit, busy: Boolean, hint: St
 private fun Toggles(form: RvRuleForm, onDelete: () -> Unit) {
     val draft = form.draft
     RvCard {
-        RvSwitchRow(R.drawable.rv_sym_rule, stringResource(R.string.rv_rule_edit_enabled), draft.enabled) { form.onChange(draft.copy(enabled = it)) }
+        val on: (Boolean) -> Unit = { form.onChange(draft.copy(enabled = it)) }
+        val must: (Boolean) -> Unit = { form.onChange(draft.copy(must = it)) }
+        RvSwitchRow(R.drawable.rv_sym_rule, stringResource(R.string.rv_rule_edit_enabled), draft.enabled, onChange = on.takeIf { form.enabled })
         if (form.must) {
-            RvSwitchRow(R.drawable.rv_sym_vpn_lock, stringResource(R.string.rv_rule_edit_must), draft.must) { form.onChange(draft.copy(must = it)) }
+            RvSwitchRow(R.drawable.rv_sym_vpn_lock, stringResource(R.string.rv_rule_edit_must), draft.must, onChange = must.takeIf { form.enabled })
         }
-        if (form.deletable) RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_rule_edit_delete), null, onClick = onDelete)
+        if (form.deletable) RvRow({ RvIconDisc(R.drawable.rv_sym_delete, destructive = true) }, stringResource(R.string.rv_rule_edit_delete), null, onClick = onDelete, enabled = form.enabled)
     }
 }
 
-/** 位置: 上移 and 下移 where the statement can go, and its place under the card; none for the only statement. */
+/**
+ * 位置: 上移 and 下移 where the statement can go, off unless [enabled] and where the neighbour is in another file (the row
+ * says so), and its place under the card; none for the only statement.
+ */
 @Composable
-private fun Position(at: RvNativeRuleAt, onMove: (Int) -> Unit) {
+private fun Position(at: RvNativeRuleAt, enabled: Boolean, onMove: (Int) -> Unit) {
     // The only statement of its list has nowhere to go.
     if (at.count < 2) return
     RvSectionTitle(stringResource(R.string.rv_rule_edit_position), Modifier.padding(horizontal = RvSpace.gutter))
@@ -260,8 +277,8 @@ private fun Position(at: RvNativeRuleAt, onMove: (Int) -> Unit) {
     val below = if (at.belowElsewhere) stringResource(R.string.rv_rule_edit_below_elsewhere) else null
     RvGutter {
         RvCard {
-            if (at.index > 1) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_upward) }, stringResource(R.string.rv_rule_edit_move_up), above, onClick = { onMove(at.index - 1) }, enabled = above == null)
-            if (at.index < at.count) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_downward) }, stringResource(R.string.rv_rule_edit_move_down), below, onClick = { onMove(at.index + 1) }, enabled = below == null)
+            if (at.index > 1) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_upward) }, stringResource(R.string.rv_rule_edit_move_up), above, onClick = { onMove(at.index - 1) }, enabled = enabled && above == null)
+            if (at.index < at.count) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_downward) }, stringResource(R.string.rv_rule_edit_move_down), below, onClick = { onMove(at.index + 1) }, enabled = enabled && below == null)
         }
     }
     RvFootnote(stringResource(R.string.rv_rule_edit_position_line, at.index, at.count))
@@ -269,11 +286,11 @@ private fun Position(at: RvNativeRuleAt, onMove: (Int) -> Unit) {
 
 /** 網域 or 位址 over the kind slider: a switch starts the other set on 網域後綴 or IP 範圍, with no value. */
 @Composable
-internal fun RvMatchFamily(draft: RvRuleDraft, onChange: (RvRuleDraft) -> Unit) {
+internal fun RvMatchFamily(draft: RvRuleDraft, onChange: (RvRuleDraft) -> Unit, enabled: Boolean = true) {
     val address = draft.kind in ADDRESS_KINDS
     RvSegmented(listOf(stringResource(R.string.rv_policy_kind_domain), stringResource(R.string.rv_dns_server_address)), if (address) 1 else 0, { index ->
         if ((index == 1) != address) onChange(draft.copy(kind = if (index == 1) RvMatchKind.Cidr else RvMatchKind.Suffix, value = ""))
-    })
+    }, enabled = enabled)
 }
 
 /**
@@ -287,10 +304,10 @@ private fun MatchFields(form: RvRuleForm) {
     val kinds = if (draft.kind in DOMAIN_KINDS) DOMAIN_KINDS else ADDRESS_KINDS
     Column(Modifier.padding(horizontal = RvSpace.gutter)) {
         if (form.must && form.native == null) {
-            RvMatchFamily(draft, onChange)
+            RvMatchFamily(draft, onChange, form.enabled)
             Spacer(Modifier.height(RvSpace.controlToControl))
         }
-        RvSegmented(kinds.map { stringResource(it.label) }, kinds.indexOf(draft.kind), { onChange(draft.copy(kind = kinds[it])) })
+        RvSegmented(kinds.map { stringResource(it.label) }, kinds.indexOf(draft.kind), { onChange(draft.copy(kind = kinds[it])) }, enabled = form.enabled)
         val problem = draft.problem?.let { stringResource(it) }
         // A kind that takes a value has the field, one that does not the line: a switch between the two folds one out as
         // the other grows in, and the field stays the same field (its focus and text) across the kinds that take a value.
@@ -335,6 +352,7 @@ private fun ValueField(form: RvRuleForm, problem: String?) {
         error = problem?.takeIf { typed },
         // A domain or keyword types on the URL keyboard; an address range (IPv6 among them) needs letters, `:` and `/`.
         input = RvFieldInputOptions(
+            enabled = form.enabled,
             keyboard = KeyboardOptions(keyboardType = if (draft.kind == RvMatchKind.Cidr) KeyboardType.Ascii else KeyboardType.Uri),
             accept = { it.trim() },
         ),

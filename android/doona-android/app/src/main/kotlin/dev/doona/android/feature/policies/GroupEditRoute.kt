@@ -99,12 +99,7 @@ internal fun GroupEditRoute(
         onPick = onPick,
         banner = ui.writeFailure?.let { changeBanner(stringResource(R.string.rv_config_apply_failed), it, viewModel::retryWrite) } ?: ui.readFailure?.let { readBanner(it, viewModel::retry) },
         onName = draft?.let { d -> { it: String -> viewModel.change(d.copy(name = it)) } }?.takeIf { read?.writes("name") == true },
-        nameError = when {
-            read == null || name == read.name -> null
-            ui.available.any { it.group && it.name == name } -> stringResource(R.string.rv_group_name_taken)
-            !rvGroupNameValid(name) -> stringResource(R.string.rv_group_name_invalid)
-            else -> null
-        },
+        nameError = if (read == null || name == read.name) null else nameError(name, ui.available),
         available = ui.available,
         onMembers = draft?.let { d -> { ids: List<String> -> viewModel.change(d.withMembers(ids)) } }?.takeIf { read?.writes("member_ids") == true },
         onAddMember = onAddMember,
@@ -156,11 +151,7 @@ internal fun GroupNewRoute(
         onOpenSource = onConfig, onPick = onPick,
         banner = model.failure?.let { changeBanner(stringResource(R.string.rv_group_create_failed), it, retry) },
         onName = new?.onName,
-        nameError = when {
-            new?.taken == true -> stringResource(R.string.rv_group_name_taken)
-            new?.invalid == true -> stringResource(R.string.rv_group_name_invalid)
-            else -> null
-        },
+        nameError = new?.let { nameError(it.name.trim(), it.available) },
         available = new?.available.orEmpty(), onMembers = new?.onMembers, onAddMember = onAddMember, creating = true,
         canCreate = model.canCreate, busy = model.creating,
     )
@@ -281,8 +272,6 @@ private class RvGroupDraft(
     val exits: List<RvGroupMember>,
     val name: String = "",
     val onName: ((String) -> Unit)? = null,
-    val taken: Boolean = false,
-    val invalid: Boolean = false,
 ) {
     /** 新增群組's draft as the group honk is to create. */
     fun request() = HonkGroupCreate(name.trim(), draft.policy, draft.config.memberIds, draft.config.exit, draft.config.defaultMemberId, draft.config.finalOutbound)
@@ -290,6 +279,15 @@ private class RvGroupDraft(
 
 /** The nodes 出口節點 can name: honk takes a proxy node there, not a group or its builtin direct and block. */
 internal fun List<RvGroupMember>.exitNodes() = filterNot { it.group || it.name == RV_DIRECT || it.name == RV_BLOCK }
+
+/** Why a group cannot be named [name] beside the groups and nodes in [available], whose names honk keeps apart; null when it can. */
+@Composable
+private fun nameError(name: String, available: List<RvGroupMember>): String? = when {
+    available.any { it.group && it.name == name } -> stringResource(R.string.rv_group_name_taken)
+    !rvGroupNameValid(name) -> stringResource(R.string.rv_group_name_invalid)
+    available.any { it.name == name } -> stringResource(R.string.rv_group_name_node_taken)
+    else -> null
+}
 
 /** [name] as honk writes a group's name into the configuration: not blank or reserved, and one word without quotes, braces, colons or comments. */
 internal fun rvGroupNameValid(name: String): Boolean {
@@ -346,8 +344,6 @@ private fun newGroup(policies: PoliciesViewModel): RvGroupDraft? {
         exits = all.exitNodes(),
         name = new.name,
         onName = { new.edit { name = it } },
-        taken = groups.any { it.name.text() == new.name.trim() },
-        invalid = !rvGroupNameValid(new.name),
     )
 }
 

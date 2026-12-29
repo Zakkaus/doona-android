@@ -51,6 +51,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -80,6 +82,7 @@ internal class PoliciesViewModel(
     private var retry: (() -> Unit)? = null
     private var reading: Job? = null
     private var watching: Job? = null
+    private val writes = Mutex()
 
     val uiState: StateFlow<PoliciesUiState> =
         combine(native, read, local, failure, running, ::policiesUiState)
@@ -114,8 +117,8 @@ internal class PoliciesViewModel(
 
     /**
      * The page changed its state to [next]. What differs from the state shown goes to honk: the mode with 全域's pin when
-     * one was picked (no group's selection changes), the two switches and the main group's node. A tap on the mode
-     * already shown changes nothing (16c22b3). The order stays here.
+     * one was picked (no group's selection changes) and the main group's node. A tap on the mode already shown changes
+     * nothing (16c22b3). The order stays here; the two switches are [blockAds] and [blockQuic].
      */
     fun onChange(next: RvPolicyState) {
         val shown = uiState.value
@@ -131,21 +134,6 @@ internal class PoliciesViewModel(
                 after.switch(RouteSwitch.Mode) { switchMode(engineMode(mode), pinned?.let { HonkModePin(kind, it) }) }
             }
         }
-        if (next.blockAds != shown.state.blockAds) {
-            perform(PolicyAction.Ads) {
-                val latest = read.value ?: return@perform
-                adsEdit(latest.config, latest.dns, next.blockAds)?.let { (source, text) -> NativeConfig(api).replace(source, text) }
-            }
-        }
-        if (next.blockQuic != shown.state.blockQuic && shownRead.routing.template != null) {
-            perform(PolicyAction.Quic) {
-                val latest = read.value ?: return@perform
-                val routing = latest.routing
-                if (routing.blockQuic == next.blockQuic || routing.template == null) return@perform
-                val (source, text) = if (next.blockQuic) routing.source to routing.withBlockQuic() else withoutBlockQuic(latest.config, latest.policies.rules)
-                NativeConfig(api).replace(source, text)
-            }
-        }
         val main = shown.profile?.main ?: return
         val picked = next.choices[main.id]
         if (PolicyAction.MainNode !in running.value && picked != null && picked != main.selectedId) {
@@ -156,6 +144,22 @@ internal class PoliciesViewModel(
                 after.switch(RouteSwitch.Member(main.id, member, SelectionNetwork.Both, groups[main.id])) { NativeCatalog(api).select(main.id, member, SelectionNetwork.Both) }
             }
         }
+    }
+
+    /** 封鎖廣告 was turned [on] or off: written on the configuration as honk has it when the write's turn comes. */
+    fun blockAds(on: Boolean) = perform(PolicyAction.Ads) {
+        val native = NativeConfig(api)
+        adsEdit(native.config(), NativeRouting(api).dnsRules(), on)?.let { (source, text) -> native.replace(source, text) }
+    }
+
+    /** 阻擋 QUIC was turned [on] or off, written as [blockAds] is; only a template's rules take it. */
+    fun blockQuic(on: Boolean) = perform(PolicyAction.Quic) {
+        val native = NativeConfig(api)
+        val config = native.config()
+        val routing = HonkRouting.of(config)
+        if (routing.blockQuic == on || routing.template == null) return@perform
+        val (source, text) = if (on) routing.source to routing.withBlockQuic() else withoutBlockQuic(config, NativeRouting(api).rules())
+        native.replace(source, text)
     }
 
     /** Publishes [mode] and [pin] in honk and shows what honk then runs; after a failure, reads the mode again. */
@@ -192,24 +196,29 @@ internal class PoliciesViewModel(
     }
 
     /**
-     * Runs [call] on [io] at once, in tap order, and shows its failure when it ends, or clears the banner when it
-     * succeeds; honk's changes are read back after it ([reread]). While it runs, [action] is in [PoliciesUiState.running].
+     * Runs [call] on [io] and shows its failure when it ends, or clears the banner when it succeeds; honk's changes are
+     * read back after it ([reread]). It starts at once, but the changes to the configuration ([CONFIG_WRITES]) go one at
+     * a time in tap order, each reading the configuration when its turn comes. Until it ends, [action] is in [PoliciesUiState.running].
      */
     private fun perform(action: PolicyAction, reread: Boolean = true, call: suspend () -> Unit) {
         running.update { it + action }
         viewModelScope.launch {
             try {
-                val error = attempt { withContext(io) { call() } }.exceptionOrNull()
-                retry = error?.let { { perform(action, reread, call) } }
-                failure.value = error?.let { PolicyFailure(action, it.errorCode(), (it as? GroupRefused)?.reason, (it as? GroupKept)?.users) }
-                if (reread) {
-                    load()
-                    reading?.join()
-                }
+                if (action in CONFIG_WRITES) writes.withLock { answered(action, reread, call) } else answered(action, reread, call)
             } finally {
                 running.update { it - action }
             }
         }
+    }
+
+    private suspend fun answered(action: PolicyAction, reread: Boolean, call: suspend () -> Unit) {
+        val error = attempt { withContext(io) { call() } }.exceptionOrNull()
+        retry = error?.let { { perform(action, reread, call) } }
+        failure.value = error?.let { PolicyFailure(action, it.errorCode(), (it as? GroupRefused)?.reason, (it as? GroupKept)?.users) }
+        if (!reread) return
+        load()
+        // A read started meanwhile takes this one's place.
+        while (reading?.isActive == true) reading?.join()
     }
 
     /** The groups card's remove control: honk deletes the group, or refuses one something still uses and names it. */
@@ -302,6 +311,9 @@ internal class PoliciesViewModel(
     }
 }
 
+/** The changes that rewrite a configuration file. */
+private val CONFIG_WRITES = setOf(PolicyAction.Ads, PolicyAction.Quic, PolicyAction.MoveGroup, PolicyAction.RemoveGroup)
+
 /** The download route honk keeps outside the configuration: the Geo data page's. */
 private const val GEODATA_ROUTE = "geodata.download"
 
@@ -338,6 +350,7 @@ private fun policiesUiState(native: HonkRuntimeMode?, read: PolicyRead?, local: 
         choices = if (PolicyAction.MainNode in running) local.choices else emptyMap(),
         globalTarget = if (PolicyAction.Mode in running) local.globalTarget else native?.target?.id,
         modeWritable = native?.writable == true && PolicyAction.Mode !in running,
+        adsWritable = read?.dns?.flat != true,
     ),
     profile = read?.profile,
     configRev = read?.config?.revision,

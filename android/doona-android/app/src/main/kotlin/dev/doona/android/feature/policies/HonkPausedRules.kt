@@ -8,9 +8,8 @@ import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.HonkSpan
-import dev.doona.android.honk.daeBlock
+import dev.doona.android.honk.daeBraces
 import dev.doona.android.honk.daeCode
-import dev.doona.android.honk.daeDepth
 
 /**
  * A rule paused on 全部規則: its original text follows [PAUSED] in a top-level `routing` block,
@@ -45,23 +44,29 @@ internal const val PAUSED = "# doona:paused "
  * `routing { }`.
  */
 internal fun pausedRules(config: HonkConfig): List<HonkPausedRule> = config.files.flatMap { source ->
-    val found = mutableListOf<HonkPausedRule>()
-    var depth = 0
-    var routing = false
-    source.content.lines().forEachIndexed { i, line ->
+    val lines = source.content.lines()
+    codelessLines(lines, "routing").mapNotNull { i ->
+        val raw = lines[i].trim()
+        if (raw.startsWith(PAUSED)) HonkPausedRule(pausedAt(source, i + 1, lines[i]), raw.substring(PAUSED.length)) else null
+    }
+}
+
+/**
+ * The 0-based indices of the [lines] without code, comments among them, directly inside a block at [path], by the braces
+ * honk reads: a block may share its opening line with a statement, and its closing line with another block.
+ */
+private fun codelessLines(lines: List<String>, vararg path: String): List<Int> = buildList {
+    val open = mutableListOf<String>()
+    lines.forEachIndexed { index, line ->
         val code = daeCode(line)
-        if (routing && depth == 1 && code.isEmpty()) {
-            val raw = line.trim()
-            if (raw.startsWith(PAUSED)) found += HonkPausedRule(pausedAt(source, i + 1, line), raw.substring(PAUSED.length))
-        }
-        if (depth == 0 && ROUTING_OPEN.matches(code)) routing = true
-        depth += daeDepth(code)
-        if (depth <= 0) {
-            depth = 0
-            routing = false
+        if (code.isEmpty() && open == path.toList()) add(index)
+        var start = 0
+        daeBraces(code).forEachIndexed { at, brace ->
+            if (brace == '{') open += code.substring(start, at).trim()
+            if (brace == '}') open.removeLastOrNull()
+            if (brace != ' ') start = at + 1
         }
     }
-    found
 }
 
 /**
@@ -87,8 +92,6 @@ private fun pausedAt(source: HonkSource, number: Int, line: String): HonkSourceA
     val span = HonkSpan(number, start, number, line.trimEnd().encodeToByteArray().size + 1)
     return HonkSourceAt(source.path, source.id, number, null, span, source.sha256)
 }
-
-private val ROUTING_OPEN = Regex("""routing\s*\{""")
 
 private const val PAUSED_DNS_ID = "paused:"
 internal val DNS_ACTIONS = setOf("reject", "accept", "asis")
@@ -124,7 +127,7 @@ private fun pausedDnsPlaced(rules: List<HonkDnsRule>, paused: List<HonkDnsRule>)
 
 internal fun pausedDnsRules(config: HonkConfig, list: String): List<HonkDnsRule> = config.files.flatMap { source ->
     val lines = source.content.lines()
-    (daeBlock(source.content, "dns", "routing", list) ?: IntRange.EMPTY).mapNotNull { i ->
+    codelessLines(lines, "dns", "routing", list).mapNotNull { i ->
         val raw = lines[i].trim()
         val expression = PAUSED_DNS.matchEntire(raw)?.groupValues?.get(1)?.let(::daeCode) ?: return@mapNotNull null
         val target = expression.substringAfterLast("->").trim()

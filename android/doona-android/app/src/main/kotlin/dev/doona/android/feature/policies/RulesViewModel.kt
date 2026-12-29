@@ -1,8 +1,10 @@
 package dev.doona.android.feature.policies
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -62,12 +64,14 @@ internal data class RulesUiState(
  * none are listed. [load] reads on [io], at start, after its own writes and on 重試. A removal deletes the rule's line
  * from the file honk names, a pause keeps it as a comment; paused rules are read back from those comments
  * ([pausedRules]) and listed 已停用 where they are written, and turning one on writes its line back. A rule from 新增 is
- * held ([hold]) until 套用 writes every held rule in one change before the fallback (owner, q-rule-draft 2026-11-29).
+ * held ([hold]) until 套用 writes every held rule in one change before the fallback (owner, q-rule-draft 2026-11-29);
+ * the held rules are in [saved] too, so they are held again after the process died.
  */
 internal class RulesViewModel(
     private val api: NativeApi,
     private val places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     private val state = MutableStateFlow(RulesUiState())
     val uiState: StateFlow<RulesUiState> = state.asStateFlow()
@@ -76,6 +80,9 @@ internal class RulesViewModel(
     private var failedWrite: (() -> Unit)? = null
     private var seen: Pair<HonkPolicyRead, Map<String, RvPolicyGroup>>? = null
     private var held: List<String> = emptyList()
+
+    /** The held rules of the page before the process died, until the first read holds them again. */
+    private var restored: List<RvRuleDraft> = saved.get<List<Any>>(HELD).orEmpty().toRuleDrafts()
 
     /** The last 套用's edit of the fallback's file, kept until it lands: a 套用 after an unconfirmed one must not add the rules again. */
     private var heldEdit: Pair<HonkSource, String>? = null
@@ -100,6 +107,7 @@ internal class RulesViewModel(
         reading = viewModelScope.launch {
             val next = read()
             state.update { next.copy(writeFailure = it.writeFailure, pending = it.pending, applying = it.applying) }
+            restored = restored.filterNot(::queue)
         }
     }
 
@@ -110,8 +118,8 @@ internal class RulesViewModel(
     fun toggle(index: Int) = write(index) { it.toggled() }
 
     /**
-     * The edit mode's drag: the rule at [from] to [to]'s place, past the rules between; the fallback stays last. Its line
-     * moves in its file with its comment lines ([HonkStatementAt.movedLinesPast]); a move between files is refused. The list
+     * The edit mode's drag: the rule at [from] to [to]'s place, past the rules between; the fallback stays last. It moves
+     * in its file with its comment lines ([HonkStatementAt.draggedPast]); a move between files is refused. The list
      * shows the new order at once, and a later tap's index is in that order, until honk's next read replaces it.
      */
     fun move(from: Int, to: Int) {
@@ -122,12 +130,18 @@ internal class RulesViewModel(
         write(generation) { config ->
             val moved = statement(config, rows[from]).at
             val rules = rows.mapNotNull { it.at?.takeIf { at -> at.sourceId == moved.source.id }?.line }.toSet()
-            moved.movedLinesPast(statement(config, rows[to]).at, rules)
+            moved.draggedPast(statement(config, rows[to]).at, rules)
         }
     }
 
     /** Holds [draft], a new rule, for the next 套用: its line goes after the rules held before it. False before a read. */
     fun hold(draft: RvRuleDraft): Boolean {
+        if (!queue(draft)) return false
+        saved[HELD] = ArrayList(saved.get<List<Any>>(HELD).orEmpty() + listOf(draft).toSaved())
+        return true
+    }
+
+    private fun queue(draft: RvRuleDraft): Boolean {
         val (read, groups) = seen ?: return false
         held = held + paused(draft, ruleText(draft, null, read))
         heldEdit = null
@@ -152,6 +166,7 @@ internal class RulesViewModel(
     fun discard() {
         if (state.value.applying) return
         held = emptyList()
+        saved.remove<List<Any>>(HELD)
         heldEdit = null
         failedWrite = null
         state.update { it.copy(pending = emptyList(), writeFailure = null) }
@@ -241,7 +256,9 @@ internal class RulesViewModel(
         )
 
         fun factory(api: NativeApi): ViewModelProvider.Factory = viewModelFactory {
-            initializer { RulesViewModel(api) }
+            initializer { RulesViewModel(api, saved = createSavedStateHandle()) }
         }
+
+        private const val HELD = "held"
     }
 }

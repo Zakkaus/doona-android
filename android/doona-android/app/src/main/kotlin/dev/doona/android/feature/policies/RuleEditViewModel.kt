@@ -87,7 +87,9 @@ internal class RuleEditViewModel(
         failedWrite?.invoke()
     }
 
+    /** The form's change; refused while a write runs, which saves the draft shown. */
     fun change(draft: RvRuleDraft) {
+        if (state.value.writing) return
         failedWrite = null
         state.update { it.copy(draft = draft, writeFailure = null) }
     }

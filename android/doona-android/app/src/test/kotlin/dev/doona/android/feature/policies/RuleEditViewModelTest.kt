@@ -105,7 +105,7 @@ class RuleEditViewModelTest {
     }
 
     @Test
-    fun aRefusedApplyRetriesTheDraftEditedWhileItRan() = runTest {
+    fun aDraftChangedWhileAnApplyRunsIsRefused() = runTest {
         val path = "/api/v1/config/sources/source-main"
         lateinit var vm: RuleEditViewModel
         var edit = false
@@ -130,40 +130,29 @@ class RuleEditViewModelTest {
         honk.on("PUT", path, 202, HonkFixtures.body("config-replace/queued"))
         vm.retryWrite()
         advanceUntilIdle()
-        assertEquals("    domain(suffix: later.example) -> direct", written()[66])
+        assertEquals("    domain(suffix: first.example) -> direct", written()[66])
     }
 
     @Test
-    fun aDraftEditedWhileAnUnconfirmedSaveLandedIsKeptAndApplied() = runTest {
+    fun aDraftEditedAfterAnUnconfirmedSaveThatLandedIsKeptAndApplied() = runTest {
         // corp.example is the rule as first read: a draft changed back to it is an edit too.
         for (later in listOf("later.example", "corp.example")) {
             honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand"))
             honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand"))
             val operation = "/api/v1/operations/op-config-01"
-            lateinit var vm: RuleEditViewModel
-            var edit = false
-            val api = object : NativeApi {
-                override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse {
-                    if (method == "PUT" && edit) {
-                        edit = false
-                        vm.change(checkNotNull(vm.uiState.value.draft).copy(value = later))
-                    }
-                    return honk.call(method, path, body, headers)
-                }
-            }
             honk.on("GET", operation, 503, HonkFixtures.body("errors/snapshot-unavailable"))
-            vm = RuleEditViewModel(api, "traffic:4", io = io)
+            val vm = RuleEditViewModel(honk, "traffic:4", io = io)
             vm.change(checkNotNull(vm.uiState.value.draft).copy(value = "land.example"))
-            edit = true
             vm.apply()
             advanceUntilIdle()
             assertEquals(ErrorCode.Unconfirmed, vm.uiState.value.writeFailure)
+            vm.change(checkNotNull(vm.uiState.value.draft).copy(value = later))
 
             honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace("generation-42", "generation-43").replace("corp.example", "land.example"))
             honk.on("GET", "/api/v1/rules", 200, rules(43).replace("corp.example", "land.example"))
             honk.on("GET", operation, 200, HonkFixtures.body("operations/reload-complete"))
             honk.calls.clear()
-            vm.retryWrite()
+            vm.apply()
             advanceUntilIdle()
             assertEquals(ErrorCode.Busy, vm.uiState.value.writeFailure)
             vm.retryWrite()

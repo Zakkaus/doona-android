@@ -56,6 +56,7 @@
     <string name="rv_config_file_remove_label">移除引用 %1$s</string>
     <string name="rv_list_create_failed_title">無法新增 %1$s</string>
     <string name="rv_group_name_taken">已有同名的群組。</string>
+    <string name="rv_group_name_node_taken">已有同名的節點。</string>
     <string name="rv_group_name_invalid">名稱不可含空格、引號、{ } ( ) : #，也不可為 direct、block、routing。</string>
     <string name="rv_group_create_failed">無法新增群組</string>
     <string name="rv_dns_server_new">新增伺服器</string>

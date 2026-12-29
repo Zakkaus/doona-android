@@ -35,7 +35,6 @@ import dev.doona.android.feature.activity.awayLabel
 import dev.doona.android.feature.connections.ConnectionRoute
 import dev.doona.android.feature.connections.ConnectionsRoute
 import dev.doona.android.feature.connections.ConnectionsViewModel
-import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.feature.nodes.LocalRvHideFailed
 import dev.doona.android.feature.nodes.LocalRvNodeSort
 import dev.doona.android.feature.nodes.MainNodeRoute
@@ -65,6 +64,8 @@ import dev.doona.android.feature.policies.ServiceRulesRoute
 import dev.doona.android.feature.policies.TemplateImpactRoute
 import dev.doona.android.feature.policies.TemplateOptions
 import dev.doona.android.feature.policies.TemplateRoute
+import dev.doona.android.feature.policies.toRuleDrafts
+import dev.doona.android.feature.policies.toSaved
 import dev.doona.android.feature.stats.StatsRoute
 import dev.doona.android.feature.subscriptions.AndroidClipboardLinks
 import dev.doona.android.feature.subscriptions.IncomingImport
@@ -320,8 +321,8 @@ internal fun DoonaApp(
 }
 
 private val HeldRulesSaver = listSaver<List<RvRuleDraft>, Any>(
-    save = { drafts -> drafts.flatMap { listOf(it.kind.name, it.value, it.targetId, it.enabled, it.must) } },
-    restore = { saved -> saved.chunked(5).map { RvRuleDraft(RvMatchKind.valueOf(it[0] as String), it[1] as String, it[2] as String, it[3] as Boolean, it[4] as Boolean) } },
+    save = { drafts -> drafts.toSaved() },
+    restore = { saved -> saved.toRuleDrafts() },
 )
 
 /** The system settings pages the app opens; the activity starts each by its intent. */

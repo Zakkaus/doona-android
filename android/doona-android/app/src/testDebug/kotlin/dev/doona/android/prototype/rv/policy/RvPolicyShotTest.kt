@@ -18,10 +18,14 @@ import androidx.compose.ui.test.performSemanticsAction
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
+import dev.doona.android.feature.model.RvGroupKind
+import dev.doona.android.feature.model.RvLabel
+import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvPolicyGroup
 import dev.doona.android.feature.model.RvPolicyState
 import dev.doona.android.feature.model.RvRouteMode
+import dev.doona.android.feature.policies.RvPolicyProfile
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.Utc
@@ -118,6 +122,22 @@ class RvPolicyShotTest {
         compose.onNodeWithText(OTHER_NODE).performScrollTo().assertIsNotSelected().performClick()
         compose.onNodeWithText(OTHER_NODE).assertIsSelected()
         compose.onNodeWithText(MAIN_NODE).assertIsNotSelected()
+    }
+
+    @Test
+    fun aGroupInAScoreMainGroupCanBePinnedInGlobal() {
+        val sample = rvSamplePolicyProfile
+        val inner = RvMemberGroup("inner", RvLabel.Text("Inner"), RvGroupKind.Auto, RvPolicyData.main.members.first())
+        val score = RvPolicyGroup("outer", RvLabel.Text("Outer"), RvGroupKind.Score, RvPolicyData.main.members, inner.id, listOf(inner))
+        val profile = RvPolicyProfile(score, sample.groups, sample.rules, sample.ruleCount, sample.nodes, sample.subscriptions, sample.nowEpochMs, sample.source)
+        var state by mutableStateOf(RvPolicyState(mode = RvRouteMode.Global))
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { RvPolicyScreenSample(state, onChange = { state = it }, profile = profile) } }
+        // Score's choice is marked as such until a pin takes its place.
+        val mark = compose.onNodeWithText(rvText(R.string.rv_score_mark), substring = true, useUnmergedTree = true)
+        mark.assertExists()
+        compose.onNodeWithText("Inner").performScrollTo().performClick()
+        assertEquals("inner", state.globalTarget)
+        mark.assertDoesNotExist()
     }
 
     /** The tab bar's pill is 全域's only search: the node list under the mode has none of its own (rule 9). */

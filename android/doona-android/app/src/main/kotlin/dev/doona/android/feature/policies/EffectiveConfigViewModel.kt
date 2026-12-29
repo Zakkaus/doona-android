@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.R
+import dev.doona.android.designsystem.rv.RV_NO_VALUE
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.attempt
@@ -23,6 +24,7 @@ import dev.doona.android.feature.settings.rvPerApp
 import dev.doona.android.feature.subscriptions.rvSubscription
 import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRules
+import dev.doona.android.honk.HonkDnsUpstreams
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
@@ -144,7 +146,7 @@ internal class EffectiveConfigViewModel(
             try {
                 read.value = withContext(io) {
                     val config = NativeConfig(api).config()
-                    rvEffectiveConfig(HonkPolicyRead.read(api), config, NativeRouting(api).dnsRules(), readUpstreams(api, config), places, now())
+                    rvEffectiveConfig(HonkPolicyRead.read(api), config, NativeRouting(api).dnsRules(), NativeRouting(api).dnsUpstreams(), places, now())
                 }
                 failure.value = null
             } catch (cancelled: CancellationException) {
@@ -164,14 +166,13 @@ internal class EffectiveConfigViewModel(
 
 /**
  * 生效設定's cards from honk: the groups (the main one is the group the rules' fallback names), every rule, the template
- * the routing is, the subscriptions, the DNS servers' addresses and what the request fallback's server goes through (the
- * main group is 主節點).
+ * the routing is, the subscriptions, the DNS servers' addresses and what the request fallback's server goes through
+ * ([dnsVia]).
  */
-private fun rvEffectiveConfig(policies: HonkPolicyRead, config: HonkConfig, dns: HonkDnsRules, upstreams: List<HonkUpstream>, places: NodePlaces, nowEpochMs: Long): RvEffectiveConfig {
+private fun rvEffectiveConfig(policies: HonkPolicyRead, config: HonkConfig, dns: HonkDnsRules, servers: HonkDnsUpstreams, places: NodePlaces, nowEpochMs: Long): RvEffectiveConfig {
+    val upstreams = honkUpstreams(config, servers)
     val groups = policies.policyGroups(policies.nodes(places))
     val main = policies.mainGroupId?.let(groups::get)
-    val via = fallbackUpstream(upstreams, dns)?.via
-    val mainName = policies.groups.firstOrNull { it.id == main?.id }?.name
     return RvEffectiveConfig(
         main = main,
         groups = groups.values.filter { it.id != main?.id },
@@ -179,11 +180,27 @@ private fun rvEffectiveConfig(policies: HonkPolicyRead, config: HonkConfig, dns:
         source = honkRuleSource(HonkRouting.of(config)),
         subscriptions = policies.subscriptions.map { rvSubscription(it) },
         dns = upstreams.map { dnsShown(it.address) },
-        dnsVia = when (via) {
-            null, RV_DIRECT -> RvLabel.Res(R.string.mode_direct)
-            mainName -> RvLabel.Res(R.string.rv_main_node)
-            else -> RvLabel.Text(via)
-        },
+        dnsVia = dnsVia(upstreams, servers, dns, policies.groups.firstOrNull { it.id == main?.id }?.name),
         nowEpochMs = nowEpochMs,
     )
+}
+
+/**
+ * What the request fallback's server goes through: a declared server's group ([mainName]'s is 主節點), else 直連, as is
+ * honk's built-in `default`, which no file of [servers] declares. A fallback to a named resolver shows the resolver, and
+ * any other, a server whose declaration [upstreams] could not read included, no route: neither says whether its queries
+ * go direct.
+ */
+private fun dnsVia(upstreams: List<HonkUpstream>, servers: HonkDnsUpstreams, dns: HonkDnsRules, mainName: String?): RvLabel {
+    val name = fallbackName(dns)
+    val upstream = fallbackUpstream(upstreams, dns)
+    val builtIn = name == DEFAULT_UPSTREAM && servers.upstreams.none { it.name == name && it.source != null }
+    if (upstream == null && !builtIn) {
+        return RvLabel.Text(dns.resolvers.firstOrNull { it.resolver == name }?.resolver ?: RV_NO_VALUE)
+    }
+    return when (val via = upstream?.via) {
+        null, RV_DIRECT -> RvLabel.Res(R.string.mode_direct)
+        mainName -> RvLabel.Res(R.string.rv_main_node)
+        else -> RvLabel.Text(via)
+    }
 }

@@ -218,10 +218,28 @@ class HonkTemplatesTest {
         val at = added.lines().indexOfFirst { it.trim() == "qname(geosite:category-ads-all) -> reject" }
         assertEquals(lines.indexOfFirst { it.trim() == "request {" } + 1, at)
         assertEquals(lines[at].takeWhile { it == ' ' }, added.lines()[at].takeWhile { it == ' ' })
-        val on = dns(rule("qname(geosite:category-ads-all) -> reject", at + 1), rule("fallback: cloudflare", fallback + 1, "fallback"))
-        assertTrue(blocksAds(on))
-        assertNull(adsEdit(config(added), on, on = true))
-        assertEquals(text, checkNotNull(adsEdit(config(added), on, on = false)).second)
+        for (ads in listOf("qname(geosite:category-ads-all) -> reject", "qname(geosite: category-ads-all) -> reject", "qname( geosite:'category-ads-all' )->reject")) {
+            val written = added.replace("qname(geosite:category-ads-all) -> reject", ads)
+            val span = HonkSourceAt("main.dae", "main", at + 1, 13, HonkSpan(at + 1, 13, at + 1, 13 + ads.length), "0".repeat(64))
+            val on = dns(HonkDnsRule("ads", 0, ads, "reject", null, span, "rule"), rule("fallback: cloudflare", fallback + 1, "fallback"))
+            assertTrue(ads, blocksAds(on))
+            assertNull(adsEdit(config(written), on, on = true))
+            assertEquals(text, checkNotNull(adsEdit(config(written), on, on = false)).second)
+        }
+        for (other in listOf("qname(geosite : category-ads-all) -> reject", "qname(geosite:category-ads-all, geosite:cn) -> reject", "qname(geosite:category-ads-all) -> alidns", "qname(suffix: category-ads-all) -> reject")) {
+            assertFalse(other, blocksAds(dns(rule(other, at + 1))))
+        }
+    }
+
+    @Test
+    fun aRulePausedInASecondBlockOfTheListIsFound() {
+        val block = "        request {\n            # doona:paused qname(suffix: %s) -> reject\n        }\n"
+        val text = "dns {\n    routing {\n${block.format("a.example")}${block.format("b.example")}    }\n}\n"
+        // The second file closes both of its first blocks on one line.
+        val closedTogether = "dns {\n    routing {\n${block.format("a.example").trimEnd()} }\n    routing {\n${block.format("b.example")}    }\n}\n"
+        for ((file, line) in listOf(text to 7, closedTogether to 8)) {
+            assertEquals(listOf("a.example" to 4, "b.example" to line), pausedDnsRules(config(file), "request").map { it.expression.substringAfter(": ").substringBefore(')') to it.source?.line })
+        }
     }
 
     @Test

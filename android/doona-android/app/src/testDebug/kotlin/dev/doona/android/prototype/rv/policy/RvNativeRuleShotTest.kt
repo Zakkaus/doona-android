@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -132,6 +133,23 @@ class RvNativeRuleShotTest {
         assertEquals(true, draft.must)
         compose.onNodeWithText("拒絕").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(RV_BLOCK, draft.targetId)
+    }
+
+    /** What is typed or picked while 套用 runs would be lost when it lands. */
+    @Test
+    fun aRunningWriteTurnsTheDraftsControlsOff() {
+        compose.setContent { Themed { RvRuleEditPage(OPENAI, {}, {}, {}, {}, RvNativeSample.targets, adding = true, busy = true) } }
+        compose.onNodeWithText("位址").assertIsNotEnabled()
+        compose.onNodeWithText(OPENAI.value).assertIsNotEnabled()
+        compose.onNodeWithText("所有模式都生效").assertIsNotEnabled()
+        compose.onNodeWithText("拒絕").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aRunningWriteTurnsMoveAndDeleteOffAndSaysWhy() {
+        compose.setContent { Themed { RvRuleEditPage(OPENAI, {}, {}, {}, {}, RvNativeSample.targets, MIDDLE, busy = true) } }
+        for (action in listOf("上移", "下移", "刪除規則")) compose.onNodeWithText(action).assertIsNotEnabled()
+        compose.onNodeWithText("另一項變更正在進行。", useUnmergedTree = true).assertExists()
     }
 
     @Test

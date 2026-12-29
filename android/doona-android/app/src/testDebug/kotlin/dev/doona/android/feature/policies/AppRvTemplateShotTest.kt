@@ -91,7 +91,8 @@ class AppRvTemplateShotTest {
     @Test
     @Config(qualifiers = WHOLE_IMPACT_CREATE)
     fun impactCreateLight() {
-        val rules = HonkFixtures.body("dns-rules/rv-sample").replace("\"line\": 78,", "\"line\": 79,")
+        val (sampleSha, handSha) = listOf("config/rv-sample", "config/rv-sample-hand").map { HonkFixtures.body(it).substringAfter("\"content_sha256\": \"").substringBefore('"') }
+        val rules = HonkFixtures.body("dns-rules/rv-sample").replace("line\": 78,", "line\": 79,").replace(sampleSha, handSha)
         // 封鎖 QUIC comes first, so the rules the template adds sit one place lower.
         val quic = "\"after\": 0 }, { \"kind\": \"added\", \"before\": null, \"after\": 3"
         val added = HonkFixtures.body("config-validate/rv-sample-hand").replace("\"added_count\": 2", "\"added_count\": 3")

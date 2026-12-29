@@ -80,6 +80,17 @@ internal fun formMatch(condition: String, domain: String = "domain", address: St
     }
 }
 
+/**
+ * Whether the DNS rule text [expression] refuses GeoSite [category] alone, however the value is spaced or quoted; honk
+ * reads no key with a space before its colon.
+ */
+internal fun refusesGeosite(expression: String, category: String): Boolean {
+    val parts = topLevel(expression, "->")
+    val matcher = MATCHER.matchEntire(parts.first())?.takeIf { parts.size == 2 && parts[1] == "reject" && topLevel(parts[0], AND).size == 1 }
+    val single = matcher?.let { topLevel(it.groupValues[2], ",").singleOrNull() }?.takeIf { it.startsWith("geosite:") }
+    return matcher?.groupValues?.get(1) == "qname" && single != null && argument(single).value == category
+}
+
 /** The honk condition of the form's [kind] and [value], over the [domain] and [address] matchers as [formMatch] reads them. */
 internal fun matchText(kind: RvMatchKind, value: String, domain: String = "domain", address: String = "dip"): String = when (kind) {
     RvMatchKind.Full -> "$domain(full: $value)"

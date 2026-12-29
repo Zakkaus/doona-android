@@ -180,18 +180,21 @@ class TemplateViewModelTest {
                 "GET",
                 "/api/v1/dns/rules",
                 200,
-                """{"generation_id":"generation-42","request":[{"rule_id":"dns_request:0","index":0,"expression":"$ads","action":"reject","upstream":null,"source":{"file":"extra.dae","source_id":"source-extra","line":1,"column":1},"kind":"rule"}],"response":[]}""",
+                """{"generation_id":"generation-42","request":[{"rule_id":"dns_request:0","index":0,"expression":"$ads","action":"reject","upstream":null,"source":{"file":"extra.dae","source_id":"source-extra","line":1,"column":1,"span":{"start_line":1,"start_column":1,"end_line":1,"end_column":${ads.length + 1}},"content_sha256":"${config(this).main.sha256}"},"kind":"rule"}],"response":[]}""",
             )
-            on("POST", "/api/v1/config/validate", 200, """{"valid":false,"diagnostics":[]}""")
+            on("POST", "/api/v1/config/validate", 200, """{"valid":false,"diagnostics":[{"level":"error","source_id":"candidate-0","line":3,"code":"invalid-config-value","message":"$REFUSED"}]}""")
             on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
             on("PUT", "/api/v1/config/sources/source-extra", 412, HonkFixtures.body("errors/stale-revision"))
             on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
         }
         val vm = TemplateImpactViewModel(honk, "services", TemplateOptions(blockAds = false, blockQuic = false), io = UnconfinedTestDispatcher(testScheduler))
         advanceUntilIdle()
+        // The review says why honk refuses it before any 套用, which stays off.
+        assertEquals(ErrorCode.InvalidArgument, vm.uiState.value.failure)
+        assertEquals(REFUSED, vm.uiState.value.failureMessage)
+        assertFalse(vm.uiState.value.writable)
         vm.apply {}
         advanceUntilIdle()
-        assertEquals(ErrorCode.InvalidArgument, vm.uiState.value.failure)
         assertEquals(0, honk.calls.count { it.method == "PUT" })
 
         honk.on("POST", "/api/v1/config/validate", 200, HonkFixtures.body("config-validate/rv-sample-hand"))
@@ -340,6 +343,9 @@ class TemplateViewModelTest {
 
 /** 範本's rows, in order: `global` and `single` have no configuration to write. */
 private val LISTED = listOf("cn-direct", "gfw", "services", "regions", "homebound")
+
+/** What honk says of a candidate its check refuses. */
+private const val REFUSED = "duplicate dns upstream"
 
 /** The two options as the sample's configuration has them, so the review keeps both. */
 private val HELD = TemplateOptions(blockAds = true, blockQuic = false)

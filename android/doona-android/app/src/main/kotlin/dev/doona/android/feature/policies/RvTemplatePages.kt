@@ -128,7 +128,7 @@ private fun TemplateGroups(kinds: Map<String, RvGroupKind>) {
  * The review before a template replaces the rules (doona web's impact dialog), in node detail's grammar: what changes
  * as key stats (the source and the template, rules added, changed, removed and kept, groups added);
  * the groups and rules it changes, with a dash where the preview has no data; and 套用
- * floating at the bottom. A failed 套用 shows as [banner] above the stats. Before the rules are read ([impact] null: a
+ * floating at the bottom. A failed 套用, or why honk's check refuses the template, shows as [banner] above the stats. Before the rules are read ([impact] null: a
  * back stack restored after the process died) the page's skeleton stands in ([ImpactSkeleton]), 套用 is off and the line
  * under the rules waits for them; the page fades in over the skeleton. A first read that failed shows its [banner] alone.
  */

@@ -101,7 +101,8 @@ import dev.doona.android.feature.nodes.ui.rvShownOrder
 
 /**
  * Where the 策略 tab leads: a group's page, the main node's picker, all rules, the template, a new rule, the other tabs,
- * its two bar actions, and the configuration's overview.
+ * its two bar actions, and the configuration's overview. [blockAds] and [blockQuic] take the value a tap on that switch
+ * asks for; without them the tap changes the page's state (a preview).
  */
 internal class RvPolicyRoutes(
     val group: (String) -> Unit = {},
@@ -114,6 +115,8 @@ internal class RvPolicyRoutes(
     val update: () -> Unit = {},
     val search: () -> Unit = {},
     val config: () -> Unit = {},
+    val blockAds: ((Boolean) -> Unit)? = null,
+    val blockQuic: ((Boolean) -> Unit)? = null,
 )
 
 /**
@@ -379,7 +382,10 @@ private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChang
     if (main != null && main.groups.isNotEmpty()) {
         // A pin is one member on both networks; with none the card marks each network's member as honk gave it.
         val marked = state.globalTarget?.let { RvApplyChoice(it, it, false) } ?: RvApplyChoice(main.selectedId, main.udpId, main.udpId != main.selectedId)
-        RvGutter { MemberGroupsCard(main.groups, marked, main.kind == RvGroupKind.Score, onTap = pin) }
+        // A pin selects nothing in the main group, so a Score group's member takes a tap here too; the pinned one is not
+        // Score's choice and has no Score mark.
+        val score = main.kind == RvGroupKind.Score && state.globalTarget == null
+        RvGutter { MemberGroupsCard(main.groups, marked, score, selectable = true, onTap = pin) }
         Spacer(Modifier.height(RvSpace.cardGap))
     }
     val carried = main?.carried.orEmpty()
@@ -485,7 +491,7 @@ private fun RulesCard(profile: RvPolicyProfile, onAll: () -> Unit) {
 /**
  * What shapes the rules: where they come from ([source]: a template, a subscription or the configuration file), the
  * configuration file's applied revision ([configRev], 「—」 until known), a new rule, and the two switches doona web offers:
- * 封鎖廣告, and 阻擋 QUIC, an option of a template that shows only when the rules come from one.
+ * 封鎖廣告, off limits with its reason in a flat DNS table, and 阻擋 QUIC, an option of a template that shows only when the rules come from one.
  */
 @Composable
 private fun OptionsCard(state: RvPolicyState, onChange: (RvPolicyState) -> Unit, routes: RvPolicyRoutes, configRev: Long?, source: RvRuleSource) {
@@ -493,9 +499,12 @@ private fun OptionsCard(state: RvPolicyState, onChange: (RvPolicyState) -> Unit,
         ValueRow(R.drawable.rv_sym_rule, stringResource(R.string.rv_policy_template), source.text(), routes.template)
         ValueRow(R.drawable.rv_sym_edit, stringResource(R.string.rv_config_title), configRev?.let { stringResource(R.string.rv_config_revision, it) } ?: RV_NO_VALUE, routes.config)
         RvAddRow(stringResource(R.string.rv_policy_new_rule), routes.newRule)
-        RvSwitchRow(R.drawable.rv_sym_ad_off, stringResource(R.string.rv_policy_block_ads), state.blockAds) { onChange(state.copy(blockAds = it)) }
+        val ads: (Boolean) -> Unit = routes.blockAds ?: { onChange(state.copy(blockAds = it)) }
+        val reason = if (state.adsWritable) null else stringResource(R.string.rv_reason_flat_dns)
+        RvSwitchRow(R.drawable.rv_sym_ad_off, stringResource(R.string.rv_policy_block_ads), state.blockAds, reason, ads.takeIf { state.adsWritable })
         if (source is RvRuleSource.Template) {
-            RvSwitchRow(R.drawable.rv_sym_block, stringResource(R.string.rv_policy_block_quic), state.blockQuic) { onChange(state.copy(blockQuic = it)) }
+            val quic: (Boolean) -> Unit = routes.blockQuic ?: { onChange(state.copy(blockQuic = it)) }
+            RvSwitchRow(R.drawable.rv_sym_block, stringResource(R.string.rv_policy_block_quic), state.blockQuic, onChange = quic)
         }
     }
 }
