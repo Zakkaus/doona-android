@@ -68,10 +68,10 @@ internal fun RvOverviewScreen(
                 if (room > 0) FactCard(card, minOf(room, card.lines) - 1)
                 room -= card.lines
             }
-            // doona has no status export on this page yet: its row stays disabled.
+            // doona has no status export on this page yet: its row stays disabled and says so.
             if (room > 0) {
                 RvCard {
-                    RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_status_json), onClick = null)
+                    RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_status_json), stringResource(R.string.rv_diag_export_unavailable), onClick = null)
                     ReloadRow(onReload, reloading)
                 }
             }

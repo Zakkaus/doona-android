@@ -35,14 +35,19 @@ internal class NativeRevisions(private val api: NativeApi) {
      * Activates [revision] and waits for honk's reload; honk records it as a new revision whose
      * [HonkRevision.restoredFrom] is [revision]. A revision honk no longer holds fails with [ErrorCode.NotFound], one it does not accept
      * with [ErrorCode.InvalidArgument]. With [head], honk refuses with [ErrorCode.Conflict] unless that is still its active revision.
+     * It never fails with [ErrorCode.WriteFailed]: honk answers `stage: store` for a revision it cannot read as for one it
+     * cannot write, so that answer is [ErrorCode.Busy].
      */
     suspend fun activate(revision: Long, head: Long? = null) {
         val headers = head?.let { mapOf("If-Match" to "\"$it\"") }.orEmpty()
         val accepted = try {
             api.expect("POST", "/api/v1/x-honk/config/revisions/$revision/activate", "{}", headers = headers)
         } catch (error: EngineException) {
-            if (error.nativeCode != STALE_REVISION) throw error
-            throw EngineException(ErrorCode.Conflict, nativeCode = STALE_REVISION)
+            throw when {
+                error.nativeCode == STALE_REVISION -> EngineException(ErrorCode.Conflict, nativeCode = STALE_REVISION)
+                error.code == ErrorCode.WriteFailed -> EngineException(ErrorCode.Busy, nativeCode = error.nativeCode)
+                else -> error
+            }
         }
         api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
     }

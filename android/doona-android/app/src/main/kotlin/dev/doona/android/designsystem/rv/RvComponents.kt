@@ -312,7 +312,7 @@ internal fun RvControlLine(text: String, modifier: Modifier = Modifier) = RvChoi
 
 /**
  * A line saying what a choice does (a mode, what a rule's match covers), in secondary text. It wraps as long as it needs
- * rather than cut the reason or the domain it names (`依規則分流，其餘流量經主節點`, `只比對 gemini.google.com`);
+ * rather than cut the reason or the domain it names (`經由主節點，封鎖規則和所有模式都生效的規則除外`, `只比對 gemini.google.com`);
  * [keepWords] false for a line that names one ([RvText]'s).
  */
 @Composable

@@ -341,8 +341,8 @@ internal fun RvDnsCacheEntryScreen(
  * DNS 記錄 (doona web's DNS › 解析記錄, `GET /dns/log`): the bar's capsule filters names; the chips pick a type and a device, each shown while the records have a choice. Each record
  * is the name asked over its type and its result (the answers, or the failing status in the error hue), its time over
  * where the answer came from (快取命中, or the upstream and its time); a tap opens the record, by its place in all
- * [pages]. Under the list a footnote counts what honk retains and what is loaded. 載入較舊記錄 loads the next page, which opens under the ones loaded as one block; 匯出 CSV writes what is
- * loaded. With no record, a caption says so, and when [unrecorded] that honk records none.
+ * [pages]. Under the list a footnote counts what honk retains and what is loaded. 載入較舊記錄 loads the next page, which opens under the ones loaded as one block; 匯出 CSV stays disabled
+ * and says why. With no record, a caption says so, and when [unrecorded] that honk records none.
  */
 @Composable
 internal fun RvDnsLogScreen(
@@ -388,7 +388,7 @@ internal fun RvDnsLogScreen(
                     }
                 }
             }
-            RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_csv), onClick = null) }
+            RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_csv), stringResource(R.string.rv_diag_export_unavailable), onClick = null) }
         }
     }
 }

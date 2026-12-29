@@ -91,6 +91,7 @@ internal enum class RvGeoInterval(@StringRes val label: Int) {
  * (自訂). Until the quick settings tile is [tileAdded], 連線 offers 加到快速設定; [tileSheet] is
  * the sheet that tells how to add it by hand. While Android blocks a switch's notifications ([dropAlertsBlocked],
  * [remindersBlocked]), the switch gives way to a row that opens the system's notification settings. [geoInterval] is how often the GeoIP/GeoSite data updates by itself.
+ * A null [subscriptionAutoUpdate] disables its row, which says why after a failed read ([subscriptionAutoUpdateUnread]).
  */
 @Immutable
 internal data class RvSettingsState(
@@ -113,4 +114,5 @@ internal data class RvSettingsState(
     val subscriptionInterval: Int = 86_400,
     val dropAlertsBlocked: Boolean = false,
     val remindersBlocked: Boolean = false,
+    val subscriptionAutoUpdateUnread: Boolean = false,
 )

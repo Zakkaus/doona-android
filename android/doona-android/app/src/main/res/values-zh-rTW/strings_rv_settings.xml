@@ -12,7 +12,7 @@
     <string name="rv_settings_notify_drop">中斷連線時通知</string>
     <string name="rv_settings_per_app">依 App</string>
     <plurals name="rv_settings_per_app_value">
-        <item quantity="other">只代理 %1$d 個 App</item>
+        <item quantity="other">只含 %1$d 個 App</item>
     </plurals>
     <string name="rv_settings_connection_footer">區域網路位址直接連線。</string>
 
@@ -86,7 +86,7 @@
     <string name="rv_settings_dns_custom_saving">儲存中，無法取消。</string>
     <string name="rv_settings_dns_custom_no_server">沒有可修改的 DNS 伺服器。</string>
     <string name="rv_settings_dns_custom_title">自訂 DNS 伺服器</string>
-    <string name="rv_settings_dns_custom_hint">輸入一個 IPv4 位址、IPv6 位址或 DNS URI。</string>
+    <string name="rv_settings_dns_custom_hint">只輸入 IP 位址會使用未加密的 UDP DNS；要加密請輸入網址，例如 tls://1.1.1.1。</string>
     <string name="rv_settings_dns_custom_invalid">請輸入伺服器位址，例如 1.1.1.1 或 [2606:4700:4700::1111]:53。</string>
     <string name="rv_settings_interval_custom_title">自訂更新間隔</string>
     <string name="rv_settings_interval_custom_hint">%1$d 到 %2$d 小時</string>
@@ -103,7 +103,7 @@
     <string name="rv_log_info">資訊</string>
     <string name="rv_log_debug">除錯</string>
     <plurals name="rv_settings_per_app_except">
-        <item quantity="other">不代理 %1$d 個 App</item>
+        <item quantity="other">不含 %1$d 個 App</item>
     </plurals>
     <string name="rv_perapp_needs_app">請先選擇至少一個 App</string>
     <string name="rv_perapp_loading">正在載入 App…</string>

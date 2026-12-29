@@ -109,6 +109,8 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     RvRejectHaptic(failedClose)
     val failedIpv6 = viewModel.failedIpv6Off.collectAsStateWithLifecycle().value
     RvRejectHaptic(failedIpv6)
+    val failedAutoUpdate = viewModel.failedSubscriptionAutoUpdate.collectAsStateWithLifecycle().value
+    RvRejectHaptic(failedAutoUpdate)
     val saveFailed = stringResource(R.string.rv_save_failed)
     // 更新, 檢查更新 and 加到快速設定 are felt when honk, GitHub or Android answers.
     RvActionHaptic(state.geoData.update) { before, now -> rvAnswered(before == RvGeoUpdate.Updating, now == RvGeoUpdate.Failed) }
@@ -134,6 +136,7 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
             ?: failedReminders?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setReminders(it) } }
             ?: failedClose?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setCloseOnSwitch(it) } }
             ?: failedIpv6?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setIpv6Off(it) } }
+            ?: failedAutoUpdate?.let { (on, code) -> changeBanner(saveFailed, code) { viewModel.setSubscriptionAutoUpdate(on, retry = true) } }
             ?: rebuildBanner(state.rebuildFailure, viewModel::retryRebuild),
     )
 }

@@ -12,7 +12,7 @@
     <string name="rv_settings_notify_drop">断开连接时通知</string>
     <string name="rv_settings_per_app">按应用</string>
     <plurals name="rv_settings_per_app_value">
-        <item quantity="other">只代理 %1$d 个应用</item>
+        <item quantity="other">只含 %1$d 个应用</item>
     </plurals>
     <string name="rv_settings_connection_footer">局域网地址直接连接。</string>
 
@@ -86,7 +86,7 @@
     <string name="rv_settings_dns_custom_saving">保存中，无法取消。</string>
     <string name="rv_settings_dns_custom_no_server">没有可修改的 DNS 服务器。</string>
     <string name="rv_settings_dns_custom_title">自定义 DNS 服务器</string>
-    <string name="rv_settings_dns_custom_hint">输入一个 IPv4 地址、IPv6 地址或 DNS URI。</string>
+    <string name="rv_settings_dns_custom_hint">只输入 IP 地址会使用未加密的 UDP DNS；要加密请输入网址，例如 tls://1.1.1.1。</string>
     <string name="rv_settings_dns_custom_invalid">请输入服务器地址，例如 1.1.1.1 或 [2606:4700:4700::1111]:53。</string>
     <string name="rv_settings_interval_custom_title">自定义更新间隔</string>
     <string name="rv_settings_interval_custom_hint">%1$d 到 %2$d 小时</string>
@@ -110,7 +110,7 @@
     <string name="rv_perapp_lockdown_reason">系统已设置屏蔽未经过 VPN 的连接，doona 也会屏蔽这些连接，因此不使用 doona 的应用无法上网。</string>
     <string name="rv_save_failed">无法保存</string>
     <plurals name="rv_settings_per_app_except">
-        <item quantity="other">不代理 %1$d 个应用</item>
+        <item quantity="other">不含 %1$d 个应用</item>
     </plurals>
     <string name="rv_lab_restart_hint">应用重启后生效</string>
     <string name="rv_lab_restart">重启应用</string>

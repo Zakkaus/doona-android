@@ -13,8 +13,8 @@
     <string name="rv_settings_notify_drop">Notify on disconnect</string>
     <string name="rv_settings_per_app">Per-app</string>
     <plurals name="rv_settings_per_app_value">
-        <item quantity="one">Proxies %1$d app</item>
-        <item quantity="other">Proxies %1$d apps</item>
+        <item quantity="one">Only %1$d app</item>
+        <item quantity="other">Only %1$d apps</item>
     </plurals>
     <string name="rv_settings_connection_footer">Local-network addresses connect directly.</string>
 
@@ -94,7 +94,7 @@
     <string name="rv_settings_dns_custom_saving">Cannot cancel while saving.</string>
     <string name="rv_settings_dns_custom_no_server">No DNS server here can be changed.</string>
     <string name="rv_settings_dns_custom_title">Custom DNS server</string>
-    <string name="rv_settings_dns_custom_hint">Enter one IPv4 address, IPv6 address, or DNS URI.</string>
+    <string name="rv_settings_dns_custom_hint">A bare IP address uses unencrypted UDP DNS. For encryption, enter a URL such as tls://1.1.1.1.</string>
     <string name="rv_settings_dns_custom_invalid">Enter a server address such as 1.1.1.1 or [2606:4700:4700::1111]:53.</string>
     <string name="rv_settings_interval_custom_title">Custom update interval</string>
     <string name="rv_settings_interval_custom_hint">%1$d to %2$d hours</string>
@@ -111,8 +111,8 @@
     <string name="rv_log_info">Info</string>
     <string name="rv_log_debug">Debug</string>
     <plurals name="rv_settings_per_app_except">
-        <item quantity="one">Proxies all but %1$d app</item>
-        <item quantity="other">Proxies all but %1$d apps</item>
+        <item quantity="one">All but %1$d app</item>
+        <item quantity="other">All but %1$d apps</item>
     </plurals>
     <string name="rv_perapp_needs_app">Choose at least one app first</string>
     <string name="rv_perapp_loading">Loading apps…</string>

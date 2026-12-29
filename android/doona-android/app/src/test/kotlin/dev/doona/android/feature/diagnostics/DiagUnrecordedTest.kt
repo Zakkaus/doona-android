@@ -79,6 +79,8 @@ class DiagUnrecordedTest {
         show { RvLogsScreen(listOf(RvLogRecord(0, RvLevel.Info, null, "", gap = true)), {}, {}, unrecorded = true) }
         assertEquals(1, shown(R.string.rv_diag_logs_unrecorded))
         assertEquals(0, shown(R.string.rv_diag_logs_lost_records_from_the_disconnection))
+        // The disabled 匯出 row says why, and only of its own export.
+        assertEquals(1, compose.onAllNodesWithText("doona 尚未支援這項匯出").fetchSemanticsNodes().size)
     }
 
     @Test

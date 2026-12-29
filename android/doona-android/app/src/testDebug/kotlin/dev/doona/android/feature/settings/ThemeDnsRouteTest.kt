@@ -458,7 +458,7 @@ class ThemeDnsRouteTest {
         const val DAILY = "每天"
         const val WEEKLY = "每週"
         const val DEBUG = "除錯"
-        val V6_HINT get() = RuntimeEnvironment.getApplication().getString(R.string.rv_settings_dns_custom_hint)
+        const val V6_HINT = "只輸入 IP 位址會使用未加密的 UDP DNS；要加密請輸入網址，例如 tls://1.1.1.1。"
         val V6_INVALID get() = RuntimeEnvironment.getApplication().getString(R.string.rv_settings_dns_custom_invalid)
     }
 

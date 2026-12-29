@@ -57,11 +57,11 @@
     <string name="rv_redact_nodes">节点地址和端口</string>
     <string name="rv_redact_nodes_sub">服务器的域名、IP 和端口</string>
     <string name="rv_redact_ip">我的 IP 地址</string>
-    <string name="rv_redact_ip_sub">本机的公网和局域网 IP</string>
+    <string name="rv_redact_ip_sub">本机在当前网络上的 IP</string>
     <string name="rv_redact_domains">访问的域名</string>
-    <string name="rv_redact_domains_sub">连接和 DNS 查询中的域名</string>
+    <string name="rv_redact_domains_sub">记录到的连接里的域名</string>
     <string name="rv_redact_apps">应用名称</string>
-    <string name="rv_redact_apps_sub">每个连接所属的应用</string>
+    <string name="rv_redact_apps_sub">可识别的应用包名</string>
     <string name="rv_redact_footer">脱敏越多，问题越难定位。报告不含订阅网址和 Token。</string>
     <string name="rv_report_github">在 GitHub 报告</string>
     <string name="rv_report_share">分享文件</string>

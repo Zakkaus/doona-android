@@ -91,6 +91,14 @@ class NativeRevisionsTest {
         assertEquals(listOf("$REVISIONS/2/activate"), honk.calls.filter { it.method == "POST" }.map { it.path })
     }
 
+    /** honk answers `stage: store` for a revision it cannot read as for one it cannot write. */
+    @Test
+    fun aStoreFailureOfAnActivationIsNotAWriteFailure() = runTest {
+        honk.on("POST", "$REVISIONS/2/activate", 503, """{"error":{"code":"temporarily_unavailable","message":"m","details":{"stage":"store"}}}""")
+        val error = runCatching { NativeRevisions(honk).activate(2) }.exceptionOrNull()
+        assertEquals(ErrorCode.Busy, (error as EngineException).code)
+    }
+
     @Test
     fun withEveryOlderRevisionRefusedNothingIsRestored() = runTest {
         val honk = activations(2L to 422, 1L to 422)

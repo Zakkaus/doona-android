@@ -61,11 +61,11 @@ class RvPerAppRowTest {
         show()
         expect(rvText(R.string.perapp_policy_all))
         compose.runOnIdle { perApp = RvPerApp(RvAppPolicy.Only, apps("a", "b", "c")) }
-        expect("只代理 3 個 App")
+        expect("只含 3 個 App")
         compose.runOnIdle { perApp = RvPerApp(RvAppPolicy.Except, apps("a", "b")) }
-        expect("不代理 2 個 App")
+        expect("不含 2 個 App")
         compose.runOnIdle { loaded = false }
-        for (text in listOf(rvText(R.string.perapp_policy_all), "只代理", "不代理")) compose.onAllNodes(shows(text, whole = false)).assertCountEquals(0)
+        for (text in listOf(rvText(R.string.perapp_policy_all), "只含", "不含")) compose.onAllNodes(shows(text, whole = false)).assertCountEquals(0)
     }
 
     @Test
@@ -73,13 +73,13 @@ class RvPerAppRowTest {
     fun englishTakesTheCountsPlural() {
         perApp = RvPerApp(RvAppPolicy.Only, apps("a"))
         show()
-        expect("Proxies 1 app")
+        expect("Only 1 app")
         compose.runOnIdle { perApp = RvPerApp(RvAppPolicy.Only, apps("a", "b")) }
-        expect("Proxies 2 apps")
+        expect("Only 2 apps")
         compose.runOnIdle { perApp = RvPerApp(RvAppPolicy.Except, apps("a")) }
-        expect("Proxies all but 1 app")
+        expect("All but 1 app")
         compose.runOnIdle { perApp = RvPerApp(RvAppPolicy.Except, apps("a", "b", "c")) }
-        expect("Proxies all but 3 apps")
+        expect("All but 3 apps")
         compose.runOnIdle { perApp = RvPerApp(RvAppPolicy.All, emptySet()) }
         expect("All apps")
     }

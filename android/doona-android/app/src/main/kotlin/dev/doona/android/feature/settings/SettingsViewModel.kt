@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.awayLabel
@@ -19,7 +20,6 @@ import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.model.RvSettingsState
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.readDns
-import dev.doona.android.feature.rereads
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeSettings
 import kotlinx.coroutines.CoroutineDispatcher
@@ -101,6 +101,7 @@ internal class SettingsViewModel(
                     geoInterval = local.geoInterval,
                     tileSheet = local.tileSheet,
                     subscriptionAutoUpdate = local.subscriptionAutoUpdate,
+                    subscriptionAutoUpdateUnread = local.subscriptionAutoUpdateUnread,
                     closeOnSwitch = prefs.closeOnSwitch,
                     ipv6Unapplied = kept != null,
                 ),
@@ -120,6 +121,9 @@ internal class SettingsViewModel(
     val failedReminders = MutableStateFlow<Boolean?>(null)
     val failedCloseOnSwitch = MutableStateFlow<Boolean?>(null)
     val failedIpv6Off = MutableStateFlow<Boolean?>(null)
+
+    /** The turn of 訂閱自動更新 honk did not take, and why; null once one is taken. */
+    val failedSubscriptionAutoUpdate = MutableStateFlow<Pair<Boolean, ErrorCode>?>(null)
 
     init {
         // A read made before honk opened, or while it was in recovery, failed: read again once it answers.
@@ -148,21 +152,27 @@ internal class SettingsViewModel(
         if (changed.closeOnSwitch != drawn.closeOnSwitch) setCloseOnSwitch(changed.closeOnSwitch)
         if (changed.ipv6Off != drawn.ipv6Off) setIpv6Off(changed.ipv6Off)
         if (changed.tileSheet != drawn.tileSheet) local.update { it.copy(tileSheet = changed.tileSheet) }
-        changed.subscriptionAutoUpdate?.takeIf { it != drawn.subscriptionAutoUpdate }?.let(::setSubscriptionAutoUpdate)
+        changed.subscriptionAutoUpdate?.takeIf { it != drawn.subscriptionAutoUpdate }?.let { setSubscriptionAutoUpdate(it) }
     }
 
     /**
-     * Turns honk's scheduled subscription fetches [on] or off; a refusal turns the switch back. A change honk did not
-     * confirm may have landed, so the switch shows what honk reads afterwards, or a dash when that read fails too.
+     * Turns honk's scheduled subscription fetches [on] or off. After a failed write the switch shows what honk reads, or
+     * a dash when that read fails too, and unless honk holds [on] after all the page says it was not saved. A [retry]
+     * reads first and writes only where honk does not hold [on]: a write honk did not confirm may have taken. Its
+     * switch turns only once honk has answered.
      */
-    private fun setSubscriptionAutoUpdate(on: Boolean) {
-        local.update { it.copy(subscriptionAutoUpdate = on) }
+    fun setSubscriptionAutoUpdate(on: Boolean, retry: Boolean = false) {
+        if (!retry) local.update { it.copy(subscriptionAutoUpdate = on) }
         val previous = subscriptionAutoUpdateWrite
         subscriptionAutoUpdateWrite = viewModelScope.launch(start = CoroutineStart.LAZY) {
             previous?.join()
-            val failure = runCatching { withContext(io) { honk.setSubscriptionAutoUpdate(on) } }.exceptionOrNull() ?: return@launch
-            val shown = if (failure.errorCode().rereads) runCatching { withContext(io) { honk.subscriptionAutoUpdate() } }.getOrNull() else !on
-            if (subscriptionAutoUpdateWrite === coroutineContext.job) local.update { it.copy(subscriptionAutoUpdate = shown) }
+            val failure = runCatching { withContext(io) { if (!retry || honk.subscriptionAutoUpdate() != on) honk.setSubscriptionAutoUpdate(on) } }.exceptionOrNull()
+            val read = if (failure == null) Result.success(on) else runCatching { withContext(io) { honk.subscriptionAutoUpdate() } }
+            val shown = read.getOrNull()
+            // A later turn of the switch has its own answer to show.
+            if (subscriptionAutoUpdateWrite !== coroutineContext.job) return@launch
+            local.update { it.copy(subscriptionAutoUpdate = shown, subscriptionAutoUpdateUnread = read.isFailure) }
+            failedSubscriptionAutoUpdate.value = failure?.takeIf { shown != on }?.let { on to it.errorCode() }
         }
         subscriptionAutoUpdateWrite?.start()
     }
@@ -242,10 +252,14 @@ internal class SettingsViewModel(
             val write = subscriptionAutoUpdateWrite
             val writing = write?.isActive == true
             val read = runCatching { withContext(io) { honk.settings() } }
-            if (read.exceptionOrNull()?.errorCode()?.passing == true) return@launch
-            val settings = read.getOrNull()
             // A read that ran beside a write of the switch may hold the value from before it.
             val current = !writing && subscriptionAutoUpdateWrite === write
+            // The row without a value says why.
+            if (current) local.update { it.copy(subscriptionAutoUpdateUnread = read.isFailure) }
+            if (read.exceptionOrNull()?.errorCode()?.passing == true) return@launch
+            val settings = read.getOrNull()
+            // honk holds the turn it did not confirm after all.
+            if (current && settings?.subscriptions?.autoUpdate == failedSubscriptionAutoUpdate.value?.first) failedSubscriptionAutoUpdate.value = null
             local.update {
                 it.copy(
                     geoInterval = honk.geoInterval(settings?.geodata?.autoUpdate),
@@ -287,8 +301,9 @@ internal class SettingsViewModel(
      * What the ViewModel itself holds: the language and the icon as last read, the tile sheet, the fallback DNS server ([dnsServer],
      * null until read), honk's geo data as last read (null while honk does not answer), its schedule ([geoInterval],
      * null until honk first answers), the update's own outcome while it runs or after it failed ([geoAsked]), whether honk takes an update request ([geoCanUpdate], true until honk says it does not), honk's
-     * switch for scheduled subscription fetches (null while honk has none), where 檢查更新 stands ([update]) and the
-     * installed apps' package names ([installed], null until read).
+     * switch for scheduled subscription fetches (null while honk has none) and whether the last read of it failed
+     * ([subscriptionAutoUpdateUnread]), where 檢查更新 stands ([update]) and the installed apps' package names
+     * ([installed], null until read).
      */
     private data class Local(
         val language: RvLanguage,
@@ -301,6 +316,7 @@ internal class SettingsViewModel(
         val geoAsked: RvGeoUpdate? = null,
         val geoCanUpdate: Boolean = true,
         val subscriptionAutoUpdate: Boolean? = null,
+        val subscriptionAutoUpdateUnread: Boolean = false,
         val update: RvUpdate = RvUpdate.Idle,
         val installed: Set<String>? = null,
     )

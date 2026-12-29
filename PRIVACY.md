@@ -36,8 +36,8 @@ updates sends `doona-android`.
 
 Report a problem builds a file on the phone. It leaves the phone only if you share it, and only to the app you share
 it with. The report always contains doona's version, the Android version, and the phone's maker and model. By default
-it also contains app names, and leaves out proxy addresses, the phone's own IP addresses and the domains you visited;
-you choose these before you share it. It never contains subscription links or tokens.
+it also contains app package names where known, and leaves out proxy addresses, the IP addresses of the active network's
+interface and the domains of recorded connections; you choose these before you share it. It never contains subscription links or tokens.
 
 Report a problem also offers a GitHub issue. Its page opens in your browser with doona's version, the Android version
 and SDK level, and the phone's maker and model filled in.
@@ -70,7 +70,7 @@ doona 會連到下列位置：
 ## 回報問題
 
 「回報問題」只在手機上產生檔案。只有你分享時它才會離開手機，而且只送到你選擇的 App。回報一律包含 doona 版本、Android 版本、手機廠牌與型號。
-預設也包含 App 名稱，不包含代理位址、手機本身的 IP 位址與你造訪的網域；分享前可以更改這些選項。回報一律不含訂閱網址與 Token。
+預設也包含可辨識的 App 套件名稱，不包含代理位址、目前網路介面的 IP 位址與記錄到的連線裡的網域；分享前可以更改這些選項。回報一律不含訂閱網址與 Token。
 
 「回報問題」也可以建立 GitHub issue。它會用瀏覽器開啟頁面，並預先填入 doona 版本、Android 版本與 SDK 級別、手機廠牌與型號。
 
@@ -100,8 +100,8 @@ doona 会连接下列位置：
 
 ## 报告问题
 
-「报告问题」只在手机上生成文件。只有你分享时它才会离开手机，而且只发送到你选择的 App。报告始终包含 doona 版本、Android 版本、手机厂商与型号。
-默认也包含 App 名称，不包含代理地址、手机本身的 IP 地址和你访问的域名；分享前可以更改这些选项。报告始终不含订阅地址和 Token。
+「报告问题」只在手机上生成文件。只有你分享时它才会离开手机，而且只发送到你选择的应用。报告始终包含 doona 版本、Android 版本、手机厂商与型号。
+默认也包含可识别的应用包名，不包含代理地址、当前网络接口的 IP 地址和记录到的连接里的域名；分享前可以更改这些选项。报告始终不含订阅地址和 Token。
 
 「报告问题」也可以创建 GitHub issue。它会用浏览器打开页面，并预先填入 doona 版本、Android 版本与 SDK 级别、手机厂商与型号。
 

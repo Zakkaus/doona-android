@@ -118,7 +118,8 @@ private val STATUS_CODES = mapOf(
  * since it was read) are the caller's [conflict]. A flow honk no longer keeps (410 `flow_expired`) is
  * [ErrorCode.NotFound]; an expired cursor (other 410s) and 503 (honk cannot take the request now) can be retried, so
  * they are [ErrorCode.Busy], except a GET honk could not take with no change in progress: [ErrorCode.ReadFailed], or
- * [ErrorCode.ListTooLarge] for one of [LISTS], which no smaller page or retry makes fit.
+ * [ErrorCode.ListTooLarge] for one of [LISTS], which no smaller page or retry makes fit; and a write whose database or
+ * file honk could not write: [ErrorCode.WriteFailed].
  */
 private fun nativeErrorCode(status: Int, code: String?, details: JsonObject?, method: String, path: String, conflict: ErrorCode): ErrorCode {
     STATUS_CODES[status]?.let { return it }
@@ -127,9 +128,15 @@ private fun nativeErrorCode(status: Int, code: String?, details: JsonObject?, me
         404 -> notFoundCode(code)
         409, 412 -> conflict
         410 -> if (code == "flow_expired") ErrorCode.NotFound else ErrorCode.Busy
-        503 -> if (method == "GET") unavailableReadCode(code, details, path) else ErrorCode.Busy
+        503 -> if (method == "GET") unavailableReadCode(code, details, path) else unavailableWriteCode(details)
         else -> ErrorCode.Internal
     }
+}
+
+/** The code of a write honk answered with 503: `stage` `store` or `write` names a database or file it could not write. */
+private fun unavailableWriteCode(details: JsonObject?): ErrorCode = when (details.str("stage")) {
+    "store", "write" -> ErrorCode.WriteFailed
+    else -> ErrorCode.Busy
 }
 
 private fun notFoundCode(code: String?): ErrorCode = when (code) {

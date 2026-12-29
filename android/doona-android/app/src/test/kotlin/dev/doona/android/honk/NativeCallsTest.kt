@@ -34,6 +34,15 @@ class NativeCallsTest {
     }
 
     @Test
+    fun aWriteHonkCouldNotStoreIsNotCalledBusy() {
+        fake.on("POST", "/api/v1/nodes", 503, error("temporarily_unavailable", """{"stage":"store","written":false,"committed":false}"""))
+        fake.on("PUT", "/api/v1/config/sources/main", 503, error("temporarily_unavailable", """{"stage":"write"}"""))
+
+        assertEquals(ErrorCode.WriteFailed to emptyList<String>(), failure("POST", "/api/v1/nodes"))
+        assertEquals(ErrorCode.WriteFailed to emptyList<String>(), failure("PUT", "/api/v1/config/sources/main"))
+    }
+
+    @Test
     fun aGroupStillInUseCarriesEverythingThatNamesIt() {
         val all = """{"routing_fallback":true,"routing_rules":[1,3],"dns_upstreams":["alidns"],"groups":["g1"],"download_routes":["assets.route"],"providers":["s1"]}"""
         fake.on("DELETE", "/api/v1/groups/g2", 409, error("state_conflict", all))

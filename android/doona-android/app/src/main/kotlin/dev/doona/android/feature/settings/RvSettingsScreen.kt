@@ -288,7 +288,7 @@ private fun NotificationsBlockedRow(title: String, onClick: () -> Unit) =
 private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState) -> Unit, routes: RvSettingsRoutes) {
     RvSettingsSection(stringResource(R.string.rv_settings_group_subscription))
     RvSettingsCard {
-        // The interval's row has a second line; 自動更新 has one only with honk's switch, so it goes last (owner, 2026-12-01).
+        // The interval's row has a second line; 自動更新 has one only with honk's switch or a failed read, so it goes last (owner, 2026-12-01).
         RvSettingsNavRow(stringResource(R.string.rv_settings_update_interval), R.drawable.rv_sym_schedule, routes.interval, rvIntervalLabel(state.subscriptionInterval))
         if (state.remindersBlocked) {
             NotificationsBlockedRow(stringResource(R.string.rv_settings_sub_reminders), routes.notifySettings)
@@ -306,8 +306,9 @@ private fun SubscriptionGroup(state: RvSettingsState, onChange: (RvSettingsState
                 onChange(state.copy(subscriptionAutoUpdate = it))
             }
         } else {
-            // honk keeps the switch only with its state database.
-            RvSettingsRow(stringResource(R.string.rv_settings_auto_update), icon = R.drawable.rv_sym_rss_feed, enabled = false) {
+            // honk keeps the switch only with its state database; after a failed read the row says so.
+            val unread = stringResource(R.string.rv_reason_read_failed).takeIf { state.subscriptionAutoUpdateUnread }
+            RvSettingsRow(stringResource(R.string.rv_settings_auto_update), icon = R.drawable.rv_sym_rss_feed, subtitle = unread, enabled = false) {
                 RvText(RV_NO_VALUE, Rv.type.rowValue)
             }
         }

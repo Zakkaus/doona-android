@@ -71,7 +71,8 @@ interface Engine {
  * Codes shared with the core (`plans/v1/core-api.md`). Raw details never reach the UI: they may hold subscription URLs.
  * [LocalNetwork]: the failed connection or download went to an address on the local network, which Android 17 lets doona
  * reach only with the `ACCESS_LOCAL_NETWORK` permission (ARCH D26). [StorageFull], [WriteFailed]: `state.json` was not
- * written, as the disk or the app's quota is full, or for another I/O error. [Unconfirmed]: a write honk may have
+ * written, as the disk or the app's quota is full, or for another I/O error; [WriteFailed] also says honk could not
+ * write its database or a file. [Unconfirmed]: a write honk may have
  * taken although it failed, so it is read again before it is sent again. [PublicationDegraded]: honk published a
  * provider's new nodes but runs degraded. honk's own refusals: [InUse], a node or group something still uses;
  * [SecretInContent], submitted text that holds honk's listener secret; [DeclaredTwice], a group the configuration

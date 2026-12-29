@@ -116,7 +116,7 @@ internal fun RvLogsScreen(records: List<RvLogRecord>?, onBack: () -> Unit, onRec
 @Composable
 private fun LogActions(onRecording: () -> Unit) = RvSettingsCard {
     RvSwitchRow(R.drawable.rv_sym_schedule, stringResource(R.string.rv_diag_pause), false, onChange = null)
-    RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_config_export_confirm), onClick = null)
+    RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_config_export_confirm), stringResource(R.string.rv_diag_export_unavailable), onClick = null)
     RvDiagNavRow(R.drawable.rv_sym_delete, stringResource(R.string.rv_diag_clear), onClick = null)
     RvDiagNavRow(R.drawable.rv_sym_settings, stringResource(R.string.rv_diag_recording_settings), onClick = onRecording)
 }
@@ -125,7 +125,7 @@ private fun LogActions(onRecording: () -> Unit) = RvSettingsCard {
  * 事件 (doona web's 事件, `GET /events`): the chip picks one kind (by default all but 運作狀態更新), shown while the
  * events have two. Each event is its summary over its kind, with its time; neighbouring losses of flow records for one
  * reason are one row with their count. Under the list a footnote says how many events the page keeps, whether the VPN is [connected] (else [off]) and
- * that the stream can resume. 匯出 JSON stays disabled. Without [events] (null) the stream is not connected and a caption
+ * that the stream can resume. 匯出 JSON stays disabled and says why. Without [events] (null) the stream is not connected and a caption
  * says so; [banner] says why.
  */
 @Composable
@@ -159,7 +159,7 @@ internal fun RvEventsScreen(events: List<RvEvent>?, connected: Boolean, onBack: 
             } else {
                 RvStreamOff()
             }
-            RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_json), onClick = null) }
+            RvCard { RvDiagNavRow(R.drawable.rv_sym_download, stringResource(R.string.rv_diag_export_json), stringResource(R.string.rv_diag_export_unavailable), onClick = null) }
         }
     }
 }

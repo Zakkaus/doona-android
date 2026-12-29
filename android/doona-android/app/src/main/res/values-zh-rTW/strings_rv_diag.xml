@@ -138,6 +138,7 @@
     <string name="rv_diag_events">事件</string>
     <string name="rv_diag_without_runtime_updates">排除運作狀態更新</string>
     <string name="rv_diag_export_json">匯出 JSON</string>
+    <string name="rv_diag_export_unavailable">doona 尚未支援這項匯出</string>
     <string name="rv_diag_revision">第 %d 版</string>
     <string name="rv_diag_ttl">TTL %d 秒</string>
     <plurals name="rv_diag_cache_caption">

@@ -300,7 +300,6 @@ class SettingsViewModelTest {
         answer.complete(Result.failure(java.io.IOException("offline")))
         runCurrent()
         assertEquals(RvUpdate.Failed, vm.uiState.value.update)
-
         vm.checkUpdate("0.1.0")
         runCurrent()
         assertEquals(RvUpdate.Available("0.2.0"), vm.uiState.value.update)
@@ -357,10 +356,10 @@ class SettingsViewModelTest {
         val vm = vm(honk = honk)
         val known = vm.uiState.value
         assertTrue(known.dnsLoaded)
-
         for (path in listOf("config", "geodata", "runtime/settings")) honk.now("GET", "/api/v1/$path", 503, "{}")
         vm.onResume()
-        assertEquals(known, vm.uiState.value)
+        // The values stay; only the note that the switch's last read failed is new.
+        assertEquals(known.copy(settings = known.settings?.copy(subscriptionAutoUpdateUnread = true)), vm.uiState.value)
     }
 
     @Test
@@ -480,6 +479,13 @@ class SettingsViewModelTest {
         honk.now("GET", "/api/v1/runtime/settings", 503, "{}")
         vm.onChange(drawn, drawn.copy(subscriptionAutoUpdate = false))
         assertNull(vm.settings.subscriptionAutoUpdate)
+        assertTrue("the row says honk could not be read", vm.settings.subscriptionAutoUpdateUnread)
+        honk.now("GET", "/api/v1/runtime/settings", 200, auto(false))
+        vm.onResume()
+        assertNull("a fresh read shows the turn", vm.failedSubscriptionAutoUpdate.value)
+        val patches = honk.calls.count { it.method == "PATCH" }
+        vm.setSubscriptionAutoUpdate(false, retry = true)
+        assertEquals("a retry reads first", patches, honk.calls.count { it.method == "PATCH" })
     }
 
     @Test
@@ -495,7 +501,6 @@ class SettingsViewModelTest {
         val honk = SettingsHonk.running().now("GET", path, 200, body(false)).now("PATCH", path, 503, "{}").on("PATCH", path, 200, "{}")
         val vm = collected(SettingsViewModel(FakeEngine(), NativeSettings(honk), FakeSettingsStore(), io = io))
         while (queued.isNotEmpty()) queued.removeFirst().run()
-
         for (on in listOf(true, false, true)) {
             val drawn = vm.settings
             vm.onChange(drawn, drawn.copy(subscriptionAutoUpdate = on))
@@ -507,6 +512,14 @@ class SettingsViewModelTest {
         assertEquals(listOf(body(true), body(false), body(true)), honk.calls.filter { it.method == "PATCH" }.map { it.body })
         assertEquals(true, shownAfterFirstRefusal)
         assertEquals(true, vm.settings.subscriptionAutoUpdate)
+        assertNull(vm.failedSubscriptionAutoUpdate.value)
+        honk.now("GET", path, 200, body(true)).now("PATCH", path, 503, "{}")
+        vm.settings.let { drawn -> vm.onChange(drawn, drawn.copy(subscriptionAutoUpdate = false)) }
+        while (queued.isNotEmpty()) queued.removeFirst().run()
+        assertEquals(true, vm.settings.subscriptionAutoUpdate)
+        assertEquals(false to ErrorCode.Busy, vm.failedSubscriptionAutoUpdate.value)
+        vm.setSubscriptionAutoUpdate(false, retry = true)
+        assertEquals("a retry turns nothing before honk answers", true, vm.settings.subscriptionAutoUpdate)
     }
 
     @Test
