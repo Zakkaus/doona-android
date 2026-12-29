@@ -78,6 +78,7 @@ import dev.doona.android.designsystem.rv.rvSkeletonRowsToFill
 import dev.doona.android.designsystem.rv.rvYields
 import dev.doona.android.feature.activity.label
 import dev.doona.android.feature.model.RvGroupKind
+import dev.doona.android.feature.model.RvMemberGroup
 import dev.doona.android.feature.model.RvNode
 import dev.doona.android.feature.model.RvNodeSort
 import dev.doona.android.feature.model.RvPolicyGroup
@@ -277,7 +278,7 @@ private fun PolicyContent(
  * [PolicyContent]'s skeleton in [state]'s mode's layout, each part on the lines of what replaces it: the mode card with
  * its caption; under 規則 the main node's card (its header, the node over its group, protocol and place, and its latency
  * and change) and the groups' card (its header, each group over how it picks and its nodes, its node, and its latency
- * before the chevron); under 全域 the order chips and a subscription's card (its name over its quota, the data left;
+ * before the chevron); under 全域 the order chips, the groups' card ([GlobalGroupsSkeleton]) and a subscription's card (its name over its quota, the data left;
  * then its nodes, each with its latency and change at the ends of its lines); under 直連 nothing more. The profile's
  * words (the groups, their nodes, the subscription) are known before the engine is ready and take their lines, so a name
  * that wraps keeps its row's height; the figures are bars, and so are 全域's nodes, which their latency orders. The
@@ -318,6 +319,7 @@ private fun PolicySkeleton(state: RvPolicyState, profile: RvPolicyProfile?) {
     if (mode == RvRouteMode.Global) {
         RvControlRow({ RvSkeletonChips(RvNodeSort.entries.map { stringResource(it.label) }, state.nodeSort.ordinal, Modifier.padding(bottom = rvRaisedReach)) })
         RvGutter {
+            GlobalGroupsSkeleton(globalGroups(profile?.main?.let(state::group), profile?.groups.orEmpty()))
             RvSkeletonCard {
                 // The first card is the first subscription's, but under 地區 the country of the fastest node's.
                 val sub = profile?.subscriptions?.firstOrNull()?.name?.takeIf { state.nodeSort != RvNodeSort.Region }
@@ -325,6 +327,21 @@ private fun PolicySkeleton(state: RvPolicyState, profile: RvPolicyProfile?) {
                 repeat(rows) { RvSkeletonRow(it + 1, RvSkeletonText.Mixed, RvSkeletonEnd.LatencyLines) }
             }
         }
+    }
+}
+
+/** 全域's groups card ([MemberGroupsCard]) as a skeleton, its empty groups' row last. */
+@Composable
+private fun GlobalGroupsSkeleton(groups: List<RvMemberGroup>) {
+    if (groups.isEmpty()) return
+    val (empty, listed) = groups.partition { it.empty }
+    RvSkeletonCard {
+        RvSkeletonHeader(stringResource(R.string.rv_policy_groups))
+        listed.forEachIndexed { index, group ->
+            val node = group.node?.let { rvNodeTitle(it) }
+            RvSkeletonRow(index, RvSkeletonText.Mixed, RvSkeletonEnd.Node, title = group.name.text(), subtitleText = stringResource(group.kind.label), endText = node, titleKeepWords = false)
+        }
+        if (empty.isNotEmpty()) RvSkeletonRow(listed.size, RvSkeletonText.Mixed)
     }
 }
 
@@ -365,9 +382,18 @@ private fun mainLine(main: RvPolicyGroup): String {
 }
 
 /**
- * 全域's node picker: the node list's order (the search is the tab bar's), the main group's member groups (the group
- * page's card, each selected by its own member id), then every subscription's nodes (or every country's, under 地區); a
- * tap pins 全域 to that group or node ([RvPolicyState.globalTarget]), which stays apart from the main group's choice.
+ * The groups 全域 offers: [main]'s member groups, then every other of [others] in the configuration's order, as honk pins
+ * any declared group by its id.
+ */
+private fun globalGroups(main: RvPolicyGroup?, others: List<RvPolicyGroup>): List<RvMemberGroup> {
+    val members = main?.groups.orEmpty()
+    return members + others.filterNot { group -> members.any { it.id == group.id } }.map { it.asMember() }
+}
+
+/**
+ * 全域's node picker: the node list's order (the search is the tab bar's), the groups ([globalGroups], in the group
+ * page's card), then every subscription's nodes (or every country's, under 地區); a tap pins 全域 to that group or node
+ * ([RvPolicyState.globalTarget]), which stays apart from the main group's choice.
  */
 @Composable
 private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChange: (RvPolicyState) -> Unit) {
@@ -379,13 +405,15 @@ private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChang
     // A pick pins 全域 to that group or node; the main group's choice stays as it is.
     val pin: (String) -> Unit = { onChange(state.copy(globalTarget = it)) }
     RvControlRow({ RvNodeListControls(sort, { onChange(state.copy(nodeSort = it)) }, onSearch = null, comparable = comparable) })
-    if (main != null && main.groups.isNotEmpty()) {
-        // A pin is one member on both networks; with none the card marks each network's member as honk gave it.
-        val marked = state.globalTarget?.let { RvApplyChoice(it, it, false) } ?: RvApplyChoice(main.selectedId, main.udpId, main.udpId != main.selectedId)
+    val pinnable = globalGroups(main, profile.groups)
+    if (pinnable.isNotEmpty()) {
+        // A pin is one group on both networks; with none the card marks each network's member as honk gave it.
+        val marked = state.globalTarget?.let { RvApplyChoice(it, it, false) }
+            ?: RvApplyChoice(main?.selectedId.orEmpty(), main?.udpId.orEmpty(), main != null && main.udpId != main.selectedId)
         // A pin selects nothing in the main group, so a Score group's member takes a tap here too; the pinned one is not
         // Score's choice and has no Score mark.
-        val score = main.kind == RvGroupKind.Score && state.globalTarget == null
-        RvGutter { MemberGroupsCard(main.groups, marked, score, pickable = true, onTap = pin) }
+        val score = main?.kind == RvGroupKind.Score && state.globalTarget == null
+        RvGutter { MemberGroupsCard(pinnable, marked, score, pickable = true, onTap = pin) }
         Spacer(Modifier.height(RvSpace.cardGap))
     }
     val carried = main?.carried.orEmpty()

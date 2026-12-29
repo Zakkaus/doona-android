@@ -49,7 +49,8 @@ private data class InlineLocal(
  * 訂閱's 設定檔內 source (decisions 2026-11-25 23:52 and 2026-11-26 01:03): honk's nodes added by their link, read on [io]
  * at start and after each add or delete, as honk pushes nothing; 新增節點's sheet, which adds each share link it holds
  * with honk's POST /nodes and says which groups took the new nodes; and 刪除節點, which asks first. Under the field it
- * says which lines are no share link and which names are in use, and at its end what honk's preview reads in the links,
+ * says which lines are no share link and which repeat a link (a name in use takes a number, [addNodeRows]), and at its end
+ * what honk's preview reads in the links,
  * asked [previewDelayMs] after the last change and importing nothing. Its 鏈式節點 tab adds one chain of two to four nodes picked in order, entry first. Its 加入群組 lists honk's
  * groups; the ones chosen take the new nodes by name in the configuration file that holds each, one replace a file. The
  * clipboard's content is read only when the user taps 貼上 ([paste]). 刪除節點 is offered only where honk's
@@ -159,11 +160,11 @@ internal class AddNodeViewModel(
         val mine = opened
         previewing = viewModelScope.launch {
             delay(previewDelayMs)
-            val names = catalogNodes.value?.second.orEmpty()
-            val duplicates = addNodeRows(addNodeLines(text), names).second.duplicate.size
+            val (rows, skipped) = addNodeRows(addNodeLines(text), catalogNodes.value?.second.orEmpty())
+            val sent = rows.associate { (line, name) -> line.line to name }
             val read = attempt {
                 withContext(io) {
-                    if (api.capabilities().flag("x-honk", "node_link_preview", "available")) rvLinkPreview(catalog.previewLinks(previewText(text, names)), duplicates) else null
+                    if (api.capabilities().flag("x-honk", "node_link_preview", "available")) rvLinkPreview(catalog.previewLinks(previewText(text)), skipped.duplicate.size, sent) else null
                 }
             }.getOrNull()
             local.update { state ->

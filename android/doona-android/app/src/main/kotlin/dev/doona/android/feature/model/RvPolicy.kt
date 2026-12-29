@@ -12,7 +12,7 @@ import dev.doona.android.R
  * of that node over TCP for this group, null without one; the hand-built samples take the node's last test. [compared]
  * is a Score group's coverage as honk gives it for the whole group, `evaluated/candidates`; null for another group or
  * without it. [states] is each Score member's own coverage state by member id, over both networks; [switches] its automatic
- * switches, over both too.
+ * switches, over both too. [empty] is [RvMemberGroup.empty] for this group.
  */
 @Immutable
 internal class RvPolicyGroup(
@@ -29,8 +29,12 @@ internal class RvPolicyGroup(
     val compared: String? = null,
     val states: Map<String, RvMemberState> = emptyMap(),
     val switches: RvScoreSwitches? = null,
+    val empty: Boolean = false,
 ) {
     val selected: RvNode? = selectedNode(members, groups, selectedId)
+
+    /** This group as a member row, for a card that offers it without another group listing it. */
+    fun asMember() = RvMemberGroup(id, name, kind, tcpLeaf ?: selected, latencyMs, udpLeaf != null && udpLeaf.id != tcpLeaf?.id, empty)
 
     /** The node members fastest first by their last test; a node whose last test timed out comes last. */
     val byLatency: List<RvNode> = members.sortedWith(compareBy(nullsLast()) { it.latencyMs })

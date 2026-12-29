@@ -115,7 +115,8 @@ class RvPolicyShotTest {
         compose.setContent {
             RvTheme(rvSystemScheme(false), false) {
                 var state by remember { mutableStateOf(RvPolicyState(mode = RvRouteMode.Global)) }
-                RvPolicyScreenSample(state, onChange = { state = it })
+                // Without other groups, whose rows name nodes too, each node's name stands once.
+                RvPolicyScreenSample(state, onChange = { state = it }, profile = sampleWith(rvSamplePolicyProfile.main, emptyList()))
             }
         }
         compose.onNodeWithText(MAIN_NODE).assertIsSelected()
@@ -124,12 +125,27 @@ class RvPolicyShotTest {
         compose.onNodeWithText(MAIN_NODE).assertIsNotSelected()
     }
 
+    /** honk pins any declared group: 全域 offers those the main group does not list too, and all of them without one. */
+    @Test
+    fun everyGroupCanBePinnedInGlobal() {
+        val inner = RvMemberGroup("inner", RvLabel.Text("Inner"), RvGroupKind.Auto, RvPolicyData.main.members.first())
+        val outer = RvPolicyGroup("outer", RvLabel.Text("Outer"), RvGroupKind.Select, RvPolicyData.main.members, inner.id, listOf(inner))
+        val solo = RvPolicyGroup("solo", RvLabel.Text("Solo"), RvGroupKind.Auto, RvPolicyData.main.members, RvPolicyData.main.selectedId)
+        var profile by mutableStateOf(sampleWith(outer, listOf(solo)))
+        var state by mutableStateOf(RvPolicyState(mode = RvRouteMode.Global))
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { RvPolicyScreenSample(state, onChange = { state = it }, profile = profile) } }
+        compose.onNodeWithText("Solo").performScrollTo().performClick()
+        assertEquals("solo", state.globalTarget)
+        profile = sampleWith(null, listOf(outer, solo))
+        compose.onNodeWithText("Outer").performScrollTo().performClick()
+        assertEquals("outer", state.globalTarget)
+    }
+
     @Test
     fun aGroupInAScoreMainGroupCanBePinnedInGlobal() {
-        val sample = rvSamplePolicyProfile
         val inner = RvMemberGroup("inner", RvLabel.Text("Inner"), RvGroupKind.Auto, RvPolicyData.main.members.first())
         val score = RvPolicyGroup("outer", RvLabel.Text("Outer"), RvGroupKind.Score, RvPolicyData.main.members, inner.id, listOf(inner))
-        val profile = RvPolicyProfile(score, sample.groups, sample.rules, sample.ruleCount, sample.nodes, sample.subscriptions, sample.nowEpochMs, sample.source)
+        val profile = sampleWith(score, rvSamplePolicyProfile.groups)
         var state by mutableStateOf(RvPolicyState(mode = RvRouteMode.Global))
         compose.setContent { RvTheme(rvSystemScheme(false), false) { RvPolicyScreenSample(state, onChange = { state = it }, profile = profile) } }
         // Score's choice is marked as such until a pin takes its place.
@@ -180,6 +196,10 @@ class RvPolicyShotTest {
 
     @Composable
     private fun Policy(mode: RvRouteMode) = RvPolicyScreenSample(RvPolicyState(mode = mode), onChange = {})
+
+    private fun sampleWith(main: RvPolicyGroup?, groups: List<RvPolicyGroup>) = rvSamplePolicyProfile.let {
+        RvPolicyProfile(main, groups, it.rules, it.ruleCount, it.nodes, it.subscriptions, it.nowEpochMs, it.source)
+    }
 
     private companion object {
         /** Windows as tall as each whole page, so one capture holds it to its end (the tab's last card 28 dp above the nav). */

@@ -109,7 +109,7 @@ class AddNodeViewModelTest {
         val vm = model()
         vm.open()
         vm.edit("$TOKYO\n\n$SINGAPORE\nftp://x.example/a\n203.0.113.24:443\n$TOKYO")
-        // ftp:// may be a link honk reads; only honk can say. The second 東京 03 would take a name in use.
+        // ftp:// may be a link honk reads; only honk can say. Line 6 repeats line 1's link.
         assertEquals(RvAddNodeCheck.Many(3, RvSkipped(notLink = listOf(5), duplicate = listOf(6))), vm.sheet.check)
     }
 
@@ -299,15 +299,28 @@ class AddNodeViewModelTest {
     }
 
     @Test
-    fun aNameInUseIsADuplicate() = runTest {
-        val vm = model()
+    fun aNameInUseTakesANumber() = runTest {
+        val honk = honk()
+        val vm = model(honk)
         vm.open()
         vm.edit(TOKYO)
         vm.add()
         vm.open()
         assertNull(vm.uiState.value.added)
+        // The catalog gives no link, so a link added before is a new node under the next free name.
         vm.edit(TOKYO)
-        assertEquals(RvAddNodeCheck.Refused(RvSkipped(duplicate = listOf(1))), vm.sheet.check)
+        assertEquals(RvAddNodeCheck.One("東京 03-2"), vm.sheet.check)
+        vm.add()
+        assertEquals(listOf("東京 03", "東京 03-2"), vm.uiState.value.nodes.map { it.name })
+    }
+
+    @Test
+    fun aTakenNameGetsTheFirstFreeNumberWithinHonksLength() {
+        val long = "x".repeat(64)
+        val lines = addNodeLines("ss://a#A\nss://b#A\nss://c#A-2\nss://a#A\nss://d#$long\nss://e#$long")
+        val (sent, skipped) = addNodeRows(lines, setOf("A", "A-3"))
+        assertEquals(listOf("A-2", "A-4", "A-2-2", long, "x".repeat(62) + "-2"), sent.map { it.second })
+        assertEquals(RvSkipped(duplicate = listOf(4)), skipped)
     }
 
     @Test
@@ -399,15 +412,8 @@ class AddNodeViewModelTest {
 
     @Test
     fun everyCodeHonksPreviewGivesHasAReason() {
-        val codes = listOf(
-            "config-parse",
-            "unknown-protocol",
-            "invalid-config-value",
-            "removed-vless-mode",
-            "unsupported-vless-parameter",
-            "duplicate-vless-parameter",
-            "unsupported-wireguard-peers",
-        )
+        val config = listOf("config-parse", "unknown-protocol", "invalid-config-value", "unsupported-wireguard-peers")
+        val codes = config + listOf("removed-vless-mode", "unsupported-vless-parameter", "duplicate-vless-parameter")
         assertEquals(codes.size, codes.mapNotNull(::previewReason).toSet().size)
         assertNull(previewReason("unsupported_scheme"))
     }
@@ -549,25 +555,30 @@ class AddNodeViewModelTest {
     }
 
     @Test
-    fun aNamePastedTwiceCountsOnceInThePreview() = runTest {
-        val vm = model()
+    fun thePreviewNamesANodeAsTheAddSendsIt() = runTest {
+        val honk = honk()
+        honk.add("Office", TOKYO)
+        val vm = model(honk)
         vm.open()
-        vm.edit("socks5://203.0.113.9:1080#Office\nsocks5://203.0.113.10:1080#Office")
+        // A link pasted twice counts once.
+        vm.edit("socks5://203.0.113.9:1080#Office\nsocks5://203.0.113.9:1080#Office")
         advanceUntilIdle()
         assertEquals(RvAddNodeCheck.Many(1, RvSkipped(duplicate = listOf(2))), vm.sheet.check)
         assertEquals(1, vm.sheet.preview?.importable)
         assertEquals(1, vm.sheet.preview?.skipped)
+        vm.edit("socks5://203.0.113.9:1080#Office\nsocks5://203.0.113.10:1080#Office")
+        advanceUntilIdle()
+        assertEquals(RvAddNodeCheck.Many(2, RvSkipped()), vm.sheet.check)
+        assertEquals("Office-2", vm.sheet.preview?.name)
+        assertEquals(2, vm.sheet.preview?.importable)
+        vm.add()
+        assertEquals(listOf("Office", "Office-2", "Office-3"), vm.uiState.value.nodes.map { it.name })
     }
 
     @Test
     fun linkPreviewCarriesSkippedFieldName() {
-        val preview = HonkNodeLinkPreview(
-            importable = emptyList(),
-            skipped = listOf(HonkSkippedLink(line = 2, code = "invalid-config-value", field = "nodes.tls")),
-            importableCount = 0,
-            skippedCount = 1,
-            warningsTruncated = false,
-        )
+        val skipped = listOf(HonkSkippedLink(line = 2, code = "invalid-config-value", field = "nodes.tls"))
+        val preview = HonkNodeLinkPreview(importable = emptyList(), skipped = skipped, importableCount = 0, skippedCount = 1, warningsTruncated = false)
         val mapped = rvLinkPreview(preview)
         assertEquals(2, mapped.line)
         assertEquals("invalid-config-value", mapped.code)

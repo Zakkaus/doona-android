@@ -80,7 +80,7 @@ private fun filledLines(text: String): List<AddNodeLine> =
     linkedConfs(text).lines().mapIndexedNotNull { i, raw -> raw.trim().takeIf { it.isNotEmpty() }?.let { AddNodeLine(i + 1, it) } }
 
 /**
- * The lines that will not be added, by why: not a share link, duplicate name, refused by honk for another
+ * The lines that will not be added, by why: not a share link, a repeated link ([duplicate]), refused by honk for another
  * reason, and how many past the first [ADD_NODE_LINES] were not read ([unread]; [count] leaves them out, as they have
  * no number).
  */
@@ -115,36 +115,29 @@ internal sealed interface RvAddNodeCheck {
 }
 
 /**
- * [lines] split into the ones an add sends and the lines it skips: no share link, or a name honk would refuse as in use
- * ([names] in the catalog, or a line above with the same name). honk reads each link only when it is added.
+ * [lines] split into the ones an add sends, each under the name it is filed by, and the lines it skips: no share link, or
+ * a link that repeats one above. A name already in use ([names] in the catalog, or a line above) takes a number
+ * ([freeName]); a link with no name is `node-N`. honk reads each link only when it is added.
  */
 internal fun addNodeRows(lines: List<AddNodeLine>, names: Set<String>): Pair<List<Pair<AddNodeLine, String>>, RvSkipped> {
+    val (links, others) = lines.partition { it.linkLike }
+    val seen = HashSet<String>()
+    val (candidates, repeats) = links.partition { seen.add(it.link) }
+    val explicitNames = candidates.mapNotNullTo(HashSet()) { it.name }
     val taken = names.toMutableSet()
-    val sent = mutableListOf<Pair<AddNodeLine, String>>()
-    val notLink = mutableListOf<Int>()
-    val duplicate = mutableListOf<Int>()
-    val candidates = lines.mapNotNull { line ->
-        if (line.linkLike) return@mapNotNull line to line.name
-        notLink += line.line
-        null
-    }
-    val explicitNames = candidates.mapNotNullTo(HashSet()) { it.second }
-    val anonymous = HashSet<String>()
     var next = 1
-    for ((line, explicit) in candidates) {
-        var name = explicit
-        if (name == null) {
-            if (!anonymous.add(line.link)) {
-                duplicate += line.line
-                continue
-            }
-            do {
-                name = "node-${next++}"
-            } while (name in taken || name in explicitNames)
-        }
-        if (taken.add(name)) sent += line to name else duplicate += line.line
+    val sent = candidates.map { line ->
+        val name = line.name?.let { freeName(it, taken) } ?: generateSequence { "node-${next++}" }.first { it !in taken && it !in explicitNames }
+        taken += name
+        line to name
     }
-    return sent to RvSkipped(notLink, duplicate)
+    return sent to RvSkipped(others.map { it.line }, repeats.map { it.line })
+}
+
+/** [name] if not [taken], else the first free `name-2`, `name-3`, …, as doona web numbers a batch, [name] cut to fit [NODE_NAME_MAX]. */
+private fun freeName(name: String, taken: Set<String>): String {
+    if (name !in taken) return name
+    return generateSequence(2) { it + 1 }.map { name.takeCodePoints(NODE_NAME_MAX - "-$it".length) + "-$it" }.first { it !in taken }
 }
 
 /** The check of [lines], [names] being 設定檔內's: one line sent is that node; otherwise the count and the lines skipped. */
@@ -169,18 +162,18 @@ internal fun addNodeTally(check: RvAddNodeCheck): Pair<Int, RvSkipped>? = when (
 
 /**
  * The part of [text] an add reads, which is what honk previews: through the last of its first [ADD_NODE_LINES] links, a
- * WireGuard .conf as its link ([linkedConfs]). A line the add skips for its name ([addNodeRows], [names] in the catalog)
- * is left blank: honk would count it, and the field already says it is a duplicate.
+ * WireGuard .conf as its link ([linkedConfs]). A line the add skips as a repeated link ([addNodeRows]) is left blank:
+ * honk would count it, and the field already says it is a duplicate.
  */
-internal fun previewText(text: String, names: Set<String>): String {
+internal fun previewText(text: String): String {
     val lines = addNodeLines(text)
-    val duplicate = addNodeRows(lines, names).second.duplicate.toSet()
+    val duplicate = addNodeRows(lines, emptySet()).second.duplicate.toSet()
     return linkedConfs(text).lines().take(lines.lastOrNull()?.line ?: 0).mapIndexed { i, line -> if (i + 1 in duplicate) "" else line }.joinToString("\n")
 }
 
 /**
  * What honk's preview reads in the field: the first importable node's [name], how many it can import and how many lines
- * are skipped, those [previewText] blanks for their name included, and the first line honk skips with its diagnostic
+ * are skipped, those [previewText] blanks as repeats included, and the first line honk skips with its diagnostic
  * [code] and optional schema [field].
  */
 @Immutable
@@ -193,10 +186,14 @@ internal data class RvLinkPreview(
     val field: String? = null,
 )
 
-/** honk's [preview] of [previewText], which left out [duplicates] lines. */
-internal fun rvLinkPreview(preview: HonkNodeLinkPreview, duplicates: Int = 0): RvLinkPreview {
+/**
+ * honk's [preview] of [previewText], which left out [duplicates] lines; its first importable node shows under the name the
+ * add sends for that line ([sent], by line number).
+ */
+internal fun rvLinkPreview(preview: HonkNodeLinkPreview, duplicates: Int = 0, sent: Map<Int, String> = emptyMap()): RvLinkPreview {
     val first = preview.skipped.firstOrNull()
-    return RvLinkPreview(preview.importable.firstOrNull()?.name, preview.importableCount, preview.skippedCount + duplicates, first?.line, first?.code, first?.field)
+    val name = preview.importable.firstOrNull()?.let { sent[it.line] ?: it.name }
+    return RvLinkPreview(name, preview.importableCount, preview.skippedCount + duplicates, first?.line, first?.code, first?.field)
 }
 
 /** The names of honk's [groups] that hold any of [ids], in honk's order and as honk has them. */

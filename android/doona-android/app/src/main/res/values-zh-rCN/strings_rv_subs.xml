@@ -103,7 +103,7 @@
         <item quantity="other">第 %2$s 行不是分享链接，不会添加。</item>
     </plurals>
     <plurals name="rv_addnode_skip_duplicate">
-        <item quantity="other">第 %2$s 行的节点名称重复，不会添加。</item>
+        <item quantity="other">第 %2$s 行的链接与前面重复，不会添加。</item>
     </plurals>
     <plurals name="rv_addnode_skip_other">
         <item quantity="other">第 %2$s 行无法读取，不会添加。</item>

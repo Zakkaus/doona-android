@@ -57,6 +57,7 @@ internal fun rvPolicyGroup(group: Group, groups: Map<String, Group>, nodes: Map<
             val at = score.lastSwitchAt?.let(::epochMs)
             RvScoreSwitches(at, rvSwitchReason(score.lastSwitchReason), score.canaryRollbacks)
         },
+        empty = group.leafNodeId() == null && !group.usable(groups),
     )
 }
 

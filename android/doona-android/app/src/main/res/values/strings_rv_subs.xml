@@ -107,8 +107,8 @@
         <item quantity="other">Lines %2$s are not share links and are skipped.</item>
     </plurals>
     <plurals name="rv_addnode_skip_duplicate">
-        <item quantity="one">Line %2$s is skipped because the node name is duplicated.</item>
-        <item quantity="other">Lines %2$s are skipped because the node names are duplicated.</item>
+        <item quantity="one">Line %2$s repeats a link above and is skipped.</item>
+        <item quantity="other">Lines %2$s repeat links above and are skipped.</item>
     </plurals>
     <plurals name="rv_addnode_skip_other">
         <item quantity="one">Line %2$s cannot be read and is skipped.</item>

@@ -375,7 +375,7 @@ private fun ChainHops(sheet: RvAddNodeSheet, hopNodes: List<RvNode>, actions: Rv
 
 /**
  * What the field says under it while the paste can be added: how many nodes, with how many lines it cannot read; then a
- * line saying which names are duplicated and how many lines are past the cap.
+ * line saying which links are duplicated and how many lines are past the cap.
  */
 @Composable
 private fun supporting(check: RvAddNodeCheck): String? {

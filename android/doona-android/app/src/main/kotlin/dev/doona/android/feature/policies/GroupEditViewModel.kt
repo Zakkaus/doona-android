@@ -59,16 +59,23 @@ internal data class GroupEditUiState(
  * The group editor (the group page's 編輯) on honk's native API: it reads the group and `GET /groups/{id}` on [io], and
  * 套用 sends what changed as honk's PATCH. The name, the members and the exit change only where honk's
  * `mutable_config` lists them; elsewhere the page opens their file (owner, q-group-edit-scope 2026-11-26).
+ * After a rename, the rules paused in the files that send to the group are written with its new name.
  */
 internal class GroupEditViewModel(
     private val api: NativeApi,
-    private val groupId: String,
+    private var groupId: String,
     private val places: NodePlaces = CoreNodePlaces,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val state = MutableStateFlow(GroupEditUiState())
     val uiState: StateFlow<GroupEditUiState> = state.asStateFlow()
     private var reading: Job? = null
+
+    /** The names the group had before the renames honk took here, which paused rules may still send to. */
+    private val formerNames = mutableSetOf<String>()
+
+    /** The draft honk took whose paused rules are still to be written: 重試 then makes that write alone. */
+    private var unwritten: HonkGroupConfig? = null
 
     init {
         retry()
@@ -79,11 +86,19 @@ internal class GroupEditViewModel(
 
     /**
      * The write banner's 重試: a change honk could not take now is sent again; one that met a change made elsewhere, or
-     * that honk may have taken, reads the group again first, keeping what the user changed.
+     * that honk may have taken, reads the group again first, keeping what the user changed. After a rename honk took,
+     * the failure has already read the group, so what is left is written at once: with only the paused rules' write
+     * left, that write, and the page stays when the draft was edited since.
      */
     fun retryWrite() {
+        val taken = unwritten
         val read = state.value.read
-        if (state.value.writeFailure?.rereads == true && read != null && state.value.draft != null) read(read) else apply()
+        val reread = formerNames.isEmpty() && state.value.writeFailure?.rereads == true
+        when {
+            taken != null -> send({ it.draft == taken || it.draft == it.read }, { code -> state.update { it.copy(writeFailure = code) } }) { writePaused(taken) }
+            reread && read != null && state.value.draft != null -> read(read)
+            else -> apply()
+        }
     }
 
     private fun read(before: HonkGroupConfig? = null) {
@@ -96,20 +111,49 @@ internal class GroupEditViewModel(
     fun apply() {
         val read = state.value.read ?: return
         val draft = state.value.draft ?: return
+        unwritten = null
+        send({ true }, { failed(it, read) }) { write(read, draft) }
+    }
+
+    /** Runs [action] on [io]; once it lands the page leaves if [leaves] says so; [onFailure] hears why it did not. */
+    private fun send(leaves: (GroupEditUiState) -> Boolean, onFailure: suspend (ErrorCode) -> Unit, action: suspend () -> Unit) {
         state.update { it.copy(writeFailure = null, writing = true) }
         viewModelScope.launch {
             try {
-                val id = withContext(io) { NativeGroupConfig(api).write(groupId, read, draft) }
-                state.update { it.copy(done = id) }
+                withContext(io) { action() }
+                state.update { if (leaves(it)) it.copy(done = groupId) else it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val code = error.errorCode()
-                state.update { if (code == ErrorCode.NotFound) it.copy(done = groupId) else it.copy(writeFailure = code) }
+                onFailure(error.errorCode())
             } finally {
                 state.update { it.copy(writing = false) }
             }
         }
+    }
+
+    /** Sends the change, then renames the group in the paused rules that still send to a name it had. */
+    private suspend fun write(read: HonkGroupConfig, draft: HonkGroupConfig) {
+        groupId = NativeGroupConfig(api).write(groupId, read, draft)
+        if (draft.name != read.name) formerNames += read.name
+        if (formerNames.isNotEmpty()) writePaused(draft)
+    }
+
+    private suspend fun writePaused(taken: HonkGroupConfig) {
+        unwritten = taken
+        NativeConfig(api).renamePaused(formerNames, taken.name)
+        formerNames.clear()
+        unwritten = null
+    }
+
+    /**
+     * A rename honk took stands: the page reads the renamed group again, so 重試 and 套用 write over it. Of a draft
+     * honk took, only what was edited since is kept over that read.
+     */
+    private suspend fun failed(code: ErrorCode, read: HonkGroupConfig) {
+        val renamed = formerNames.isNotEmpty()
+        if (renamed) load(unwritten ?: read)
+        state.update { if (code == ErrorCode.NotFound && !renamed) it.copy(done = groupId) else it.copy(writeFailure = code) }
     }
 
     /**

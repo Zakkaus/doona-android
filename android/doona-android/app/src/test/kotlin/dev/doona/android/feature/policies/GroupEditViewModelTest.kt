@@ -12,6 +12,13 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -99,6 +106,53 @@ class GroupEditViewModelTest {
         val patches = honk.calls.filter { it.method == "PATCH" }
         assertEquals(listOf(patches[0].body, patches[0].body), patches.map { it.body })
         assertEquals("group-proxy", vm.uiState.value.done)
+    }
+
+    @Test
+    fun `a rename follows in the paused rules that send to the group, and 重試 finishes a write honk refused`() = runTest {
+        val written = """
+            routing {
+              # doona:paused pname(curl) -> proxy(must) # keep
+              # doona:paused dip(10.0.0.1) -> 'proxy'
+              # doona:paused domain(suffix: proxy) -> direct
+              # doona:paused dip(10.0.0.3) -> proxy(EU)
+              # dip(10.0.0.2) -> proxy
+              fallback: proxy
+            }
+            dns {
+              routing {
+                request {
+                  # doona:paused qname(a) -> proxy
+                }
+              }
+            }
+        """.trimIndent()
+        val config = Json.parseToJsonElement(HonkFixtures.body("config/editable")).jsonObject
+        val main = config.getValue("sources").jsonArray.first().jsonObject
+        val paused = JsonObject(main + ("content" to JsonPrimitive(written)))
+        honk.on("GET", "/api/v1/config", 200, JsonObject(config + ("sources" to JsonArray(listOf(paused)))).toString())
+        honk.on("PUT", "/api/v1/config/sources/source-main", 503, HonkFixtures.body("errors/temporarily-unavailable"))
+        val vm = GroupEditViewModel(honk, "group-proxy", io = io)
+        val draft = checkNotNull(vm.uiState.value.draft)
+        honk.on("GET", "/api/v1/groups/group-proxy", 200, HonkFixtures.body("groups/group-proxy").replace("\"name\": \"proxy\"", "\"name\": \"work\""))
+        // The read after the rename has another final outbound than the one sent, as after a change made elsewhere.
+        vm.change(draft.copy(name = "work", config = draft.config.copy(finalOutbound = "block")))
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(ErrorCode.Busy, vm.uiState.value.writeFailure)
+        assertEquals(null, vm.uiState.value.done)
+        assertEquals("the rename stands", "work", vm.uiState.value.read?.name)
+        assertEquals("what was sent is not laid over the newer edit", vm.uiState.value.read, vm.uiState.value.draft)
+
+        honk.on("PUT", "/api/v1/config/sources/source-main", 202, HonkFixtures.body("config-replace/queued"))
+        honk.on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+        vm.retryWrite()
+        advanceUntilIdle()
+        assertEquals("group-proxy", vm.uiState.value.done)
+        assertEquals(1, honk.calls.count { it.method == "PATCH" })
+        val put = checkNotNull(honk.calls.last { it.method == "PUT" }.body)
+        val content = Json.parseToJsonElement(put).jsonObject.getValue("content").jsonPrimitive.content
+        assertEquals(written.replace("-> proxy(must)", "-> work(must)").replace("-> 'proxy'", "-> 'work'"), content)
     }
 
     @Test

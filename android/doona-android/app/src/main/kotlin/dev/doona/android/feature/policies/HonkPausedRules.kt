@@ -8,6 +8,7 @@ import dev.doona.android.honk.HonkRule
 import dev.doona.android.honk.HonkSource
 import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.HonkSpan
+import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.daeBraces
 import dev.doona.android.honk.daeCode
 import dev.doona.android.honk.unquoted
@@ -50,6 +51,33 @@ internal fun pausedRules(config: HonkConfig): List<HonkPausedRule> = config.file
         val raw = lines[i].trim()
         if (raw.startsWith(PAUSED)) HonkPausedRule(pausedAt(source, i + 1, lines[i]), raw.substring(PAUSED.length)) else null
     }
+}
+
+/**
+ * Writes [name] in every paused routing rule of honk's files that sends to one of [former], the names a group had
+ * before: honk renames the rules it runs, not the comments. One write per file that changes, nothing else in it.
+ */
+internal suspend fun NativeConfig.renamePaused(former: Set<String>, name: String) {
+    val config = config()
+    pausedRules(config).groupBy { it.source.sourceId }.forEach { (id, rules) ->
+        val source = config.files.first { it.id == id }
+        val lines = source.content.split('\n').toMutableList()
+        rules.forEach { lines[it.source.line - 1] = lines[it.source.line - 1].retargeted(former, name) }
+        val content = lines.joinToString("\n")
+        if (content != source.content) replace(source, content)
+    }
+}
+
+/** This paused line with [name] for its target where that is one of [former]; quotes, `(must)` and comments stay. */
+private fun String.retargeted(former: Set<String>, name: String): String {
+    val from = indexOf(PAUSED) + PAUSED.length
+    val code = daeCode(substring(from))
+    val target = topLevel(code, "->", limit = 2).getOrNull(1) ?: return this
+    // Only `(must)` may follow a name: `proxy(EU)` is another group's.
+    val written = target.removeSuffix("(must)").trimEnd()
+    if (written.unquoted() !in former) return this
+    val start = indexOf(code, from) + code.length - target.length
+    return replaceRange(start, start + written.length, written.replace(written.unquoted(), name))
 }
 
 /**
