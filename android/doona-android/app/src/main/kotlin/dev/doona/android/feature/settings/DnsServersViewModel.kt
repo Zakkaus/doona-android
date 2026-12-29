@@ -25,6 +25,7 @@ import dev.doona.android.feature.policies.readUpstreams
 import dev.doona.android.feature.policies.upstreamAdded
 import dev.doona.android.feature.policies.upstreamMentioned
 import dev.doona.android.feature.policies.upstreamNameValid
+import dev.doona.android.feature.policies.upstreamReaddressed
 import dev.doona.android.feature.policies.upstreamRemoved
 import dev.doona.android.feature.readMessageRes
 import dev.doona.android.feature.rereads
@@ -51,29 +52,38 @@ internal sealed interface DnsServersFailure {
     data class Remove(val name: String, val code: ErrorCode) : DnsServersFailure
 
     data class Create(val server: RvDnsServer, val code: ErrorCode) : DnsServersFailure
+
+    data class Save(val server: RvDnsServer, val code: ErrorCode) : DnsServersFailure
 }
 
 /**
  * What DNS 伺服器 shows: the servers honk's files declare (null until read), or honk's built-in one ([builtIn]) while
- * none does, the new server's sheet, the last [failure].
+ * none does, the new server's sheet, the sheet of the server being [editing], the names of those whose file cannot be
+ * written ([readOnly]), the last [failure].
  */
 internal data class DnsServersUiState(
     val servers: List<RvDnsServer>? = null,
     val builtIn: Boolean = false,
     val adding: RvDnsServer? = null,
+    val editing: RvDnsServer? = null,
+    val readOnly: Set<String> = emptySet(),
     val failure: DnsServersFailure? = null,
     val readFailure: ErrorCode? = null,
 )
 
 /**
  * DNS 伺服器: the `dns.upstream` servers of honk's config, read on [io] at start, after each change and on 重試. 新增
- * adds a line to the file that declares the servers; a removal deletes the server's line, unless a running DNS rule
+ * adds a line to the file that declares the servers; 儲存 writes a server's address in its line; a removal deletes the
+ * server's line, unless a running DNS rule
  * still names it, or a flat table or named resolver may ([upstreamMentioned]). honk checks each file before it takes it.
  */
 internal class DnsServersViewModel(private val api: NativeApi, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
     private val state = MutableStateFlow(DnsServersUiState())
 
     val uiState: StateFlow<DnsServersUiState> = state.asStateFlow()
+
+    /** By name, the address each server's sheet was last opened with: 儲存 and its 重試 write only over that one. */
+    private val openedWith = mutableMapOf<String, String>()
 
     init {
         viewModelScope.launch { load() }
@@ -91,6 +101,19 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
         if (!upstreamNameValid(server.name)) throw EngineException(ErrorCode.InvalidArgument)
         val (source, text) = upstreamAdded(NativeConfig(api).config(), server.name, server.address, NativeRouting(api).dnsRules().flat)
         NativeConfig(api).replace(source, text)
+    }
+
+    fun editing(draft: RvDnsServer?) {
+        if (draft != null && state.value.editing == null) openedWith[draft.name] = draft.address
+        state.update { it.copy(editing = draft) }
+    }
+
+    fun save(server: RvDnsServer) = change(DnsServersFailure.Save(server, ErrorCode.Internal)) {
+        val upstream = readUpstreams(api, NativeConfig(api).config()).firstOrNull { it.name == server.name } ?: return@change
+        if (!upstream.source.writable) throw EngineException(ErrorCode.NonNativeSource)
+        // Changed elsewhere since the form opened: the address typed over the old one is not written over the new.
+        if (upstream.address != openedWith[server.name]) throw EngineException(ErrorCode.Busy)
+        NativeConfig(api).replace(upstream.source, upstreamReaddressed(upstream, server.address))
     }
 
     fun remove(name: String) = change(DnsServersFailure.Remove(name, ErrorCode.Internal)) {
@@ -120,6 +143,7 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
                         failure = when (failed) {
                             is DnsServersFailure.Create -> failed.copy(code = code)
                             is DnsServersFailure.Remove -> failed.copy(code = code)
+                            is DnsServersFailure.Save -> failed.copy(code = code)
                             is DnsServersFailure.Refused -> failed
                         },
                     )
@@ -131,12 +155,14 @@ internal class DnsServersViewModel(private val api: NativeApi, private val io: C
 
     private suspend fun load() {
         try {
-            val (servers, builtIn) = withContext(io) {
+            val (upstreams, builtIn) = withContext(io) {
                 val config = NativeConfig(api).config()
-                val servers = readUpstreams(api, config).map { RvDnsServer(it.name, it.address) }
-                servers to RvDnsServer("default", "").takeIf { servers.isEmpty() && hasImplicitDefaultUpstream(config) }
+                val upstreams = readUpstreams(api, config)
+                upstreams to RvDnsServer("default", "").takeIf { upstreams.isEmpty() && hasImplicitDefaultUpstream(config) }
             }
-            state.update { it.copy(servers = servers.ifEmpty { listOfNotNull(builtIn) }, builtIn = builtIn != null, readFailure = null) }
+            val servers = upstreams.map { RvDnsServer(it.name, it.address) }
+            val readOnly = upstreams.filterNot { it.source.writable }.mapTo(HashSet()) { it.name }
+            state.update { it.copy(servers = servers.ifEmpty { listOfNotNull(builtIn) }, builtIn = builtIn != null, readOnly = readOnly, readFailure = null) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -169,6 +195,7 @@ internal fun DnsServersRoute(api: NativeApi, onBack: () -> Unit, onRules: () -> 
         adding = state.adding,
         onAdding = viewModel::adding,
         onCreate = viewModel::create,
+        editor = RvDnsServerEditor(state.editing, viewModel::editing, viewModel::save, state.readOnly),
     )
 }
 
@@ -177,6 +204,7 @@ private fun failureBanner(failure: DnsServersFailure, viewModel: DnsServersViewM
     is DnsServersFailure.Refused -> rvDeleteRefusedBanner(failure.name, failure.rules, onRules)
     is DnsServersFailure.Remove -> changeBanner(stringResource(R.string.rv_list_delete_failed_title, failure.name), failure.code) { if (failure.code.rereads) viewModel.retry() else viewModel.remove(failure.name) }
     is DnsServersFailure.Create -> changeBanner(stringResource(R.string.rv_list_create_failed_title, failure.server.name), failure.code) { if (failure.code.rereads) viewModel.retry() else viewModel.create(failure.server) }
+    is DnsServersFailure.Save -> changeBanner(stringResource(R.string.rv_save_failed), failure.code) { if (failure.code.rereads) viewModel.retry() else viewModel.save(failure.server) }
 }
 
 /** A change honk did not take, so nothing changed: its title, why, and 重試, which makes it again. */

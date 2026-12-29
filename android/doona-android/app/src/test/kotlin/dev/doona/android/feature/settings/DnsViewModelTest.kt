@@ -327,8 +327,11 @@ class DnsViewModelTest {
             "quic://[2606:4700:4700::1111]" to "quic://[2606:4700:4700::1111]",
             "https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com" to "https://1.1.1.1/dns-query?tls_server_name=cloudflare-dns.com",
             "tcp+udp://1.1.1.1:53" to "tcp+udp://1.1.1.1:53",
-            "TLS://dns.google:853" to "TLS://dns.google:853",
+            "TLS://dns.google:853" to "tls://dns.google:853",
+            "Https://dns.example/Dns-Query" to "https://dns.example/Dns-Query",
             "h3://dns.example" to "h3://dns.example",
+            "http3://dns.example/dns-query" to "http3://dns.example/dns-query",
+            "udp+tcp://1.1.1.1:53" to "udp+tcp://1.1.1.1:53",
         ).forEach { (typed, written) -> assertEquals(typed, written, DnsViewModel.honkAddress(typed)) }
         listOf(
             "fe80::1%wlan0",

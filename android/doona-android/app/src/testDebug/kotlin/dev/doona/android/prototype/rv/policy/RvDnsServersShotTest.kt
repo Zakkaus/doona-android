@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +18,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.feature.model.RvDnsServer
+import dev.doona.android.feature.settings.RvDnsServerEditor
 import dev.doona.android.feature.settings.RvDnsServersPage
 import dev.doona.android.feature.settings.rvDeleteRefusedBanner
 import dev.doona.android.prototype.rv.RV_FS200
@@ -127,6 +130,35 @@ class RvDnsServersShotTest {
         compose.setContent { Themed { RvDnsServersPage(RvNativeSample.dnsServers, onBack = {}, edit = RvListEdit({}, {}), adding = RvDnsServer("v6", "2606:4700:4700::1111"), onCreate = { created += it }) } }
         compose.onNodeWithText(CREATE).assertIsEnabled().performClick()
         assertEquals(listOf(RvDnsServer("v6", "udp://[2606:4700:4700::1111]:53")), created)
+    }
+
+    @Test
+    fun aTapOnAServerEditsItsAddressAlone() {
+        var draft by mutableStateOf<RvDnsServer?>(null)
+        val saved = mutableListOf<RvDnsServer>()
+        compose.setContent {
+            Themed { RvDnsServersPage(RvNativeSample.dnsServers, onBack = {}, edit = RvListEdit({}, {}), editor = RvDnsServerEditor(draft, { draft = it }, { saved += it })) }
+        }
+        compose.onNodeWithText("google").performClick()
+        val server = RvNativeSample.dnsServers.single { it.name == "google" }
+        assertEquals(server, draft)
+        compose.onNodeWithText("編輯伺服器").assertExists()
+        compose.onNode(hasText("google") and isNotEnabled()).assertExists()
+        draft = server.copy(address = "TLS://dns.google:853")
+        compose.onNodeWithText("儲存").assertIsEnabled().performClick()
+        assertEquals(listOf(RvDnsServer("google", "tls://dns.google:853")), saved)
+        assertEquals(null, draft)
+    }
+
+    @Test
+    fun aServerOfAReadOnlyFileSaysSoAndOpensNothing() {
+        var draft by mutableStateOf<RvDnsServer?>(null)
+        compose.setContent {
+            Themed { RvDnsServersPage(RvNativeSample.dnsServers, onBack = {}, edit = RvListEdit({}, {}), editor = RvDnsServerEditor(draft, { draft = it }, readOnly = setOf("google"))) }
+        }
+        compose.onNodeWithText("唯讀檔案", substring = true).assertExists()
+        compose.onNodeWithText("google").performClick()
+        assertEquals(null, draft)
     }
 
     private fun confirm(dark: Boolean) = compose.rvShot(

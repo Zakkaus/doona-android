@@ -63,6 +63,49 @@ class DnsServersViewModelTest {
     }
 
     @Test
+    fun `a saved address replaces the server's own, its name, route and comment kept`() = runTest {
+        val config = HonkFixtures.body("config/rv-sample")
+        val line = "'udp://8.8.8.8:53' -> Proxy"
+        check(line in config)
+        honk.on("GET", "/api/v1/config", 200, config.replace(line, "$line # backup"))
+        val vm = DnsServersViewModel(honk, io)
+        vm.editing(RvDnsServer("alidns", "udp://8.8.8.8:53"))
+        vm.editing(RvDnsServer("alidns", "tls://dns.google:853"))
+        vm.save(RvDnsServer("alidns", "tls://dns.google:853"))
+        advanceUntilIdle()
+        assertEquals(listOf("        cloudflare: 'udp://1.1.1.1:53' -> Proxy", "        alidns: 'tls://dns.google:853' -> Proxy # backup"), upstreamBlock())
+        assertEquals(null, vm.uiState.value.failure)
+    }
+
+    @Test
+    fun `an address changed elsewhere since the form opened is not written over`() = runTest {
+        val vm = DnsServersViewModel(honk, io)
+        vm.editing(RvDnsServer("alidns", "udp://8.8.8.8:53"))
+        val config = HonkFixtures.body("config/rv-sample")
+        honk.on("GET", "/api/v1/config", 200, config.replace("udp://8.8.8.8:53", "udp://9.9.9.9:53"))
+        val server = RvDnsServer("alidns", "tls://dns.google:853")
+        vm.save(server)
+        advanceUntilIdle()
+        assertEquals(DnsServersFailure.Save(server, ErrorCode.Busy), vm.uiState.value.failure)
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
+    fun `a server whose file cannot be written is marked and not saved`() = runTest {
+        val config = HonkFixtures.body("config/rv-sample")
+        check(Regex("\"writable\"\\s*:\\s*true") in config)
+        honk.on("GET", "/api/v1/config", 200, config.replace(Regex("\"writable\"\\s*:\\s*true"), "\"writable\": false"))
+        val vm = DnsServersViewModel(honk, io)
+        assertEquals(setOf("cloudflare", "alidns"), vm.uiState.value.readOnly)
+
+        val server = RvDnsServer("alidns", "udp://9.9.9.9:53")
+        vm.save(server)
+        advanceUntilIdle()
+        assertEquals(DnsServersFailure.Save(server, ErrorCode.NonNativeSource), vm.uiState.value.failure)
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
     fun `a server a DNS rule names stays, and one no rule names goes`() = runTest {
         honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("-> alidns", "-> cloudflare").replace("\"upstream\": \"alidns\"", "\"upstream\": \"cloudflare\""))
         val vm = DnsServersViewModel(honk, io)

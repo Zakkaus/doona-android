@@ -63,6 +63,7 @@
     <string name="rv_group_name_invalid">Use one word without quotes, brackets, colons or #, and not direct, block or routing.</string>
     <string name="rv_group_create_failed">Could not create group</string>
     <string name="rv_dns_server_new">Add server</string>
+    <string name="rv_dns_server_edit_title">Edit server</string>
     <string name="rv_dns_server_address">Address</string>
     <string name="rv_dns_server_delete_body">The server is removed from the configuration.</string>
     <string name="rv_dns_server_maybe_used">Other DNS settings may still use it, so nothing changed. Change them in the source first.</string>

@@ -60,6 +60,7 @@
     <string name="rv_group_name_invalid">名称不可含空格、引号、{ } ( ) : #，也不可为 direct、block、routing。</string>
     <string name="rv_group_create_failed">无法新建组</string>
     <string name="rv_dns_server_new">添加服务器</string>
+    <string name="rv_dns_server_edit_title">编辑服务器</string>
     <string name="rv_dns_server_address">地址</string>
     <string name="rv_dns_server_delete_body">这个服务器会从配置文件移除。</string>
     <string name="rv_dns_server_maybe_used">其他 DNS 设置可能仍使用它，未作任何变更。请先在源码中修改。</string>

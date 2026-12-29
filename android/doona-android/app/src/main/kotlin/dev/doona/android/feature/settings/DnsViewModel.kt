@@ -154,7 +154,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     companion object {
         private const val DNS_PORT = 53
 
-        private val DNS_SCHEMES = setOf("udp", "tcp", "tcp+udp", "tls", "https", "h3", "quic")
+        private val DNS_SCHEMES = setOf("udp", "tcp", "tcp+udp", "udp+tcp", "tls", "https", "h3", "http3", "quic")
         private val BRACKETED = Regex("""\[([^\]]+)](?::([0-9]{1,5}))?""")
         private val HOST_PORT = Regex("""([^:\[\]\s/]+)(?::([0-9]{1,5}))?""")
         private const val OCTET = """(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"""
@@ -164,7 +164,8 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
 
         /**
          * [typed] as honk's DNS endpoint parser takes it, in the form a DNS server is written; 新增伺服器 and 自訂 both
-         * check with it. A URL in one of honk's schemes (`DnsProtocol`, and `tcp+udp`) stays as it is when its host is
+         * check with it. A URL in one of honk's schemes (`parse_upstream_uri`) stays as it is, its scheme in lower case
+         * (honk reads any other case as plain UDP), when its host is
          * an IPv4 address, an IPv6 one in brackets or a host name; one IP address with an optional port (`1.1.1.1`,
          * `1.1.1.1:5353`, `2606:4700:4700::1111`, `[2606:4700:4700::1111]:53`) becomes plain DNS, on port 53 unless
          * given. Null for anything else: an IPv6 zone id (`fe80::1%wlan0`), a link-local address or an unclosed bracket.
@@ -173,8 +174,9 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
             if ("://" in typed) {
                 val rest = typed.substringAfter("://")
                 val host = rest.substringBefore('/').substringBefore('?')
-                val known = typed.substringBefore("://").lowercase() in DNS_SCHEMES && rest.none { it.isWhitespace() }
-                return typed.takeIf { known && hostPort(host, names = true) != null }
+                val scheme = typed.substringBefore("://").lowercase()
+                val known = scheme in DNS_SCHEMES && rest.none { it.isWhitespace() }
+                return "$scheme://$rest".takeIf { known && hostPort(host, names = true) != null }
             }
             val (host, port) = hostPort(typed, names = false) ?: return null
             val number = port.ifEmpty { "$DNS_PORT" }
