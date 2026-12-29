@@ -108,9 +108,10 @@ internal data class RvSourceDraft(val path: String, val text: String, val baseRe
 /**
  * The check's diff before 套用: each changed file against the draft's base [baseRev]; [headRev] is today's head, newer
  * than the base when another apply landed first. Null [files] means the changes exceed the local preview budget.
+ * [restart] is a changed setting honk cannot change while it runs, so it would refuse the apply; null for none.
  */
 @Immutable
-internal data class RvConfigDiff(val files: List<RvDiffFile>?, val baseRev: Long?, val headRev: Long?, val stale: Boolean = headRev != baseRev)
+internal data class RvConfigDiff(val files: List<RvDiffFile>?, val baseRev: Long?, val headRev: Long?, val stale: Boolean = headRev != baseRev, val restart: String? = null)
 
 /** Where an applied revision came from, as honk's db gives its origin. */
 internal enum class RvRevisionOrigin(@StringRes val label: Int) {

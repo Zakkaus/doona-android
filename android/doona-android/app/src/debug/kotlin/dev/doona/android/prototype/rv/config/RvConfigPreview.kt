@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,6 +17,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRadioRow
+import dev.doona.android.designsystem.rv.RvReveal
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
@@ -132,7 +132,7 @@ private fun SourcePage(at: String, push: (String) -> Unit, pop: () -> Unit) {
     var picking by rememberSaveable(at) { mutableStateOf(false) }
     var searching by remember(at) { mutableStateOf(false) }
     var query by remember(at) { mutableStateOf("") }
-    var searchRequest by remember(at) { mutableIntStateOf(0) }
+    var searchRequest by remember(at) { mutableStateOf<RvReveal?>(null) }
     val draft = RvSourceDraft(path, text, RvConfigData.REV.toLong())
     RvConfigSourcePage(draft, value, { value = it }, pop, { picking = true }, {
         query = ""
@@ -156,7 +156,7 @@ private fun SourcePage(at: String, push: (String) -> Unit, pop: () -> Unit) {
         RvSheetBody(null, block = { RvSearchField(null, query, { query = it }, hint = search) }) {
             RvPrimaryButton(search, {
                 value = value.copy(selection = TextRange(start, start + query.length))
-                searchRequest++
+                searchRequest = RvReveal((searchRequest?.count ?: 0) + 1, value.selection)
                 searching = false
             }, enabled = start >= 0)
         }

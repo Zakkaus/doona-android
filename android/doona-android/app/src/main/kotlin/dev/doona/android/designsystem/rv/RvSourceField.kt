@@ -61,6 +61,10 @@ import dev.doona.android.R
 @Immutable
 internal class RvSourceMark(val start: Int, val end: Int, val message: String)
 
+/** A jump to the selection [at]; [count] tells one request from the last, so the same hit can be asked for again. */
+@Immutable
+internal data class RvReveal(val count: Int, val at: TextRange)
+
 /**
  * The multiline source field (config plan, source editor): a card holding the file's text in the row subtitle's 17 sp,
  * wrapping (also inside a long token, [rvCodeBreaks]), highlighted as all honk text is ([RvCodeText]'s roles), with
@@ -79,7 +83,7 @@ internal fun RvSourceField(
     name: String,
     modifier: Modifier = Modifier,
     marks: List<RvSourceMark> = emptyList(),
-    revealRequest: Int = 0,
+    revealRequest: RvReveal? = null,
 ) = RvSensitiveClipboard {
     val colors = Rv.colors
     val field = rememberSourceText(value)
@@ -153,22 +157,27 @@ internal fun RvSourceField(
  * its foot: a span as tall as the page's part in the clear ([LocalRvClearPart]: under the bar, above the bottom action
  * and the keyboard while it is up; the window before the page is placed), starting as far above the line as the part's
  * top is above a third of the window, fills that part, which the page scrolls to show it all, so the line lands a third
- * of the window down.
+ * of the window down. A selection at the very start is none (a file opened at no line) unless a new [request] asks for
+ * it, as a jump to an empty first line does. A new request waits for the selection it asks for, which may come after it.
  */
 @Composable
-private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: RvCodeOffsets, request: Int, reveal: BringIntoViewRequester) {
+private fun RevealMoves(field: SourceText, layout: TextLayoutResult?, offsets: RvCodeOffsets, request: RvReveal?, reveal: BringIntoViewRequester) {
     val window = LocalWindowInfo.current.containerSize.height
     val clear = LocalRvClearPart.current
+    // The last request scrolled to: one still unanswered stays so if the move it came with restarts the scroll.
+    var answered by remember { mutableStateOf(request) }
     LaunchedEffect(field.moves, layout != null, request) {
         val result = layout ?: return@LaunchedEffect
         val selection = field.value.selection
-        if (selection == TextRange.Zero) return@LaunchedEffect
+        val waiting = if (request == null || request == answered) selection == TextRange.Zero else selection != request.at
+        if (waiting) return@LaunchedEffect
         val index = offsets.originalToTransformed(selection.min)
         if (index <= result.layoutInput.text.length) {
             val cursor = result.getCursorRect(index)
             val part = clear?.invoke()?.takeIf { it.endInclusive > it.start } ?: 0f..window.toFloat()
             val top = cursor.top - (window / REVEAL_THIRD - part.start).coerceAtLeast(0f)
             reveal.bringIntoView(Rect(cursor.left, top, cursor.right, top + part.endInclusive - part.start))
+            answered = request
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
@@ -233,6 +234,25 @@ class DiagStepTest {
         compose.onNode(hasText("P95") and hasText(context.getString(R.string.rv_diag_ms, 38))).assertExists()
     }
 
+    @Test
+    fun aFailedRefreshOfTheStatisticsSaysSoOverTheNumbersKept() {
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsStats.name))
+        await("a.example")
+        honk.on("GET", FIRST, 503, """{"error":{"code":"unavailable","message":"m"}}""")
+        compose.mainClock.advanceTimeBy(REFRESH_WINDOW_MS)
+        await(context.getString(R.string.rv_diag_read_failed))
+        assertEquals(1, shown("a.example"))
+    }
+
+    /** honk counts an outcome for a cache hit too, so the hits are no meter beside the outcomes, only the rate. */
+    @Test
+    fun cacheHitsAreNotCountedAgainAmongTheOutcomes() {
+        honk.on("GET", "/api/v1/x-honk/dns/stats", 200, HonkFixtures.body("dns-stats/running"))
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsStats.name))
+        await(context.getString(R.string.rv_diag_outcomes))
+        assertEquals("the fixture's 1200 hits", 0, shown("1,200"))
+    }
+
     /**
      * A cache entry's details are its name and type's alone, and one gone by now shows no old facts; a refused 刪除 says so
      * and stays, an accepted one goes back to the list read again.
@@ -348,6 +368,20 @@ class DiagStepTest {
         compose.waitUntil(TIMEOUT_MS) { honk.calls.count { it.path == UPSTREAMS } > reads }
         compose.waitForIdle()
         assertEquals(1, shown(context.getString(R.string.rv_diag_by_rule)))
+    }
+
+    /** 重試 asks the failed query again, not what the form has come to hold. */
+    @Test
+    fun retryAsksTheFailedQueryNotTheFormAsItIsNow() {
+        honk.on("POST", QUERY, 400, """{"error":{"code":"invalid_request","message":"m"}}""")
+        start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsQuery.name))
+        ask("a.example")
+        await(context.getString(R.string.rv_diag_query_failed))
+        compose.onNodeWithText("a.example").performTextClearance()
+        compose.onNodeWithText(context.getString(R.string.rv_retry)).performClick()
+        compose.waitUntil(TIMEOUT_MS) { honk.calls.count { it.method == "POST" } == 2 }
+        val asked = honk.calls.filter { it.method == "POST" }.map { it.body }
+        assertEquals(asked[0], asked[1])
     }
 
     /** A rotation keeps a query under way, which is not sent again, and then its answer. */

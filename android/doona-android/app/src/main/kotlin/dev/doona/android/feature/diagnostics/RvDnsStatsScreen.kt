@@ -34,6 +34,7 @@ import dev.doona.android.designsystem.rv.RvLatencySpread
 import dev.doona.android.designsystem.rv.RvLegendItem
 import dev.doona.android.designsystem.rv.RvMeter
 import dev.doona.android.designsystem.rv.RvMeterTrack
+import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvProgress
 import dev.doona.android.designsystem.rv.RvRow
 import dev.doona.android.designsystem.rv.RvSegmented
@@ -50,12 +51,12 @@ import kotlin.math.ceil
  * DNS 統計 (doona web's DNS › 統計, `features/dns/Analysis.tsx`): the rates and outcomes from honk's counters
  * ([totals], 「—」 without them), the latencies and rankings over the loaded pages of `GET /dns/log`, and the cache's
  * `usage` from `GET /dns/cache`. The key-stats card's closing lines say since when honk counts and how many of the
- * [retained] records were loaded. Then the web's
- * cards in the library's parts: its fact strip as key-stats rows (中位數, P95, 快取命中率, 失敗率 of the uncached);
+ * [retained] records were loaded; [banner] stands over it all, a read again that failed. Then the web's
+ * cards in the library's parts: its fact strip as key-stats rows (中位數, P95, 快取命中率, 失敗率 of all resolved);
  * 上游查詢的延遲, the web's beeswarm as the library's latency dots ([RvLatencySpread]) on the web's log axis, each lookup
  * that reached an upstream in its outcome's colour, the outcomes' key,
  * a row per upstream with its count and median, and 開啟 DNS 設定檔; 回應結果, 統計's 分流比例 card
- * body under a section title, over the four outcomes ([RvMeter]); 查詢排行 by device or by domain, the [TOP] most asked, a row each with its count
+ * body under a section title, over the three outcomes ([RvMeter]); 查詢排行 by device or by domain, the [TOP] most asked, a row each with its count
  * and the web's bar under it ([RvMeterTrack], against the most asked), the rest counted under the card; and 快取狀態, the entries against the
  * capacity as the progress bar, what the cache keeps, and 檢視快取.
  */
@@ -71,6 +72,7 @@ internal fun RvDnsStatsScreen(
     onViewCache: () -> Unit,
     unrecorded: Boolean = false,
     totals: RvDnsTotals? = null,
+    banner: RvNotice? = null,
 ) {
     val s = remember(records) { RvDnsStats(records) }
     val samples = s.upstreams.flatMap { it.second }.sortedBy { it.ms }
@@ -83,7 +85,7 @@ internal fun RvDnsStatsScreen(
     RvDiagPage(stringResource(R.string.rv_diag_dns_statistics), onBack) {
         // Without a record or a counter every figure would be 「—」: say why instead, and keep the cache's own state.
         if (records.isEmpty() && totals == null) {
-            RvGutter { RvDnsLogEmpty(unrecorded) }
+            RvGutter(banner = banner) { RvDnsLogEmpty(unrecorded) }
             Cache(cache, onViewCache)
             return@RvDiagPage
         }
@@ -98,13 +100,12 @@ internal fun RvDnsStatsScreen(
                 if (notes.isNotEmpty()) Column(Modifier.padding(bottom = RvSpace.rowPadding)) { notes.forEach { RvCardNote(it) } }
             }
         }
+        RvGutter(banner = banner) { keyStats() }
         if (records.isEmpty()) {
-            RvGutter { keyStats() }
             Outcomes(totals) { RvDnsLogEmpty(unrecorded) }
             Cache(cache, onViewCache)
             return@RvDiagPage
         }
-        RvGutter { keyStats() }
         RvDiagSection(pluralStringResource(R.plurals.rv_diag_upstream_latency, upstream, upstream))
         RvGutter {
             RvCard {
@@ -131,14 +132,15 @@ internal fun RvDnsStatsScreen(
 }
 
 /**
- * 回應結果, in 統計's 分流比例 grammar: honk's cache hit rate as the figure, and a meter each for the four outcomes with
- * its count since honk started counting, filled to its share of the four; 「—」 and empty tracks without [totals]. The
- * meters stand beside the figure, or under it where their labels would wrap there. [after] follows the card.
+ * 回應結果, in 統計's 分流比例 grammar: honk's cache hit rate as the figure, and a meter each for the three outcomes with
+ * its count since honk started counting, filled to its share of the three; 「—」 and empty tracks without [totals]. honk
+ * counts an outcome for every lookup, a cache hit's too, so cache use is the figure's alone. The meters stand beside the
+ * figure, or under it where their labels would wrap there. [after] follows the card.
  */
 @Composable
 private fun Outcomes(totals: RvDnsTotals?, after: @Composable ColumnScope.() -> Unit = {}) {
     val ink = outcomeInk()
-    val outcomes = listOf(RvDnsOutcome.Cached to totals?.cached, RvDnsOutcome.Answered to totals?.answered, RvDnsOutcome.NoSuchName to totals?.nxdomain, RvDnsOutcome.Failed to totals?.failed)
+    val outcomes = listOf(RvDnsOutcome.Answered to totals?.answered, RvDnsOutcome.NoSuchName to totals?.nxdomain, RvDnsOutcome.Failed to totals?.failed)
     val all = outcomes.sumOf { it.second ?: 0 }.coerceAtLeast(1)
     val figure: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
@@ -182,13 +184,9 @@ private fun Outcomes(totals: RvDnsTotals?, after: @Composable ColumnScope.() -> 
     }
 }
 
-/**
- * What each outcome is drawn in: a cache hit and an answer the library's two series, first and second as 分流比例's
- * meters are, no such name the fair hue and a failure the error's.
- */
+/** What each outcome is drawn in: an answer 分流比例's second series, no such name the fair hue and a failure the error's. */
 @Composable
 private fun outcomeInk(): Map<RvDnsOutcome, Color> = mapOf(
-    RvDnsOutcome.Cached to Rv.colors.down.line,
     RvDnsOutcome.Answered to Rv.colors.up.line,
     RvDnsOutcome.NoSuchName to Rv.colors.fair,
     RvDnsOutcome.Failed to Rv.colors.error,
@@ -197,15 +195,13 @@ private fun outcomeInk(): Map<RvDnsOutcome, Color> = mapOf(
 /** An outcome's short name for its meter, as short as 分流比例's 代理 and 直連. */
 @Composable
 private fun meterLabel(o: RvDnsOutcome): String = when (o) {
-    RvDnsOutcome.Cached -> stringResource(R.string.rv_diag_cached)
-    RvDnsOutcome.Answered -> stringResource(R.string.rv_diag_upstream)
+    RvDnsOutcome.Answered -> stringResource(R.string.rv_diag_answered)
     RvDnsOutcome.NoSuchName -> stringResource(R.string.rv_diag_nxdomain)
     RvDnsOutcome.Failed -> stringResource(R.string.rv_score_trial_failed)
 }
 
 @Composable
 private fun outcomeLabel(o: RvDnsOutcome): String = when (o) {
-    RvDnsOutcome.Cached -> stringResource(R.string.rv_diag_from_the_cache_2)
     RvDnsOutcome.Answered -> stringResource(R.string.rv_diag_answered_upstream)
     RvDnsOutcome.NoSuchName -> stringResource(R.string.rv_diag_no_such_name)
     RvDnsOutcome.Failed -> stringResource(R.string.rv_score_trial_failed)
@@ -291,15 +287,16 @@ private class RvDnsStats(records: List<RvDnsLogRecord>) {
     val devices: List<Pair<String?, Int>> = records.groupingBy { it.src?.substringBeforeLast(':') }.eachCount().toList().sortedByDescending { it.second }.take(TOP)
 }
 
-/** How a lookup ended, as the web's DNS statistics split them: a cache hit, an answer, no such name, or no answer. */
-internal enum class RvDnsOutcome { Cached, Answered, NoSuchName, Failed }
+/** How a lookup ended: an answer, no such name, or no answer. */
+internal enum class RvDnsOutcome { Answered, NoSuchName, Failed }
 
 /** A lookup that reached an upstream: how long it took and how it ended. */
 internal class RvDnsSample(val ms: Int, val outcome: RvDnsOutcome)
 
 /**
- * `GET /x-honk/dns/stats` since [sinceMs]: lookups served from the cache (stale ones too) and missed by it, and how the
- * lookups honk resolved ended; an answer without records counts as answered, a rejected or broken one as failed.
+ * `GET /x-honk/dns/stats` since [sinceMs]: lookups served from the cache (stale ones too) and missed by it, and how
+ * every lookup ended, the cached ones too; an answer without records counts as answered, a rejected or broken one as
+ * failed.
  */
 internal class RvDnsTotals(val sinceMs: Long, val cached: Long, val missed: Long, val answered: Long, val nxdomain: Long, val failed: Long) {
     val lookups get() = cached + missed

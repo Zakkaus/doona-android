@@ -7,10 +7,13 @@ import dev.doona.android.honk.NativeSettings
 import dev.doona.android.honk.SettingsHonk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -79,8 +82,11 @@ class RecordingViewModelTest {
 
         vm.write(turnOn)
         vm.write(RvRecordingWrite.Mode(RvRecorderKind.Dns, RvRecordingMode.Off))
+        // The page holds its controls meanwhile, so no choice is taken only to be dropped.
+        assertEquals(turnOn, vm.uiState.value.writing)
         testScheduler.advanceUntilIdle()
 
+        assertNull(vm.uiState.value.writing)
         assertEquals(1, api.calls.count { it.method == "PATCH" })
     }
 
@@ -89,6 +95,19 @@ class RecordingViewModelTest {
         api.now("GET", SETTINGS, 200, SettingsHonk.RUNTIME_SETTINGS.replace("\"dns_log\": {\"allowed\": true", "\"dns_log\": {\"allowed\": false"))
 
         assertFalse(checkNotNull(loaded().uiState.value.value).dns.allowed)
+    }
+
+    @Test
+    fun `the page in front reads the recorders again`() = runTest {
+        val vm = RecordingViewModel(NativeSettings(api), UnconfinedTestDispatcher(testScheduler))
+        backgroundScope.launch { vm.watch() }
+        runCurrent()
+        assertEquals(RvRecordingMode.Auto, vm.uiState.value.value?.flows?.mode)
+
+        api.now("GET", SETTINGS, 200, FLOWS_ON)
+        advanceTimeBy(6_000)
+
+        assertEquals(RvRecordingMode.On, vm.uiState.value.value?.flows?.mode)
     }
 
     @Test

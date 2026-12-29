@@ -34,7 +34,7 @@ import dev.doona.android.designsystem.rv.rvConfigLine
  * a shortcut, which opens [RvRevisionRenameSheet] on [rename] ([onRename] opens, types into and closes it; [onSaveName]
  * gets the name trimmed, or null to take it away). 匯出設定檔 follows in its own card
  * (`GET /x-honk/config/export`, behind the picker and a confirmation, since the files can carry credentials); [banner] says how the
- * last export ended. Before the first read ([revisions] null) the page is its title
+ * last export ended, and while one runs ([exporting]) its row waits and says so. Before the first read ([revisions] null) the page is its title
  * over the read's failure in [banner]; the cards fade in under the same title once read.
  */
 @Composable
@@ -49,6 +49,7 @@ internal fun RvConfigHistoryPage(
     onRename: ((RvRevisionRename?) -> Unit)? = null,
     onSaveName: ((Long, String?) -> Unit)? = null,
     banner: RvNotice? = null,
+    exporting: Boolean = false,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_config_history)
@@ -67,12 +68,22 @@ internal fun RvConfigHistoryPage(
                             }
                         }
                     }
-                    RvCard { RvSettingsNavRow(stringResource(R.string.rv_config_export), R.drawable.rv_sym_ios_share, onExport) }
+                    RvCard { ExportRow(exporting, onExport) }
                 }
             }
         }
     }
     RvRevisionRenameSheet(rename, onRename, onSaveName)
+}
+
+@Composable
+private fun ExportRow(exporting: Boolean, onExport: () -> Unit) {
+    val title = stringResource(R.string.rv_config_export)
+    if (exporting) {
+        RvSettingsRow(title, icon = R.drawable.rv_sym_ios_share, subtitle = stringResource(R.string.rv_config_exporting), enabled = false)
+    } else {
+        RvSettingsNavRow(title, R.drawable.rv_sym_ios_share, onExport)
+    }
 }
 
 /** Where [revision] came from; a restore names the revision it restored when that is known, and is 復原 alone when not. */

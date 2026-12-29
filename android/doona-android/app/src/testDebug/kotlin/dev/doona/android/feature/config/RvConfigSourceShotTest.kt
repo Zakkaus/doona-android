@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.doona.android.designsystem.rv.RvDiffAt
+import dev.doona.android.designsystem.rv.RvReveal
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.prototype.rv.RV_FS115
 import dev.doona.android.prototype.rv.RV_FS200
@@ -159,6 +160,29 @@ class RvConfigSourceShotTest {
         assertTrue("linked line is on screen", y + layout.getLineTop(74) >= 0f)
         val page = compose.onRoot().fetchSemanticsNode().size.height
         assertTrue("linked line is in the upper third", y + layout.getLineTop(74) <= page / 3f + 1f)
+    }
+
+    /**
+     * 搜尋檔案's jump to an empty first line selects offset zero, which is otherwise no selection, and which may reach the
+     * page after the request does.
+     */
+    @Test
+    fun aJumpToAnEmptyFirstLineScrollsThere() {
+        val text = "\n" + "alpha\n".repeat(100)
+        var value by mutableStateOf(TextFieldValue(text, TextRange(6 * 74)))
+        var request by mutableStateOf<RvReveal?>(null)
+        compose.setContent { Themed { RvConfigSourcePage(RvSourceDraft("test.dae", text, 1), value, { value = it }, {}, {}, searchRequest = request) } }
+        compose.waitForIdle()
+        request = RvReveal(1, TextRange.Zero)
+        compose.waitForIdle()
+        value = value.copy(selection = TextRange.Zero)
+        compose.waitForIdle()
+        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val _ = field.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val y = field.positionInRoot.y
+        assertTrue("the first line is on screen", y >= 0f)
+        assertTrue("and above the floating action", y + layouts.single().getLineBottom(0) <= compose.onNodeWithText(REVIEW).fetchSemanticsNode().boundsInRoot.top)
     }
 
     @Test

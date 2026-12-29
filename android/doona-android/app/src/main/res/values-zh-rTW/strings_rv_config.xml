@@ -96,6 +96,8 @@
     <string name="rv_config_restored">已復原第 %1$d 版</string>
     <string name="rv_config_restart_setting">未儲存。honk 運作期間無法變更 %1$s。</string>
     <string name="rv_config_apply_failed">無法套用</string>
+    <string name="rv_config_restart_title">需要重啟</string>
+    <string name="rv_config_restart_needed">honk 運作期間無法變更 %1$s。</string>
     <string name="rv_config_export_title">匯出設定檔？</string>
     <string name="rv_config_export_done">已匯出設定檔</string>
     <string name="rv_config_export_failed">無法匯出設定檔</string>
@@ -107,5 +109,6 @@
     <string name="rv_config_export_archive_line">另含 honk 的 API 金鑰。</string>
     <string name="rv_config_export_portable">可攜版本</string>
     <string name="rv_config_export_portable_line">不含 honk 的 API 金鑰。</string>
+    <string name="rv_config_exporting">正在匯出…</string>
     <string name="rv_config_date_time">%1$s %2$s</string>
 </resources>

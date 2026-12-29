@@ -150,8 +150,14 @@ internal class DnsQueryModel(private val api: NativeApi, private val calls: Coro
     private val state = MutableStateFlow(DnsQueryState())
     val uiState: StateFlow<DnsQueryState> = state.asStateFlow()
 
+    private var again: () -> Unit = {}
+
+    /** The last [query] again, as it was asked, whatever the form holds by now. */
+    fun retry() = again()
+
     fun query(name: String, bypass: Boolean, type: String?, upstream: String?) {
         if (state.value.busy) return
+        again = { query(name, bypass, type, upstream) }
         state.update { it.copy(busy = true) }
         viewModelScope.launch {
             val answer = withContext(calls) { runCatching { api.dnsQuery(name, bypass, type, upstream) } }

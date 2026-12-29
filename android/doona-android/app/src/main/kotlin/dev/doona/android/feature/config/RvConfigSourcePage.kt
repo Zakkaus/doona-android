@@ -20,6 +20,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPageHeader
 import dev.doona.android.designsystem.rv.RvPrimaryButton
+import dev.doona.android.designsystem.rv.RvReveal
 import dev.doona.android.designsystem.rv.RvScrollPage
 import dev.doona.android.designsystem.rv.RvSkeletonFade
 import dev.doona.android.designsystem.rv.RvSourceDiff
@@ -52,7 +53,7 @@ internal fun RvConfigSourcePage(
     onSearch: () -> Unit = {},
     onReview: () -> Unit = {},
     failure: RvNotice? = null,
-    searchRequest: Int = 0,
+    searchRequest: RvReveal? = null,
     atLine: Boolean = false,
     reviewing: Boolean = false,
     edited: Boolean = false,
@@ -104,8 +105,9 @@ internal fun RvConfigSourcePage(
 /**
  * 檢視變更 before 套用: one [RvSourceDiff] card per changed file under the large title, a tap opening the file at that
  * line, the last card closed by the base revision, then the footnote that only new connections follow it. When another apply made a newer head, the draft is stale: a
- * banner says which revisions, offers 重新載入, and 套用 waits; another failed 套用 shows [failure] there. A draft
- * that changes nothing shows 無變更 in place of the cards, and 套用 waits.
+ * banner says which revisions, offers 重新載入, and 套用 waits. [failure] takes that banner's place: a failed 重新載入 or
+ * 套用, or a changed setting honk cannot change while it runs ([RvConfigDiff.restart]), with which 套用 waits too and
+ * says why over the button. A draft that changes nothing shows 無變更 in place of the cards, and 套用 waits.
  */
 @Composable
 internal fun RvConfigDiffPage(
@@ -123,7 +125,10 @@ internal fun RvConfigDiffPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && !diff.files.isNullOrEmpty(), busy = applying) },
+        bottomAction = {
+            RvActionHint(diff.restart?.let { stringResource(R.string.rv_config_restart_needed, it) })
+            RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply, enabled = !diff.stale && diff.restart == null && !diff.files.isNullOrEmpty(), busy = applying)
+        },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         val stale = if (diff.stale) {
@@ -138,7 +143,7 @@ internal fun RvConfigDiffPage(
             null
         }
         val basedOn = stringResource(R.string.rv_config_based_on, diff.baseRev ?: RV_NO_VALUE)
-        RvGutter(banner = stale ?: failure) {
+        RvGutter(banner = failure ?: stale) {
             if (diff.files?.isEmpty() == true) RvEmptyCaption(stringResource(R.string.rv_config_no_changes), basedOn)
             diff.files?.forEachIndexed { i, file -> RvSourceDiff(file, onOpen = { onOpen(file.source, it) }, note = basedOn.takeIf { i == diff.files.lastIndex }) }
             if (diff.files == null) RvEmptyCaption(stringResource(R.string.rv_config_diff_limit_title), stringResource(R.string.rv_config_diff_limit))

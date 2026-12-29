@@ -345,6 +345,10 @@ internal class ConfigHistoryViewModel(
 ) : ConfigRenameViewModel<RvHistory>(api, reads) {
     private val _exported = MutableStateFlow<String?>(null)
     val exported: StateFlow<String?> = _exported.asStateFlow()
+    private val _exporting = MutableStateFlow(false)
+
+    /** From [export] until honk refuses, the picker is cancelled or its file is written and noticed: one export at a time. */
+    val exporting: StateFlow<Boolean> = _exporting.asStateFlow()
     private val _exportNotice = MutableStateFlow(ConfigRead<Unit>())
 
     /** The last export's end until its banner is read: a value once the file is written, or why it failed. */
@@ -361,8 +365,14 @@ internal class ConfigHistoryViewModel(
     }
 
     fun export(kind: ExportKind = ExportKind.Portable) {
+        if (_exporting.value) return
+        _exporting.value = true
         exportNoticeSeen()
-        attempt(onFailure = { _exportNotice.value = ConfigRead(failure = it) }) { _exported.value = NativeConfig(api).export(kind == ExportKind.Archive) }
+        val failed = { code: ErrorCode ->
+            _exporting.value = false
+            _exportNotice.value = ConfigRead(failure = code)
+        }
+        attempt(onFailure = failed) { _exported.value = NativeConfig(api).export(kind == ExportKind.Archive) }
     }
 
     /** The export's banner was read. */
@@ -373,13 +383,15 @@ internal class ConfigHistoryViewModel(
     fun exportHandled(open: (() -> java.io.OutputStream?)?) {
         val text = _exported.value
         _exported.value = null
-        if (open != null) {
-            attempt(onFailure = { _exportNotice.value = ConfigRead(failure = ErrorCode.WriteFailed) }) {
-                checkNotNull(text)
-                checkNotNull(open()).bufferedWriter().use { it.write(text) }
-                _exportNotice.value = ConfigRead(Unit)
-            }
+        if (open == null) {
+            _exporting.value = false
+            return
         }
+        attempt(onFailure = { _exportNotice.value = ConfigRead(failure = ErrorCode.WriteFailed) }) {
+            checkNotNull(text)
+            checkNotNull(open()).bufferedWriter().use { it.write(text) }
+            _exportNotice.value = ConfigRead(Unit)
+        }.invokeOnCompletion { _exporting.value = false }
     }
 
     companion object {

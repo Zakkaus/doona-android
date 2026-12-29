@@ -13,6 +13,7 @@ import dev.doona.android.honk.NativeSettings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,13 +21,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What 記錄設定 has read, as [DiagReadState] says it, and the write honk did not take. */
+/** What 記錄設定 has read, as [DiagReadState] says it, the write under way, and the write honk did not take. */
 internal data class RecordingState(
     val value: RvRecording? = null,
     val failure: ErrorCode? = null,
     val answered: Boolean = false,
     val writeFailure: Pair<RvRecordingWrite, ErrorCode>? = null,
+    val writing: RvRecordingWrite? = null,
 )
+
+private const val REFRESH_MS = 5_000L
 
 /** 記錄設定 over honk's runtime settings: a write goes to honk, one at a time, and the page shows what honk replied. */
 internal class RecordingViewModel(private val honk: NativeSettings, private val io: CoroutineDispatcher = Dispatchers.IO) : ViewModel() {
@@ -48,6 +52,17 @@ internal class RecordingViewModel(private val honk: NativeSettings, private val 
         }
     }
 
+    /**
+     * [load] now and every few seconds, while the page is in front: honk stops an automatic recorder on its own about a
+     * minute after its last reader. Reading the settings is no such reader.
+     */
+    suspend fun watch() {
+        while (true) {
+            if (reading?.isActive != true) load()
+            delay(REFRESH_MS)
+        }
+    }
+
     /** [load], for a refused write that a new read settles. */
     fun reread() {
         state.update { it.copy(writeFailure = null) }
@@ -57,10 +72,10 @@ internal class RecordingViewModel(private val honk: NativeSettings, private val 
     fun write(write: RvRecordingWrite) {
         if (writing?.isActive == true) return
         reading?.cancel()
-        state.update { it.copy(writeFailure = null) }
+        state.update { it.copy(writeFailure = null, writing = write) }
         writing = viewModelScope.launch {
             val answer = withContext(io) { runCatching { honk.setRecording(write) } }
-            state.update { s -> answer.fold({ RecordingState(it, answered = true) }, { s.copy(writeFailure = write to it.errorCode()) }) }
+            state.update { s -> answer.fold({ RecordingState(it, answered = true) }, { s.copy(writeFailure = write to it.errorCode(), writing = null) }) }
         }
     }
 

@@ -19,6 +19,14 @@ internal suspend fun NativeApi.finished(href: String): Operation<JsonElement> {
     }
 }
 
+/** Whether the operation at [href] may not have ended yet; honk forgets an ended one after a while (404). */
+internal fun NativeApi.underWay(href: String): Boolean {
+    val response = call("GET", href, null)
+    if (response.status == 404) return false
+    val status = nativeJson.decodeFromString(Operation.serializer(JsonElement.serializer()), response.expectOk("GET", href)).status
+    return status != OperationStatus.Succeeded && status != OperationStatus.Failed
+}
+
 /**
  * Waits for the configuration change honk accepted at [href], and returns its operation. A poll lost after honk took the
  * change, or a failure that [landed], is [ErrorCode.Unconfirmed]; any other failure is [ErrorCode.InvalidArgument], the

@@ -10,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -96,6 +98,76 @@ class ConfigBannerTest {
         click(R.string.rv_config_discard)
         compose.waitForIdle()
         assertFalse(vm.uiState.value.edited)
+    }
+
+    @Test
+    fun aReloadThatCannotReadTheFileSaysSoOverTheStaleDiffAndKeepsTheDraft() {
+        honk.on("PUT", PUT_CN, 412, ERROR)
+        val vm = editor()
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config-landed"))
+        show { ConfigDiffRoute(vm, {}, {}) }
+        compose.runOnIdle { vm.apply() }
+        compose.waitForIdle()
+        honk.on("GET", "/api/v1/config", 500, ERROR)
+        click(R.string.rv_config_reload)
+        click(R.string.rv_config_discard)
+        compose.waitForIdle()
+        compose.onNodeWithText(string(R.string.rv_config_read_failed)).assertExists()
+        compose.onNodeWithText(string(R.string.rv_retry)).assertExists()
+        assertEquals(edit, vm.uiState.value.value.text)
+        // The draft was given up for the reload already: its retry only reads.
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config-landed"))
+        click(R.string.rv_retry)
+        compose.waitForIdle()
+        compose.onNodeWithText(string(R.string.rv_config_discard_title)).assertDoesNotExist()
+        assertFalse(vm.uiState.value.edited)
+    }
+
+    @Test
+    fun retryInTheEditorReadsAgainAfterAFailedReloadAndAnEditTakesTheRetryAway() {
+        val vm = ConfigSourceViewModel(honk, CN, Dispatchers.Unconfined)
+        show { ConfigSourceRoute(vm, {}, {}, {}) }
+        compose.runOnIdle { vm.onValueChange(TextFieldValue(edit)) }
+        honk.on("GET", "/api/v1/config", 500, ERROR)
+        compose.runOnIdle { vm.reload() }
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-config"))
+        click(R.string.rv_retry)
+        compose.waitForIdle()
+        assertFalse(vm.uiState.value.edited)
+        assertTrue(honk.calls.none { it.path == "/api/v1/config/validate" })
+
+        honk.on("GET", "/api/v1/config", 500, ERROR)
+        compose.runOnIdle { vm.reload() }
+        compose.onNodeWithText(string(R.string.rv_retry)).assertExists()
+        compose.runOnIdle { vm.onValueChange(TextFieldValue(edit)) }
+        compose.onNodeWithText(string(R.string.rv_retry)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSettingThatNeedsARestartHoldsApplyAndSaysSoBeforeIt() {
+        val warned = """{"valid":true,"diagnostics":[{"level":"warning","source_id":"candidate-0","line":null,"column":null,"span":null,"code":"restart-required","field":"global.check_interval","message":"m"}],"generation_id":"g","validated_at":"2026-08-15T10:00:00Z"}"""
+        honk.on("POST", "/api/v1/config/validate", 200, warned)
+        val vm = editor()
+        show { ConfigDiffRoute(vm, {}, {}) }
+        // The banner, and the reason over the button.
+        compose.onAllNodesWithText(context.getString(R.string.rv_config_restart_needed, "global.check_interval")).assertCountEquals(2)
+        compose.onNodeWithText(string(R.string.rv_config_apply_failed)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.rv_config_edit_source)).assertExists()
+        compose.onNodeWithText(string(R.string.rv_policy_apply)).assertIsNotEnabled()
+        compose.runOnIdle { vm.apply() }
+        assertTrue(honk.calls.none { it.method == "PUT" })
+    }
+
+    @Test
+    fun aRestartRefusalHoldsApplyUntilTheDraftIsReviewedAgain() {
+        honk.on("PUT", PUT_CN, 422, """{"error":{"code":"invalid","details":{"diagnostics":[{"level":"error","code":"restart-required","field":"global.check_interval"}]}}}""")
+        val vm = editor()
+        show { ConfigDiffRoute(vm, {}, {}) }
+        compose.runOnIdle { vm.apply() }
+        compose.onNodeWithText(context.getString(R.string.rv_config_restart_setting, "global.check_interval")).assertExists()
+        compose.onNodeWithText(string(R.string.rv_policy_apply)).assertIsNotEnabled()
+        compose.runOnIdle { vm.apply() }
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
     }
 
     @Test

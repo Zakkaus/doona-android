@@ -147,7 +147,7 @@ internal class HonkRevisionSource(val path: String, val sha256: String)
 @Serializable
 internal class HonkRevisionFile(val path: String, val parent: Int?, val sha256: String, val content: String)
 
-/** honk's safe diagnostic: [line] is one-based, null when honk does not know it. */
+/** honk's safe diagnostic: [line] is one-based, null when honk does not know it; [field] is the setting path, null when honk names none. */
 @Serializable
 internal class HonkDiagnostic(
     val level: String,
@@ -156,6 +156,7 @@ internal class HonkDiagnostic(
     val code: String,
     val message: String,
     val span: HonkSpan? = null,
+    val field: String? = null,
 )
 
 /** The first error of a configuration honk rejected: the source's [path] and the [line], each null when unknown. */

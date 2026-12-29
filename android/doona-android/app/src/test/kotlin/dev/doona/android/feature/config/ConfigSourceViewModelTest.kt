@@ -196,6 +196,51 @@ class ConfigSourceViewModelTest {
     }
 
     @Test
+    fun aRefusedWriteWhoseReadBackFailsSaysWhyTheReadFailed() {
+        val vm = editor().apply { review() }
+        honk.on("PUT", "/api/v1/config/sources/source-f4", 412, HonkFixtures.body("errors/stale-revision"))
+        honk.on("GET", "/api/v1/config", 503, HonkFixtures.body("errors/snapshot-unavailable"))
+        vm.apply()
+        assertEquals(ErrorCode.ReadFailed, vm.uiState.value.failure)
+    }
+
+    @Test
+    fun aWriteWhoseOutcomeIsLostIsReadBackAsSaved() {
+        val vm = editor().apply { review() }
+        honk.on("PUT", "/api/v1/config/sources/source-f4", 503, """{"error":{"code":"unavailable","details":{"committed":true}}}""")
+        honk.on("GET", "/api/v1/config", 200, landed(RvSampleConfig.cn("media", wiki = true), "c".repeat(64)))
+        vm.apply()
+        assertTrue(vm.uiState.value.applied)
+        assertNull(vm.uiState.value.failure)
+    }
+
+    @Test
+    fun aRetryOfAnUnconfirmedSaveWritesOnlyOnceTheFirstWriteEndedWithoutLanding() {
+        val vm = editor().apply { review() }
+        val writes = { honk.calls.count { it.method == "PUT" } }
+        // The poll is lost and the file is still the old one.
+        honk.on("GET", OPERATION, 503, HonkFixtures.body("errors/snapshot-unavailable"))
+        vm.apply()
+        assertEquals(ErrorCode.Unconfirmed, vm.uiState.value.failure)
+
+        honk.on("GET", OPERATION, 200, HonkFixtures.body("operations/reload-running"))
+        vm.apply()
+        assertEquals(ErrorCode.Unconfirmed, vm.uiState.value.failure)
+        assertEquals(1, writes())
+
+        // honk forgot the operation and the file never changed: this retry writes, and loses its poll again.
+        honk.on("GET", OPERATION, 404, """{"error":{"code":"resource_not_found"}}""")
+        vm.apply()
+        assertEquals(2, writes())
+
+        honk.on("GET", OPERATION, 200, HonkFixtures.body("operations/reload-complete"))
+        honk.on("GET", "/api/v1/config", 200, landed(RvSampleConfig.cn("media", wiki = true), "c".repeat(64)))
+        vm.apply()
+        assertTrue(vm.uiState.value.applied)
+        assertEquals(2, writes())
+    }
+
+    @Test
     fun aRefusedWriteKeepsTheDiffWithItsReason() {
         val vm = editor().apply { review() }
         honk.on("PUT", "/api/v1/config/sources/source-f4", 422, HonkFixtures.body("errors/snapshot-unavailable").replace("503", "422"))
@@ -397,5 +442,6 @@ class ConfigSourceViewModelTest {
 
     private companion object {
         const val CN = "rules/cn.dae"
+        const val OPERATION = "/api/v1/operations/op-config-01"
     }
 }

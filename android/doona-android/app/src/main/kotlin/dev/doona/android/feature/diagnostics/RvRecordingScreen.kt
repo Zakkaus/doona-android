@@ -45,6 +45,7 @@ import java.util.Locale
 /**
  * 記錄設定: a card for each of honk's recorders, with whether it records now, its mode and its limits. A limit's row opens
  * the sheet of its choices. A recorder the configuration refuses cannot be turned on, and its limits cannot be changed.
+ * While a change is under way ([writing]) every mode, limit and choice waits, and each card says it is being applied.
  */
 @Composable
 internal fun RvRecordingScreen(
@@ -54,6 +55,7 @@ internal fun RvRecordingScreen(
     onWrite: (RvRecordingWrite) -> Unit,
     onLogLevel: () -> Unit,
     banner: RvNotice? = null,
+    writing: RvRecordingWrite? = null,
 ) {
     var picking by rememberSaveable { mutableStateOf<RvRecordingLimit?>(null) }
     val title = stringResource(R.string.rv_diag_recording_settings)
@@ -62,18 +64,19 @@ internal fun RvRecordingScreen(
     RvScrollPage(title, insets, onBack = onBack) { titleBlock ->
         RvPageHeader(title, titleBlock, insets, caption = { RvCaption(help) })
         RvGutter(banner = banner) {
-            Recorder(RvRecorderKind.Flows, recording.flows, onWrite) {
-                Limit(RvRecordingLimit.FlowRecords, recording, recording.flows.allowed) { picking = it }
-                Limit(RvRecordingLimit.Retention, recording, recording.flows.allowed) { picking = it }
+            val busy = writing != null
+            Recorder(RvRecorderKind.Flows, recording.flows, busy, onWrite) {
+                Limit(RvRecordingLimit.FlowRecords, recording, recording.flows.allowed && writing == null) { picking = it }
+                Limit(RvRecordingLimit.Retention, recording, recording.flows.allowed && writing == null) { picking = it }
             }
-            Recorder(RvRecorderKind.Logs, recording.logs, onWrite) {
-                Limit(RvRecordingLimit.LogRecords, recording, recording.logs.allowed) { picking = it }
+            Recorder(RvRecorderKind.Logs, recording.logs, busy, onWrite) {
+                Limit(RvRecordingLimit.LogRecords, recording, recording.logs.allowed && writing == null) { picking = it }
                 RvSettingsRow(stringResource(R.string.rv_settings_log_level), Modifier.rvRowPress(Role.Button, onLogLevel)) {
                     RvNavEnd(value = stringResource(logLevel.label))
                 }
             }
-            Recorder(RvRecorderKind.Dns, recording.dns, onWrite) {
-                Limit(RvRecordingLimit.DnsRecords, recording, recording.dns.allowed) { picking = it }
+            Recorder(RvRecorderKind.Dns, recording.dns, busy, onWrite) {
+                Limit(RvRecordingLimit.DnsRecords, recording, recording.dns.allowed && writing == null) { picking = it }
             }
         }
     }
@@ -81,10 +84,12 @@ internal fun RvRecordingScreen(
     val shown = rememberRvLast(picking)
     if (shown != null) {
         RvSheet(picking != null, { picking = null }, RvSheetHead(stringResource(shown.title))) {
-            RvSheetBody(null, block = {
+            // Over the choices, where the sheet's clip cannot hide it; not while the sheet falls from a pick.
+            val reason = if (picking != null && writing != null) stringResource(R.string.rv_diag_recording_applying) else null
+            RvSheetBody(reason, block = {
                 RvSettingsRadioCard {
                     shown.choices.forEach { choice ->
-                        RvRadioRow(null, shown.text(choice), choice == recording.value(shown)) {
+                        RvRadioRow(null, shown.text(choice), choice == recording.value(shown), enabled = writing == null) {
                             onWrite(RvRecordingWrite.Limit(shown, choice))
                             picking = null
                         }
@@ -96,7 +101,7 @@ internal fun RvRecordingScreen(
 }
 
 @Composable
-private fun Recorder(kind: RvRecorderKind, recorder: RvRecorder, onWrite: (RvRecordingWrite) -> Unit, limits: @Composable ColumnScope.() -> Unit) {
+private fun Recorder(kind: RvRecorderKind, recorder: RvRecorder, busy: Boolean, onWrite: (RvRecordingWrite) -> Unit, limits: @Composable ColumnScope.() -> Unit) {
     val (title, denied) = when (kind) {
         RvRecorderKind.Flows -> R.string.rv_diag_flows to R.string.rv_diag_recording_denied_flows
         RvRecorderKind.Logs -> R.string.rv_diag_logs to R.string.rv_diag_recording_denied_logs
@@ -110,8 +115,10 @@ private fun Recorder(kind: RvRecorderKind, recorder: RvRecorder, onWrite: (RvRec
             { onWrite(RvRecordingWrite.Mode(kind, RvRecordingMode.entries[it])) },
             Modifier.padding(horizontal = RvSpace.rowPadding),
             disabledIndex = if (recorder.allowed) -1 else RvRecordingMode.On.ordinal,
+            enabled = !busy,
         )
-        if (!recorder.allowed) RvControlLine(stringResource(denied), Modifier.padding(horizontal = RvSpace.rowPadding))
+        val reason = if (busy) R.string.rv_diag_recording_applying else denied.takeUnless { recorder.allowed }
+        if (reason != null) RvControlLine(stringResource(reason), Modifier.padding(horizontal = RvSpace.rowPadding))
         limits()
     }
 }

@@ -80,18 +80,19 @@ internal class NativeConfig(private val api: NativeApi) {
     /**
      * Replaces [source] with [content] and waits for honk's reload. A source changed since it was read fails with
      * [ErrorCode.Busy], so the caller reads again; text honk does not accept fails with [ErrorCode.InvalidArgument]; a
-     * change that may have landed anyway with [ErrorCode.Unconfirmed].
+     * change that may have landed anyway with [ErrorCode.Unconfirmed]. [accepted] is told the operation of a write honk
+     * took.
      */
-    suspend fun replace(source: HonkSource, content: String) {
-        replace(source.id, source.sha256, content)
-    }
+    suspend fun replace(source: HonkSource, content: String, accepted: (href: String) -> Unit = {}) = replaceBody(source.id, source.sha256, replacementBody(content), accepted)
 
     /** [replace] by the source's [id] and the [sha256] of the bytes the edit started from. */
     suspend fun replace(id: String, sha256: String, content: String) = replaceBody(id, sha256, replacementBody(content))
 
-    private suspend fun replaceBody(id: String, sha256: String, body: String) {
-        val accepted = api.expect("PUT", "/api/v1/config/sources/$id", body, headers = mapOf("If-Match" to "\"$sha256\""))
-        api.changed(nativeJson.decodeFromString(OperationAccepted.serializer(), accepted).href)
+    private suspend fun replaceBody(id: String, sha256: String, body: String, accepted: (href: String) -> Unit = {}) {
+        val reply = api.expect("PUT", "/api/v1/config/sources/$id", body, headers = mapOf("If-Match" to "\"$sha256\""))
+        val href = nativeJson.decodeFromString(OperationAccepted.serializer(), reply).href
+        accepted(href)
+        api.changed(href)
     }
 
     /**

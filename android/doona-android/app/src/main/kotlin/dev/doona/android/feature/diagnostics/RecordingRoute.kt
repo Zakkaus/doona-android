@@ -1,10 +1,13 @@
 package dev.doona.android.feature.diagnostics
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalRvUnder
@@ -21,11 +24,12 @@ import dev.doona.android.honk.NativeSettings
 @Composable
 internal fun RecordingRoute(honk: NativeSettings, levels: LogLevels, onBack: () -> Unit, onLogLevel: () -> Unit) {
     val model: RecordingViewModel = viewModel(factory = RecordingViewModel.factory(honk))
-    // honk forgets these settings on a reload or a restart, so each return to the page reads them again.
+    // honk forgets these settings on a reload or a restart, and stops an automatic recorder by itself, so the page reads
+    // them on each return and again while it is in front.
     if (!LocalRvUnder.current()) {
-        LifecycleStartEffect(model) {
-            model.load()
-            onStopOrDispose {}
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(model, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.watch() }
         }
     }
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -42,7 +46,7 @@ internal fun RecordingRoute(honk: NativeSettings, levels: LogLevels, onBack: () 
             val recording = state.value ?: return@RvFadeThrough
             val banner = state.writeFailure?.let { (write, code) -> changeBanner(stringResource(R.string.rv_save_failed), code) { if (code.rereads) model.reread() else model.write(write) } }
                 ?: state.failure?.let { failureNotice(R.string.rv_diag_read_failed, it, model::load) }
-            RvRecordingScreen(recording, level, onBack, model::write, onLogLevel, banner)
+            RvRecordingScreen(recording, level, onBack, model::write, onLogLevel, banner, state.writing)
         }
     }
 }

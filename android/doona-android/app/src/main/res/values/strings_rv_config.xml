@@ -105,6 +105,8 @@
     <string name="rv_config_restored">Revision %1$d restored</string>
     <string name="rv_config_restart_setting">Not saved. honk cannot change %1$s while it is running.</string>
     <string name="rv_config_apply_failed">Could not apply</string>
+    <string name="rv_config_restart_title">Needs a restart</string>
+    <string name="rv_config_restart_needed">honk cannot change %1$s while it is running.</string>
     <string name="rv_config_export_title">Export configuration?</string>
     <string name="rv_config_export_done">Configuration exported</string>
     <string name="rv_config_export_failed">Could not export configuration</string>
@@ -116,5 +118,6 @@
     <string name="rv_config_export_archive_line">Also keeps honk\'s API secret.</string>
     <string name="rv_config_export_portable">Portable copy</string>
     <string name="rv_config_export_portable_line">Leaves out honk\'s API secret.</string>
+    <string name="rv_config_exporting">Exporting…</string>
     <string name="rv_config_date_time">%1$s %2$s</string>
 </resources>

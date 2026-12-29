@@ -45,9 +45,8 @@
     <string name="rv_diag_open_dns_configuration">開啟 DNS 設定</string>
     <string name="rv_diag_outcomes">回應結果</string>
     <string name="rv_diag_from_the_cache">快取命中</string>
-    <string name="rv_diag_cached">快取</string>
+    <string name="rv_diag_answered">回答</string>
     <string name="rv_diag_nxdomain">NXDOMAIN</string>
-    <string name="rv_diag_from_the_cache_2">快取命中</string>
     <string name="rv_diag_answered_upstream">上游回答</string>
     <string name="rv_diag_no_such_name">網域不存在</string>
     <string name="rv_diag_top_queries">查詢排行</string>
@@ -66,6 +65,7 @@
     <string name="rv_diag_recording_help">自動：進入記錄頁面時開始，最後一次讀取約一分鐘後停止。\n開啟：沒有檢視時，也在背景持續記錄。\n重載設定檔或強制停止 App 後，恢復預設值。</string>
     <string name="rv_diag_recording_active">記錄中</string>
     <string name="rv_diag_recording_idle">未記錄</string>
+    <string name="rv_diag_recording_applying">正在套用…</string>
     <string name="rv_diag_recording_records">保留筆數</string>
     <string name="rv_diag_recording_retention">完成後保留時間</string>
     <string name="rv_diag_recording_denied_flows">目前的設定檔不允許記錄流程，無法開啟。</string>

@@ -45,9 +45,8 @@
     <string name="rv_diag_open_dns_configuration">打开 DNS 配置</string>
     <string name="rv_diag_outcomes">响应结果</string>
     <string name="rv_diag_from_the_cache">缓存命中</string>
-    <string name="rv_diag_cached">缓存</string>
+    <string name="rv_diag_answered">应答</string>
     <string name="rv_diag_nxdomain">NXDOMAIN</string>
-    <string name="rv_diag_from_the_cache_2">缓存命中</string>
     <string name="rv_diag_answered_upstream">上游应答</string>
     <string name="rv_diag_no_such_name">域名不存在</string>
     <string name="rv_diag_top_queries">查询排行</string>
@@ -66,6 +65,7 @@
     <string name="rv_diag_recording_help">自动：打开记录页面时开始，最后一次读取约一分钟后停止。\n开启：没有查看时，也在后台持续记录。\n重载配置或强行停止应用后，恢复默认值。</string>
     <string name="rv_diag_recording_active">记录中</string>
     <string name="rv_diag_recording_idle">未记录</string>
+    <string name="rv_diag_recording_applying">正在应用…</string>
     <string name="rv_diag_recording_records">保留条数</string>
     <string name="rv_diag_recording_retention">完成后保留时间</string>
     <string name="rv_diag_recording_denied_flows">当前配置不允许记录流程，无法开启。</string>

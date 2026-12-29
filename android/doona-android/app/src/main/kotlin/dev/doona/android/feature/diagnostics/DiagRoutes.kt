@@ -188,7 +188,7 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
         bypass,
         { bypass = it },
         results,
-        failure?.let { failureNotice(R.string.rv_diag_query_failed, it, query) },
+        failure?.let { failureNotice(R.string.rv_diag_query_failed, it, model::retry) },
         onQuery = query.takeIf { domain.isNotBlank() },
         onBack,
         onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) },
@@ -326,9 +326,9 @@ private fun DnsStatsRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
         )
     }
     DnsWatch(model)
-    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, model) { (log, usage, totals), _, _ ->
+    DiagRead(stringResource(R.string.rv_diag_dns_statistics), onBack, model) { (log, usage, totals), _, failed ->
         var byDomain by rememberSaveable { mutableStateOf(true) }
-        RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) }, unrecorded = log.unrecorded, totals = totals)
+        RvDnsStatsScreen(log.records, log.retained, usage, byDomain, { byDomain = it }, onBack, nav.onDnsConfig, onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) }, unrecorded = log.unrecorded, totals = totals, banner = failed)
     }
 }
 

@@ -45,9 +45,8 @@
     <string name="rv_diag_open_dns_configuration">Open DNS configuration</string>
     <string name="rv_diag_outcomes">Outcomes</string>
     <string name="rv_diag_from_the_cache">From the cache</string>
-    <string name="rv_diag_cached">Cached</string>
+    <string name="rv_diag_answered">Answered</string>
     <string name="rv_diag_nxdomain">NXDOMAIN</string>
-    <string name="rv_diag_from_the_cache_2">From the cache</string>
     <string name="rv_diag_answered_upstream">Answered upstream</string>
     <string name="rv_diag_no_such_name">No such name</string>
     <string name="rv_diag_top_queries">Top queries</string>
@@ -66,6 +65,7 @@
     <string name="rv_diag_recording_help">Automatic: starts when a record page opens, and stops about a minute after the last read.\nOn: also keeps recording in the background when you are not viewing.\nReloading the configuration or force stopping the app resets these settings to their defaults.</string>
     <string name="rv_diag_recording_active">Recording</string>
     <string name="rv_diag_recording_idle">Not recording</string>
+    <string name="rv_diag_recording_applying">Applying…</string>
     <string name="rv_diag_recording_records">Records kept</string>
     <string name="rv_diag_recording_retention">Time kept after completion</string>
     <string name="rv_diag_recording_denied_flows">The current configuration does not allow recording flows, so it cannot be turned on.</string>

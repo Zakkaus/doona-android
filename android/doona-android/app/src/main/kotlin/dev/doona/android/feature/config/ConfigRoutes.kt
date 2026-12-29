@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +30,7 @@ import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvPrimaryButton
 import dev.doona.android.designsystem.rv.RvRadioRow
+import dev.doona.android.designsystem.rv.RvReveal
 import dev.doona.android.designsystem.rv.RvSearchField
 import dev.doona.android.designsystem.rv.RvSettingsRadioCard
 import dev.doona.android.designsystem.rv.RvSheet
@@ -210,10 +210,11 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
     // Open and the text typed apart, so the sheet keeps its text while it falls.
     var searching by remember(path) { mutableStateOf(false) }
     var query by remember(path) { mutableStateOf("") }
-    var searchRequest by remember(path) { mutableIntStateOf(0) }
+    var searchRequest by remember(path) { mutableStateOf<RvReveal?>(null) }
     // One page from the first wait on: before the read it is the title over the read's failure.
     val failureTitle = if (draft != null && ui.commandFailed) R.string.rv_config_apply_failed else R.string.rv_config_read_failed
-    val failure = readFailed(ui.failure, if (draft == null) viewModel::reload else viewModel::review, ui.failureMessage, failureTitle)
+    // A read that failed here is the first one or 重新載入's, left for the editor before it answered.
+    val failure = readFailed(ui.failure, if (ui.commandFailed) viewModel::review else viewModel::reload, ui.failureMessage, failureTitle)
     var held by rememberSaveable { mutableStateOf(false) }
     // Under another page a restored editor keeps what was saved until it shows. Read past the page's lifecycle, which
     // stops there: a save may end while the editor is under another page.
@@ -257,8 +258,10 @@ internal fun ConfigSourceRoute(viewModel: ConfigSourceViewModel, onBack: () -> U
         val hit = remember(query, ui.value) { rvSourceFind(ui.value, query) }
         // The keyboard's search key does what the button does, while there is a hit to go to.
         val find = {
-            hit?.let { viewModel.onValueChange(ui.value.copy(selection = it)) }
-            searchRequest++
+            hit?.let {
+                viewModel.onValueChange(ui.value.copy(selection = it))
+                searchRequest = RvReveal((searchRequest?.count ?: 0) + 1, it)
+            }
             searching = false
         }
         val focus = remember { FocusRequester() }
@@ -322,12 +325,6 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
     var shown by remember { mutableStateOf(ui) }
     if (ui.diff != null) shown = ui
     val diff = shown.diff ?: return
-    // honk refused before writing: the setting cannot change while it runs, so the action returns to the draft, which reload would discard.
-    val failure = shown.failure?.let { code ->
-        val title = stringResource(R.string.rv_config_apply_failed)
-        shown.restart?.let { RvNotice(RvNoticeKind.Error, title, stringResource(R.string.rv_config_restart_setting, it), stringResource(R.string.rv_config_edit_source), onBack) }
-            ?: RvNotice(RvNoticeKind.Error, title, shown.failureMessage ?: stringResource(code.messageRes()), stringResource(R.string.rv_retry), viewModel::apply)
-    }
     // 重新載入 over a stale diff drops the draft, so it asks as Back from the editor does.
     var askingReload by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ui.edited) { if (!ui.edited) askingReload = false }
@@ -336,7 +333,7 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
         viewModel.reload()
     }) { askingReload = false }
     val reload = { if (ui.edited) askingReload = true else viewModel.reload() }
-    RvConfigDiffPage(diff, onBack, viewModel::apply, reload, onOpen = { path, at ->
+    RvConfigDiffPage(diff.copy(restart = shown.restartNeeded), onBack, viewModel::apply, reload, onOpen = { path, at ->
         val line = if (!at.base) {
             at.line
         } else {
@@ -355,7 +352,26 @@ internal fun ConfigDiffRoute(viewModel: ConfigSourceViewModel, onBack: () -> Uni
         val end = text.indexOfAny(breaks, start)
         viewModel.onValueChange(ui.value.copy(selection = TextRange(start, if (end < 0) text.length else end)))
         onBack()
-    }, failure = failure, applying = ui.working)
+    }, failure = diffFailed(shown, viewModel::reload, viewModel::apply, onBack), applying = ui.working)
+}
+
+/**
+ * The banner over the diff: a read that failed (重新載入's, whose 重試 runs [reread] over the draft already given up), a
+ * setting honk cannot change while it runs ([ConfigSourceUiState.restartNeeded]: a warning before a write, a failed
+ * save once 套用 was refused; the action returns to the draft, which reload would discard), or a failed 套用. Null lets a
+ * stale diff say so itself.
+ */
+@Composable
+private fun diffFailed(ui: ConfigSourceUiState, reread: () -> Unit, apply: () -> Unit, onBack: () -> Unit): RvNotice? {
+    if (!ui.commandFailed && ui.failure != null) return readFailed(ui.failure, reread, ui.failureMessage)
+    val title = stringResource(R.string.rv_config_apply_failed)
+    val restart = ui.restartNeeded
+    if (restart != null) {
+        val edit = stringResource(R.string.rv_config_edit_source)
+        if (ui.failure == null) return RvNotice(RvNoticeKind.Warning, stringResource(R.string.rv_config_restart_title), stringResource(R.string.rv_config_restart_needed, restart), edit, onBack)
+        return RvNotice(RvNoticeKind.Error, title, stringResource(R.string.rv_config_restart_setting, restart), edit, onBack)
+    }
+    return ui.failure?.let { RvNotice(RvNoticeKind.Error, title, ui.failureMessage ?: stringResource(it.messageRes()), stringResource(R.string.rv_retry), apply) }
 }
 
 @Composable
@@ -375,6 +391,7 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
     RvReadOnReturn(viewModel::retry)
     val exported by viewModel.exported.collectAsStateWithLifecycle()
     val notice by viewModel.exportNotice.collectAsStateWithLifecycle()
+    val exporting by viewModel.exporting.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf(confirmExport) }
     var kind by rememberSaveable { mutableStateOf(ExportKind.Portable) }
     val resolver = LocalContext.current.contentResolver
@@ -414,6 +431,7 @@ internal fun ConfigHistoryRoute(viewModel: ConfigHistoryViewModel, onBack: () ->
         onRename = if (history?.canRename == true) ({ rename = it }) else null,
         onSaveName = if (history?.canRename == true) viewModel::rename else null,
         banner = banner,
+        exporting = exporting,
     )
     RvConfigExportSheet(
         visible = asking && history != null,

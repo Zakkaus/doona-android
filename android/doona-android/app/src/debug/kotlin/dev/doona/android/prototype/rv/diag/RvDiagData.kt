@@ -191,7 +191,7 @@ internal object RvDiagData {
     const val CACHE_CAPACITY = 4_096
 
     /** honk's DNS counters, counting for three hours. */
-    val dnsTotals = RvDnsTotals(RV_NOW - 3 * 3_600_000L, cached = 1_240, missed = 760, answered = 690, nxdomain = 48, failed = 22)
+    val dnsTotals = RvDnsTotals(RV_NOW - 3 * 3_600_000L, cached = 1_240, missed = 760, answered = 1_930, nxdomain = 48, failed = 22)
     val cache = listOf(
         RvDnsCacheEntry("www.youtube.com.", "A", "NOERROR", RV_NOW + 5 * MINUTE, RV_NOW + 10 * MINUTE),
         RvDnsCacheEntry("www.youtube.com.", "AAAA", "NOERROR", RV_NOW + 5 * MINUTE, RV_NOW + 10 * MINUTE),

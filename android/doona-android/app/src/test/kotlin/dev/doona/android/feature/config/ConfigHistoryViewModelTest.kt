@@ -23,6 +23,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -67,6 +68,37 @@ class ConfigHistoryViewModelTest {
         vm.export()
         vm.exportHandled(null)
         assertEquals(ConfigRead<Unit>(), vm.exportNotice.value)
+    }
+
+    @Test
+    fun anExportWaitsForTheOneBeforeItToReachItsPicker() {
+        val vm = ConfigHistoryViewModel(honk, reads = Dispatchers.Unconfined)
+        vm.export()
+        val portable = vm.exported.value
+        vm.export(ExportKind.Archive)
+        assertEquals(portable, vm.exported.value)
+        assertEquals(1, honk.calls.count { "export" in it.path })
+        vm.exportHandled(null)
+        vm.export(ExportKind.Archive)
+        assertEquals(2, honk.calls.count { "export" in it.path })
+    }
+
+    @Test
+    fun anExportStaysLockedUntilThePickedFileIsWritten() {
+        val held = mutableListOf<Runnable>()
+        val reads = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                held += block
+            }
+        }
+        val vm = ConfigHistoryViewModel(honk, reads = reads)
+        vm.export()
+        held.removeAt(0).run()
+        vm.exportHandled { java.io.ByteArrayOutputStream() }
+        assertTrue(vm.exporting.value)
+        held.removeAt(0).run()
+        assertFalse(vm.exporting.value)
+        assertEquals(Unit, vm.exportNotice.value.value)
     }
 
     @Test
