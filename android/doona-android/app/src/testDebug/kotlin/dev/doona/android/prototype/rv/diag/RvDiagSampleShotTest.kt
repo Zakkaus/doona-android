@@ -204,7 +204,7 @@ class RvDiagSampleShotTest {
         compose.rvShot("diag-dns-stats-unrecorded", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsStatsSample(records = emptyList(), unrecorded = true) }
 
     @Test
-    @Config(qualifiers = "+h2085dp")
+    @Config(qualifiers = "+h2151dp")
     fun dnsLogFs200() = compose.rvShot("diag-dns-log", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvDnsLogSample() }
 
     @Test
@@ -236,7 +236,7 @@ class RvDiagSampleShotTest {
     fun dnsStatsDark() = compose.rvShot("diag-dns-stats", dark = true, before = { assertWhole() }) { RvDnsStatsSample() }
 
     @Test
-    @Config(qualifiers = "en-w412dp-h2323dp-notnight-xhdpi")
+    @Config(qualifiers = "en-w412dp-h2365dp-notnight-xhdpi")
     fun dnsStatsEn() = compose.rvShot("diag-dns-stats", dark = false, english = true, before = { assertWhole() }) { RvDnsStatsSample() }
 
     @Test
@@ -375,7 +375,7 @@ class RvDiagSampleShotTest {
     fun eventsEn() = compose.rvShot("diag-events", dark = false, english = true, before = { assertWhole() }) { RvEventsSample() }
 
     @Test
-    @Config(qualifiers = "+h1223dp")
+    @Config(qualifiers = "+h1289dp")
     fun eventsFs200() = compose.rvShot("diag-events", dark = false, fontScale = RV_FS200, before = { assertWhole() }) { RvEventsSample() }
 
     @Test
@@ -408,7 +408,7 @@ class RvDiagSampleShotTest {
     fun overviewNoticesEn() = overviewNotices(dark = false, english = true)
 
     @Test
-    @Config(qualifiers = "+h5235dp")
+    @Config(qualifiers = "+h5258dp")
     fun overviewNoticesFs200() = overviewNotices(dark = false, fontScale = RV_FS200)
 
     private fun overviewNotices(dark: Boolean, english: Boolean = false, fontScale: Float = 1f) =

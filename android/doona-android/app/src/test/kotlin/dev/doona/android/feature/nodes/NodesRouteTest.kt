@@ -49,7 +49,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.CoroutineContext
 
 /** The 節點 routes as a user drives them: the real ViewModel and pages on a fake honk, as 活動's entry hosts them. */
 @RunWith(AndroidJUnit4::class)
@@ -137,21 +136,6 @@ class NodesRouteTest {
             fun sel(id: String?) = id?.let { """{"member_id":"$it","resolved_leaf_node_id":"$it","source":"override"}""" } ?: "null"
             return """{"id":"$group","name":"$name","icon":null,"policy":{"kind":"selector","native":"selector"},"members":[$members],""" +
                 """"runtime":{"selection":{"tcp":${sel(tcp)},"udp":${sel(udp)}},"health":[]},"capabilities":{"can_select":true,"can_override":false}}"""
-        }
-    }
-
-    /** A dispatcher that holds what it is given until [release]: the first read waits, as before honk answers. */
-    private class Held : CoroutineDispatcher() {
-        private val held = mutableListOf<Runnable>()
-        private var open = false
-
-        override fun dispatch(context: CoroutineContext, block: Runnable) {
-            if (open) block.run() else held += block
-        }
-
-        fun release() {
-            open = true
-            held.toList().also { held.clear() }.forEach { it.run() }
         }
     }
 
@@ -546,7 +530,7 @@ class NodesRouteTest {
             compose.waitForIdle()
             compose.onNodeWithText("Add subscription").assertDoesNotExist()
             if (it == 1) compose.onNodeWithContentDescription("Test latency").assertIsNotEnabled()
-            if (it == 1) compose.onNodeWithText("Testing starts once the nodes are read").assertExists()
+            if (it == 1) compose.onNodeWithText("You can test latency once the nodes are loaded").assertExists()
         }
         io.release()
         compose.waitForIdle()

@@ -19,6 +19,7 @@ import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.honk.HonkFixtures
+import dev.doona.android.honk.SelectionNetwork
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -96,6 +97,18 @@ class NodesGlobalRouteTest {
         compose.runOnIdle { vm.retry() }
         compose.waitForIdle()
         assertEquals(listOf(HonkFixtures.MODE_PATH), writes())
+    }
+
+    @Test
+    fun `a node's page shows no failed Global pick, so none is made again from it`() {
+        honk.on("PUT", HonkFixtures.MODE_PATH, 409, ERROR)
+        val vm = viewModel()
+        compose.setContent { RvTheme(rvSystemScheme(false), false) { NodeRoute(vm, TOKYO, onBack = {}) } }
+        compose.waitForIdle()
+        compose.runOnIdle { vm.pickInMode("n-0001938f00000000", SelectionNetwork.Both) {} }
+        compose.waitForIdle()
+        assertEquals(NodesAction.Select, vm.ui.value.failure?.action)
+        compose.onNodeWithText("Retry").assertDoesNotExist()
     }
 
     @Test

@@ -370,18 +370,20 @@ class DiagStepTest {
         assertEquals(1, shown(context.getString(R.string.rv_diag_by_rule)))
     }
 
-    /** 重試 asks the failed query again, not what the form has come to hold. */
+    /** 重試 asks the failed query again; once the form asks something else, the failure and its 重試 are gone. */
     @Test
-    fun retryAsksTheFailedQueryNotTheFormAsItIsNow() {
+    fun aFailedQueryIsRetriedOnlyWhileTheFormStillAsksIt() {
         honk.on("POST", QUERY, 400, """{"error":{"code":"invalid_request","message":"m"}}""")
         start(ActivityKey, DiagPageKey(RvDiagPageKind.DnsQuery.name))
         ask("a.example")
         await(context.getString(R.string.rv_diag_query_failed))
-        compose.onNodeWithText("a.example").performTextClearance()
         compose.onNodeWithText(context.getString(R.string.rv_retry)).performClick()
         compose.waitUntil(TIMEOUT_MS) { honk.calls.count { it.method == "POST" } == 2 }
         val asked = honk.calls.filter { it.method == "POST" }.map { it.body }
         assertEquals(asked[0], asked[1])
+        compose.onNodeWithText("a.example").performTextClearance()
+        compose.waitForIdle()
+        assertEquals(0, shown(context.getString(R.string.rv_diag_query_failed)))
     }
 
     /** A rotation keeps a query under way, which is not sent again, and then its answer. */

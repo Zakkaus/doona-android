@@ -348,6 +348,18 @@ class DnsRuleEditViewModelTest {
     }
 
     @Test
+    fun `a paused rule with a quoted server opens on that server and turns on`() = runTest {
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("fallback: cloudflare\\n", "# doona:paused qname(suffix: x.example) -> 'cloudflare'\\n            fallback: cloudflare\\n"))
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, "paused:source-main:81", io)
+        val open = checkNotNull(vm.uiState.value.draft)
+        assertEquals("cloudflare", open.upstream)
+        vm.change(open.copy(match = open.match.copy(enabled = true)))
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(before.toMutableList().also { it.add(80, "            qname(suffix: x.example) -> cloudflare") }, written())
+    }
+
+    @Test
     fun implicitDefaultCanBeSelectedWithoutDeclaringAnUpstream() = runTest {
         honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/editable"))
         honk.on("GET", "/api/v1/dns/rules", 200, """{"generation_id":"generation-42","request":[{"rule_id":"i:42:dns_request:fallback","index":0,"kind":"fallback","expression":"fallback: default","action":"upstream","upstream":"default","source":null}],"response":[{"rule_id":"i:42:dns_response:fallback","index":0,"kind":"fallback","expression":"fallback: accept","action":"accept","upstream":null,"source":null}]}""")

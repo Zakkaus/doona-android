@@ -181,14 +181,16 @@ private fun DnsQueryRoute(api: NativeApi, nav: DiagNav, onBack: () -> Unit) {
         val last = value
         value = withContext(Dispatchers.IO) { api.dnsQueryOptions(last) }
     }
-    val query = { model.query(domain.trim(), bypass, type, upstream) }
+    val question = DnsQuestion(domain.trim(), bypass, type, upstream)
+    val query = { model.query(question) }
     RvDnsQueryScreen(
         domain,
         { domain = it },
         bypass,
         { bypass = it },
         results,
-        failure?.let { failureNotice(R.string.rv_diag_query_failed, it, model::retry) },
+        // The banner and its 重試 are the asked query's: a form changed since is asked by 查詢.
+        failure?.takeIf { state.asked == question }?.let { failureNotice(R.string.rv_diag_query_failed, it, model::retry) },
         onQuery = query.takeIf { domain.isNotBlank() },
         onBack,
         onViewCache = { nav.onPage(RvDiagPageKind.DnsCache) },

@@ -54,7 +54,7 @@ data class ImportRequest(val url: String, val name: String?, val userAgent: Stri
  * The import in flight and how the last one ended. [lastId] names the latest import started, which a page compares
  * with the one it follows; [request] is what that import fetches; [error] is how it failed and [added] the
  * subscription it added, once it ended, [degraded] when honk published its nodes while it runs degraded. [providerId]
- * is the provider the import created.
+ * is the provider the import created, and [replacing] the failed one it has still to take the place of.
  */
 @Immutable
 internal data class ImportState(
@@ -67,6 +67,7 @@ internal data class ImportState(
     val providerId: String? = null,
     val providerRequest: ImportRequest? = null,
     val degraded: Boolean = false,
+    val replacing: String? = null,
 )
 
 /**
@@ -153,14 +154,7 @@ internal class SubscriptionImports(
 
     private suspend fun NativeCatalog.target(request: ImportRequest, lostCreate: Boolean, interval: Int?): Provider {
         val previous = current.value
-        val kept = previous.providerId?.let { id ->
-            try {
-                provider(id)
-            } catch (error: EngineException) {
-                if (error.code != ErrorCode.NotFound) throw error
-                null
-            }
-        }
+        val kept = kept(previous, request.providerName)
         if (kept != null) {
             val original = checkNotNull(previous.providerRequest).copy(name = request.name)
             if (original == request) return kept
@@ -173,8 +167,21 @@ internal class SubscriptionImports(
                 return if (edited.isEmpty()) kept else editProvider(kept.id, edited).provider
             }
         }
-        if (previous.providerId != null) current.update { it.copy(providerId = null, providerRequest = null) }
+        if (previous.providerId != null) current.update { it.copy(providerId = null, providerRequest = null, replacing = null) }
         return created(request.providerName, request, lostCreate, interval)
+    }
+
+    /** The provider the last try created, if honk still has it, under [name] once a replacement left part way is finished. */
+    private suspend fun NativeCatalog.kept(previous: ImportState, name: String): Provider? {
+        val id = previous.providerId ?: return null
+        val kept = try {
+            provider(id)
+        } catch (error: EngineException) {
+            if (error.code != ErrorCode.NotFound) throw error
+            return null
+        }
+        val failed = previous.replacing ?: return kept
+        return takeOver(failed, id, name)
     }
 
     /**
@@ -185,9 +192,16 @@ internal class SubscriptionImports(
         val names = providers().map { it.name }
         val free = generateSequence(1) { it + 1 }.map { "import-$it" }.first { it !in names }
         val added = created(free, request, lostCreate = false, interval)
-        current.update { it.copy(providerId = added.id, providerRequest = request) }
+        current.update { it.copy(providerId = added.id, providerRequest = request, replacing = failed) }
+        return takeOver(failed, added.id, request.providerName)
+    }
+
+    /** Deletes the provider [failed], then gives [added] its [name]; a retry may run both again. */
+    private suspend fun NativeCatalog.takeOver(failed: String, added: String, name: String): Provider {
         removeProvider(failed)
-        return editProvider(added.id, buildJsonObject { put("name", request.providerName) }).provider
+        val renamed = editProvider(added, buildJsonObject { put("name", name) }).provider
+        current.update { it.copy(replacing = null) }
+        return renamed
     }
 
     private suspend fun NativeCatalog.created(name: String, request: ImportRequest, lostCreate: Boolean, interval: Int?): Provider {
@@ -211,7 +225,7 @@ internal class SubscriptionImports(
             val id = seen.lastId + 1
             val previous = seen.providerRequest?.takeIf { seen.error != null && it.providerName == request.providerName }
             val kept = seen.providerId.takeIf { previous != null }
-            val next = ImportState(busy = true, lastId = id, request = request, providerId = kept, providerRequest = previous)
+            val next = ImportState(busy = true, lastId = id, request = request, providerId = kept, providerRequest = previous, replacing = seen.replacing.takeIf { kept != null })
             if (current.compareAndSet(seen, next)) return id to (seen.request == request && kept == null && seen.error == ErrorCode.Unconfirmed)
         }
     }

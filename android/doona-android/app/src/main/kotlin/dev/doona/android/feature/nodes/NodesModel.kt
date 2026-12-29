@@ -27,7 +27,8 @@ import dev.doona.android.honk.memberStability
  * oldest first, as long as its history), and whether the main group's TCP and UDP choices differ ([split]). A static node
  * has no subscription: its [RvNode.subscriptionId] is empty, and the lists show it under 設定檔內. [main] is the main group
  * as the group page maps it (its member groups, the nodes its members carry), and [udpMemberId] the member UDP selects.
- * [global] is whether honk runs in Global mode, and [pin] the group or node Global is then pinned to.
+ * [global] is whether honk runs in Global mode, and [pin] the group or node Global is then pinned to. [groupLeaves] is,
+ * for every group by id, the node its TCP and its UDP selection ends on (empty without one).
  */
 @Immutable
 internal data class NodesState(
@@ -41,16 +42,17 @@ internal data class NodesState(
     val udpMemberId: String = "",
     val global: Boolean = false,
     val pin: String? = null,
+    val groupLeaves: Map<String, Pair<String, String>> = emptyMap(),
 ) {
     /**
      * What the picker over 活動 and search mark: with Global pinned to a node or to another group than the main one, the
-     * pin on both networks, not the main group's choice.
+     * pin, not the main group's choice: the node, or what the group resolves to on each network.
      */
     val picking: NodesState
         get() {
             val id = pin?.takeIf { it != main?.id } ?: return this
-            val leaf = main?.nodeOf(id)?.id ?: id
-            return copy(currentId = leaf, udpId = leaf, split = false, main = main?.choosing(id), udpMemberId = id)
+            val (tcp, udp) = groupLeaves[id] ?: (id to id)
+            return copy(currentId = tcp, udpId = udp, split = false, main = main?.choosing(id), udpMemberId = id)
         }
 
     /** One node by id, or null where the catalog no longer has it. */
@@ -93,10 +95,11 @@ internal data class NodesUi(
 /**
  * An action that failed, with honk's reason: a node switch, a latency test, the read of the nodes, a row menu's update
  * or deletion of a subscription, or its copy of a node's share link. [subject] is its display name on an update;
- * [providerId] is the retry target.
+ * [providerId] is the retry target. [global] marks a failed Global pick, which only the pickers that pin Global show and
+ * retry.
  */
 @Immutable
-internal data class NodesFailure(val action: NodesAction, val code: ErrorCode, val subject: String? = null, val providerId: String? = null)
+internal data class NodesFailure(val action: NodesAction, val code: ErrorCode, val subject: String? = null, val providerId: String? = null, val global: Boolean = false)
 
 internal enum class NodesAction { Select, Test, Read, Update, Remove, Share }
 
@@ -133,6 +136,7 @@ internal fun nodesState(
         udpId = udpId,
         main = main?.let { rvPolicyGroup(it, groups, rows.associateBy(RvNode::id)) },
         udpMemberId = udp?.memberId.orEmpty(),
+        groupLeaves = groups.mapValues { (_, group) -> group.runtime.selection.tcp?.leaf().orEmpty() to group.runtime.selection.udp?.leaf().orEmpty() },
     )
 }
 

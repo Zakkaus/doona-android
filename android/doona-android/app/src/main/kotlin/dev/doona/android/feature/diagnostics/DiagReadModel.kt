@@ -150,23 +150,26 @@ internal class DnsQueryModel(private val api: NativeApi, private val calls: Coro
     private val state = MutableStateFlow(DnsQueryState())
     val uiState: StateFlow<DnsQueryState> = state.asStateFlow()
 
-    private var again: () -> Unit = {}
+    /** The last [query] again, as it was asked. */
+    fun retry() {
+        state.value.asked?.let(::query)
+    }
 
-    /** The last [query] again, as it was asked, whatever the form holds by now. */
-    fun retry() = again()
-
-    fun query(name: String, bypass: Boolean, type: String?, upstream: String?) {
+    fun query(question: DnsQuestion) {
         if (state.value.busy) return
-        again = { query(name, bypass, type, upstream) }
-        state.update { it.copy(busy = true) }
+        // Another question does not take the last one's failure along.
+        state.update { it.copy(busy = true, failure = it.failure.takeIf { _ -> it.asked == question }, asked = question) }
         viewModelScope.launch {
-            val answer = withContext(calls) { runCatching { api.dnsQuery(name, bypass, type, upstream) } }
-            state.value = DnsQueryState(answer.getOrDefault(emptyList()), answer.exceptionOrNull()?.errorCode())
+            val answer = withContext(calls) { runCatching { api.dnsQuery(question.name, question.bypass, question.type, question.upstream) } }
+            state.value = DnsQueryState(answer.getOrDefault(emptyList()), answer.exceptionOrNull()?.errorCode(), asked = question)
         }
     }
 }
 
-internal data class DnsQueryState(val results: List<RvDnsResult> = emptyList(), val failure: ErrorCode? = null, val busy: Boolean = false)
+/** What DNS 查詢's form asks. */
+internal data class DnsQuestion(val name: String, val bypass: Boolean, val type: String?, val upstream: String?)
+
+internal data class DnsQueryState(val results: List<RvDnsResult> = emptyList(), val failure: ErrorCode? = null, val busy: Boolean = false, val asked: DnsQuestion? = null)
 
 // honk renews automatic DNS recording for 60 seconds per successful log read.
 private const val DNS_REFRESH_MS = 5_000L

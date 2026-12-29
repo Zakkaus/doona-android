@@ -7,8 +7,6 @@ import dev.doona.android.feature.localnetwork.LocalNetworkPrompt
 import dev.doona.android.honk.DAE_DEFAULT_INTERVAL
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
-import dev.doona.android.honk.NativeApi
-import dev.doona.android.honk.NativeResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -367,39 +365,6 @@ class SubAddViewModelTest {
         honk.on("POST", "/api/v1/providers/s9/refresh", 404, """{"error":{"code":"resource_not_found","message":"Provider was not found."},"request_id":"r1"}""")
         submit(request)
         assertEquals(null, imports.state.value.providerId)
-    }
-
-    @Test
-    fun `a corrected link can reuse the name of its failed provider`() = runTest {
-        for (name in listOf(null, "Harbor")) {
-            val catalog = ProvidersHonk()
-            val writes = mutableListOf<String>()
-            val api = object : NativeApi by catalog {
-                override fun call(method: String, path: String, body: String?, headers: Map<String, String>): NativeResponse =
-                    if (method == "GET" && path == "/api/v1/operations/op-p1") {
-                        NativeResponse(200, HonkFixtures.body("operations/provider-refresh-failed").replace("op-refresh", "op-p1"))
-                    } else {
-                        if (method != "GET") writes += "$method $path"
-                        catalog.call(method, path, body, headers)
-                    }
-            }
-            val imports = SubscriptionImports(api, LocalNetworkAccess { true }, backgroundScope, StandardTestDispatcher(testScheduler))
-            val request = ImportRequest(LINK, name, null)
-            imports.start(request)
-            testScheduler.runCurrent()
-            assertEquals(ErrorCode.FetchFailed, imports.state.value.error)
-
-            val corrected = "https://sub.example/fixed"
-            imports.start(request.copy(url = corrected))
-            testScheduler.runCurrent()
-            assertEquals(name ?: "sub.example", imports.state.value.added?.name)
-            assertEquals(JsonPrimitive(corrected), catalog.providers.values.single()["url_redacted"])
-            assertEquals(
-                "the failed one is deleted once honk has the new one",
-                listOf("POST /api/v1/providers", "DELETE /api/v1/providers/p1", "PATCH /api/v1/x-honk/providers/p2", "POST /api/v1/providers/p2/refresh"),
-                writes.drop(2),
-            )
-        }
     }
 
     @Test

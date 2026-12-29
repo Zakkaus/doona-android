@@ -367,8 +367,8 @@ class RvLargeTextTest {
     fun aPageTitleTakesASecondLineOnlyWhereThePageAsks() {
         large {
             Column {
-                RvPageHeader("Hong Kong IEPL 01", Modifier, WindowInsets(0, 0, 0, 0), keepWords = false, titleLines = 2)
-                RvPageHeader("Hong Kong IEPL 01", Modifier, WindowInsets(0, 0, 0, 0))
+                RvPageHeader("Hong Kong IEPL Premium 01", Modifier, WindowInsets(0, 0, 0, 0), keepWords = false, titleLines = 2)
+                RvPageHeader("Hong Kong IEPL Premium 01", Modifier, WindowInsets(0, 0, 0, 0))
             }
         }
         assertEquals(listOf(2, 1), compose.onAllNodesWithTag(RvPart.TITLE).fetchSemanticsNodes().map { layout(it).lineCount })

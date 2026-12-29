@@ -92,8 +92,9 @@ internal fun NodeRoute(viewModel: NodesViewModel, nodeId: String, onBack: () -> 
     // Read again with each new catalog (a test's result included); the last answer stands meanwhile.
     val detail by produceState<Node?>(null, nodeId, ui.state) { viewModel.detail(nodeId)?.let { value = it } }
     val shown = node?.let { rvNodeDetail(it, ui.state.testedAt[nodeId].orEmpty(), detail) }
-    // Before the node is read only a failed read heads the page; once read, any failure.
-    val failure = if (node == null) ui.failure?.takeIf { it.action == NodesAction.Read } else ui.failure
+    // Before the node is read only a failed read heads the page; once read, any failure but a Global pick's, whose 重試
+    // would pin the picker's node, not this one.
+    val failure = if (node == null) ui.failure?.takeIf { it.action == NodesAction.Read } else ui.failure?.takeUnless { it.global }
     if (node == null && failure == null) LaunchedEffect(nodeId) { viewModel.catalogState()?.let { if (it.node(nodeId) == null) onBack() } }
     val haptic = LocalHapticFeedback.current
     NodesLocals(viewModel, ui) {
@@ -250,7 +251,7 @@ internal fun NodesPull(
                 onAdd = onAdd,
                 onAddNode = onAddNode,
                 loading = !ui.loaded,
-                selecting = ui.selecting || ui.waiting && ui.loaded,
+                selecting = ui.selecting || (ui.waiting && ui.loaded),
                 memberGroups = memberGroups(picking, pick.takeUnless { ui.waiting }),
             )
         }

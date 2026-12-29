@@ -262,7 +262,7 @@ class NodesViewModel internal constructor(
         if (global) writingGlobal.value = true
         viewModelScope.launch {
             var stale = false
-            val done = attempt(NodesAction.Select) {
+            val done = attempt(NodesAction.Select, global = global) {
                 switching.withLock {
                     withContext(io) {
                         if (global) {
@@ -279,7 +279,8 @@ class NodesViewModel internal constructor(
                 if (last) lastPick = null
                 load()
                 if (last) {
-                    if (!stale) onPicked()
+                    // Its picker closed meanwhile: that callback would close one opened since.
+                    if (!stale && !pick.ended) onPicked()
                     reading?.join()
                 }
             }
@@ -434,6 +435,7 @@ class NodesViewModel internal constructor(
         action: NodesAction,
         subject: String? = null,
         providerId: String? = null,
+        global: Boolean = false,
         call: suspend () -> Unit,
     ): Boolean {
         val error = try {
@@ -446,7 +448,7 @@ class NodesViewModel internal constructor(
         }
         failure.update { last ->
             when {
-                error != null -> NodesFailure(action, error.errorCode(), subject, providerId)
+                error != null -> NodesFailure(action, error.errorCode(), subject, providerId, global)
                 last?.action == action && last.providerId == providerId -> null
                 else -> last
             }

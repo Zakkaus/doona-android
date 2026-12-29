@@ -10,6 +10,7 @@ import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.HonkSpan
 import dev.doona.android.honk.daeBraces
 import dev.doona.android.honk.daeCode
+import dev.doona.android.honk.unquoted
 
 /**
  * A rule paused on 全部規則: its original text follows [PAUSED] in a top-level `routing` block,
@@ -130,7 +131,8 @@ internal fun pausedDnsRules(config: HonkConfig, list: String): List<HonkDnsRule>
     codelessLines(lines, "dns", "routing", list).mapNotNull { i ->
         val raw = lines[i].trim()
         val expression = PAUSED_DNS.matchEntire(raw)?.groupValues?.get(1)?.let(::daeCode) ?: return@mapNotNull null
-        val target = expression.substringAfterLast("->").trim()
+        // As honk names a running rule's server: without the quotes the file may write.
+        val target = expression.substringAfterLast("->").trim().unquoted()
         val action = target.takeIf { it in DNS_ACTIONS } ?: "upstream"
         HonkDnsRule("$PAUSED_DNS_ID${source.id}:${i + 1}", -1, expression, action, target.takeIf { action == "upstream" }, pausedAt(source, i + 1, lines[i]), "rule")
     }
