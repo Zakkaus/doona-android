@@ -111,6 +111,7 @@ private val DOMAIN = Regex("""[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*""")
  * new place); a match the form cannot represent is shown as its source lines instead of the slider, and a line opens
  * the editor there ([onOpenSource]). A new rule ([adding]) adds 拒絕 and 所有模式都生效 too, and over the kind slider
  * the DNS response page's choice of 網域 or 位址 (owner, q-rule-new-kinds 2026-11-29); with [holds] its button is 暫存.
+ * The [fallback]'s page (其餘流量) is 送往, with 拒絕, and 套用 alone.
  * While a write runs ([busy]) the button shows it under one line saying why the form, 刪除規則 and 位置 are off.
  * A [banner] (a write honk did not take, a failed read) heads the page. Before the first read ([draft] null) the page is
  * its title, a failed read's banner alone under it, and the form fades in under the same title once read.
@@ -130,15 +131,23 @@ internal fun RvRuleEditPage(
     adding: Boolean = false,
     holds: Boolean = false,
     busy: Boolean = false,
+    fallback: Boolean = false,
 ) {
-    val title = stringResource(if (adding) R.string.rv_policy_new_rule else R.string.rv_rule_edit_title)
+    val title = stringResource(
+        when {
+            adding -> R.string.rv_policy_new_rule
+            fallback -> R.string.rv_policy_rest
+            else -> R.string.rv_rule_edit_title
+        },
+    )
     val must = adding || native != null
-    val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply, deletable = !adding, enabled = !busy) }
+    val form = draft?.let { RvRuleForm(title, it, onChange, native, must = must, apply = if (holds) R.string.rv_rule_edit_hold else R.string.rv_policy_apply, deletable = !adding, enabled = !busy, matches = !fallback) }
     RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy) { toggles ->
-        RvSectionTitle(stringResource(R.string.rv_policy_send_to), Modifier.padding(horizontal = RvSpace.gutter))
+        RvSectionTitle(stringResource(R.string.rv_policy_send_to), Modifier.padding(horizontal = RvSpace.gutter), first = fallback && banner == null)
         RvGutter {
-            draft?.let { shown -> RvTargetCard(targets, shown.targetId, block = must, enabled = !busy) { onChange(shown.copy(targetId = it)) } }
-            toggles()
+            draft?.let { shown -> RvTargetCard(targets, shown.targetId, block = must || fallback, enabled = !busy) { onChange(shown.copy(targetId = it)) } }
+            // The fallback has nothing to pause or delete.
+            if (!fallback) toggles()
         }
     }
 }

@@ -2,14 +2,21 @@ package dev.doona.android.feature.policies
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.doona.android.R
@@ -131,6 +138,30 @@ class AppRvRulesShotTest {
         compose.onNode(hasText(text(R.string.rv_retry)), useUnmergedTree = true).performClick()
         compose.waitForIdle()
         assertEquals(0, shown(text(R.string.rv_rules_read_failed)))
+    }
+
+    /** 其餘流量 opens its page: 送往 and 套用 alone, nothing to match, pause, move or delete. */
+    @Test
+    fun theFallbackRowOpensItsTargetAlone() {
+        var opened by mutableStateOf<String?>(null)
+        compose.rvContent(dark = false) {
+            val id = opened
+            if (id == null) {
+                val vm = remember { RulesViewModel(PolicyHonkFixtures.handWritten(), io = Dispatchers.Unconfined) }
+                RulesRoute(vm, onBack = {}, onTemplate = {}, onOpen = { opened = it })
+            } else {
+                RuleEditRoute(remember { RuleEditViewModel(PolicyHonkFixtures.handWritten(), id, io = Dispatchers.Unconfined) }, adding = false, onBack = {})
+            }
+        }
+        compose.onNodeWithText(text(R.string.rv_policy_rest)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { shown(text(R.string.rv_policy_apply)) > 0 }
+        assertEquals(TRAFFIC_FALLBACK_ID, opened)
+        compose.onAllNodesWithText(text(R.string.rv_policy_rest)).onFirst().assertExists()
+        assertEquals(1, shown(text(R.string.rv_policy_send_to)))
+        assertEquals(1, shown(text(R.string.rv_policy_reject)))
+        for (absent in listOf(R.string.rv_policy_match_by, R.string.rv_rule_edit_enabled, R.string.rv_rule_edit_must, R.string.rv_rule_edit_delete, R.string.rv_rule_edit_position)) {
+            assertEquals(0, shown(text(absent)))
+        }
     }
 
     private fun shown(text: String) = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().size

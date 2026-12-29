@@ -4,6 +4,7 @@ import dev.doona.android.engine.EngineException
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.model.CoreNodePlaces
 import dev.doona.android.feature.model.NodePlaces
+import dev.doona.android.feature.model.RV_BLOCK
 import dev.doona.android.feature.model.RV_DIRECT
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.honk.FakeHonk
@@ -15,6 +16,7 @@ import dev.doona.android.honk.PolicyHonkFixtures
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -537,6 +539,57 @@ class RuleEditViewModelTest {
         val fresh = RuleEditViewModel(honk, "traffic:4", io = io)
         advanceUntilIdle()
         assertEquals(RuleEditUiState(readFailure = ErrorCode.Busy), fresh.uiState.value)
+    }
+
+    @Test
+    fun `the fallback opens as its target alone, and 套用 rewrites its statement, what honk reads after the name kept`() = runTest {
+        assertEquals("    fallback: Streaming  # rest", fallbackApplied("fallback: proxy", "proxy", false, "g-Streaming"))
+        assertEquals("    default: block(must)  # rest", fallbackApplied("default: proxy(must)", "proxy", true, RV_BLOCK))
+        assertEquals("    fallback: direct(mark: 0x10)  # rest", fallbackApplied("fallback: direct(mark: 0x10)", "direct", false, RV_DIRECT))
+        assertEquals("    fallback: Streaming(must)  # rest", fallbackApplied("fallback: direct(must, mark: 0x10)", "direct", true, "g-Streaming"))
+    }
+
+    @Test
+    fun `套用 adds an unwritten fallback last in routing`() = runTest {
+        // Neither fallback entry has a source, and without its line the anchor before the closing brace is a line higher.
+        val rules = HonkFixtures.body("rules/rv-sample-hand").replace(Regex("\"source\": \\{[^}]*\"line\": 68,[^}]*\\}[^}]*\\}"), "\"source\": null")
+        honk.on("GET", "/api/v1/rules", 200, rules.replace("_line\": 69", "_line\": 68"))
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace("${before[67]}\\n", ""))
+        val vm = RuleEditViewModel(honk, TRAFFIC_FALLBACK_ID, io = io)
+        vm.change(checkNotNull(vm.uiState.value.draft).copy(targetId = RV_BLOCK))
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(before.take(67) + "    fallback: block" + before.drop(68), written())
+    }
+
+    @Test
+    fun `上移 and 下移 are off toward a rule of another file`() = runTest {
+        val fourth = Regex("(\"rule_id\": \"traffic:3\"[\\s\\S]*?\"source_id\": \")source-main")
+        honk.on("GET", "/api/v1/rules", 200, HonkFixtures.body("rules/rv-sample-hand").replace(fourth, "$1source-other"))
+        assertEquals(RvNativeRuleAt(5, 5, aboveElsewhere = true), RuleEditViewModel(honk, "traffic:4", io = io).uiState.value.at)
+        val neighbour = checkNotNull(RuleEditViewModel(honk, "traffic:2", io = io).uiState.value.at)
+        assertEquals(false to true, neighbour.aboveElsewhere to neighbour.belowElsewhere)
+    }
+
+    /** The line 套用 with [target] writes for a fallback [statement] honk reads as [outbound] and [must], a comment after it. */
+    private fun TestScope.fallbackApplied(statement: String, outbound: String, must: Boolean, target: String): String {
+        val rules = HonkFixtures.body("rules/rv-sample-hand")
+            .replace("\"end_column\": 20", "\"end_column\": ${statement.length + 5}")
+            .replace("\"outbound\": \"proxy\"", "\"outbound\": \"$outbound\"")
+            .replace(Regex("(\"expression\": \"fallback: proxy\",\\s*\"outbound\": \"$outbound\",\\s*\"must\": )false"), "$1$must")
+        honk.on("GET", "/api/v1/rules", 200, rules)
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample-hand").replace(before[67], "    $statement  # rest"))
+        honk.calls.clear()
+        val vm = RuleEditViewModel(honk, TRAFFIC_FALLBACK_ID, io = io)
+        val ui = vm.uiState.value
+        assertNull(ui.at)
+        vm.change(checkNotNull(ui.draft).copy(targetId = target))
+        vm.apply()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.done)
+        val lines = written()
+        assertEquals(before.take(67) + before.drop(68), lines.take(67) + lines.drop(68))
+        return lines[67]
     }
 
     /** The text of config.dae the one PUT wrote, by line. */

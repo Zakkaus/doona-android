@@ -18,7 +18,7 @@ import dev.doona.android.feature.settings.changeBanner
 import dev.doona.android.feature.settings.readBanner
 
 /**
- * A rule's page in the app: on [ruleId]'s rule, or a new one when it is null. It leaves ([onBack]) once a write landed;
+ * A rule's page in the app: on [ruleId]'s rule (the fallback's with [TRAFFIC_FALLBACK_ID]), or a new one when it is null. It leaves ([onBack]) once a write landed;
  * a line of a match the form cannot hold opens its file ([onOpenSource] with the file's path). With [onHold] (新增 on
  * 全部規則) 暫存 hands the new rule to it instead of writing.
  */
@@ -54,6 +54,7 @@ internal fun RuleEditRoute(viewModel: RuleEditViewModel, adding: Boolean, onBack
         targets = ui.targets,
         native = ui.at,
         adding = adding,
+        fallback = viewModel.fallback,
         holds = onHold != null,
         busy = ui.writing,
         onMove = viewModel::move,

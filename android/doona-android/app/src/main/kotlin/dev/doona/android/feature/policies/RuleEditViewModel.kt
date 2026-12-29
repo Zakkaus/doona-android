@@ -51,10 +51,17 @@ internal data class RuleEditUiState(
 )
 
 /**
+ * The `ruleId` of the traffic fallback (其餘流量). honk's own ids hold within one generation only, so the fallback is
+ * asked for by what it is; no honk id is this word alone.
+ */
+internal const val TRAFFIC_FALLBACK_ID = "fallback"
+
+/**
  * A rule's page (全部規則 → a rule, or 新增規則 when [ruleId] is null) on honk's native API. It reads honk's groups, rules
  * and config on [io] at start and on 重試. 套用 writes the rule's line in the file honk names (a new rule goes on a line
  * before the fallback; a paused one stays as a comment), 刪除規則 deletes it, 上移 and 下移 swap it with its neighbour.
- * honk checks each file before it takes it; a line that no longer holds the rule is [ErrorCode.Busy].
+ * The fallback ([TRAFFIC_FALLBACK_ID]) has a target alone, which 套用 writes in its statement, or in a new one last in
+ * `routing`. honk checks each file before it takes it; a line that no longer holds the rule is [ErrorCode.Busy].
  */
 internal class RuleEditViewModel(
     private val api: NativeApi,
@@ -69,6 +76,9 @@ internal class RuleEditViewModel(
     private var failedWrite: (() -> Unit)? = null
     private val heldInsert = HonkRuleInsertion<RvRuleDraft>()
     private var movedTo: Int? = null
+
+    /** Whether this is the fallback's page: a target alone, nothing to match, pause, move or delete. */
+    val fallback: Boolean = ruleId == TRAFFIC_FALLBACK_ID
 
     /** The condition of a 套用 that failed: honk may have taken it, and the rule then reads so. */
     private var unconfirmed: String? = null
@@ -97,6 +107,7 @@ internal class RuleEditViewModel(
     fun apply() {
         val draft = state.value.draft?.takeUnless { state.value.at?.sourceOnly == true } ?: return
         if (ruleId == null) return write(inserting = draft)
+        if (fallback) return write(applying = draft) { config, read -> fallbackEdit(config, read, draft) }
         write(applying = draft) { config, read ->
             val rule = rule(read) ?: throw EngineException(ErrorCode.NotFound)
             val line = statementAt(config, rule.source)
@@ -196,7 +207,7 @@ internal class RuleEditViewModel(
             failedWrite = null
             val main = read.mainGroupId?.let(groups::get)
             val targets = listOfNotNull(main) + groups.values.filter { it.id != main?.id }
-            val rule = ruleId?.let { id ->
+            val rule = ruleId?.takeUnless { fallback }?.let { id ->
                 val previous = this.read?.let(::rule)
                 val rules = read.rules.rules.filterNot { it.isFallback }
                 // A save that landed kept the number of rules; with another number the condition may be another rule's.
@@ -211,19 +222,11 @@ internal class RuleEditViewModel(
                 }
             }
             this.read = read
-            ruleId = rule?.id
+            if (!fallback) ruleId = rule?.id
             movedTo = null
             val edited = state.value.draft?.takeUnless { unconfirmed == null && it == original }
             unconfirmed = null
-            original = rule?.let { ruleDraft(it, read) } ?: RvRuleDraft(
-                when {
-                    destination == null -> RvMatchKind.Suffix
-                    '/' in destination -> RvMatchKind.Cidr
-                    else -> RvMatchKind.Full
-                },
-                destination.orEmpty(),
-                main?.id ?: RV_DIRECT,
-            )
+            original = openedDraft(rule, read, main?.id)
             state.update {
                 it.copy(
                     draft = edited ?: original,
@@ -245,6 +248,23 @@ internal class RuleEditViewModel(
 
     private fun rule(read: HonkPolicyRead): HonkRule? = read.rules.rules.firstOrNull { it.id == ruleId && !it.isFallback }
 
+    /** The draft the page opens with: [rule]'s, the fallback's target, or a new rule's, which goes to [main]. */
+    private fun openedDraft(rule: HonkRule?, read: HonkPolicyRead, main: String?): RvRuleDraft = when {
+        rule != null -> ruleDraft(rule, read)
+
+        fallback -> RvRuleDraft(RvMatchKind.Suffix, "", targetId(read.rules.fallback.outbound, read))
+
+        else -> RvRuleDraft(
+            when {
+                destination == null -> RvMatchKind.Suffix
+                '/' in destination -> RvMatchKind.Cidr
+                else -> RvMatchKind.Full
+            },
+            destination.orEmpty(),
+            main ?: RV_DIRECT,
+        )
+    }
+
     companion object {
         fun factory(api: NativeApi, ruleId: String?, destination: String?): ViewModelProvider.Factory = viewModelFactory {
             initializer { RuleEditViewModel(api, ruleId, destination = destination) }
@@ -261,11 +281,41 @@ internal fun <T> List<T>.reloadedRule(movedTo: Int?, at: RvNativeRuleAt?, matche
 private fun ruleDraft(rule: HonkRule, read: HonkPolicyRead): RvRuleDraft {
     val condition = ruleCondition(rule.expression)
     val (kind, value) = formMatch(condition) ?: (RvMatchKind.Suffix to condition)
-    val target = when (rule.outbound) {
-        RV_DIRECT, RV_BLOCK -> rule.outbound
-        else -> read.groups.firstOrNull { it.name == rule.outbound }?.id ?: rule.outbound
-    }
-    return RvRuleDraft(kind, value, target, enabled = true, must = rule.must)
+    return RvRuleDraft(kind, value, targetId(rule.outbound, read), enabled = true, must = rule.must)
+}
+
+/** The form's target for honk's [outbound]: a group's id, else the name as it is. */
+private fun targetId(outbound: String, read: HonkPolicyRead): String = when (outbound) {
+    RV_DIRECT, RV_BLOCK -> outbound
+    else -> read.groups.firstOrNull { it.name == outbound }?.id ?: outbound
+}
+
+/** The name honk's config gives the form's target [id]. */
+private fun outboundName(id: String, read: HonkPolicyRead): String = when (id) {
+    RV_DIRECT, RV_BLOCK -> id
+    else -> read.groups.firstOrNull { it.id == id }?.name ?: id
+}
+
+/** The traffic fallback sent to [draft]'s target: its statement rewritten where honk reads it, else a new one, last in `routing`. */
+private fun fallbackEdit(config: HonkConfig, read: HonkPolicyRead, draft: RvRuleDraft): Pair<HonkSource, String> {
+    val rule = read.rules.rules.lastOrNull { it.isFallback }
+    val outbound = outboundName(draft.targetId, read)
+    val at = rule?.source ?: read.rules.fallback.source
+        ?: return insertStatements(config, read.rules.fallbackPlace, listOf("fallback: $outbound"), "routing")
+    val line = statementAt(config, at)
+    return line.replaced(retargeted(line.code, read.rules.fallback.outbound, rule?.must == true, outbound))
+}
+
+/**
+ * The fallback's statement [code] sending to [outbound] instead of [written]: its key and what honk reads after the name
+ * are kept (a `(must)` mark, direct's options while it stays direct).
+ */
+private fun retargeted(code: String, written: String, must: Boolean, outbound: String): String {
+    // No other target takes direct's options, so only `must` goes with it.
+    if (written == RV_DIRECT && outbound != RV_DIRECT) return "${code.substringBefore(':')}: $outbound${if (must) "(must)" else ""}"
+    val name = code.indexOf(written, code.indexOf(':') + 1)
+    if (name < 0) throw EngineException(ErrorCode.InvalidArgument)
+    return code.replaceRange(name, name + written.length, outbound)
 }
 
 /**
@@ -285,17 +335,16 @@ private fun ruleAt(rule: HonkRule, read: HonkPolicyRead, config: HonkConfig?): R
         val text = config?.let { read -> runCatching { statementAt(read, it).code }.getOrNull() }
         RvDiffFile(it.file, listOf(listOf(RvDiffLine(RvDiffKind.Same, it.line, text ?: rule.expression))))
     }
-    return RvNativeRuleAt(rules.indexOf(rule) + 1, rules.size, statement)
+    val index = rules.indexOf(rule)
+
+    // One write changes one file, so a move past a statement of another file is off.
+    fun elsewhere(other: HonkRule?) = other != null && other.source?.sourceId != rule.source?.sourceId
+    return RvNativeRuleAt(index + 1, rules.size, statement, aboveElsewhere = elsewhere(rules.getOrNull(index - 1)), belowElsewhere = elsewhere(rules.getOrNull(index + 1)))
 }
 
 /** The rule's text: [condition] (a statement's own, or the form's match), the arrow, its target with `(must)` when set. */
-internal fun ruleText(draft: RvRuleDraft, condition: String?, read: HonkPolicyRead): String {
-    val outbound = when (draft.targetId) {
-        RV_DIRECT, RV_BLOCK -> draft.targetId
-        else -> read.groups.firstOrNull { it.id == draft.targetId }?.name ?: draft.targetId
-    }
-    return "${condition ?: matchText(draft.kind, draft.value)} -> $outbound${if (draft.must) "(must)" else ""}"
-}
+internal fun ruleText(draft: RvRuleDraft, condition: String?, read: HonkPolicyRead): String =
+    "${condition ?: matchText(draft.kind, draft.value)} -> ${outboundName(draft.targetId, read)}${if (draft.must) "(must)" else ""}"
 
 private fun String.withMust(outbound: String, must: Boolean): String {
     if (outbound != RV_DIRECT) return if (must) "$this(must)" else removeSuffix("(must)").trimEnd()
