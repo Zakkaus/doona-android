@@ -128,19 +128,31 @@ private fun TemplateGroups(kinds: Map<String, RvGroupKind>) {
  * The review before a template replaces the rules (doona web's impact dialog), in node detail's grammar: what changes
  * as key stats (the source and the template, rules added, changed, removed and kept, groups added);
  * the groups and rules it changes, with a dash where the preview has no data; and 套用
- * floating at the bottom. A failed 套用, or why honk's check refuses the template, shows as [banner] above the stats. Before the rules are read ([impact] null: a
+ * floating at the bottom. A failed 套用, or that honk's check refuses the template, shows as [banner] above the stats; why
+ * it refuses stands over 套用 as [hint]. Before the rules are read ([impact] null: a
  * back stack restored after the process died) the page's skeleton stands in ([ImpactSkeleton]), 套用 is off and the line
  * under the rules waits for them; the page fades in over the skeleton. A first read that failed shows its [banner] alone.
  */
 @Composable
-internal fun RvTemplateImpactPage(impact: RvImpact?, onBack: () -> Unit, onApply: (() -> Unit)?, banner: RvNotice? = null, applying: Boolean = false, source: @Composable () -> Unit = {}) {
+internal fun RvTemplateImpactPage(
+    impact: RvImpact?,
+    onBack: () -> Unit,
+    onApply: (() -> Unit)?,
+    banner: RvNotice? = null,
+    applying: Boolean = false,
+    hint: String? = null,
+    source: @Composable () -> Unit = {},
+) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_template_review)
     RvScrollPage(
         title,
         insets,
         onBack = onBack,
-        bottomAction = { RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply ?: {}, enabled = impact != null && onApply != null, busy = applying) },
+        bottomAction = {
+            RvActionHint(hint)
+            RvPrimaryButton(stringResource(R.string.rv_policy_apply), onApply ?: {}, enabled = impact != null && onApply != null, busy = applying)
+        },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
         RvBannerSlot(banner)

@@ -6,10 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -250,6 +253,20 @@ class AppRvTemplateShotTest {
         compose.onNode(hasText(text(R.string.rv_template_apply_failed)), useUnmergedTree = true).assertExists()
         compose.onNode(hasText(text(R.string.rv_reason_flat_dns)), useUnmergedTree = true).assertExists()
         compose.onNode(hasText(text(R.string.rv_template_read_failed)), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** honk's reason stands once, between the banner's 重試 and the off 套用. */
+    @Test
+    fun aRefusedCheckSaysWhyOverTheOffButton() {
+        val why = "unknown outbound: hk"
+        val refusal = """{"valid":false,"diagnostics":[{"level":"error","source_id":"candidate-0","line":3,"code":"invalid-config-value","message":"$why"}]}"""
+        compose.rvContent(dark = false) { Impact(hand().apply { on("POST", "/api/v1/config/validate", 200, refusal) }) }
+        compose.onNode(hasText(text(R.string.rv_template_apply_failed)), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText(why), useUnmergedTree = true).assertCountEquals(1)
+        val reason = compose.onNode(hasText(why), useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(reason.top >= compose.onNode(hasText(text(R.string.rv_retry)), useUnmergedTree = true).getBoundsInRoot().bottom)
+        assertTrue(reason.bottom <= compose.onNode(hasText(text(R.string.rv_policy_apply)), useUnmergedTree = true).getBoundsInRoot().top)
+        compose.onNodeWithText(text(R.string.rv_policy_apply)).assertIsNotEnabled()
     }
 
     @Test

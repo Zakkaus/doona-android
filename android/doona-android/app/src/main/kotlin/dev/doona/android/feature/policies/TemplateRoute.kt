@@ -67,8 +67,8 @@ internal fun TemplateRoute(viewModel: TemplateViewModel, onBack: () -> Unit, onR
 /**
  * The review before [templateId] replaces the rules, and its 套用, on the app's [nativeApi]: on success [onApplied] (back
  * to 策略); a failure shows as the page's banner with 重試, which applies again. A review honk's check refused shows why
- * in that banner, its 套用 off, and 重試 reads and checks again. Until honk's config is read the page waits as its
- * skeleton.
+ * over 套用, which is off; the banner says that it failed, and its 重試 reads and checks again. Until honk's config is
+ * read the page waits as its skeleton.
  */
 @Composable
 internal fun TemplateImpactRoute(templateId: String, options: TemplateOptions, onBack: () -> Unit, onApplied: () -> Unit) {
@@ -90,13 +90,15 @@ internal fun TemplateImpactRoute(viewModel: TemplateImpactViewModel, onBack: () 
         }
     }
     RvRejectHaptic(ui.failure?.takeIf { ui.valid })
+    val reason = ui.failure?.let { ui.failureMessage ?: stringResource(if (impact == null) it.readMessageRes() else it.messageRes()) }
+    // honk's check refused a review that was read: why stands over 套用, so the banner does not say it again.
+    val refused = impact != null && !ui.valid
     val banner = ui.failure?.let {
         // A flat table's refusal comes while the review is made, yet nothing failed to read.
         val title = if (impact == null && it != ErrorCode.FlatDns) R.string.rv_template_read_failed else R.string.rv_template_apply_failed
-        val reason = ui.failureMessage ?: stringResource(if (impact == null) it.readMessageRes() else it.messageRes())
-        RvNotice(RvNoticeKind.Error, stringResource(title), reason, stringResource(R.string.rv_retry), if (ui.valid) apply else viewModel::load)
+        RvNotice(RvNoticeKind.Error, stringResource(title), reason.takeUnless { refused }, stringResource(R.string.rv_retry), if (ui.valid) apply else viewModel::load)
     }
-    RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner, applying = ui.applying) {
+    RvTemplateImpactPage(impact, onBack, apply.takeIf { ui.writable }, banner, applying = ui.applying, hint = reason.takeIf { refused }) {
         if (ui.diffs.isNotEmpty()) RvGutter { ui.diffs.forEach { RvSourceDiff(it, onOpen = null) } }
     }
 }
