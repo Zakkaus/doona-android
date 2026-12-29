@@ -186,9 +186,9 @@ private fun rvEffectiveConfig(policies: HonkPolicyRead, config: HonkConfig, dns:
 }
 
 /**
- * What the request fallback's server goes through: a declared server's group ([mainName]'s is 主節點), else 直連, as is
- * honk's built-in `default`, which no file of [servers] declares. A fallback to a named resolver shows the resolver, and
- * any other, a server whose declaration [upstreams] could not read included, no route: neither says whether its queries
+ * What the request fallback's server goes through: the group its declaration names ([mainName]'s is 主節點) or 直連, else
+ * 依路由規則, as for honk's built-in `default`, which no file of [servers] declares. A fallback to a named resolver shows
+ * the resolver, and any other, a server whose declaration [upstreams] could not read included, no route: neither says whether its queries
  * go direct.
  */
 private fun dnsVia(upstreams: List<HonkUpstream>, servers: HonkDnsUpstreams, dns: HonkDnsRules, mainName: String?): RvLabel {
@@ -199,7 +199,8 @@ private fun dnsVia(upstreams: List<HonkUpstream>, servers: HonkDnsUpstreams, dns
         return RvLabel.Text(dns.resolvers.firstOrNull { it.resolver == name }?.resolver ?: RV_NO_VALUE)
     }
     return when (val via = upstream?.via) {
-        null, RV_DIRECT -> RvLabel.Res(R.string.mode_direct)
+        null -> RvLabel.Res(R.string.rv_sub_route_routing)
+        RV_DIRECT -> RvLabel.Res(R.string.mode_direct)
         mainName -> RvLabel.Res(R.string.rv_main_node)
         else -> RvLabel.Text(via)
     }
