@@ -65,7 +65,8 @@ internal suspend fun pushAppRoutingPolicy(
         return PolicyPush(FailureReason.StartFailed)
     } ?: return PolicyPush(FailureReason.NoAllowedApps)
     // honk never asks again for a connection it was told no owner for, so a swap would leave a listed app's open ones.
-    if (ownersSkipped && policy.mode != ResolvedAppPolicy.MODE_NONE) return PolicyPush(FailureReason.StartFailed, rebuild = true)
+    // With no app listed there are none to move.
+    if (ownersSkipped && policy.uids.isNotEmpty()) return PolicyPush(FailureReason.StartFailed, rebuild = true)
     return try {
         install(policy)
         PolicyPush()

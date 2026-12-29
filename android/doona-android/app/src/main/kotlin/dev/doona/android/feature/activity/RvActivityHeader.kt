@@ -227,8 +227,9 @@ private fun ConnectBareSheet(visible: Boolean, close: () -> Unit, addNode: () ->
 }
 
 /**
- * 出站模式: a tap opens a menu of 規則, 全域 and 直連, the [current] one checked; picking another gives it to [pick].
- * Disabled with no [pick]. A pick ticks as a segment does; a failed switch rejects (ActivityRoute's RvRejectHaptic).
+ * 出站模式: a tap opens a menu of 規則, 全域 and 直連, the [current] one checked; picking any gives it to [pick], the checked
+ * one too, as the mode honk runs need not be the saved one. Disabled with no [pick]. A pick ticks as a segment does; a
+ * failed switch rejects (ActivityRoute's RvRejectHaptic).
  */
 @Composable
 private fun ModeAction(current: RvRouteMode?, pick: ((Mode) -> Unit)?, label: String, style: TextStyle, modifier: Modifier) {
@@ -239,10 +240,8 @@ private fun ModeAction(current: RvRouteMode?, pick: ((Mode) -> Unit)?, label: St
         RvRouteMode.entries.map { mode ->
             val chosen = mode == current
             RvMenuItem(stringResource(mode.label), if (chosen) R.drawable.rv_sym_check else mode.glyph, selected = chosen) {
-                if (!chosen) {
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    pick(mode.engineMode())
-                }
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                pick(mode.engineMode())
             }
         }
     }
@@ -320,7 +319,7 @@ private val Status.label: Int
         Status.Stopped -> R.string.status_stopped
 
         is Status.Failed -> when (reason) {
-            FailureReason.NoAllowedApps, FailureReason.StartFailed, FailureReason.IncompatibleCore, FailureReason.VpnNotEstablished -> R.string.vpn_status_failed
+            FailureReason.NoAllowedApps, FailureReason.StartFailed, FailureReason.IncompatibleCore, FailureReason.VpnNotEstablished, FailureReason.SavedNodeGone -> R.string.vpn_status_failed
             FailureReason.CoreStopped -> R.string.status_failed_core_stopped
             FailureReason.Revoked -> R.string.status_stopped
         }

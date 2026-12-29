@@ -132,7 +132,7 @@ internal class DoonaVpnService :
         // Android can change lockdown without sending another SERVICE_INTERFACE start. Observe, never read, the setting.
         contentResolver.registerContentObserver(Settings.Secure.getUriFor("always_on_vpn_lockdown"), false, lockdownObserver)
         scope.launch { session.follow(held = ::held, end = ::end) }
-        scope.launch { notifications.keepCurrent(engine.controller.session, ratesWhileSeen()) }
+        scope.launch { notifications.keepCurrent(engine.controller.session, ratesWhileSeen()) { session.generation } }
     }
 
     /** Rates for the notification, collected only while someone can read it, so a hidden one requests no samples. */
@@ -227,8 +227,10 @@ internal class DoonaVpnService :
 
     private fun stopRequestedSession(intent: Intent) {
         // Once a disconnect is under way the current request is 0, but the session's number still names the one that ends.
-        if (session.open && intent.identifier == stopKey(session.generation)) waitingId = 0
+        val ending = session.open && intent.identifier == stopKey(session.generation)
+        if (ending) waitingId = 0
         val request = engine.controller.currentRequest
+        if (ending && request == 0L) return
         if (request != 0L && intent.identifier == stopKey(request)) {
             engine.controller.stop(VpnStopCause.Notification, request)
         } else {
@@ -255,7 +257,9 @@ internal class DoonaVpnService :
     private fun goForeground(request: Long): VpnStartBlock? {
         if (!session.open) synchronized(policyLock) { sessionPolicy = vpnPolicy() }
         notifications.resume()
-        val notification = notifications.ongoing(engine.status.value.takeIf { it.active } ?: Status.Starting, request)
+        // As in keepCurrent: a session that is ending has no request left.
+        val stops = if (request != 0L) request else session.generation
+        val notification = notifications.ongoing(engine.status.value.takeIf { it.active } ?: Status.Starting, stops)
         foreground = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(VpnNotifications.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)

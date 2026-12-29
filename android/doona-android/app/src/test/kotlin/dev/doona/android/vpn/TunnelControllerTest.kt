@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.data.network.BootstrapDns
 import dev.doona.android.engine.AppPolicy
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
@@ -53,7 +55,7 @@ class TunnelControllerTest {
     private var perAppError: IOException? = null
 
     @Volatile
-    private var modeError: IOException? = null
+    private var modeError: Exception? = null
     private val killed = CountDownLatch(1)
     private val harness = TunnelHarness(
         { folder.root },
@@ -412,6 +414,17 @@ class TunnelControllerTest {
         assertEquals(Status.Failed(FailureReason.StartFailed), awaitStatus { it is Status.Failed })
         assertTrue(core.events.isEmpty())
         assertTrue(host.tuns.single().closed)
+
+        modeError = null
+        startRunning()
+    }
+
+    @Test
+    fun aSystemStartIsNotRetriedOnceHonkRefusedTheSavedNode() {
+        modeError = EngineException(ErrorCode.InvalidArgument)
+        assertNotNull(controller.startSystem(host))
+        assertFalse(awaitSession { it.status == Status.Failed(FailureReason.SavedNodeGone) }.recovering)
+        assertTrue(core.events.isEmpty())
 
         modeError = null
         startRunning()

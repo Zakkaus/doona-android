@@ -28,6 +28,7 @@
     <string name="vpn_drop_low_memory">Android closed doona to free up memory.</string>
     <string name="vpn_drop_crashed">doona stopped working.</string>
     <string name="vpn_failure_not_established">Android did not establish the VPN. Open doona and try connecting again.</string>
+    <string name="vpn_failure_saved_node_gone">The saved Global node is no longer there. Choose the outbound mode again. To use Global, choose Global first, then a node.</string>
     <!-- honk rejected the configuration; a tap goes back to the previous revision. -->
     <string name="vpn_config_unusable_title">Current settings cannot be used</string>
     <!-- %1$s is a configuration file's path, %2$d a line number in it. -->

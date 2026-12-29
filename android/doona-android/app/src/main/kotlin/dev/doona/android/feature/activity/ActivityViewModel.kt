@@ -248,10 +248,14 @@ class ActivityViewModel internal constructor(
         }
     }
 
-    /** Publishes [mode] in honk, keeping Global's pin, and shows what honk then runs; after a failure, reads it again. */
+    /**
+     * Publishes [mode] in honk, keeping Global's pin, and shows what honk then runs; after a failure, reads it again. The
+     * mode honk already runs is sent too, so that it becomes the saved one, and closes no connection.
+     */
     private suspend fun switchMode(mode: Mode): Result<Unit> = withContext(io) {
         attempt {
-            after.switch(RouteSwitch.Mode) { native.value = runtime.setMode(mode).also(onMode) }
+            val send = { native.value = runtime.setMode(mode).also(onMode) }
+            if (mode == native.value?.engineMode) send() else after.switch(RouteSwitch.Mode, send)
         }
     }.onFailure { readMode() }
 

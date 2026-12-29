@@ -37,4 +37,4 @@ internal fun isConfigError(error: String): Boolean = startErrorCode(error) in CO
 private val CONFIG_ERRORS = setOf("config_invalid", "unsupported_feature")
 
 /** Failures the same start would meet again, so it is not retried. */
-internal val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.VpnNotEstablished)
+internal val NO_RECOVERY = setOf(FailureReason.IncompatibleCore, FailureReason.NoAllowedApps, FailureReason.VpnNotEstablished, FailureReason.SavedNodeGone)

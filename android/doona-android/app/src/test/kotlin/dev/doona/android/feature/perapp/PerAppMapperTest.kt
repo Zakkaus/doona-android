@@ -24,6 +24,7 @@ class PerAppMapperTest {
             Status.Failed(FailureReason.StartFailed, ErrorCode.Internal) to (R.string.vpn_failure_start_failed to FailureFix.Retry),
             Status.Failed(FailureReason.StartFailed, ErrorCode.NoNodes) to (R.string.first_no_nodes to FailureFix.AddSubscription),
             Status.Failed(FailureReason.VpnNotEstablished) to (R.string.vpn_failure_start_failed to FailureFix.Retry),
+            Status.Failed(FailureReason.SavedNodeGone) to (R.string.vpn_failure_saved_node_gone to FailureFix.Retry),
             Status.Failed(FailureReason.CoreStopped) to (R.string.rv_core_stopped_reason to FailureFix.Retry),
             Status.Failed(FailureReason.Revoked) to (R.string.rv_vpn_taken_reason to FailureFix.Retry),
             Status.Failed(FailureReason.NoAllowedApps) to (R.string.vpn_failure_no_allowed_apps to FailureFix.EditList),

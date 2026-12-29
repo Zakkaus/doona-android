@@ -279,8 +279,11 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
     /** Whether the ongoing notification can be read now; see [isNotificationSeen]. */
     fun seen(): Flow<Boolean> = notificationSeen(context, CHANNEL)
 
-    /** Updates status immediately; only rate updates are limited to one every 2 s. */
-    suspend fun keepCurrent(session: StateFlow<Session>, traffic: Flow<Traffic?>, outbound: Flow<MainOutbound?> = outboundWhileSeen(session)) {
+    /**
+     * Updates status immediately; only rate updates are limited to one every 2 s. A session that is ending has no
+     * request left, so its 中斷連線 names the request it was started with, [ending].
+     */
+    suspend fun keepCurrent(session: StateFlow<Session>, traffic: Flow<Traffic?>, outbound: Flow<MainOutbound?> = outboundWhileSeen(session), ending: () -> Long = { 0L }) {
         val language = LanguageSettings.contexts(base).onEach { localized ->
             val changed = context.resources.configuration.locales != localized.resources.configuration.locales
             context = localized
@@ -299,7 +302,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
             // A queued update must still belong to this session and describe its route coverage.
             val current = session.value
             if (text != null && current.request == request && (current.recovering || !current.status.ended) && (!paused || current.status.vpnTrafficPaused) && live) {
-                manager.notify(ID, ongoing(text, request))
+                manager.notify(ID, ongoing(text, if (request != 0L) request else ending()))
             }
         }
     }
@@ -349,6 +352,7 @@ internal class VpnNotifications(private val base: Context) : EngineNotices {
         FailureReason.CoreStopped -> R.string.vpn_failure_core_stopped
         FailureReason.Revoked -> R.string.vpn_drop_revoked
         FailureReason.VpnNotEstablished -> R.string.vpn_failure_not_established
+        FailureReason.SavedNodeGone -> R.string.vpn_failure_saved_node_gone
     }
 
     companion object {

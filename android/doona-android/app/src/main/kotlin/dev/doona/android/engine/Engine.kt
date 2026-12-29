@@ -224,6 +224,9 @@ enum class FailureReason {
 
     /** Android did not provide a tunnel descriptor. */
     VpnNotEstablished,
+
+    /** honk refused the saved mode, as the node saved for Global no longer exists. */
+    SavedNodeGone,
 }
 
 /** honk's rates over its last sample, in bytes per second. */

@@ -28,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -99,9 +100,10 @@ class DoonaVpnServiceGatesTest {
     }
 
     @Test
-    fun aSaveRebuildsWhenHonkHoldsConnectionsItWasToldNoOwnerFor() {
+    fun aSaveThatListsAnAppRebuildsWhenHonkHoldsConnectionsItWasToldNoOwnerFor() {
         val lifecycle = Robolectric.buildService(DoonaVpnService::class.java).create()
         val app = lifecycle.get().application as TestVpnApplication
+        shadowOf(app.packageManager).setPackagesForUid(10_201, "excluded")
         val engine = app.container.engine as ServiceEngine
         val localIp = byteArrayOf(172.toByte(), 19, 0, 1)
         val remoteIp = byteArrayOf(192.toByte(), 0, 2, 1)
@@ -114,10 +116,13 @@ class DoonaVpnServiceGatesTest {
             assertEquals(Process.INVALID_UID, checkNotNull(app.core.owners).owner(OsConstants.IPPROTO_TCP, localIp, 41001, remoteIp, 443))
 
             assertTrue(runBlockingWithMainLooper { engine.setPerApp(PerApp(AppPolicy.ExceptListed)) }.isSuccess)
-            assertEquals(listOf("replaceAppRoutingPolicy", "start", "stop", "replaceAppRoutingPolicy", "start"), app.core.events)
-            assertEquals("the tun stays", 1, app.establishCalls)
+            assertEquals("no app listed, none to move", listOf("replaceAppRoutingPolicy", "start", "replaceAppRoutingPolicy"), app.core.events)
 
             assertTrue(runBlockingWithMainLooper { engine.setPerApp(PerApp(AppPolicy.ExceptListed, setOf("excluded"))) }.isSuccess)
+            assertEquals(listOf("stop", "replaceAppRoutingPolicy", "start"), app.core.events.drop(3))
+            assertEquals("the tun stays", 1, app.establishCalls)
+
+            assertTrue(runBlockingWithMainLooper { engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("excluded"))) }.isSuccess)
             assertEquals("the new start knows every owner", 2, app.core.starts.size)
         } finally {
             lifecycle.destroy()

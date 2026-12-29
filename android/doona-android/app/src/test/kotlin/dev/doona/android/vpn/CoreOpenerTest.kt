@@ -2,6 +2,9 @@ package dev.doona.android.vpn
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.data.geo.GeoAssets
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Mode
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
@@ -153,6 +156,27 @@ class CoreOpenerTest {
         refused = false
         repeat(2) { assertTrue(runBlocking { opener.modeRestored() }) }
         assertEquals(listOf(null, CoreState.Ready, CoreState.Ready), seen)
+    }
+
+    @Test
+    fun `honk's refusal of the saved node is told from a passing failure and a picked mode ends it`() = runBlocking {
+        var failure: Exception = EngineException(ErrorCode.InvalidArgument)
+        val opener = CoreOpener(core, { folder.root }, Dispatchers.IO, testHonkFiles(), restoreMode = { throw failure })
+        opener.open()
+        for ((thrown, reason) in listOf(
+            failure to FailureReason.SavedNodeGone,
+            EngineException(ErrorCode.Busy) to FailureReason.StartFailed,
+            failure to FailureReason.SavedNodeGone,
+            IOException("no answer") to FailureReason.StartFailed,
+        )) {
+            failure = thrown
+            assertFalse(opener.modeRestored())
+            assertEquals(reason, opener.modeFailure)
+        }
+        // The mode honk runs already, picked again.
+        val honk = FakeHonk().apply { on("PUT", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule")) }
+        NativeRuntime(OpenedNativeApi(opener) { honk }).setMode(Mode.Rule)
+        assertTrue(opener.modeRestored())
     }
 
     @Test

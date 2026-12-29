@@ -29,6 +29,7 @@ internal data class FailureWords(@StringRes val reason: Int, val fix: FailureFix
 internal fun failureWords(reason: FailureReason?, code: ErrorCode?): FailureWords = when (reason) {
     FailureReason.StartFailed if code == ErrorCode.NoNodes -> FailureWords(R.string.first_no_nodes, FailureFix.AddSubscription)
     null, FailureReason.StartFailed, FailureReason.VpnNotEstablished -> FailureWords(R.string.vpn_failure_start_failed, FailureFix.Retry)
+    FailureReason.SavedNodeGone -> FailureWords(R.string.vpn_failure_saved_node_gone, FailureFix.Retry)
     FailureReason.CoreStopped -> FailureWords(R.string.rv_core_stopped_reason, FailureFix.Retry)
     FailureReason.Revoked -> FailureWords(R.string.rv_vpn_taken_reason, FailureFix.Retry)
     FailureReason.NoAllowedApps -> FailureWords(R.string.vpn_failure_no_allowed_apps, FailureFix.EditList)

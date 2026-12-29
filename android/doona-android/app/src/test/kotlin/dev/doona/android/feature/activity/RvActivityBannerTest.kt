@@ -87,6 +87,17 @@ class RvActivityBannerTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun aSavedNodeThatIsGoneIsNamedAndNeverCut() {
+        val res = ApplicationProvider.getApplicationContext<Context>().resources
+        var notice: RvNotice? = null
+        compose.setContent { notice = rvActivityBanner(RvActivityNotice.StartFailed, Status.Failed(FailureReason.SavedNodeGone)) {} }
+        assertEquals(res.getString(R.string.vpn_status_failed), notice?.title)
+        assertEquals(res.getString(R.string.vpn_failure_saved_node_gone), notice?.reason)
+        assertEquals(Int.MAX_VALUE, notice?.reasonMaxLines)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun aRefusedConsentAndASignInPageLeadToTheirSettings() {
         val res = ApplicationProvider.getApplicationContext<Context>().resources
         var notices = emptyList<RvNotice>()

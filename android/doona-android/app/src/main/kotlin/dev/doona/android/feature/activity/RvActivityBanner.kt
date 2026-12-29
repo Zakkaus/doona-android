@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RvNotice
 import dev.doona.android.designsystem.rv.RvNoticeKind
+import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.TunnelExitCode
 import dev.doona.android.engine.vpnTrafficPaused
@@ -61,11 +62,12 @@ private fun wholeReason(status: Status, cause: String?, @StringRes reason: Int?)
     return stringResource(R.string.rv_sentences, said, stringResource(R.string.rv_retrying_auto))
 }
 
-/** What broke the running VPN, when honk named it, before the pause of the VPN's traffic. */
+/** What broke the running VPN, when honk named it, or the saved node that is gone, before the pause of the VPN's traffic. */
 @Composable
 private fun exitCause(notice: RvActivityNotice, status: Status): String? {
-    if (notice != RvActivityNotice.StartFailed) return null
-    val cause = (status as? Status.Failed)?.tunnelExit?.code?.let(::exitReason) ?: return null
+    if (notice != RvActivityNotice.StartFailed || status !is Status.Failed) return null
+    val gone = R.string.vpn_failure_saved_node_gone.takeIf { status.reason == FailureReason.SavedNodeGone }
+    val cause = gone ?: status.tunnelExit?.code?.let(::exitReason) ?: return null
     if (!status.vpnTrafficPaused) return stringResource(cause)
     return stringResource(R.string.rv_sentences, stringResource(cause), stringResource(R.string.vpn_failure_traffic_held))
 }

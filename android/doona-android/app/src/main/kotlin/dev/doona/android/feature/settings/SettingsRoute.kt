@@ -141,11 +141,14 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
     )
 }
 
-/** The IPv6 choice is stored and the tunnel still runs without it: 依 App's words for it, and 重試. */
+/**
+ * The IPv6 choice is stored and the tunnel still runs without it: the IPv6 row's words for it, over the cause, and 重試.
+ * 「無法啟動 VPN。」 is no cause to give while the VPN is connected.
+ */
 @Composable
 private fun rebuildBanner(failure: Status.Failed?, onRetry: (Status.Failed) -> Unit): RvNotice? = failure?.let {
-    val reason = stringResource(failureWords(it.reason, it.code).reason)
-    RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_perapp_rebuild_failed), reason, stringResource(R.string.rv_retry), { onRetry(it) })
+    val cause = failureWords(it.reason, it.code).reason.takeIf { words -> words != R.string.vpn_failure_start_failed }
+    RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_settings_ipv6_unapplied), cause?.let { words -> stringResource(words) }, stringResource(R.string.rv_retry), { onRetry(it) })
 }
 
 /** 更新間隔 for new subscriptions, kept in the [store]; each subscription's own is set on its page. */

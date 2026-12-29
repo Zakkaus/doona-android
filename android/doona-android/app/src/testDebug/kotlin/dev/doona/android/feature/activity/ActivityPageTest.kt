@@ -283,6 +283,17 @@ class ActivityPageTest {
     }
 
     @Test
+    fun theCheckedModeIsSentToHonkToo() {
+        val honk = ActivityHonkFixtures.sample().apply { on("PUT", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule")) }
+        val model = model(rvSampleEngine(), honk)
+        compose.rvContent(dark = false) { ActivityPage(model, crash = null, onConnect = {}, routes = activityTestRoutes()) }
+        compose.onAllNodes(MODE_ACTION).onFirst().performClick()
+        compose.onNode(hasTestTag(RvRowPart.MENU_ROW) and hasText(rvText(R.string.rv_mode_rule))).performClick()
+        compose.waitForIdle()
+        assertEquals("""{"mode":"rule","target":null}""", honk.calls.last { it.method == "PUT" }.body)
+    }
+
+    @Test
     fun theModeIsReadOnlyWhileHonkTakesNoSwitch() {
         val honk = ActivityHonkFixtures.sample().apply { on("GET", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule").replace("\"writable\": true", "\"writable\": false")) }
         val model = model(rvSampleEngine(), honk)

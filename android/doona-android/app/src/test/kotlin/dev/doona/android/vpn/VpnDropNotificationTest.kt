@@ -169,6 +169,20 @@ class VpnDropNotificationTest {
 
     @Test
     @OptIn(ExperimentalCoroutinesApi::class)
+    fun disconnectNamesTheSessionThatEndsOnceItsRequestIsGone() = runTest {
+        val session = MutableStateFlow(Session(1, Status.Running(0), request = 1))
+        backgroundScope.launch { notifications.keepCurrent(session, flowOf(null), flowOf(null)) { 1 } }
+        testScheduler.runCurrent()
+        session.value = Session(2, Status.Stopping, request = 0)
+        testScheduler.runCurrent()
+
+        val posted = manager.activeNotifications.single().notification
+        assertEquals(context.getString(R.string.vpn_status_stopping), posted.extras.getString(Notification.EXTRA_TITLE))
+        assertTrue(shadowOf(posted.actions.single().actionIntent).savedIntent.filterEquals(DoonaVpnService.stopIntent(context, 1)))
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun noOngoingNotificationIsPostedAfterTheSessionsNotificationWasCancelled() = runTest {
         val session = MutableStateFlow(Session(1, Status.Running(sinceEpochMs = 0), request = 1))
         backgroundScope.launch { notifications.keepCurrent(session, flowOf(null), flowOf(null)) }

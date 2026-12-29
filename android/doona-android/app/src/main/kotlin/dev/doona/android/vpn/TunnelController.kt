@@ -484,7 +484,7 @@ internal class TunnelController(
         if (!isCurrent(g)) return null
         // In recovery only startTunnel returns honk's startup error. It gets no tun: a restore can finish meanwhile, before the mode and the policy are in.
         val inRecovery = opener.state.value == CoreState.Recovery && core.state() == HonkState.RECOVERY
-        if (!opener.modeRestored()) return StartFailure(FailureReason.StartFailed)
+        if (!opener.modeRestored()) return StartFailure(opener.modeFailure)
         if (!inRecovery) installAppRoutingPolicy(policy)
         ownersSkipped = false
         coreRunning = true // If JNI throws, stop must confirm it reclaimed its duplicate.

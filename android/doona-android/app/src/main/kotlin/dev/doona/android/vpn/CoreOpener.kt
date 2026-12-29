@@ -1,6 +1,8 @@
 package dev.doona.android.vpn
 
 import dev.doona.android.data.geo.GeoAssets
+import dev.doona.android.engine.EngineException
+import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.FailureReason
 import dev.doona.android.feature.policies.HonkTemplates
 import dev.doona.android.honk.NativeResponse
@@ -61,6 +63,11 @@ internal class CoreOpener(
     @Volatile
     private var modePending = false // honk has not taken the saved mode yet, nor one the user picked since.
 
+    /** Why the last restoration of the saved mode failed; read it once [modeRestored] returned false. */
+    @Volatile
+    var modeFailure = FailureReason.StartFailed
+        private set
+
     /** Null until `open` returned. */
     val state: StateFlow<CoreState?> = _state.asStateFlow()
 
@@ -102,7 +109,7 @@ internal class CoreOpener(
         if (recovered) onRecovered()
     }
 
-    /** False when honk refused the saved mode, once more now; true in recovery, where no mode is restored yet. */
+    /** False when the saved mode could not be restored, once more now ([modeFailure]); true in recovery, where no mode is restored yet. */
     suspend fun modeRestored(): Boolean {
         refresh()
         if (modePending) mutex.withLock { if (modePending) withContext(io) { restoreSavedMode() } }
@@ -120,7 +127,14 @@ internal class CoreOpener(
 
     private suspend fun restoreSavedMode() {
         guarded("mode", Unit) {
-            restoreMode()
+            modeFailure = FailureReason.StartFailed
+            try {
+                restoreMode()
+            } catch (e: EngineException) {
+                // honk's 400 or 422: it has no such target. Any other failure may pass.
+                if (e.code == ErrorCode.InvalidArgument) modeFailure = FailureReason.SavedNodeGone
+                throw e
+            }
             modePending = false
         }
     }

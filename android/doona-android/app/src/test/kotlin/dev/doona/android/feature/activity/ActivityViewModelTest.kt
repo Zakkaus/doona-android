@@ -5,6 +5,8 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Mode
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
+import dev.doona.android.feature.connections.AfterSwitch
+import dev.doona.android.feature.connections.RouteSwitch
 import dev.doona.android.feature.model.RvRouteMode
 import dev.doona.android.feature.model.RvSubscription
 import dev.doona.android.feature.subscriptions.rvSubscription
@@ -79,9 +81,10 @@ class ActivityViewModelTest {
         reachable: suspend () -> Boolean = { online.first() },
         onMode: (HonkRuntimeMode) -> Unit = {},
         added: Flow<RvSubscription?> = emptyFlow(),
+        after: AfterSwitch = AfterSwitch { _, change -> change() },
     ): ActivityViewModel {
         val work = UnconfinedTestDispatcher(testScheduler)
-        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, reachable = reachable, onMode = onMode, added = added)
+        val vm = ActivityViewModel(engine, honk, MutableStateFlow(crash), work, { NOW }, { ZoneOffset.UTC }, online, refusals, io = work, after = after, reachable = reachable, onMode = onMode, added = added)
         vm.load()
         backgroundScope.launch(work) { vm.ui.collect {} }
         return vm
@@ -401,6 +404,25 @@ class ActivityViewModelTest {
         vm.onAction(ActivityAction.SetMode(Mode.Direct))
         vm.load()
         assertEquals(listOf(Mode.Direct), kept)
+    }
+
+    @Test
+    fun `the mode honk already runs is kept when chosen again, and closes no connection`() = runTest {
+        val honk = ActivityHonkFixtures.sample().modeWrites("rule")
+        val kept = mutableListOf<Mode?>()
+        val switched = mutableListOf<RouteSwitch>()
+        val after = AfterSwitch { route, change ->
+            switched += route
+            change()
+        }
+        val vm = shown(honk, onMode = { kept += it.engineMode }, after = after)
+        vm.onAction(ActivityAction.SetMode(Mode.Rule))
+        assertEquals(listOf(Mode.Rule), kept)
+        assertEquals(emptyList<RouteSwitch>(), switched)
+        honk.modeWrites("direct")
+        vm.onAction(ActivityAction.SetMode(Mode.Direct))
+        assertEquals(listOf(Mode.Rule, Mode.Direct), kept)
+        assertEquals(listOf<RouteSwitch>(RouteSwitch.Mode), switched)
     }
 
     @Test
