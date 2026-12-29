@@ -39,7 +39,8 @@ internal data class RvDnsRuleDraft(val list: RvDnsList, val match: RvRuleDraft, 
  * ([upstreams]); the card of 啟用 and 刪除規則, then 位置. A [banner] heads the page; a running write ([busy]) turns every
  * control off and says why over the button, as on the rule page. Before the
  * first read ([draft] null) the page is the [list]'s title, a failed read's banner alone under it, and the form fades
- * in under the same title once read.
+ * in under the same title once read. The list's [fallback] has its row's title and 動作 alone: no 依據, no card of 啟用
+ * and 刪除規則, no 位置.
  */
 @Composable
 internal fun RvDnsRuleEditPage(
@@ -55,44 +56,53 @@ internal fun RvDnsRuleEditPage(
     banner: RvNotice? = null,
     list: RvDnsList = draft?.list ?: RvDnsList.Query,
     busy: Boolean = false,
+    fallback: Boolean = false,
 ) {
-    val title = stringResource(if (list == RvDnsList.Query) R.string.rv_dns_query_title else R.string.rv_dns_response_title)
+    val query = list == RvDnsList.Query
+    val title = stringResource(
+        when {
+            fallback -> if (query) R.string.rv_dns_rest_query else R.string.rv_dns_rest_response
+            else -> if (query) R.string.rv_dns_query_title else R.string.rv_dns_response_title
+        },
+    )
     val form = draft?.let { shown ->
-        RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0, enabled = !busy)
+        RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0, enabled = !busy, matches = !fallback)
     }
     // An upstream action needs a server of the list: a draft may still name one that a read again no longer has.
     val missing = draft?.action == RvDnsAction.Upstream && upstreams.none { it.name == draft.upstream }
     val hint = if (missing) stringResource(if (upstreams.isEmpty()) R.string.rv_dns_rule_needs_server else R.string.rv_dns_rule_choose_server) else null
     RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy, hint) { toggles ->
         // The page places this only once the rule is read.
-        if (draft != null && form != null) DnsAction(draft, form, onChange, upstreams, at, toggles)
+        if (draft != null && form != null) DnsAction(draft, form, onChange, upstreams, at, first = !form.matches && banner == null, toggles)
     }
 }
 
 /**
  * What follows 依據 on a read rule: a new response's 網域／位址 choice, 動作, the servers an upstream picks from, then the
- * card [toggles] places. The servers fold in and out with their gap as rows do when 動作 changes; the card stays.
+ * card [toggles] places. The servers fold in and out with their gap as rows do when 動作 changes; the card stays. A
+ * fallback's page has no 依據 and no card: 動作 is its [first] section and the servers end it.
  */
 @Composable
-private fun DnsAction(draft: RvDnsRuleDraft, form: RvRuleForm, onChange: (RvDnsRuleDraft) -> Unit, upstreams: List<RvDnsServer>, at: RvNativeRuleAt, toggles: @Composable () -> Unit) {
-    if (draft.list == RvDnsList.Response && at.statement == null) {
+private fun DnsAction(draft: RvDnsRuleDraft, form: RvRuleForm, onChange: (RvDnsRuleDraft) -> Unit, upstreams: List<RvDnsServer>, at: RvNativeRuleAt, first: Boolean, toggles: @Composable () -> Unit) {
+    if (form.matches && draft.list == RvDnsList.Response && at.statement == null) {
         RvGutter { RvMatchFamily(form.draft, form.onChange, form.enabled) }
     }
-    RvSectionTitle(stringResource(R.string.rv_dns_action), Modifier.padding(horizontal = RvSpace.gutter))
+    RvSectionTitle(stringResource(R.string.rv_dns_action), Modifier.padding(horizontal = RvSpace.gutter), first = first)
     ActionField(draft, form.enabled) { action -> onChange(draft.copy(action = action, upstream = draft.upstream ?: upstreams.firstOrNull()?.name)) }
-    RvItems(listOf(if (draft.action == RvDnsAction.Upstream) DnsPart.Servers else DnsPart.Gap), { it }) { part ->
+    val under = if (draft.action == RvDnsAction.Upstream) DnsPart.Servers else DnsPart.Gap.takeIf { form.matches }
+    RvItems(listOfNotNull(under), { it }) { part ->
         when (part) {
             DnsPart.Servers -> Column {
                 RvSectionTitle(stringResource(R.string.rv_config_dns_servers), Modifier.padding(horizontal = RvSpace.gutter))
                 RvGutter { RvDnsServerCard(upstreams, draft.upstream, form.enabled) { onChange(draft.copy(upstream = it)) } }
-                Spacer(Modifier.height(RvSpace.cardGap))
+                if (form.matches) Spacer(Modifier.height(RvSpace.cardGap))
             }
 
             // No list of servers between: the card keeps the gap a section's title would open above it.
             DnsPart.Gap -> Spacer(Modifier.height(RvSpace.sectionAbove))
         }
     }
-    RvGutter { toggles() }
+    if (form.matches) RvGutter { toggles() }
 }
 
 /** What stands between 動作 and the card of 啟用 and 刪除規則. */

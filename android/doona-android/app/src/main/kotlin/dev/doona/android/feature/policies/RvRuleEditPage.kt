@@ -147,6 +147,7 @@ internal fun RvRuleEditPage(
  * What a rule's page shows around its action: the [title], the [draft]'s match, and with [must] the 所有模式都生效 row
  * under 啟用; [privateLine] says what a private range covers in this list; [apply] names the bottom button; a rule not
  * saved yet is not [deletable]; unless [enabled] (a write runs) every control is off, with the reason over the button.
+ * Without [matches] (a list's fallback) there is no match: no 依據, and the draft's value holds nothing back.
  */
 @Immutable
 internal class RvRuleForm(
@@ -160,6 +161,7 @@ internal class RvRuleForm(
     @param:StringRes val apply: Int = R.string.rv_policy_apply,
     val deletable: Boolean = true,
     val enabled: Boolean = true,
+    val matches: Boolean = true,
 )
 
 /**
@@ -184,7 +186,6 @@ internal fun RvRuleFormPage(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     var confirming by rememberSaveable { mutableStateOf(false) }
-    val statement = form?.native?.statement
     val sourceOnly = form?.native?.sourceOnly == true
     val scroll = rememberScrollState()
     val motion = Rv.motion
@@ -206,13 +207,7 @@ internal fun RvRuleFormPage(
         RvSkeletonFade(form == null, {}) {
             if (form != null) {
                 Column(Modifier.fillMaxWidth()) {
-                    RvSectionTitle(stringResource(R.string.rv_policy_match_by), Modifier.padding(horizontal = RvSpace.gutter), first = banner == null)
-                    if (statement == null) {
-                        MatchFields(form)
-                    } else {
-                        RvGutter { RvSourceExcerpt(statement.source, statement.hunks.first(), onOpenSource) }
-                        RvFootnote(stringResource(if (sourceOnly) R.string.rv_rule_edit_multiline else R.string.rv_rule_edit_match_in_source), whole = true)
-                    }
+                    if (form.matches) MatchBy(form, first = banner == null, onOpenSource)
                     if (!sourceOnly) {
                         action { Toggles(form) { confirming = true } }
                         form.native?.let { Position(it, form.enabled, onMove) }
@@ -237,6 +232,19 @@ internal fun RvRuleFormPage(
     )
 }
 
+/** 依據: the match fields, or for a match the form cannot represent the statement's source lines. */
+@Composable
+private fun MatchBy(form: RvRuleForm, first: Boolean, onOpenSource: (RvDiffAt) -> Unit) {
+    RvSectionTitle(stringResource(R.string.rv_policy_match_by), Modifier.padding(horizontal = RvSpace.gutter), first = first)
+    val statement = form.native?.statement
+    if (statement == null) {
+        MatchFields(form)
+    } else {
+        RvGutter { RvSourceExcerpt(statement.source, statement.hunks.first(), onOpenSource) }
+        RvFootnote(stringResource(if (form.native?.sourceOnly == true) R.string.rv_rule_edit_multiline else R.string.rv_rule_edit_match_in_source), whole = true)
+    }
+}
+
 /**
  * 套用, [busy] while a write runs, and off while the value is wrong or a [hint] says over the button what else is missing;
  * over a form that is off (a write runs) the button says why.
@@ -244,7 +252,7 @@ internal fun RvRuleFormPage(
 @Composable
 private fun Apply(form: RvRuleForm, onApply: () -> Unit, busy: Boolean, hint: String?) {
     // A statement the form shows as source keeps its match, so only the form's own value can hold 套用 back.
-    val valid = form.native?.statement != null || form.draft.problem == null
+    val valid = !form.matches || form.native?.statement != null || form.draft.problem == null
     RvActionHint(if (form.enabled) hint else stringResource(R.string.rv_reason_busy))
     RvPrimaryButton(stringResource(form.apply), onApply, enabled = valid && hint == null, busy = busy)
 }

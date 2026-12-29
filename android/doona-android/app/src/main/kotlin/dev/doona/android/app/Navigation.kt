@@ -187,7 +187,10 @@ data object DnsServersKey : AppKey
 @Serializable
 data object DnsRulesKey : AppKey
 
-/** A DNS rule's page, from DNS 規則: in honk's [list] (`request` or `response`), honk's [ruleId], or a new rule when null. */
+/**
+ * A DNS rule's page, from DNS 規則: in honk's [list] (`request` or `response`), honk's [ruleId] (the page's
+ * `DNS_FALLBACK_ID` for the list's fallback), or a new rule when null.
+ */
 @Serializable
 data class DnsRuleEditKey(val list: String, val ruleId: String?) : AppKey
 

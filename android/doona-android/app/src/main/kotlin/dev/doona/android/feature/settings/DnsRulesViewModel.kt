@@ -68,9 +68,9 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
         viewModelScope.launch { load() }
     }
 
-    /** honk's id of the statement at [index] of [list], none for the list's fallback. */
+    /** What the page of the row at [index] of [list] is asked for: honk's id, or [DNS_FALLBACK_ID] for the list's fallback. */
     fun id(list: RvDnsList, index: Int): String? =
-        read?.let { if (list == RvDnsList.Query) it.request else it.response }?.getOrNull(index)?.takeUnless { it.isFallback }?.id
+        read?.let { if (list == RvDnsList.Query) it.request else it.response }?.getOrNull(index)?.let { if (it.isFallback) DNS_FALLBACK_ID else it.id }
 
     /** Removes the statement [key] names ([RvDnsRow.key]); none once the lists were read again from a newer config. */
     fun remove(key: String) {
@@ -172,9 +172,9 @@ internal fun rvDnsRow(rule: HonkDnsRule, list: RvDnsList): RvDnsRow {
 }
 
 /**
- * DNS 規則 in the app, always editable as its approved samples are: a statement opens its page ([onOpen] with whether
- * it is a query's and honk's id; a fallback opens nothing), 新增規則 a new statement's ([onAdd]). A flat table's rule opens its line of its file
- * ([onOpenSource]). Coming back reads again.
+ * DNS 規則 in the app, always editable as its approved samples are: a row opens its page ([onOpen] with whether
+ * it is a query's and honk's id, [DNS_FALLBACK_ID] for a fallback), 新增規則 a new statement's ([onAdd]). A flat table's
+ * rule opens its line of its file ([onOpenSource]). Coming back reads again.
  */
 @Composable
 internal fun DnsRulesRoute(

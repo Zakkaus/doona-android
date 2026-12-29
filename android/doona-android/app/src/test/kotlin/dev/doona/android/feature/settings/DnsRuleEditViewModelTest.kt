@@ -17,6 +17,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -369,6 +372,64 @@ class DnsRuleEditViewModelTest {
         vm.apply()
         advanceUntilIdle()
         assertEquals("routing {\n  fallback: direct\n}\ndns {\n    routing {\n        request {\n            qname(suffix: corp.example) -> default\n        }\n    }\n}\n", written().joinToString("\n"))
+    }
+
+    @Test
+    fun `a written fallback is replaced in its place, with another server or with reject`() = runTest {
+        val at = before.indexOfFirst { it.trim() == "fallback: cloudflare" }
+        for ((action, upstream, line) in listOf(Triple(RvDnsAction.Upstream, "alidns", "fallback: alidns"), Triple(RvDnsAction.Reject, "cloudflare", "fallback: reject"))) {
+            honk.calls.clear()
+            val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, DNS_FALLBACK_ID, io)
+            val draft = checkNotNull(vm.uiState.value.draft)
+            assertEquals(RvDnsAction.Upstream to "cloudflare", draft.action to draft.upstream)
+            assertEquals(null, vm.uiState.value.at)
+            vm.change(draft.copy(action = action, upstream = upstream))
+            vm.apply()
+            advanceUntilIdle()
+            assertEquals(before.toMutableList().also { it[at] = "            $line" }, written())
+            assertTrue(vm.uiState.value.done)
+        }
+    }
+
+    @Test
+    fun `an unwritten fallback is added last in its block`() = runTest {
+        // honk then names no line for it, and its anchor is the block's closing brace, one line up without the fallback.
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("            fallback: cloudflare\\n", ""))
+        val rules = Json.parseToJsonElement(HonkFixtures.body("dns-rules/rv-sample").replace("\"start_line\": 82", "\"start_line\": 81").replace("\"end_line\": 82", "\"end_line\": 81")).jsonObject
+        val request = rules.getValue("request").jsonArray
+        val unwritten = JsonObject(request.last().jsonObject + ("source" to JsonNull))
+        honk.on("GET", "/api/v1/dns/rules", 200, JsonObject(rules + ("request" to JsonArray(request.dropLast(1) + unwritten))).toString())
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, DNS_FALLBACK_ID, io)
+        vm.change(checkNotNull(vm.uiState.value.draft).copy(action = RvDnsAction.AsIs))
+        vm.apply()
+        advanceUntilIdle()
+        val at = before.indexOfFirst { it.trim() == "fallback: cloudflare" }
+        assertEquals(before.toMutableList().also { it[at] = "            fallback: asis" }, written())
+    }
+
+    @Test
+    fun `a response fallback is added in a block made for it`() = runTest {
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Response, DNS_FALLBACK_ID, io)
+        val draft = checkNotNull(vm.uiState.value.draft)
+        assertEquals(RvDnsAction.Accept, draft.action)
+        vm.change(draft.copy(action = RvDnsAction.Reject))
+        vm.apply()
+        advanceUntilIdle()
+        val text = written()
+        val at = text.indexOf("        response {")
+        assertEquals(listOf("        response {", "            fallback: reject", "        }"), text.subList(at, at + 3))
+        assertEquals(before, text.subList(0, at) + text.drop(at + 3))
+    }
+
+    @Test
+    fun `a flat configuration gets no fallback either`() = runTest {
+        val flat = PolicyHonkFixtures.flatDns()
+        val vm = DnsRuleEditViewModel(flat, RvDnsList.Query, DNS_FALLBACK_ID, io)
+        vm.change(checkNotNull(vm.uiState.value.draft).copy(action = RvDnsAction.Reject))
+        vm.apply()
+        advanceUntilIdle()
+        assertEquals(ErrorCode.FlatDns, vm.uiState.value.writeFailure?.first)
+        assertEquals(0, flat.calls.count { it.method == "PUT" })
     }
 
     private fun written(): List<String> = Json.parseToJsonElement(checkNotNull(honk.calls.single { it.method == "PUT" }.body)).jsonObject

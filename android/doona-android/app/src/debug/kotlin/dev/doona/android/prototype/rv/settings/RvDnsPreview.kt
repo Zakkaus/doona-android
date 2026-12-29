@@ -69,8 +69,8 @@ internal fun RvDnsPreview(route: String, settings: RvSettingsState, onSettings: 
 }
 
 /**
- * DNS 規則 on dns.dae's lists: a statement opens its page (a fallback, nothing, as in the app), 新增規則 a new one's,
- * and a removed statement goes. A statement's route names its place in dns.dae's lists, whatever went before it.
+ * DNS 規則 on dns.dae's lists: a statement opens its page (a fallback, nothing: its page is the app's alone), 新增規則 a
+ * new one's, and a removed statement goes. A statement's route names its place in dns.dae's lists, whatever went before it.
  */
 @Composable
 private fun RulesPage(push: (String) -> Unit, pop: () -> Unit) {

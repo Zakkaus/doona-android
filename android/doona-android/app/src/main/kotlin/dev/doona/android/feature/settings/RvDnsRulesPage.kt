@@ -95,8 +95,9 @@ internal data class RvDnsLists(val query: List<RvDnsRow>, val response: List<RvD
  * DNS 規則 (config plan row 17; no prototype, sample only): the config's DNS query and response statements, each list
  * as its own section in file order, how they are tried under the title. A row is the statement's match in honk text
  * (what the user finds in dns.dae), over its action and the server it names, after its action's glyph. The last row
- * is the list's fallback (其餘查詢, 其餘回應), which stays. A tap opens the statement's page (the DNS rule page). With
- * [edit] each statement ends with the remove control (the fallback keeps its place empty) and 新增規則 ends each card.
+ * is the list's fallback (其餘查詢, 其餘回應), which stays. A tap opens the row's page (the DNS rule page; a fallback's
+ * holds its action alone). With
+ * [edit] each statement ends with the remove control (the fallback keeps its chevron) and 新增規則 ends each card.
  * A [banner] (a removal the phone could not stage, a failed read) heads the sections. Before the first read ([lists]
  * null) each section's card is a skeleton of nav rows under its title, and the statements fade in over it. The flat
  * tables are read-only, each its own section: a tap opens the rule's line ([onOpenSource]), as the footnote says.
@@ -218,7 +219,7 @@ private fun Statements(list: RvDnsList, rows: List<RvDnsRow>, editing: RvListEdi
             val subtitle = dnsRowLine(list, row)
             if (source == null) {
                 val title = stringResource(if (list == RvDnsList.Query) R.string.rv_dns_rest_query else R.string.rv_dns_rest_response)
-                RvSettingsRow(title, icon = row.action.glyph, subtitle = subtitle, remove = editing?.let { RvRowRemove(null) })
+                RvSettingsNavRow(title, row.action.glyph, { onOpen(list, i) }, subtitle = subtitle)
             } else {
                 RvSettingsNavRow(
                     source,

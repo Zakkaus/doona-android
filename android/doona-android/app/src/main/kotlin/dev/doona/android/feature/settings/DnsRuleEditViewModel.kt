@@ -48,6 +48,7 @@ import dev.doona.android.honk.HonkConfig
 import dev.doona.android.honk.HonkDnsRule
 import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.HonkSource
+import dev.doona.android.honk.HonkSourceAt
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
@@ -78,9 +79,16 @@ internal data class DnsRuleEditUiState(
 )
 
 /**
- * A DNS rule's page (DNS 規則 → a statement, or 新增規則 when [ruleId] is null) of the [list] on honk's native API: honk's
- * DNS rules and config read on [io] at start and on 重試. The writes are the rule page's ([RuleEditViewModel]'s): a new
- * statement goes before its list's fallback, or last in the list's block when the fallback is not written.
+ * The `ruleId` of a list's fallback. honk's own ids hold within one generation only, so the fallback is asked for by
+ * what it is; no honk id is this word alone.
+ */
+internal const val DNS_FALLBACK_ID = "fallback"
+
+/**
+ * A DNS rule's page (DNS 規則 → a statement, the list's fallback when [ruleId] is [DNS_FALLBACK_ID], or 新增規則 when
+ * null) of the [list] on honk's native API: honk's DNS rules and config read on [io] at start and on 重試. The writes are
+ * the rule page's ([RuleEditViewModel]'s): a new statement goes before its list's fallback, or last in the list's block
+ * when the fallback is not written. A fallback's write changes it alone: in its place, or added last in its list's block.
  */
 internal class DnsRuleEditViewModel(
     private val api: NativeApi,
@@ -111,6 +119,7 @@ internal class DnsRuleEditViewModel(
         // A read again may have taken the server the draft names: nothing is written for one not in the list.
         if (draft.action == RvDnsAction.Upstream && state.value.upstreams.none { it.name == draft.upstream }) return
         if (ruleId == null) return write(::apply, inserting = draft)
+        if (ruleId == DNS_FALLBACK_ID) return write(::apply) { config, dns -> fallback(config, dns, draft) }
         write(::apply) { config, dns ->
             if (dns.flat) throw EngineException(ErrorCode.FlatDns)
             val rule = rule(dns) ?: throw EngineException(ErrorCode.NotFound)
@@ -187,10 +196,24 @@ internal class DnsRuleEditViewModel(
 
     private fun insert(config: HonkConfig, dns: HonkDnsRules, draft: RvDnsRuleDraft): Pair<HonkSource, String> {
         if (dns.flat) throw EngineException(ErrorCode.FlatDns)
-        val anchor = if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor
-        val fallback = statements(dns).lastOrNull { it.isFallback }?.source ?: anchor?.place
-        return insertStatements(config, fallback, listOf(paused(draft.match, dnsRuleText(draft, null))), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
+        return add(config, dns, fallbackRule(dns)?.source ?: anchor(dns), paused(draft.match, dnsRuleText(draft, null)))
     }
+
+    /** The file with [draft]'s action as the list's fallback: a written one in its place, else a new last statement. */
+    private fun fallback(config: HonkConfig, dns: HonkDnsRules, draft: RvDnsRuleDraft): Pair<HonkSource, String> {
+        if (dns.flat) throw EngineException(ErrorCode.FlatDns)
+        val text = "fallback: ${dnsActionText(draft)}"
+        val written = fallbackRule(dns)?.source ?: return add(config, dns, anchor(dns), text)
+        return statementAt(config, written).replaced(text)
+    }
+
+    /** [text] as a new statement of the list's block, before [before] or last in it. */
+    private fun add(config: HonkConfig, dns: HonkDnsRules, before: HonkSourceAt?, text: String): Pair<HonkSource, String> =
+        insertStatements(config, before, listOf(text), "dns", "routing", if (list == RvDnsList.Query) "request" else "response")
+
+    private fun anchor(dns: HonkDnsRules): HonkSourceAt? = (if (list == RvDnsList.Query) dns.requestFallbackAnchor else dns.responseFallbackAnchor)?.place
+
+    private fun fallbackRule(dns: HonkDnsRules): HonkDnsRule? = statements(dns).lastOrNull { it.isFallback }
 
     private suspend fun load() {
         try {
@@ -202,13 +225,9 @@ internal class DnsRuleEditViewModel(
                 honk.withPaused(config) to declared.ifEmpty { if (hasImplicitDefaultUpstream(config)) listOf(RvDnsServer("default", "")) else emptyList() }
             }
             val rules = statements(dns).filterNot { it.isFallback }
-            val rule = ruleId?.let { id ->
-                val previous = read?.let(::rule)
-                rules.reloadedRule(movedTo, state.value.at) {
-                    if (previous == null) it.id == id else it.expression == previous.expression
-                }
-            }
-            ruleId = rule?.id
+            val rest = ruleId == DNS_FALLBACK_ID
+            val rule = if (rest) fallbackRule(dns) ?: throw EngineException(ErrorCode.NotFound) else reread(rules)
+            if (!rest) ruleId = rule?.id
             movedTo = null
             read = dns
             val edited = state.value.draft?.takeUnless { it == original }
@@ -216,7 +235,8 @@ internal class DnsRuleEditViewModel(
             state.update {
                 it.copy(
                     draft = edited ?: original,
-                    at = rule?.let { r -> place(rules, r) },
+                    // A fallback has no place among the statements.
+                    at = rule?.takeUnless { rest }?.let { r -> place(rules, r) },
                     upstreams = upstreams,
                     writeFailure = null,
                     readFailure = null,
@@ -230,6 +250,14 @@ internal class DnsRuleEditViewModel(
             if (code.passing && state.value.draft != null) return state.update { it.copy(writeFailure = null, readFailure = code) }
             read = null
             state.update { it.copy(draft = it.draft.takeIf { ruleId == null }, at = null, writeFailure = null, readFailure = code) }
+        }
+    }
+
+    /** The page's statement among the [rules] just read, none for a new one. */
+    private fun reread(rules: List<HonkDnsRule>): HonkDnsRule? = ruleId?.let { id ->
+        val previous = read?.let(::rule)
+        rules.reloadedRule(movedTo, state.value.at) {
+            if (previous == null) it.id == id else it.expression == previous.expression
         }
     }
 
@@ -264,14 +292,15 @@ internal class DnsRuleEditViewModel(
 }
 
 /** The statement's text: [condition] (a statement's own, or the form's match), the arrow, its action. */
-private fun dnsRuleText(draft: RvDnsRuleDraft, condition: String?): String {
-    val action = when (draft.action) {
-        RvDnsAction.Reject -> "reject"
-        RvDnsAction.AsIs -> "asis"
-        RvDnsAction.Accept -> "accept"
-        RvDnsAction.Upstream -> draft.upstream ?: throw EngineException(ErrorCode.InvalidArgument)
-    }
-    return "${condition ?: matchText(draft.match.kind, draft.match.value, DOMAIN, ADDRESS)} -> $action"
+private fun dnsRuleText(draft: RvDnsRuleDraft, condition: String?): String =
+    "${condition ?: matchText(draft.match.kind, draft.match.value, DOMAIN, ADDRESS)} -> ${dnsActionText(draft)}"
+
+/** The action as a file writes it: its word, or the server's name. */
+private fun dnsActionText(draft: RvDnsRuleDraft): String = when (draft.action) {
+    RvDnsAction.Reject -> "reject"
+    RvDnsAction.AsIs -> "asis"
+    RvDnsAction.Accept -> "accept"
+    RvDnsAction.Upstream -> draft.upstream ?: throw EngineException(ErrorCode.InvalidArgument)
 }
 
 /** A DNS rule's page in the app; it leaves ([onBack]) once a write landed, and a statement's line opens its file. */
@@ -311,6 +340,7 @@ internal fun DnsRuleEditRoute(api: NativeApi, query: Boolean, ruleId: String?, o
         } ?: ui.readFailure?.let { readBanner(it, viewModel::retry) },
         list = list,
         busy = ui.writing,
+        fallback = ruleId == DNS_FALLBACK_ID,
     )
 }
 

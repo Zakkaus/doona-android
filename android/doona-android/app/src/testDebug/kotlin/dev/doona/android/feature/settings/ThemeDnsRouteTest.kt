@@ -162,6 +162,28 @@ class ThemeDnsRouteTest {
         assertEquals(1, honk.calls.count { it.method == "PUT" })
     }
 
+    /** 其餘查詢 opens its page: its action alone, nothing to match and nothing to delete. */
+    @Test
+    fun theFallbackRowOpensItsActionAlone() {
+        val honk = honk()
+        var opened by mutableStateOf<Pair<Boolean, String>?>(null)
+        compose.rvContent(dark = false) {
+            val page = opened
+            if (page == null) {
+                DnsRulesRoute(honk, onBack = {}, onOpen = { query, id -> opened = query to id })
+            } else {
+                DnsRuleEditRoute(honk, page.first, page.second, onBack = {}, onOpenSource = { _, _ -> })
+            }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("其餘查詢").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("其餘查詢").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(APPLY).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(true to DNS_FALLBACK_ID, opened)
+        compose.onAllNodesWithText("其餘查詢").onFirst().assertExists()
+        compose.onNodeWithText("動作").assertExists()
+        for (absent in listOf("依據", "啟用", "刪除規則", "位置")) compose.onNodeWithText(absent).assertDoesNotExist()
+    }
+
     /** A flat table's rule offers no change; a tap opens its line. */
     @Test
     fun aFlatTablesRulesOnlyOpenTheirSource() {
