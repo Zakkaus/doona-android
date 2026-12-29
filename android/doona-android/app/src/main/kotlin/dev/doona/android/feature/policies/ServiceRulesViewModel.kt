@@ -44,8 +44,8 @@ internal data class ServiceRulesUiState(
 /**
  * 新增服務規則 on honk's native API: its groups, nodes, providers and rules, read once on [io]; the ticks are the page's.
  * 加入並套用 ([apply]) writes a rule `domain(geosite:<code>) -> <main group>` for each ticked service, in the page's
- * order, on lines before the fallback in the file honk names (owner, q-service-rules 2026-11-26); [done] once honk
- * took it.
+ * order, on lines before the fallback in the file honk names (owner, q-service-rules 2026-11-26), and Telegram's
+ * `dip(geoip:telegram)` after its own; [done] once honk took it.
  */
 internal class ServiceRulesViewModel(
     private val api: NativeApi,
@@ -105,7 +105,7 @@ internal class ServiceRulesViewModel(
                 withContext(io) {
                     val config = NativeConfig(api).config()
                     if (config.generationId != read.rules.generationId) throw EngineException(ErrorCode.Busy)
-                    val (source, text) = insertStatements(config, read.rules.fallbackPlace, codes.map { "domain(geosite:$it) -> $main" }, "routing")
+                    val (source, text) = insertStatements(config, read.rules.fallbackPlace, codes.flatMap(::serviceConditions).map { "$it -> $main" }, "routing")
                     NativeConfig(api).replace(source, text)
                 }
                 state.update { it.copy(done = true) }
@@ -125,3 +125,7 @@ internal class ServiceRulesViewModel(
         }
     }
 }
+
+/** Telegram's app also connects to bare addresses, which no GeoSite rule matches; web and the templates write both rules. */
+private fun serviceConditions(code: String): List<String> =
+    listOfNotNull("domain(geosite:$code)", "dip(geoip:$code)".takeIf { code == "telegram" })

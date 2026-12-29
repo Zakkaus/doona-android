@@ -56,7 +56,7 @@ class ServiceRulesViewModelTest {
     }
 
     @Test
-    fun `加入並套用 writes a GeoSite rule to the main group for each ticked service, before the fallback`() = runTest {
+    fun `加入並套用 writes a GeoSite rule to the main group for each ticked service, Telegram's addresses too, before the fallback`() = runTest {
         val io = UnconfinedTestDispatcher(testScheduler)
         Dispatchers.setMain(io)
         val honk = PolicyHonkFixtures.handWritten().apply {
@@ -68,13 +68,17 @@ class ServiceRulesViewModelTest {
         val vm = ServiceRulesViewModel(honk, io = io)
         vm.toggle("steam")
         vm.toggle("youtube")
+        vm.toggle("telegram")
         vm.apply()
         advanceUntilIdle()
         assertTrue(vm.uiState.value.done)
         val written = content(checkNotNull(honk.calls.single { it.method == "PUT" }.body))
         assertEquals(before.take(67), written.take(67))
-        assertEquals("    domain(geosite:steam) -> Proxy", written[67])
-        assertEquals(before.drop(67), written.drop(68))
+        assertEquals(
+            listOf("    domain(geosite:steam) -> Proxy", "    domain(geosite:telegram) -> Proxy", "    dip(geoip:telegram) -> Proxy"),
+            written.subList(67, 70),
+        )
+        assertEquals(before.drop(67), written.drop(70))
     }
 
     private fun content(json: String): List<String> {
