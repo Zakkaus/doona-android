@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -158,7 +159,7 @@ private fun HeroLines(ticking: State<RvActivityState>, mode: RvRouteMode?) {
  * the action takes no tap.
  */
 @Composable
-internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> Unit, onConnect: () -> Unit, routes: RvActivityRoutes, pickMode: ((Mode) -> Unit)?) {
+internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> Unit, onConnect: () -> Unit, routes: RvActivityRoutes, pickMode: ((Mode) -> Unit)?, modeAsked: MutableState<Boolean> = remember { mutableStateOf(false) }) {
     var asking by remember { mutableStateOf(false) }
     val on = state.status is Status.Running || state.status.busy || state.status.trafficHeld
     val labels = listOf(
@@ -183,7 +184,7 @@ internal fun HeroActions(state: RvActivityState, onAction: (ActivityAction) -> U
             }
             // A disconnect under way takes no second one: the tap would only start it again.
             RvAction(R.drawable.rv_sym_power, labels[0], toggle, Modifier.weight(1f), busy = state.status.busy, labelStyle = style, enabled = state.status != Status.Stopping)
-            ModeAction(state.mode, pickMode, labels[1], style, Modifier.weight(1f))
+            ModeAction(state.mode, pickMode, modeAsked, labels[1], style, Modifier.weight(1f))
         }
         val second: @Composable RowScope.() -> Unit = {
             RvAction(R.drawable.rv_sym_speed, labels[2], routes.test, Modifier.weight(1f), busy = state.testing, labelStyle = style, enabled = !state.testing, description = testName)
@@ -229,10 +230,10 @@ private fun ConnectBareSheet(visible: Boolean, close: () -> Unit, addNode: () ->
 /**
  * 出站模式: a tap opens a menu of 規則, 全域 and 直連, the [current] one checked; picking any gives it to [pick], the checked
  * one too, as the mode honk runs need not be the saved one. Disabled with no [pick]. A pick ticks as a segment does; a
- * failed switch rejects (ActivityRoute's RvRejectHaptic).
+ * failed switch rejects (ActivityRoute's RvRejectHaptic). The menu opens too when a notice has [asked] for it.
  */
 @Composable
-private fun ModeAction(current: RvRouteMode?, pick: ((Mode) -> Unit)?, label: String, style: TextStyle, modifier: Modifier) {
+private fun ModeAction(current: RvRouteMode?, pick: ((Mode) -> Unit)?, asked: MutableState<Boolean>, label: String, style: TextStyle, modifier: Modifier) {
     val haptic = LocalHapticFeedback.current
     val items = if (pick == null) {
         emptyList()
@@ -247,6 +248,10 @@ private fun ModeAction(current: RvRouteMode?, pick: ((Mode) -> Unit)?, label: St
     }
     val name = stringResource(R.string.act_mode)
     RvMenuAnchor(items, modifier) { open, _ ->
+        LaunchedEffect(asked.value) {
+            if (asked.value) open?.invoke()
+            asked.value = false
+        }
         RvAction(R.drawable.rv_sym_directions, label, open ?: {}, Modifier.fillMaxWidth(), labelStyle = style, enabled = open != null, description = name)
     }
 }

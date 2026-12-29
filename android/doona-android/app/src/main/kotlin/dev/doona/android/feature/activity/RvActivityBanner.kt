@@ -23,7 +23,8 @@ internal fun latencyHint(state: RvActivityState): Int? = when {
 /**
  * The notice's banner, with one action ([onAction]): 重新測試, 重新連線, 網路設定 or 匯出報告; none with no subscription,
  * where 活動 shows the empty state instead. A failed start is titled 連線失敗, the reason the notification's
- * (`vpn_failure_*`), and its action what can mend it: 重試, 調整清單, 檢查更新 or 新增訂閱. A refusal's action is the way
+ * (`vpn_failure_*`), and its action what can mend it: 重試, 調整清單, 檢查更新 or 新增訂閱; 出站模式 for a
+ * saved Global node that is gone, off while no mode can be picked ([actionEnabled]). A refusal's action is the way
  * back: 開啟 VPN 設定, where another app's always-on VPN is turned off (the page's own connect button asks for the
  * consent again), and 開啟設定, the app's notification settings. A VPN the
  * system stopped leads to 背景執行. Its kind picks
@@ -32,7 +33,7 @@ internal fun latencyHint(state: RvActivityState): Int? = when {
  * now, info.
  */
 @Composable
-internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.Stopped, onAction: () -> Unit): RvNotice? {
+internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.Stopped, actionEnabled: Boolean = true, onAction: () -> Unit): RvNotice? {
     val (kind, title, reason, action) = when (notice) {
         RvActivityNotice.NoSubscription -> return null
         RvActivityNotice.NoNode -> Words(RvNoticeKind.Error, R.string.rv_latency_all_failed, R.string.rv_no_node_reason, R.string.rv_retest)
@@ -41,7 +42,7 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
         RvActivityNotice.Offline -> Words(RvNoticeKind.Warning, R.string.rv_offline, offlineReason(status), R.string.rv_network_settings)
         RvActivityNotice.CoreStopped -> Words(RvNoticeKind.Error, R.string.rv_core_stopped, R.string.rv_core_stopped_reason, R.string.rv_reconnect)
         RvActivityNotice.Crash -> Words(RvNoticeKind.Info, R.string.rv_crash, R.string.rv_crash_reason, R.string.rv_crash_export)
-        RvActivityNotice.StartFailed -> started(startReason(status), R.string.rv_retry)
+        RvActivityNotice.StartFailed -> started(startReason(status), startAction(status))
         RvActivityNotice.StartNoApps -> started(R.string.vpn_failure_no_allowed_apps, R.string.rv_edit_app_list)
         RvActivityNotice.StartIncompatible -> started(R.string.vpn_failure_incompatible_core, R.string.rv_settings_check_update)
         RvActivityNotice.StartNoNodes -> started(R.string.first_no_nodes, R.string.rv_add_subscription)
@@ -51,8 +52,13 @@ internal fun rvActivityBanner(notice: RvActivityNotice, status: Status = Status.
     }
     val whole = wholeReason(status, exitCause(notice, status), reason)
     val detail = whole ?: reason?.let { stringResource(it) }
-    return RvNotice(kind, stringResource(title), detail, stringResource(action), onAction, reasonMaxLines = Int.MAX_VALUE.takeIf { whole != null })
+    return RvNotice(kind, stringResource(title), detail, stringResource(action), onAction, reasonMaxLines = Int.MAX_VALUE.takeIf { whole != null }, actionEnabled = actionEnabled)
 }
+
+/** Connecting again keeps the saved Global node, so one that is gone takes a new mode. */
+@StringRes
+internal fun startAction(status: Status): Int =
+    if ((status as? Status.Failed)?.reason == FailureReason.SavedNodeGone) R.string.act_mode else R.string.rv_retry
 
 /** The reason never to cut: the [cause], and while another start is coming on its own, the [cause] or [reason] saying so too. */
 @Composable

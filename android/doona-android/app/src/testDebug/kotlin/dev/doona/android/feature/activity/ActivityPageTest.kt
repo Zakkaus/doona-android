@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -159,6 +160,24 @@ class ActivityPageTest {
         compose.waitForIdle()
         compose.onNodeWithText(rvText(R.string.rv_retry)).performClick()
         assertEquals(1, connects)
+    }
+
+    /** Connecting again would not replace the saved choice, so the notice asks for a mode, the checked one too. */
+    @Test
+    fun aGoneSavedNodesNoticeOpensTheModeMenuInRetrysPlace() {
+        val honk = ActivityHonkFixtures.sample().apply { on("PUT", HonkFixtures.MODE_PATH, 200, HonkFixtures.body("runtime-mode/rule")) }
+        val engine = rvSampleEngine().apply { status.value = Status.Failed(FailureReason.SavedNodeGone) }
+        val model = model(engine, honk)
+        compose.rvContent(dark = false) { ActivityPage(model, crash = null, onConnect = { connects++ }, routes = activityTestRoutes(opened)) }
+        compose.onNodeWithText(rvText(R.string.vpn_failure_saved_node_gone)).assertExists()
+        compose.onNodeWithText(rvText(R.string.rv_retry)).assertDoesNotExist()
+        // The round action has the same words and stands above the notice.
+        compose.onAllNodes(hasText(rvText(R.string.act_mode)) and hasClickAction() and !hasText(rvText(R.string.rv_mode_rule))).assertCountEquals(2).onLast().performClick()
+        compose.onNode(hasTestTag(RvRowPart.MENU_ROW) and hasText(rvText(R.string.rv_mode_rule))).performClick()
+        compose.waitForIdle()
+        assertEquals("""{"mode":"rule","target":null}""", honk.calls.last { it.method == "PUT" }.body)
+        assertEquals(0, connects)
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test

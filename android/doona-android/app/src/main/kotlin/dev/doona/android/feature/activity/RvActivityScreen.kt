@@ -13,9 +13,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -85,6 +87,7 @@ internal fun RvActivityScreen(
     cards: RvActivityCards,
     pickMode: ((Mode) -> Unit)? = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { state.mode != null },
     switching: Boolean = false,
+    modeAsked: MutableState<Boolean> = remember { mutableStateOf(false) },
 ) {
     val mode = state.mode
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -113,12 +116,12 @@ internal fun RvActivityScreen(
                     Header(steady, ticking, mode, pulseRests, insets, loading, cards.node) {
                         // In a short window the round actions come first, so 連線 is on the first screen.
                         if (short) {
-                            HeroActions(steady, onAction, onConnect, routes, pickMode)
+                            HeroActions(steady, onAction, onConnect, routes, pickMode, modeAsked)
                             Spacer(Modifier.height(RvSpace.controlGap))
                             NodesPill(steady, cards.node, pull, routes.nodes)
                         } else {
                             NodesPill(steady, cards.node, pull, routes.nodes)
-                            HeroActions(steady, onAction, onConnect, routes, pickMode)
+                            HeroActions(steady, onAction, onConnect, routes, pickMode, modeAsked)
                             Spacer(Modifier.height(RvSpace.controlGap))
                         }
                     }

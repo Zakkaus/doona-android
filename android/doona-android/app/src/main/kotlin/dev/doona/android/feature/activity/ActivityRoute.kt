@@ -150,6 +150,10 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
     val readError = ui.readError
     val failure = ui.failure
     val untested = hint
+    val pickMode = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { writable && switchingTo == null && ui.state.mode != null }
+    // Whether the notice has asked for 出站模式's menu.
+    val modeAsked = remember { mutableStateOf(false) }
+    val askMode = { modeAsked.value = true }.takeIf { pickMode != null }
     val banner = when {
         untested != null -> rvLatencyHintBanner(untested) { hint = null }
 
@@ -157,7 +161,7 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         failure != null -> rvActivityFailureBanner(failure) { onAction(ActivityAction.Retry) }
 
         ui.notice != null && (ui.notice == RvActivityNotice.Crash || ui.noticeStatus == status) ->
-            rvActivityBanner(ui.notice, status, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
+            noticeBanner(ui.notice, status, askMode, remedy(ui.notice.remedy, routes, onConnect, onAction, crash))
 
         readError != null -> RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_failed_read_profile), stringResource(readError.readMessageRes()), stringResource(R.string.rv_retry), viewModel::load)
 
@@ -173,15 +177,23 @@ internal fun ActivityPage(viewModel: ActivityViewModel, crash: ActivityCrashOffe
         pull = pull,
         banner = banner,
         captureBanner = (status as? Status.Failed)?.takeIf { it.trafficHeld }?.let { held ->
-            rvActivityBanner(RvActivityNotice.StartFailed, held) { viewModel.retryHeld(held) }
+            noticeBanner(RvActivityNotice.StartFailed, held, askMode) { viewModel.retryHeld(held) }
         },
         noSubscription = if (ui.hasSubscriptions) null else routes.addSubscription,
         loading = ui.loading,
         rules = ui.rules,
         cards = ui.cards,
-        pickMode = { picked: Mode -> onAction(ActivityAction.SetMode(picked)) }.takeIf { writable && switchingTo == null && ui.state.mode != null },
+        pickMode = pickMode,
         switching = switchingTo != null,
+        modeAsked = modeAsked,
     )
+}
+
+/** The notice's banner, its action [mend]; for a saved Global node that is gone [askMode], null while no mode can be picked. */
+@Composable
+private fun noticeBanner(notice: RvActivityNotice, status: Status, askMode: (() -> Unit)?, mend: () -> Unit): RvNotice? {
+    val picks = notice == RvActivityNotice.StartFailed && startAction(status) == R.string.act_mode
+    return rvActivityBanner(notice, status, actionEnabled = !picks || askMode != null, onAction = if (picks) askMode ?: {} else mend)
 }
 
 private fun pageRoutes(routes: ActivityRoutes, modeWritable: Boolean, test: () -> Unit) = RvActivityRoutes(
