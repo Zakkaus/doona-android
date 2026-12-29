@@ -42,6 +42,21 @@ class LogLevelControllerTest {
     }
 
     @Test
+    fun `a refresh after the override is gone ends the Debug capture, though the configuration logs at Debug`() = runTest {
+        for (configured in listOf(RvLogLevel.Info, RvLogLevel.Debug)) {
+            val engine = Honk()
+            val levels = levels(engine)
+            levels.set(RvLogLevel.Debug).getOrThrow()
+            levels.refresh().join()
+            assertEquals(3_600_000L, levels.remainingMs())
+            engine.activate(configured)
+            levels.refresh().join()
+            assertEquals(configured, levels.level.value)
+            assertNull(levels.debugDeadlineMs.value)
+        }
+    }
+
+    @Test
     fun `a failed reset records its code and retries once`() = runTest {
         for (refusals in 1..2) {
             AppEvents.clear()
@@ -134,14 +149,22 @@ class LogLevelControllerTest {
     private class Honk(private val refuses: (RvLogLevel) -> Boolean = { false }) : HonkLogLevel {
         var level = RvLogLevel.Info
         private var version = 0
+        private var standing: String? = null
 
         override suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?> {
             if (refuses(level)) return Result.failure(EngineException(ErrorCode.Busy))
-            if (ifMatch != null && ifMatch != version.toString()) return Result.failure(EngineException(ErrorCode.Conflict))
+            if (ifMatch != null && ifMatch != standing) return Result.failure(EngineException(ErrorCode.Conflict))
             this.level = level
-            return Result.success((++version).toString())
+            standing = (++version).toString()
+            return Result.success(standing)
         }
 
-        override suspend fun level(): Result<RvLogLevel> = Result.success(level)
+        override suspend fun level(): Result<Pair<RvLogLevel, String?>> = Result.success(level to standing)
+
+        /** An activated configuration: its own level, and no override. */
+        fun activate(configured: RvLogLevel) {
+            level = configured
+            standing = null
+        }
     }
 }

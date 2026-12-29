@@ -3,8 +3,10 @@ package dev.doona.android.feature.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.designsystem.rv.RvMotion
 import dev.doona.android.feature.policies.RvNativeRuleAt
@@ -88,6 +90,22 @@ class DnsRulesMotionTest {
         assertEquals("until they have gone", listed - 1, compose.rvCount(SERVERS))
     }
 
+    @Test
+    fun anUpstreamActionWithNoServerHoldsApplyBack() {
+        val draft = RvNativeSample.dnsQuery.copy(action = RvDnsAction.Upstream, upstream = null)
+        compose.rvContent(dark = false) { RvDnsRuleEditPage(draft, {}, emptyList(), RvNativeRuleAt(0, 0), {}, {}, {}) }
+        compose.onNodeWithText(NO_SERVER).assertExists()
+        compose.onNodeWithText(APPLY).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aServerThatIsGoneAsksForAChoiceAndHoldsApplyBack() {
+        val draft = RvNativeSample.dnsQuery.copy(upstream = "gone")
+        compose.rvContent(dark = false) { RvDnsRuleEditPage(draft, {}, RvNativeSample.upstreams, RvNativeRuleAt(0, 0), {}, {}, {}) }
+        compose.onNodeWithText("請先選擇 DNS 伺服器").assertExists()
+        compose.onNodeWithText(APPLY).assertIsNotEnabled()
+    }
+
     private fun titleId(title: String) = compose.onAllNodesWithText(title)[0].fetchSemanticsNode().id
 
     private companion object {
@@ -96,5 +114,7 @@ class DnsRulesMotionTest {
         const val QUERY_TITLE = "編輯 DNS 查詢規則"
         const val ACTION = "動作"
         const val SERVERS = "DNS 伺服器"
+        const val APPLY = "套用"
+        const val NO_SERVER = "沒有可指定的 DNS 伺服器。請到 DNS 伺服器新增。"
     }
 }

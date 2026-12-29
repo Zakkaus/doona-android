@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.doona.android.R
+import dev.doona.android.data.settings.LogLevelController
+import dev.doona.android.data.settings.NativeLogLevel
 import dev.doona.android.designsystem.rv.RvTheme
 import dev.doona.android.designsystem.rv.rvSystemScheme
 import dev.doona.android.engine.Status
@@ -15,12 +17,14 @@ import dev.doona.android.feature.localnetwork.LocalNetworkAccess
 import dev.doona.android.feature.settings.RvLogLevel
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.NativeApi
+import dev.doona.android.honk.NativeSettings
 import dev.doona.android.honk.NativeStream
 import dev.doona.android.honk.NativeStreamItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 
 /** 流量記錄 and 日誌檢視 with nothing to show say so when honk's recorder is off, not merely inactive. */
@@ -85,12 +90,41 @@ class DiagUnrecordedTest {
         assertEquals(0, shown(R.string.rv_diag_logs_unrecorded))
     }
 
-    private fun logs(mode: String): FakeHonk {
+    /** An activated configuration may have changed the level behind the app. */
+    @Test
+    fun logsReadTheLevelOnEntryAndFollowIt() {
+        val level = MutableStateFlow(RvLogLevel.Info)
+        val paths = CopyOnWriteArrayList<String>()
+        logs("auto", level, paths) { level.value = RvLogLevel.Debug }
+        compose.waitUntil(TIMEOUT_MS) { "/api/v1/logs?level=debug" in paths }
+    }
+
+    /** `trace` has no name on the level page, and 日誌檢視 still asks honk for its records. */
+    @Test
+    fun logsAtTraceAskForTrace() {
+        val engine = FakeHonk().apply { on("GET", "/api/v1/runtime/settings", 200, """{"log":{"level":"trace","level_version":null}}""") }
+        val levels = LogLevelController(NativeLogLevel(NativeSettings(engine), Dispatchers.Unconfined), scope) { 0 }
+        val paths = CopyOnWriteArrayList<String>()
+        logs("auto", levels.level, paths, levels.traced) { levels.refresh() }
+        compose.waitUntil(TIMEOUT_MS) { "/api/v1/logs?level=trace" in paths }
+    }
+
+    private fun logs(
+        mode: String,
+        level: StateFlow<RvLogLevel> = MutableStateFlow(RvLogLevel.Info),
+        paths: MutableList<String> = mutableListOf(),
+        traced: StateFlow<Boolean> = MutableStateFlow(false),
+        refresh: () -> Unit = {},
+    ): FakeHonk {
         val honk = honk(mode)
         // A log stream honk accepts and sends nothing on.
         val api = object : NativeApi by honk {
             override fun stream(path: String, lastEventId: String?): NativeStream = object : NativeStream {
                 private val closed = CountDownLatch(1)
+
+                init {
+                    paths += path
+                }
 
                 override fun next(): NativeStreamItem? {
                     closed.await()
@@ -100,7 +134,7 @@ class DiagUnrecordedTest {
                 override fun close() = closed.countDown()
             }
         }
-        val streams = DiagStreams(api, scope, MutableStateFlow(RvLogLevel.Info), MutableStateFlow<Status>(Status.Running(0)), LocalNetworkAccess { true }, flowOf(null))
+        val streams = DiagStreams(api, scope, level, MutableStateFlow<Status>(Status.Running(0)), LocalNetworkAccess { true }, flowOf(null), refresh, traced)
         show { LogsRoute(api, streams, nav, onBack = {}) }
         return honk
     }

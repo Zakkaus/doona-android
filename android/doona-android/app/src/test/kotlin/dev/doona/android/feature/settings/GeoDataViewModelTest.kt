@@ -1,8 +1,10 @@
 package dev.doona.android.feature.settings
 
+import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.engine.ErrorCode
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
+import dev.doona.android.feature.model.RvGeoData
 import dev.doona.android.feature.model.RvGeoKind
 import dev.doona.android.feature.model.RvGeoOrigin
 import dev.doona.android.feature.model.RvGeoUpdate
@@ -28,7 +30,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
+import java.util.TimeZone
 
 private const val SETTINGS = "/api/v1/runtime/settings"
 private const val MIRROR = "https://mirror.example/geoip.dat"
@@ -381,5 +386,29 @@ class GeoDataViewModelTest {
         assertEquals(GeoUrlProblem.TooLong, geoUrlProblem("https://b.example/" + "a".repeat(GEO_URL_MAX_CHARS), listed, 4))
         assertEquals(GeoUrlProblem.Duplicate, geoUrlProblem("https://a.example/geoip.dat", listed, 4))
         assertEquals(GeoUrlProblem.Full, geoUrlProblem("https://b.example/g.dat", listOf("https://1.example/", "https://2.example/"), 2))
+    }
+
+    @Test
+    fun `the row's date is honk's, else the APK's copy, and no date when neither is one`() {
+        val day = LocalDate.of(2026, 11, 23)
+        assertEquals(RvGeoData(day, connected = false), rvGeoData(null, "2026-11-23"))
+        assertEquals(RvGeoData(day), rvGeoData(RvGeoData(null), "2026-11-23"))
+        assertEquals(RvGeoData(LocalDate.of(2026, 8, 14), RvGeoUpdate.Updated), rvGeoData(RvGeoData(LocalDate.of(2026, 8, 14), RvGeoUpdate.Updated), "2026-11-23"))
+        assertNull(rvGeoData(null, "20261123").date)
+        assertNull(rvGeoData(RvGeoData(null), "").date)
+    }
+
+    @Test
+    fun `the APK's day reads the same at UTC+14 and UTC-12`() {
+        val zone = TimeZone.getDefault()
+        try {
+            for (id in listOf("Pacific/Kiritimati", "Etc/GMT+12", "UTC")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(id))
+                val date = checkNotNull(rvGeoData(null, "2026-11-23").date)
+                assertEquals(id, "11/23/26", RvFormat(Locale.US).date(date))
+            }
+        } finally {
+            TimeZone.setDefault(zone)
+        }
     }
 }

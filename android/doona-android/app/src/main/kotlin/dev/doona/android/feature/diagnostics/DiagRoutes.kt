@@ -105,8 +105,13 @@ internal fun DiagPageRoute(api: NativeApi, page: RvDiagPageKind, nav: DiagNav, o
 internal fun LogsRoute(api: NativeApi, streams: DiagStreams, nav: DiagNav, onBack: () -> Unit) {
     val (records, banner) = diagStream(streams.logs)
     val level by streams.logLevel.collectAsStateWithLifecycle()
+    val traced by streams.traced.collectAsStateWithLifecycle()
     val recorder by diagRead { runCatching { api.logsOff() }.getOrDefault(false) }.uiState.collectAsStateWithLifecycle()
-    RvLogsScreen(records, onBack, nav.onRecording, banner, level.asRvLevel(), unrecorded = recorder.value == true)
+    LifecycleStartEffect(streams) {
+        streams.refreshLevel()
+        onStopOrDispose {}
+    }
+    RvLogsScreen(records, onBack, nav.onRecording, banner, if (traced) RvLevel.Trace else level.asRvLevel(), unrecorded = recorder.value == true)
 }
 
 /**

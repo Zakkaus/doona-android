@@ -11,9 +11,11 @@ import dev.doona.android.feature.errorCode
 import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.feature.passing
 import dev.doona.android.feature.policies.HonkUpstream
+import dev.doona.android.feature.policies.fallbackBuiltIn
 import dev.doona.android.feature.policies.readDns
 import dev.doona.android.feature.policies.upstreamReaddressed
 import dev.doona.android.feature.policies.upstreamRenamed
+import dev.doona.android.honk.HonkDnsRules
 import dev.doona.android.honk.NativeApi
 import dev.doona.android.honk.NativeConfig
 import dev.doona.android.honk.NativeRouting
@@ -39,8 +41,13 @@ internal data class DnsUiState(
     val presetFailure: Pair<RvDnsUpstream, ErrorCode>? = null,
     val pending: RvDnsUpstream? = null,
     val savingCustom: Boolean = false,
+    /** The fallback goes to honk's built-in server, which no file declares: the page says why its picker is off. */
+    val builtIn: Boolean = false,
 ) {
     val writable: HonkUpstream? get() = upstream?.takeIf { it.source.writable }
+
+    /** A preset's write or 自訂's: one at a time. */
+    val saving: Boolean get() = pending != null || savingCustom
 }
 
 /**
@@ -57,7 +64,7 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     fun refresh() = viewModelScope.launch { reload() }
 
     fun select(preset: RvDnsUpstream) {
-        val upstream = state.value?.takeIf { it.pending == null }?.writable ?: return
+        val upstream = state.value?.takeUnless { it.saving }?.writable ?: return
         state.update { it?.copy(presetFailure = null, pending = preset) }
         viewModelScope.launch {
             try {
@@ -76,23 +83,24 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
 
     /** Opens 自訂 on the server honk asks now, as typed: a plain one without the default port or IPv6's brackets. */
     fun openCustom() = state.update { current ->
-        current?.writable?.let { current.copy(customOpen = true, customText = typed(it.address), customError = null) } ?: current
+        current?.takeUnless { it.saving }?.writable?.let { current.copy(customOpen = true, customText = typed(it.address), customError = null) } ?: current
     }
 
     fun editCustom(text: String) = state.update { it?.copy(customText = text, customError = null) }
 
-    fun dismissCustom() = state.update { it?.copy(customOpen = false) }
+    /** Ignored while 自訂 saves: the sheet stays until its own result. */
+    fun dismissCustom() = state.update { it?.copy(customOpen = it.savingCustom) }
 
     fun saveCustom() {
-        val current = state.value?.takeUnless { it.savingCustom } ?: return
+        val current = state.value?.takeUnless { it.saving } ?: return
         val upstream = current.writable ?: return
         val typed = current.customText
         state.update { it?.copy(savingCustom = true, customError = null) }
         viewModelScope.launch {
             try {
                 save(upstream, honkAddress(typed.trim()) ?: throw EngineException(ErrorCode.InvalidArgument))
-                state.update { it?.copy(customOpen = false, presetFailure = null) }
                 reload(written = true)
+                state.update { it?.copy(customOpen = false, savingCustom = false, presetFailure = null) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -106,13 +114,13 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
     }
 
     /**
-     * Writes [address] as the fallback's server; a preset's [name] renames it, kept when another file's rules name it or
-     * something but the request and response rules can.
+     * Writes [address] as the fallback's server; a preset's [name] renames it, kept when another file's rules name it,
+     * something but the request and response rules can, or an unwritten request fallback does.
      */
     private suspend fun save(upstream: HonkUpstream, address: String, name: String? = null) {
         withContext(io) {
             val config = NativeConfig(api)
-            val text = name?.takeUnless { NativeRouting(api).dnsRules().namesElsewhere }?.let {
+            val text = name?.takeUnless { NativeRouting(api).dnsRules().keeps(upstream.name) }?.let {
                 val current = async { config.config() }
                 val names = NativeRouting(api).dnsUpstreams().upstreams.mapTo(HashSet()) { server -> server.name }
                 upstreamRenamed(current.await(), names, upstream, it, address)
@@ -121,20 +129,27 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
         }
     }
 
+    /** Whether the server [name] stays so named: an unwritten request fallback goes to `default` by name. */
+    private fun HonkDnsRules.keeps(name: String) = namesElsewhere || request.any { it.isFallback && it.source == null && it.upstream == name }
+
     /** A read that fails for a passing reason keeps the server shown, unless its file was just [written]. */
     private suspend fun reload(written: Boolean = false) {
         try {
-            val upstream = withContext(io) { readDns(api) }
+            val (upstream, builtIn) = withContext(io) { readDns(api).let { it to (it == null && fallbackBuiltIn(api)) } }
             state.update { last ->
-                if (last != null && upstream?.source?.writable == true) last.copy(upstream = upstream, readFailure = null, presetFailure = null) else DnsUiState(upstream)
+                if (last != null && upstream?.source?.writable == true) last.copy(upstream = upstream, readFailure = null, presetFailure = null, builtIn = false) else DnsUiState(upstream, builtIn = builtIn).keeping(last)
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
             val code = e.errorCode()
-            state.update { last -> last?.takeIf { code.passing && !written }?.copy(readFailure = code) ?: DnsUiState(null, readFailure = code) }
+            state.update { last -> last?.takeIf { code.passing && !written }?.copy(readFailure = code) ?: DnsUiState(null, readFailure = code).keeping(last) }
         }
     }
+
+    /** This state with [last]'s open 自訂 sheet and its draft: only 取消 or a write's own result closes it. */
+    private fun DnsUiState.keeping(last: DnsUiState?) =
+        if (last?.customOpen == true) copy(customOpen = true, customText = last.customText, customError = last.customError, savingCustom = last.savingCustom) else this
 
     companion object {
         private const val DNS_PORT = 53
@@ -190,10 +205,14 @@ internal class DnsViewModel(private val api: NativeApi, private val io: Coroutin
             return hex.all(HEX_GROUP::matches) && if (halves.size == 2) width <= 7 else width == 8
         }
 
-        /** An address as the user types it: a plain DNS one without its scheme, default port or IPv6's brackets. */
+        /**
+         * An address as the user types it: a plain DNS one without its scheme, default port or IPv6's brackets, where
+         * [honkAddress] reads that back as the same server (a host name it does not).
+         */
         internal fun typed(address: String): String {
             if (!address.startsWith("udp://")) return address
-            return address.removePrefix("udp://").removeSuffix(":$DNS_PORT").removeSurrounding("[", "]")
+            val short = address.removePrefix("udp://").removeSuffix(":$DNS_PORT").removeSurrounding("[", "]")
+            return short.takeIf { honkAddress(it)?.removeSuffix(":$DNS_PORT") == address.removeSuffix(":$DNS_PORT") } ?: address
         }
 
         fun factory(api: NativeApi): ViewModelProvider.Factory = viewModelFactory {

@@ -36,6 +36,8 @@ class DnsRulesViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun DnsRulesViewModel.key(index: Int): String = checkNotNull(uiState.value.lists?.query?.get(index)?.key)
+
     @Test
     fun `each list is honk's in order, its fallback last`() = runTest {
         val vm = DnsRulesViewModel(honk, io)
@@ -44,7 +46,21 @@ class DnsRulesViewModelTest {
             RvDnsRow("qname(geosite:cn)", RvDnsAction.Upstream, "alidns"),
             RvDnsRow(null, RvDnsAction.Upstream, "cloudflare"),
         )
-        assertEquals(RvDnsLists(query, listOf(RvDnsRow(null, RvDnsAction.Accept))), vm.uiState.value.lists)
+        val lists = checkNotNull(vm.uiState.value.lists)
+        assertEquals(RvDnsLists(query, listOf(RvDnsRow(null, RvDnsAction.Accept))), lists.copy(query = lists.query.map { it.copy(key = null) }, response = lists.response.map { it.copy(key = null) }))
+    }
+
+    @Test
+    fun `a removal asked of an older read removes nothing`() = runTest {
+        val vm = DnsRulesViewModel(honk, io)
+        val asked = vm.key(1)
+        honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("generation-42", "generation-43"))
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("generation-42", "generation-43"))
+        vm.retry()
+        advanceUntilIdle()
+        vm.remove(asked)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), honk.calls.filter { it.method == "PUT" }.map { it.path })
     }
 
     @Test
@@ -68,7 +84,7 @@ class DnsRulesViewModelTest {
     @Test
     fun `a removal deletes the statement's line, and a file changed since is busy`() = runTest {
         val vm = DnsRulesViewModel(honk, io)
-        vm.remove("Query:1")
+        vm.remove(vm.key(1))
         advanceUntilIdle()
         val text = Json.parseToJsonElement(checkNotNull(honk.calls.single { it.method == "PUT" }.body)).jsonObject.getValue("content").jsonPrimitive.content
         val sources = Json.parseToJsonElement(HonkFixtures.body("config/rv-sample")).jsonObject.getValue("sources").jsonArray
@@ -78,7 +94,7 @@ class DnsRulesViewModelTest {
         honk.on("GET", "/api/v1/dns/rules", 200, HonkFixtures.body("dns-rules/rv-sample").replace("\"content_sha256\": \"4", "\"content_sha256\": \"5"))
         vm.retry()
         advanceUntilIdle()
-        vm.remove("Query:1")
+        vm.remove(vm.key(1))
         advanceUntilIdle()
         assertEquals(ErrorCode.Busy, vm.uiState.value.removeFailure?.second)
     }
@@ -88,7 +104,7 @@ class DnsRulesViewModelTest {
         val path = "/api/v1/config/sources/source-main"
         val vm = DnsRulesViewModel(honk, io)
         honk.on("PUT", path, 503, HonkFixtures.body("errors/snapshot-unavailable"))
-        vm.remove("Query:1")
+        vm.remove(vm.key(1))
         advanceUntilIdle()
         val refused = honk.calls.single { it.method == "PUT" }.body
         honk.calls.clear()

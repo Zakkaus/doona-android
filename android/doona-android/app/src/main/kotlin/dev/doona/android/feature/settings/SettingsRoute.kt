@@ -16,12 +16,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.RV_NO_VALUE
+import dev.doona.android.designsystem.rv.RvNotice
+import dev.doona.android.designsystem.rv.RvNoticeKind
 import dev.doona.android.designsystem.rv.RvSettingsPage
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
+import dev.doona.android.engine.InstalledApps
+import dev.doona.android.engine.Status
 import dev.doona.android.feature.RvActionHaptic
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.activity.awayLabel
+import dev.doona.android.feature.failureWords
 import dev.doona.android.feature.model.RvGeoUpdate
 import dev.doona.android.feature.model.RvLanguage
 import dev.doona.android.feature.rereads
@@ -32,8 +37,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The 設定 tab: builds the ViewModel over the [engine], [honk], the app's [store], [releases] (檢查更新) and the core's log
- * [levels] (日誌等級's row) and shows the page;
+ * The 設定 tab: builds the ViewModel over the [engine], [honk], the app's [store], [releases] (檢查更新), the core's log
+ * [levels] (日誌等級's row) and the [installedApps] (依 App's count) and shows the page;
  * [system] takes what Android does, [nav] the pages 設定 opens, and [onTab] the floating nav's tabs. [version] is the
  * app's version name, a dash when the shell has none.
  */
@@ -48,8 +53,9 @@ internal fun SettingsRoute(
     nav: SettingsNav,
     version: String,
     onTab: (Int) -> Unit,
+    installedApps: InstalledApps,
 ) {
-    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(engine, honk, store, releases, levels))
+    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(engine, honk, store, releases, levels, installedApps))
     SettingsPage(viewModel, system, nav, version, onTab)
 }
 
@@ -121,8 +127,16 @@ internal fun SettingsPage(viewModel: SettingsViewModel, system: SettingsSystem, 
         saveFailure = failedNotification?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setNotification(it) } }
             ?: failedReminders?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setReminders(it) } }
             ?: failedClose?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setCloseOnSwitch(it) } }
-            ?: failedIpv6?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setIpv6Off(it) } },
+            ?: failedIpv6?.let { changeBanner(saveFailed, ErrorCode.WriteFailed) { viewModel.setIpv6Off(it) } }
+            ?: rebuildBanner(state.rebuildFailure, viewModel::retryRebuild),
     )
+}
+
+/** The IPv6 choice is stored and the tunnel still runs without it: 依 App's words for it, and 重試. */
+@Composable
+private fun rebuildBanner(failure: Status.Failed?, onRetry: (Status.Failed) -> Unit): RvNotice? = failure?.let {
+    val reason = stringResource(failureWords(it.reason, it.code).reason)
+    RvNotice(RvNoticeKind.Error, stringResource(R.string.rv_perapp_rebuild_failed), reason, stringResource(R.string.rv_retry), { onRetry(it) })
 }
 
 /** 更新間隔 for new subscriptions, kept in the [store]; each subscription's own is set on its page. */

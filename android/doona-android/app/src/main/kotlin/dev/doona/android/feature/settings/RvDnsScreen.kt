@@ -30,6 +30,7 @@ import dev.doona.android.engine.ErrorCode
 import dev.doona.android.feature.RvRejectHaptic
 import dev.doona.android.feature.messageRes
 import dev.doona.android.feature.model.RvDnsUpstream
+import dev.doona.android.feature.readMessageRes
 import dev.doona.android.honk.NativeApi
 
 /**
@@ -54,18 +55,22 @@ internal fun RvDnsScreen(
     editable: Boolean = true,
     saving: Boolean = false,
     custom: String? = null,
+    reason: String? = null,
 ) {
     val title = stringResource(R.string.rv_settings_dns)
     RvSettingsPage(title, onBack) {
         RvBannerSlot(banner, RvSpace.none)
         RvBusySlot(saving)
-        RvSkeletonFade(loading, {}) { DnsCards(banner == null, selected, custom, editable, onSelect, onCustom, onServers, onRules) }
+        RvSkeletonFade(loading, {}) { DnsCards(banner == null, selected, custom, editable, reason, onSelect, onCustom, onServers, onRules) }
     }
 }
 
-/** The servers' card under its title ([first] under the page's header), the footer, and 設定檔's card. */
+/**
+ * The servers' card under its title ([first] under the page's header), the footer, or in its place the [reason] the
+ * picker is off, and 設定檔's card.
+ */
 @Composable
-private fun DnsCards(first: Boolean, selected: RvDnsUpstream?, custom: String?, editable: Boolean, onSelect: (RvDnsUpstream) -> Unit, onCustom: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
+private fun DnsCards(first: Boolean, selected: RvDnsUpstream?, custom: String?, editable: Boolean, reason: String?, onSelect: (RvDnsUpstream) -> Unit, onCustom: () -> Unit, onServers: () -> Unit, onRules: () -> Unit) {
     RvSettingsColumn {
         RvSettingsSection(stringResource(R.string.rv_settings_dns_server), first = first)
         RvSettingsCard {
@@ -80,7 +85,7 @@ private fun DnsCards(first: Boolean, selected: RvDnsUpstream?, custom: String?, 
                 }
             }
         }
-        RvFootnote(stringResource(R.string.rv_settings_dns_footer))
+        RvFootnote(reason ?: stringResource(R.string.rv_settings_dns_footer))
         RvSettingsSection(stringResource(R.string.rv_config_title))
         RvSettingsCard {
             RvSettingsNavRow(stringResource(R.string.rv_dns_rules_title), R.drawable.rv_sym_rule, onRules)
@@ -112,7 +117,8 @@ internal fun DnsRoute(api: NativeApi, onBack: () -> Unit, onServers: () -> Unit,
         ?: privateDnsNotice(onNetworkSettings).takeIf { privateDns && state != null }
     val address = state?.upstream?.address
     val custom = address?.takeIf { state?.pending == null && rvDnsUpstream(it) == null }?.let(DnsViewModel::typed)
-    RvDnsScreen(state?.pending ?: rvDnsUpstream(address), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null, editable = state?.writable != null && state.pending == null, saving = state?.pending != null, custom = custom)
+    val reason = if (state?.builtIn == true && state.readFailure == null) stringResource(R.string.rv_settings_dns_built_in) else null
+    RvDnsScreen(state?.pending ?: rvDnsUpstream(address), viewModel::select, onBack, onCustom = viewModel::openCustom, onServers = onServers, onRules = onRules, banner = banner, loading = state == null, editable = state?.writable != null && !state.saving, saving = state?.pending != null, custom = custom, reason = reason)
     if (state != null) RvDnsCustomSheet(state, viewModel::editCustom, viewModel::saveCustom, viewModel::dismissCustom)
 }
 
@@ -123,12 +129,21 @@ private fun privateDnsNotice(onNetworkSettings: () -> Unit) =
 
 /**
  * 自訂: a sheet titled by what it sets, one field for one server address (honk names one upstream), with a preset's as
- * its placeholder, and 儲存 and 取消. A save the core refuses keeps the sheet open with why under the field.
+ * its placeholder, and 儲存 and 取消. A save the core refuses keeps the sheet open with why under the field. With no
+ * server it can write, 儲存 is off and a line over the buttons says why.
  */
 @Composable
 internal fun RvDnsCustomSheet(state: DnsUiState, onText: (String) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
     val (title, hint, error) = dnsCustomWords(state)
-    RvInputSheet(state.customOpen, title, state.customText, onText, onSave, onDismiss, DNS_PLACEHOLDER, hint, error, KeyboardType.Uri, saving = state.savingCustom, saveEnabled = DnsViewModel.honkAddress(state.customText.trim()) != null)
+    val held = if (state.savingCustom) stringResource(R.string.rv_settings_dns_custom_saving) else null
+    val off = when {
+        state.writable != null -> null
+        state.readFailure != null -> stringResource(state.readFailure.readMessageRes())
+        state.builtIn -> stringResource(R.string.rv_settings_dns_built_in)
+        else -> stringResource(R.string.rv_settings_dns_custom_no_server)
+    }
+    val enabled = off == null && DnsViewModel.honkAddress(state.customText.trim()) != null
+    RvInputSheet(state.customOpen, title, state.customText, onText, onSave, onDismiss, DNS_PLACEHOLDER, hint, error, KeyboardType.Uri, saving = state.savingCustom, saveEnabled = enabled, heldReason = held, saveReason = off)
 }
 
 /** 自訂's title, hint and, for a typed address honk would refuse or once a save failed, why. */

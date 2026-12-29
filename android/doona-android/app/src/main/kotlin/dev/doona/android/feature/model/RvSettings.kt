@@ -107,6 +107,8 @@ internal data class RvSettingsState(
     val subscriptionReminders: Boolean = true,
     val closeOnSwitch: Boolean = true,
     val ipv6Off: Boolean = false,
+    /** The running tunnel stayed up without [ipv6Off]: the switch's second line says so. */
+    val ipv6Unapplied: Boolean = false,
     /** 更新間隔 for new subscriptions, in seconds (0: never by itself). */
     val subscriptionInterval: Int = 86_400,
     val notificationsBlocked: Boolean = false,

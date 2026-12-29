@@ -13,6 +13,9 @@ import dev.doona.android.honk.HonkSpan
 import dev.doona.android.honk.daeBlock
 import dev.doona.android.honk.daeChildren
 import dev.doona.android.honk.daeEntries
+import dev.doona.android.honk.declaredUpstreams
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -376,6 +379,14 @@ class HonkTemplatesTest {
         for ((dns, on) in listOf(ads to false, flat("qtype(aaaa) -> reject") to true)) {
             assertEquals(ErrorCode.FlatDns, assertThrows(EngineException::class.java) { adsEdit(config, dns, on) }.code)
         }
+    }
+
+    @Test
+    fun aServerDeclaredWithOutboundIsReadWithItsDetour() {
+        val text = "dns {\n    upstream {\n        google: 'udp://8.8.8.8:53' outbound: proxy\n    }\n}\n"
+        val body = """{"generation_id":"g","sources":[{"id":"main","content_sha256":"${"0".repeat(64)}","content":${JsonPrimitive(text)}}]}"""
+        val server = honkUpstreams(config(text), Json.decodeFromString(HonkDnsUpstreams.serializer(), declaredUpstreams(body))).single()
+        assertEquals("udp://8.8.8.8:53" to "proxy", server.address to server.via)
     }
 
     private fun config(text: String) = HonkConfig(listOf(source("main", text)), "g")

@@ -29,8 +29,8 @@ internal suspend fun readDns(api: NativeApi, config: HonkConfig = NativeConfig(a
 }
 
 /**
- * A DNS server a honk file declares as `name: 'address' [-> via]`; with no [via] it goes direct. The declaration is
- * characters [start] to [end] of [source].
+ * A DNS server a honk file declares as `name: 'address' [-> via]`, or with `outbound:` in place of `->`; with no [via]
+ * it goes direct. The declaration is characters [start] to [end] of [source].
  */
 internal class HonkUpstream(val name: String, val address: String, val via: String?, val source: HonkSource, val start: Int, val end: Int)
 
@@ -55,9 +55,20 @@ internal fun honkUpstreams(config: HonkConfig, read: HonkDnsUpstreams): List<Hon
 
 /** The server most queries go to: the one the running request fallback names. */
 internal fun fallbackUpstream(upstreams: List<HonkUpstream>, dns: HonkDnsRules): HonkUpstream? {
-    val flat = dns.routing.lastOrNull { it.isFallback }
-    val name = if (flat != null) flat.stages.firstNotNullOfOrNull(::stageTarget) else dns.request.lastOrNull { it.isFallback }?.upstream
+    val name = fallbackName(dns)
     return upstreams.firstOrNull { it.name == name }
+}
+
+/** Whether the request fallback goes to honk's built-in server, which honk lists and no file declares. */
+internal fun fallbackBuiltIn(api: NativeApi): Boolean {
+    val routing = NativeRouting(api)
+    val name = fallbackName(routing.dnsRules())
+    return routing.dnsUpstreams().upstreams.any { it.name == name && it.source == null }
+}
+
+private fun fallbackName(dns: HonkDnsRules): String? {
+    val flat = dns.routing.lastOrNull { it.isFallback }
+    return if (flat != null) flat.stages.firstNotNullOfOrNull(::stageTarget) else dns.request.lastOrNull { it.isFallback }?.upstream
 }
 
 /** What the rule does as its file writes it: the stages after its condition, or after `fallback:`. */
@@ -221,4 +232,4 @@ private val STAGE_WORDS = setOf("hosts", "response")
 
 private val UPSTREAM_NAME = Regex("[a-z0-9_-]+")
 
-private val DECLARATION = Regex("""^[^:\s]+\s*:\s*(?:(['"])(.*?)\1|(\S+))(?:\s*->\s*(?:(['"])(.*?)\4|(\S+)))?$""")
+private val DECLARATION = Regex("""^[^:\s]+\s*:\s*(?:(['"])(.*?)\1|(\S+))(?:\s*(?:->|outbound:)\s*(?:(['"])(.*?)\4|(\S+)))?$""")

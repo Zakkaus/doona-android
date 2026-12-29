@@ -23,6 +23,9 @@ internal interface LogLevels {
     val level: StateFlow<RvLogLevel>
 
     suspend fun set(level: RvLogLevel): Result<Unit>
+
+    /** Reads the core's level again, which a configuration activation resets without telling [level]. */
+    fun refresh() {}
 }
 
 /**
@@ -42,6 +45,10 @@ internal class LogLevelViewModel(private val levels: LogLevels) : ViewModel() {
     val uiState: StateFlow<LogLevelUiState> =
         combine(levels.level, refused) { level, refused -> LogLevelUiState(level, refused?.first, refused?.second == ErrorCode.Unconfirmed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogLevelUiState(levels.level.value))
+
+    init {
+        levels.refresh()
+    }
 
     fun select(level: RvLogLevel) {
         viewModelScope.launch { refused.value = levels.set(level).exceptionOrNull()?.let { level to it.errorCode() } }

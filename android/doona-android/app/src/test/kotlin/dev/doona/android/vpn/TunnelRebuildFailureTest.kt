@@ -116,6 +116,45 @@ class TunnelRebuildFailureTest {
     }
 
     @Test
+    fun aKeptTunnelSaysWhetherItLacksTheIpv6Choice() = runBlocking {
+        startRunning()
+        host.establishAllowed = false
+        ipv6Off = true
+        val kept = keptByRebuild()
+        assertTrue(kept.ipv6Unapplied)
+        // A policy that swaps in leaves the choice unapplied, and the failure with it.
+        assertNull(checkNotNull(controller.syncAppRouting(awaitResult = true)).await())
+        assertEquals(kept, controller.status.value)
+
+        ipv6Off = false
+        perApp = PerApp(AppPolicy.OnlyListed, setOf("gone.app"))
+        assertFalse(keptByRebuild().ipv6Unapplied)
+    }
+
+    @Test
+    fun anAppPolicyFailureDoesNotTakeThePlaceOfTheIpv6One() = runBlocking {
+        startRunning()
+        host.establishAllowed = false
+        ipv6Off = true
+        val kept = keptByRebuild()
+
+        perApp = PerApp(AppPolicy.OnlyListed, setOf("gone.app"))
+        val failure = checkNotNull(checkNotNull(controller.syncAppRouting(awaitResult = true)).await())
+        val both = controller.status.value as Status.Running
+        assertEquals(kept.rebuildFailure, both.rebuildFailure)
+        assertEquals(failure, both.policyFailure)
+
+        perApp = PerApp()
+        assertNull(checkNotNull(controller.syncAppRouting(awaitResult = true)).await())
+        assertEquals(kept, controller.status.value)
+    }
+
+    private suspend fun keptByRebuild(): Status.Running {
+        val generation = checkNotNull(controller.rebuild())
+        return await { it.generation == generation && it.status is Status.Running }.status as Status.Running
+    }
+
+    @Test
     fun retryAcceptsAnEqualFailureButCannotRetryADifferentSession(): Unit = runBlocking {
         startRunning()
         val first = refuseRebuild().status as Status.Failed

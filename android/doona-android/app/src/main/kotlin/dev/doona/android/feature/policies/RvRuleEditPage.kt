@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import dev.doona.android.R
 import dev.doona.android.designsystem.rv.LocalFrameInsets
 import dev.doona.android.designsystem.rv.Rv
+import dev.doona.android.designsystem.rv.RvActionHint
 import dev.doona.android.designsystem.rv.RvBannerSlot
 import dev.doona.android.designsystem.rv.RvCard
 import dev.doona.android.designsystem.rv.RvConfirmSheet
@@ -71,10 +72,18 @@ internal data class RvRuleDraft(val kind: RvMatchKind, val value: String, val ta
  * A native honk statement on its page: its place, [index] of [count] in its list, and with [statement] the lines as
  * written, for a match the form cannot represent (config plan: such a form opens its exact source instead). A statement
  * written over several lines is [sourceOnly]: the page shows its lines and nothing to change (owner, q-rule-multiline
- * 2026-11-26), since a write checks one line.
+ * 2026-11-26), since a write checks one line. With [aboveElsewhere] or [belowElsewhere] the statement that way is in
+ * another file, which one write cannot move it past.
  */
 @Immutable
-internal data class RvNativeRuleAt(val index: Int, val count: Int, val statement: RvDiffFile? = null, val sourceOnly: Boolean = false)
+internal data class RvNativeRuleAt(
+    val index: Int,
+    val count: Int,
+    val statement: RvDiffFile? = null,
+    val sourceOnly: Boolean = false,
+    val aboveElsewhere: Boolean = false,
+    val belowElsewhere: Boolean = false,
+)
 
 private val NO_VALUE = setOf(RvMatchKind.GeoIpCn, RvMatchKind.Private)
 
@@ -161,6 +170,7 @@ internal fun RvRuleFormPage(
     banner: RvNotice?,
     title: String = form?.title.orEmpty(),
     busy: Boolean = false,
+    hint: String? = null,
     action: @Composable (toggles: @Composable () -> Unit) -> Unit,
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
@@ -176,11 +186,10 @@ internal fun RvRuleFormPage(
         insets,
         onBack = onBack,
         scroll = scroll,
-        // A statement the form shows as source keeps its match, so only the form's own value can hold 套用 back.
         bottomAction = if (form == null || sourceOnly) {
             null
         } else {
-            { RvPrimaryButton(stringResource(form.apply), onApply, enabled = statement != null || form.draft.problem == null, busy = busy) }
+            { Apply(form, onApply, busy, hint) }
         },
     ) { titleBlock ->
         RvLargeTitle(title, titleBlock, insets)
@@ -219,6 +228,15 @@ internal fun RvRuleFormPage(
     )
 }
 
+/** 套用, off while the value is wrong or a [hint] says over the button what else is missing. */
+@Composable
+private fun Apply(form: RvRuleForm, onApply: () -> Unit, busy: Boolean, hint: String?) {
+    // A statement the form shows as source keeps its match, so only the form's own value can hold 套用 back.
+    val valid = form.native?.statement != null || form.draft.problem == null
+    RvActionHint(hint)
+    RvPrimaryButton(stringResource(form.apply), onApply, enabled = valid && hint == null, busy = busy)
+}
+
 /** The card of 啟用 (which pauses and resumes a native statement), 所有模式都生效 when the form has it, and 刪除規則. */
 @Composable
 private fun Toggles(form: RvRuleForm, onDelete: () -> Unit) {
@@ -238,10 +256,12 @@ private fun Position(at: RvNativeRuleAt, onMove: (Int) -> Unit) {
     // The only statement of its list has nowhere to go.
     if (at.count < 2) return
     RvSectionTitle(stringResource(R.string.rv_rule_edit_position), Modifier.padding(horizontal = RvSpace.gutter))
+    val above = if (at.aboveElsewhere) stringResource(R.string.rv_rule_edit_above_elsewhere) else null
+    val below = if (at.belowElsewhere) stringResource(R.string.rv_rule_edit_below_elsewhere) else null
     RvGutter {
         RvCard {
-            if (at.index > 1) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_upward) }, stringResource(R.string.rv_rule_edit_move_up), null, onClick = { onMove(at.index - 1) })
-            if (at.index < at.count) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_downward) }, stringResource(R.string.rv_rule_edit_move_down), null, onClick = { onMove(at.index + 1) })
+            if (at.index > 1) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_upward) }, stringResource(R.string.rv_rule_edit_move_up), above, onClick = { onMove(at.index - 1) }, enabled = above == null)
+            if (at.index < at.count) RvRow({ RvIconDisc(R.drawable.rv_sym_arrow_downward) }, stringResource(R.string.rv_rule_edit_move_down), below, onClick = { onMove(at.index + 1) }, enabled = below == null)
         }
     }
     RvFootnote(stringResource(R.string.rv_rule_edit_position_line, at.index, at.count))

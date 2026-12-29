@@ -59,7 +59,10 @@ internal fun RvDnsRuleEditPage(
     val form = draft?.let { shown ->
         RvRuleForm(title, shown.match, { onChange(shown.copy(match = it)) }, at, must = false, privateLine = R.string.rv_dns_private_line, suffixLine = R.string.rv_policy_match_suffix_line, deletable = at.count > 0)
     }
-    RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy) { toggles ->
+    // An upstream action needs a server of the list: a draft may still name one that a read again no longer has.
+    val missing = draft?.action == RvDnsAction.Upstream && upstreams.none { it.name == draft.upstream }
+    val hint = if (missing) stringResource(if (upstreams.isEmpty()) R.string.rv_dns_rule_needs_server else R.string.rv_dns_rule_choose_server) else null
+    RvRuleFormPage(form, onBack, onApply, onDelete, onMove, onOpenSource, banner, title, busy, hint) { toggles ->
         // The page places this only once the rule is read.
         if (draft != null && form != null) DnsAction(draft, form, onChange, upstreams, at, toggles)
     }

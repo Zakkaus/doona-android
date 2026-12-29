@@ -95,5 +95,5 @@ internal class HonkLevel(private val apply: suspend (RvLogLevel) -> Result<Unit>
         }
     }
 
-    override suspend fun level(): Result<RvLogLevel> = Result.success(level)
+    override suspend fun level(): Result<Pair<RvLogLevel, String?>> = Result.success(level to version.takeIf { it > 0 }?.toString())
 }

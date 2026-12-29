@@ -161,8 +161,15 @@ sealed interface Status {
 
     data object Starting : Status
 
-    /** [rebuildFailure] belongs to the capture that stayed up when its replacement failed. */
-    data class Running(val sinceEpochMs: Long, internal val rebuildFailure: Failed? = null) : Status
+    /**
+     * [rebuildFailure] belongs to the capture that stayed up when its replacement failed; [ipv6Unapplied] says that
+     * capture was built under another 關閉 IPv6 choice than the one stored. Over such a capture [policyFailure] is why an
+     * app policy did not swap in, kept apart so that neither failure shows or clears as the other.
+     */
+    data class Running(val sinceEpochMs: Long, internal val rebuildFailure: Failed? = null, internal val ipv6Unapplied: Boolean = false, internal val policyFailure: Failed? = null) : Status {
+        /** Whether [failure] is one of this capture's, so its Retry applies here. */
+        internal fun holds(failure: Failed) = failure == rebuildFailure || failure == policyFailure
+    }
 
     data object Stopping : Status
 

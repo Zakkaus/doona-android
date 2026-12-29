@@ -135,7 +135,8 @@ internal class RvSheetHead(
  * the scrim, or a drag down past [RvMotion.SHEET_DISMISS_SHARE] or let go faster than [RvMotion.sheetFling] calls
  * [onDismiss]; the system's predictive back moves it down with the gesture ([rvOverlayBack]). [onGone] runs once a
  * close has settled and the window is gone. [head] stays put while [content], the body, scrolls under it; [label] names
- * the pane for a screen reader, the title unless the title is a name (a node's QR code).
+ * the pane for a screen reader, the title unless the title is a name (a node's QR code). While [held], no drag or back
+ * gesture moves it and the scrim is off: its caller is writing and ignores [onDismiss], so the card must not leave.
  */
 @Composable
 internal fun RvSheet(
@@ -145,6 +146,7 @@ internal fun RvSheet(
     onGone: (() -> Unit)? = null,
     label: String = head.title,
     hideFromRecents: Boolean = false,
+    held: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shown = remember { MutableTransitionState(false) }
@@ -163,9 +165,9 @@ internal fun RvSheet(
             label = "open",
         ) { if (it) 1f else 0f }
         // A cancelled gesture lands the card back in place as a let-go drag does.
-        val back = rvOverlayBack(visible, onDismiss, motion.spatial(RvSpring.Default))
+        val back = rvOverlayBack(visible && !held, onDismiss, motion.spatial(RvSpring.Default))
         // Falling, it still shows its last words but takes no touch: its question has gone.
-        Box(Modifier.rvNoTouch(!visible)) { RvSheetLayout({ progress * (1f - back()) }, onDismiss, head, visible, label, content) }
+        Box(Modifier.rvNoTouch(!visible)) { RvSheetLayout({ progress * (1f - back()) }, onDismiss, head, visible, label, held, content) }
     }
 }
 
@@ -238,6 +240,7 @@ internal fun RvSheetLayout(
     head: RvSheetHead,
     open: Boolean = true,
     label: String = head.title,
+    held: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -271,7 +274,7 @@ internal fun RvSheetLayout(
                 // D-pad never stops here, so Tab starts on the sheet's own controls and back closes it. The
                 // scrim is the one clickable of the library without the focus outline (q-a11y-focus): it takes no focus.
                 .focusProperties { canFocus = false }
-                .clickable(interactionSource = null, indication = null, onClickLabel = dismiss, role = Role.Button, onClick = onDismiss)
+                .clickable(interactionSource = null, indication = null, enabled = !held, onClickLabel = dismiss, role = Role.Button, onClick = onDismiss)
                 .semantics { contentDescription = dismiss },
         )
         RvSheetPanel(
@@ -287,6 +290,7 @@ internal fun RvSheetLayout(
                 .draggable(
                     drags,
                     Orientation.Vertical,
+                    enabled = !held,
                     onDragStopped = { velocity ->
                         if (rvSheetAway(drag, height, velocity, fling)) {
                             onDismiss()
@@ -477,9 +481,10 @@ internal fun ColumnScope.RvConfirmContent(
     confirmEnabled: Boolean = true,
     bodyKeepWords: Boolean = true,
     confirmBusy: Boolean = false,
+    dismissEnabled: Boolean = true,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    RvSheetBody(body, bodyKeepWords, extra) { RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled, confirmBusy) }
+    RvSheetBody(body, bodyKeepWords, extra) { RvConfirmButtons(confirm, dismiss, onConfirm, onDismiss, confirmEnabled, confirmBusy, dismissEnabled) }
 }
 
 /** [confirm] as the primary button and [dismiss] under it. */
@@ -491,6 +496,7 @@ private fun ColumnScope.RvConfirmButtons(
     onDismiss: () -> Unit,
     confirmEnabled: Boolean,
     confirmBusy: Boolean = false,
+    dismissEnabled: Boolean = true,
 ) {
     // The yes to what cannot be taken back (a delete, a removal) is felt as well as seen.
     val haptic = LocalHapticFeedback.current
@@ -501,7 +507,7 @@ private fun ColumnScope.RvConfirmButtons(
     RvPrimaryButton(confirm, yes, enabled = confirmEnabled, busy = confirmBusy)
     Spacer(Modifier.height(RvSheetSize.actionGap))
     // As tall as the primary over it, as [RvButtonPair] sets the two.
-    RvSecondaryButton(dismiss, onDismiss, height = RvControlSize.primary, labelStyle = Rv.type.button)
+    RvSecondaryButton(dismiss, onDismiss, enabled = dismissEnabled, height = RvControlSize.primary, labelStyle = Rv.type.button)
 }
 
 /**

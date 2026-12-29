@@ -72,11 +72,10 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
     fun id(list: RvDnsList, index: Int): String? =
         read?.let { if (list == RvDnsList.Query) it.request else it.response }?.getOrNull(index)?.takeUnless { it.isFallback }?.id
 
-    /** Removes the statement keyed `<list>:<index>`, as [RvDnsRulesPage] names it. */
+    /** Removes the statement [key] names ([RvDnsRow.key]); none once the lists were read again from a newer config. */
     fun remove(key: String) {
-        val (list, index) = key.split(':').let { RvDnsList.valueOf(it[0]) to it[1].toInt() }
         val dns = read ?: return
-        val rule = (if (list == RvDnsList.Query) dns.request else dns.response).getOrNull(index) ?: return
+        val rule = dns.statement(key) ?: return
         state.update { it.copy(removeFailure = null) }
         viewModelScope.launch {
             try {
@@ -90,8 +89,8 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
                 throw cancelled
             } catch (error: Exception) {
                 load()
-                // The same statement still at its place is removed again; else the page offers to reload.
-                val action: () -> Unit = if (id(list, index) == rule.id) ({ remove(key) }) else ::retry
+                // The same statement of the same config is removed again; else the page offers to reload.
+                val action: () -> Unit = if (read?.statement(key) != null) ({ remove(key) }) else ::retry
                 state.update { it.copy(removeFailure = Triple(ruleCondition(rule.expression).trim(), error.errorCode(), action)) }
                 return@launch
             }
@@ -123,10 +122,16 @@ internal class DnsRulesViewModel(private val api: NativeApi, private val io: Cor
     }
 }
 
+/** A statement's [RvDnsRow.key]: honk's ids hold within one generation only. */
+private fun HonkDnsRules.key(rule: HonkDnsRule): String = "$generationId/${rule.id}"
+
+/** The statement [key] names, a fallback aside. */
+private fun HonkDnsRules.statement(key: String): HonkDnsRule? = (request + response).firstOrNull { !it.isFallback && key(it) == key }
+
 /** honk's lists as the page shows them: each statement by its condition, the fallback last with none. */
 internal fun rvDnsLists(dns: HonkDnsRules) = RvDnsLists(
-    dns.request.map { rvDnsRow(it, RvDnsList.Query) },
-    dns.response.map { rvDnsRow(it, RvDnsList.Response) },
+    dns.request.map { rvDnsRow(it, RvDnsList.Query).copy(key = dns.key(it)) },
+    dns.response.map { rvDnsRow(it, RvDnsList.Response).copy(key = dns.key(it)) },
     buildList {
         add(RvDnsTable(RvDnsTableKind.Routing, dns.routing.map(::rvDnsTableRow)))
         add(RvDnsTable(RvDnsTableKind.NodeHost, dns.nodeHost.map(::rvDnsTableRow)))

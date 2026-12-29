@@ -5,14 +5,21 @@ import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.honk.FakeHonk
 import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.PolicyHonkFixtures
+import dev.doona.android.honk.UPSTREAMS_PATH
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -94,6 +101,65 @@ class DnsViewModelTest {
     }
 
     @Test
+    fun `a preset keeps the name an unwritten request fallback goes to`() = runTest {
+        honk.on("GET", "/api/v1/config", 200, HonkFixtures.body("config/rv-sample").replace("cloudflare: '", "default   : '"))
+        val rules = Json.parseToJsonElement(HonkFixtures.body("dns-rules/rv-sample")).jsonObject
+        val request = rules.getValue("request").jsonArray
+        val unwritten = JsonObject(request.last().jsonObject + mapOf("expression" to JsonPrimitive("fallback: default"), "upstream" to JsonPrimitive("default"), "source" to JsonNull))
+        honk.on("GET", "/api/v1/dns/rules", 200, JsonObject(rules + ("request" to JsonArray(request.dropLast(1) + unwritten))).toString())
+        val vm = page()
+
+        vm.select(RvDnsUpstream.Quad9)
+
+        advanceUntilIdle()
+        // Not [written]: policy groups also have `default:` lines.
+        assertTrue("default: 'https://9.9.9.9/dns-query?tls_server_name=dns.quad9.net' -> Proxy" in writtenLines())
+    }
+
+    @Test
+    fun `a read that replaces the state while 自訂 saves keeps its sheet until the write answers`() = runTest {
+        val vm = DnsViewModel(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)).apply { refresh() }
+        advanceUntilIdle()
+        vm.openCustom()
+        vm.editCustom("9.9.9.9")
+        honk.on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-running"))
+        vm.saveCustom()
+        runCurrent()
+
+        honk.on("GET", UPSTREAMS_PATH, 200, """{"generation_id":"generation-42","upstreams":[]}""")
+        vm.refresh()
+        runCurrent()
+
+        assertNull(vm.state.upstream)
+        assertTrue(vm.state.customOpen)
+        assertEquals("9.9.9.9", vm.state.customText)
+        assertTrue(vm.state.savingCustom)
+        honk.on("GET", "/api/v1/operations/op-config-01", 200, HonkFixtures.body("operations/reload-complete"))
+        advanceUntilIdle()
+        assertFalse(vm.state.customOpen)
+        assertFalse(vm.state.savingCustom)
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+    }
+
+    @Test
+    fun `while 自訂 saves no preset writes and the sheet stays`() = runTest {
+        val vm = DnsViewModel(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)).apply { refresh() }
+        advanceUntilIdle()
+        vm.openCustom()
+        vm.editCustom("9.9.9.9")
+        vm.saveCustom()
+
+        vm.dismissCustom()
+        vm.select(RvDnsUpstream.Quad9)
+
+        assertTrue(vm.state.customOpen)
+        assertNull(vm.state.pending)
+        advanceUntilIdle()
+        assertEquals(1, honk.calls.count { it.method == "PUT" })
+        assertFalse(vm.state.customOpen)
+    }
+
+    @Test
     fun `a rejected preset retries against the newly read source`() = runTest {
         val vm = DnsViewModel(honk, kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)).apply { refresh() }
         advanceUntilIdle()
@@ -162,6 +228,25 @@ class DnsViewModelTest {
     }
 
     @Test
+    fun `a draft stays through later reads when a failed write leaves no server to write`() = runTest {
+        val vm = page()
+        vm.openCustom()
+        vm.editCustom("9.9.9.9")
+        honk.on("PUT", "/api/v1/config/sources/source-main", 412, HonkFixtures.body("errors/stale-revision"))
+        honk.on("GET", UPSTREAMS_PATH, 200, """{"generation_id":"generation-42","upstreams":[]}""")
+        vm.saveCustom()
+        advanceUntilIdle()
+
+        vm.refresh()
+        advanceUntilIdle()
+
+        assertNull(vm.state.writable)
+        assertTrue(vm.state.customOpen)
+        assertEquals("9.9.9.9", vm.state.customText)
+        assertEquals(ErrorCode.Busy, vm.state.customError)
+    }
+
+    @Test
     fun `a passing read failure keeps the server and the open 自訂 sheet`() = runTest {
         val vm = page()
         vm.openCustom()
@@ -219,6 +304,13 @@ class DnsViewModelTest {
         assertEquals("udp://[2001:4860:4860::8888]:5353", DnsViewModel.honkAddress("[2001:4860:4860::8888]:5353"))
         assertEquals("https://dns.example/dns-query", DnsViewModel.honkAddress("https://dns.example/dns-query"))
         assertNull(DnsViewModel.honkAddress("doh://dns.example"))
+    }
+
+    @Test
+    fun `自訂 keeps the scheme where the short form is not an address`() {
+        assertEquals("udp://dns.google:53", DnsViewModel.typed("udp://dns.google:53"))
+        assertEquals("1.1.1.1:5353", DnsViewModel.typed("udp://1.1.1.1:5353"))
+        assertEquals("2606:4700:4700::1111", DnsViewModel.typed("udp://[2606:4700:4700::1111]:53"))
     }
 
     @Test

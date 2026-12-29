@@ -9,14 +9,14 @@ import dev.doona.android.feature.model.RvPerApp
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-/** The page's per-app setting for the engine's [perApp]. */
-internal fun rvPerApp(perApp: PerApp) = RvPerApp(
+/** The page's per-app setting for the engine's [perApp]: with [installed] read, only the checked apps it holds. */
+internal fun rvPerApp(perApp: PerApp, installed: Set<String>? = null) = RvPerApp(
     when (perApp.policy) {
         AppPolicy.All -> RvAppPolicy.All
         AppPolicy.OnlyListed -> RvAppPolicy.Only
         AppPolicy.ExceptListed -> RvAppPolicy.Except
     },
-    perApp.packages,
+    installed?.let { perApp.packages intersect it } ?: perApp.packages,
 )
 
 /**

@@ -263,7 +263,7 @@ private fun ConnectionGroup(state: RvSettingsState, onChange: (RvSettingsState) 
             R.drawable.rv_sym_link_off,
             stringResource(R.string.rv_settings_ipv6_off),
             state.ipv6Off,
-            subtitle = stringResource(R.string.rv_settings_ipv6_off_sub),
+            subtitle = stringResource(if (state.ipv6Unapplied) R.string.rv_settings_ipv6_unapplied else R.string.rv_settings_ipv6_off_sub),
             onChange = { onChange(state.copy(ipv6Off = it)) },
         )
         RvSwitchRow(R.drawable.rv_sym_link, stringResource(R.string.rv_settings_close_on_switch), state.closeOnSwitch, onChange = { onChange(state.copy(closeOnSwitch = it)) })

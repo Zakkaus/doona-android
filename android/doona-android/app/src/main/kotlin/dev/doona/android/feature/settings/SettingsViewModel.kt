@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.doona.android.engine.Engine
+import dev.doona.android.engine.InstalledApps
 import dev.doona.android.engine.Status
 import dev.doona.android.feature.activity.awayLabel
 import dev.doona.android.feature.errorCode
@@ -42,8 +43,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * What 設定 shows: the page's state ([settings], null until the store has answered, so the page never shows a switch or
- * an interval the user may not have set), whether the per-app policy and the DNS servers have been read ([perAppLoaded],
- * [dnsLoaded]; until then each row has no second line rather than a value the user may not have), the GeoIP/GeoSite
+ * an interval the user may not have set), whether the per-app policy, with the installed apps it counts, and the DNS
+ * servers have been read ([perAppLoaded], [dnsLoaded]; until then each row has no second line rather than a value the user may not have), the GeoIP/GeoSite
  * row, where 檢查更新 stands ([update]), and the level the core logs at ([logLevel], 日誌等級's row).
  */
 internal data class SettingsUiState(
@@ -54,11 +55,13 @@ internal data class SettingsUiState(
     val update: RvUpdate = RvUpdate.Idle,
     val logLevel: RvLogLevel = RvLogLevel.Info,
     val configRev: Long? = null,
+    /** Why the running tunnel still holds its earlier IPv6 choice; null otherwise. */
+    val rebuildFailure: Status.Failed? = null,
 )
 
 /**
  * 設定 over the app's [store], [honk] and the [engine]: the switches set the store, 依 App's row reads the engine's
- * policy, the DNS row the servers the core reports in its effective config. The GeoIP/GeoSite row and 自動更新's row
+ * policy and counts those of its apps that [apps] finds installed, the DNS row the servers the core reports in its effective config. The GeoIP/GeoSite row and 自動更新's row
  * read honk ([load]: at the start, when the page shows again, and after an update), and 更新 asks honk to update,
  * reading where it stands every [poll] until honk reports the attempt or [followFor] has passed, which the row then
  * shows as a failure (重試 asks again). Until honk answers the row shows the APK's date, and until the VPN runs 未連線. 檢查更新 asks [releases] for the latest release when the user taps it, and only then. 日誌等級's row
@@ -74,6 +77,7 @@ internal class SettingsViewModel(
     private val poll: Duration = 1.seconds,
     private val followFor: Duration = 10.minutes,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val apps: InstalledApps? = null,
 ) : ViewModel() {
     private val local = MutableStateFlow(Local(language = RvLanguage.of(store.languageTags()), disguise = store.disguise()))
     private var geoJob: Job? = null
@@ -83,11 +87,12 @@ internal class SettingsViewModel(
 
     val uiState: StateFlow<SettingsUiState> =
         combine(prefs, engine.settings, engine.perAppLoaded, local, engine.status) { prefs, settings, loaded, local, status ->
+            val kept = (status as? Status.Running)?.takeIf { it.ipv6Unapplied }
             SettingsUiState(
                 RvSettingsState(
                     notifyOnDrop = prefs.notifyOnDrop,
                     subscriptionReminders = prefs.subscriptionReminders,
-                    perApp = rvPerApp(settings.perApp),
+                    perApp = rvPerApp(settings.perApp, local.installed),
                     appearance = prefs.appearance,
                     dns = rvDnsUpstream(local.dnsServer),
                     language = local.language,
@@ -97,12 +102,14 @@ internal class SettingsViewModel(
                     tileSheet = local.tileSheet,
                     subscriptionAutoUpdate = local.subscriptionAutoUpdate,
                     closeOnSwitch = prefs.closeOnSwitch,
+                    ipv6Unapplied = kept != null,
                 ),
-                perAppLoaded = loaded,
+                perAppLoaded = loaded && (apps == null || local.installed != null),
                 dnsLoaded = local.dnsServer != null,
                 configRev = local.configRev,
                 geoData = geoData(local, status),
                 update = local.update,
+                rebuildFailure = kept?.rebuildFailure,
             )
         }.combine(levels.level) { state, level -> state.copy(logLevel = level) }
             .combine(store.subscriptionInterval) { state, interval -> state.copy(settings = state.settings?.copy(subscriptionInterval = interval)) }
@@ -126,6 +133,9 @@ internal class SettingsViewModel(
     fun setCloseOnSwitch(value: Boolean) = store.setCloseOnSwitch(value) { saved -> failedCloseOnSwitch.value = value.takeUnless { saved } }
 
     fun setIpv6Off(value: Boolean) = store.setIpv6Off(value) { saved -> failedIpv6Off.value = value.takeUnless { saved } }
+
+    /** Rebuilds the tunnel again after a failure to apply a saved IPv6 choice. */
+    fun retryRebuild(failure: Status.Failed) = engine.retryHeld(failure)
 
     /**
      * The page's switches and the manual tile sheet: the field the user turned on the page [drawn] ([changed] differs
@@ -199,8 +209,19 @@ internal class SettingsViewModel(
         }
     }
 
+    /** Reads the installed apps, which 依 App's row counts; a read that fails keeps what was known. */
+    private fun loadApps() {
+        val installed = apps ?: return
+        viewModelScope.launch {
+            val read = runCatching { installed.launchable() }.getOrNull() ?: return@launch
+            local.update { state -> state.copy(installed = read.mapTo(HashSet()) { it.packageName }) }
+        }
+    }
+
     /** Reads the DNS servers and honk's data and schedule; a read that fails for a passing reason keeps what was known. */
     private fun load() {
+        loadApps()
+        levels.refresh()
         viewModelScope.launch {
             val (dns, revision) = withContext(io) {
                 val config = runCatching { NativeConfig(honk.api).config() }
@@ -266,7 +287,8 @@ internal class SettingsViewModel(
      * What the ViewModel itself holds: the language and the icon as last read, the tile sheet, the fallback DNS server ([dnsServer],
      * null until read), honk's geo data as last read (null while honk does not answer), its schedule ([geoInterval],
      * null until honk first answers), the update's own outcome while it runs or after it failed ([geoAsked]), whether honk takes an update request ([geoCanUpdate], true until honk says it does not), honk's
-     * switch for scheduled subscription fetches (null while honk has none), and where 檢查更新 stands ([update]).
+     * switch for scheduled subscription fetches (null while honk has none), where 檢查更新 stands ([update]) and the
+     * installed apps' package names ([installed], null until read).
      */
     private data class Local(
         val language: RvLanguage,
@@ -280,12 +302,13 @@ internal class SettingsViewModel(
         val geoCanUpdate: Boolean = true,
         val subscriptionAutoUpdate: Boolean? = null,
         val update: RvUpdate = RvUpdate.Idle,
+        val installed: Set<String>? = null,
     )
 
     companion object {
-        fun factory(engine: Engine, honk: NativeSettings, store: SettingsStore, releases: ReleaseCheck, levels: LogLevels): ViewModelProvider.Factory =
+        fun factory(engine: Engine, honk: NativeSettings, store: SettingsStore, releases: ReleaseCheck, levels: LogLevels, apps: InstalledApps): ViewModelProvider.Factory =
             viewModelFactory {
-                initializer { SettingsViewModel(engine, honk, store, releases, levels = levels) }
+                initializer { SettingsViewModel(engine, honk, store, releases, levels = levels, apps = apps) }
             }
     }
 }

@@ -45,6 +45,7 @@ import dev.doona.android.honk.HonkFixtures
 import dev.doona.android.honk.NativeSettings
 import dev.doona.android.honk.PolicyHonkFixtures
 import dev.doona.android.honk.SettingsHonk
+import dev.doona.android.honk.UPSTREAMS_PATH
 import dev.doona.android.prototype.rv.RV_FS200
 import dev.doona.android.prototype.rv.RvTaps
 import dev.doona.android.prototype.rv.rvContent
@@ -260,6 +261,22 @@ class ThemeDnsRouteTest {
         compose.onNodeWithText(SAVE).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(V6_INVALID, useUnmergedTree = true).assertFits()
+    }
+
+    /** A valid configuration with no `dns.upstream` block: the footnote says why the picker is off, whole at FS200. */
+    @Test
+    fun theBuiltInServerSaysWhyThePickerIsOff() {
+        val source = """{"generation_id":"generation-42","""
+        val honk = honk().apply {
+            on("GET", "/api/v1/config", 200, HonkFixtures.body("config/editable"))
+            on("GET", "/api/v1/dns/rules", 200, source + """"request":[{"rule_id":"f","index":0,"kind":"fallback","expression":"fallback: default","action":"upstream","upstream":"default","source":null}],"response":[]}""")
+            on("GET", UPSTREAMS_PATH, 200, source + """"upstreams":[{"name":"default","scheme":"udp","host":"223.5.5.5","port":53,"path_present":false,"source":null}]}""")
+        }
+        RuntimeEnvironment.setFontScale(RV_FS200)
+        compose.rvContent(dark = false, fontScale = RV_FS200) { DnsRoute(honk, onBack = {}, onServers = {}, onRules = {}) }
+        val reason = RuntimeEnvironment.getApplication().getString(R.string.rv_settings_dns_built_in)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(reason).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(reason, useUnmergedTree = true).assertFits()
     }
 
     /**

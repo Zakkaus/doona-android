@@ -143,7 +143,7 @@ class AppContainer(
     }
 
     /** 日誌檢視's and 事件's streams: leaving the page keeps what it read; 事件 keeps a passive socket-error stream only while the tunnel runs without local-network permission, 日誌檢視 when back within honk's minute. */
-    private val diagStreamsLazy = lazy { DiagStreams(nativeApi, uiScope, logLevels.level, engine.status, localNetwork) }
+    private val diagStreamsLazy = lazy { DiagStreams(nativeApi, uiScope, logLevels.level, engine.status, localNetwork, refreshLevel = { logLevels.refresh() }, traced = logLevels.traced) }
     internal val diagStreams: DiagStreams by diagStreamsLazy
 
     /** Releases idle probe caches and hidden diagnostic ring buffers without disturbing debug capture. */

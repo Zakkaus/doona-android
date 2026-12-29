@@ -72,6 +72,7 @@ internal class TunnelController(
     private var laneSetup: TunSetup? = null // Owned by run(): what laneTun was built from.
     private var heldStartError: String? = null // Owned by run(): the error from the start on laneTun, if any.
     private var capturedAtMs: Long? = null // Touched only by run(): when the capture honk runs started.
+    private var capturedIpv6Off = false // Touched only by run(): the 關閉 IPv6 choice that capture started under.
     private var sessionStartedAtMs: Long? = null // Guarded by lock; first Running wall time for this session, preserved across rebuilds.
     private val networkTracker = BootstrapNetworkTracker()
     private val _networkEpoch = MutableStateFlow(0L)
@@ -131,7 +132,7 @@ internal class TunnelController(
         recoveryBackoff.reset()
         rebuild {
             expected.captureRequest != 0L && expected.captureRequest == request &&
-                if (expected.trafficHeld) it.trafficHeld else (it as? Status.Running)?.rebuildFailure == expected
+                if (expected.trafficHeld) it.trafficHeld else (it as? Status.Running)?.holds(expected) == true
         }
     }
 
@@ -371,7 +372,7 @@ internal class TunnelController(
         if (runningSinceMs == null || captureFailed || reason == FailureReason.IncompatibleCore) return false
         // A superseded rebuild leaves the capture to the command that replaced it.
         if (g == generation) {
-            show(g, Status.Running(since, Status.Failed(reason, captureRequest = request)))
+            show(g, Status.Running(since, Status.Failed(reason, captureRequest = request), capturedIpv6Off != networkTracker.userIpv6Off))
             if (watcherJob?.isActive != true) watch()
         }
         true
@@ -440,6 +441,7 @@ internal class TunnelController(
 
     /** Null once honk runs the tunnel, or when a newer command superseded [g] before the tun was built. */
     private suspend fun startCore(g: Long, host: TunHost): StartFailure? {
+        networkTracker.userIpv6Off = ipv6Off() // Read first: any failure of a rebuild below is judged against it.
         opening.value = true
         val opened = try {
             // Checked once the close deadline can see the flag: a close before this waits for no open.
@@ -452,7 +454,6 @@ internal class TunnelController(
         val policy = ResolvedAppPolicy.resolve(perApp(), host.selfPackage, host::packageUid)
             ?: return StartFailure(FailureReason.NoAllowedApps)
         val mtu = host.mtu
-        networkTracker.userIpv6Off = ipv6Off()
         expireDebugCapture()?.join()
         if (!isCurrent(g)) return null
         // The active network can be the VPN itself. Only then fall back to the last underlying network.
@@ -495,6 +496,7 @@ internal class TunnelController(
         if (inRecovery) return StartFailure(FailureReason.StartFailed)
         val now = System.currentTimeMillis()
         capturedAtMs = now
+        capturedIpv6Off = networkTracker.userIpv6Off
         synchronized(lock) { if (sessionStartedAtMs == null) sessionStartedAtMs = now }
         // Reports queued during the start come next and are compared with the network the start read.
         networkTracker.appliedDns(snapshot.forDns())
@@ -530,7 +532,10 @@ internal class TunnelController(
 
     private fun setRebuildFailure(reason: FailureReason?) = synchronized(lock) {
         val running = _status.value as? Status.Running ?: return@synchronized
-        if (reason != null || running.rebuildFailure != null) show(generation, running.copy(rebuildFailure = reason?.let { Status.Failed(it, captureRequest = request) }))
+        val failure = reason?.let { Status.Failed(it, captureRequest = request) }
+        // An unapplied IPv6 choice keeps its failure and Retry, which a swapped policy leaves as they were.
+        val next = if (running.ipv6Unapplied) running.copy(policyFailure = failure) else running.copy(rebuildFailure = failure)
+        if (next != running) show(generation, next)
     }
 
     private fun applyNetworkReport(next: BootstrapDns) {

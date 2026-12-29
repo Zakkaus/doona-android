@@ -94,6 +94,11 @@ internal class DiagStream<T>(
         state.update { it.copy(items = it.items.take(limit - 1) + item) }
     }
 
+    /** Follows anew where [path] changed under a viewer, as the log level does. */
+    fun repath() {
+        if (job != null && path() != cursorPath) retry()
+    }
+
     /** 重試 after honk refused the stream, or switches between active, passive and stopped modes. */
     fun retry() {
         stop()
@@ -145,10 +150,14 @@ internal class DiagStreams(
     val tunnel: StateFlow<Status>,
     localNetwork: LocalNetworkAccess,
     deaths: Flow<VpnDeath?> = VpnDeaths.last,
+    /** Reads the core's level into [logLevel] again, which an activated configuration changes without a word. */
+    val refreshLevel: () -> Unit = {},
+    /** The core logs at `trace`, which [logLevel] has no name for. */
+    val traced: StateFlow<Boolean> = MutableStateFlow(false),
 ) {
     private val lookup = NativeEventLookup(api)
     private var lanNotice: Job? = null
-    val logs = DiagStream(api, scope, { logsPath(logLevel.value.asRvLevel()) }, LOG_LIMIT) { rvLogRecord(it) }
+    val logs = DiagStream(api, scope, { logsPath(if (traced.value) RvLevel.Trace else logLevel.value.asRvLevel()) }, LOG_LIMIT) { rvLogRecord(it) }
     val events = DiagStream(
         api,
         scope,
@@ -168,6 +177,8 @@ internal class DiagStreams(
 
     init {
         scope.launch { deaths.filterNotNull().collect { events.addOldest(rvDrop(it)) } }
+        scope.launch { logLevel.collect { logs.repath() } }
+        scope.launch { traced.collect { logs.repath() } }
         scope.launch { tunnel.collect { if (it !is Status.Running) lanNotice?.cancel() } }
         scope.launch {
             combine(tunnel, localNetwork.isAllowedFlow) { status, allowed -> status is Status.Running && !allowed }

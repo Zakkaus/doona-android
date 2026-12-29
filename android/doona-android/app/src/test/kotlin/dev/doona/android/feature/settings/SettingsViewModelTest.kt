@@ -1,7 +1,6 @@
 package dev.doona.android.feature.settings
 
 import dev.doona.android.R
-import dev.doona.android.designsystem.rv.RvFormat
 import dev.doona.android.engine.AppPolicy
 import dev.doona.android.engine.Engine
 import dev.doona.android.engine.ErrorCode
@@ -9,6 +8,7 @@ import dev.doona.android.engine.FailureReason
 import dev.doona.android.engine.PerApp
 import dev.doona.android.engine.Status
 import dev.doona.android.engine.fake.FakeEngine
+import dev.doona.android.engine.fake.FakeInstalledApps
 import dev.doona.android.feature.model.RvAppPolicy
 import dev.doona.android.feature.model.RvDnsUpstream
 import dev.doona.android.feature.model.RvGeoData
@@ -46,8 +46,6 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
-import java.util.TimeZone
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -230,6 +228,33 @@ class SettingsViewModelTest {
 
         engine.perAppLoaded.value = false
         assertFalse(vm.uiState.value.perAppLoaded)
+    }
+
+    @Test
+    fun `a tunnel kept without the IPv6 choice is said on the page, and no other rebuild failure`() = runTest {
+        val failure = Status.Failed(FailureReason.VpnNotEstablished, captureRequest = 1)
+        val engine = FakeEngine(Status.Running(0))
+        val page = vm(engine)
+        page.setIpv6Off(true)
+        engine.status.value = Status.Running(0, failure)
+        assertNull(page.uiState.value.rebuildFailure)
+        assertFalse(page.settings.ipv6Unapplied)
+
+        engine.status.value = Status.Running(0, failure, ipv6Unapplied = true)
+        // A page opened later reads it from the service too.
+        val reopened = vm(engine)
+        assertEquals(failure, reopened.uiState.value.rebuildFailure)
+        assertTrue(reopened.settings.ipv6Unapplied)
+    }
+
+    @Test
+    fun `依 App's row counts no checked app that is no longer installed`() = runTest {
+        val engine = FakeEngine()
+        engine.setPerApp(PerApp(AppPolicy.OnlyListed, setOf("gone.app")))
+        val native = NativeSettings(SettingsHonk.running()) { ZoneId.of("UTC") }
+        val vm = collected(SettingsViewModel(engine, native, FakeSettingsStore(), io = UnconfinedTestDispatcher(testScheduler), apps = FakeInstalledApps()))
+        assertEquals(RvPerApp(RvAppPolicy.Only, emptySet()), vm.settings.perApp)
+        assertTrue(vm.uiState.value.perAppLoaded)
     }
 
     @Test
@@ -512,30 +537,6 @@ class SettingsViewModelTest {
         val settings = kotlinx.serialization.json.Json.parseToJsonElement(SettingsHonk.RUNTIME_SETTINGS) as kotlinx.serialization.json.JsonObject
         val unsupported = SettingsHonk().on("GET", "/api/v1/runtime/settings", 200, kotlinx.serialization.json.JsonObject(settings - "geodata").toString())
         assertEquals(GeoIntervalState(RvGeoInterval.Unavailable), GeoIntervalViewModel(NativeSettings(unsupported), UnconfinedTestDispatcher(testScheduler)).state.value)
-    }
-
-    @Test
-    fun `the row's date is honk's, else the APK's copy, and no date when neither is one`() {
-        val day = LocalDate.of(2026, 11, 23)
-        assertEquals(RvGeoData(day, connected = false), rvGeoData(null, "2026-11-23"))
-        assertEquals(RvGeoData(day), rvGeoData(RvGeoData(null), "2026-11-23"))
-        assertEquals(RvGeoData(LocalDate.of(2026, 8, 14), RvGeoUpdate.Updated), rvGeoData(RvGeoData(LocalDate.of(2026, 8, 14), RvGeoUpdate.Updated), "2026-11-23"))
-        assertNull(rvGeoData(null, "20261123").date)
-        assertNull(rvGeoData(RvGeoData(null), "").date)
-    }
-
-    @Test
-    fun `the APK's day reads the same at UTC+14 and UTC-12`() {
-        val zone = TimeZone.getDefault()
-        try {
-            for (id in listOf("Pacific/Kiritimati", "Etc/GMT+12", "UTC")) {
-                TimeZone.setDefault(TimeZone.getTimeZone(id))
-                val date = checkNotNull(rvGeoData(null, "2026-11-23").date)
-                assertEquals(id, "11/23/26", RvFormat(Locale.US).date(date))
-            }
-        } finally {
-            TimeZone.setDefault(zone)
-        }
     }
 
     @Test

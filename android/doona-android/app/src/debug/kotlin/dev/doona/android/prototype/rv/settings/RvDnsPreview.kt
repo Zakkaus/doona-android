@@ -12,6 +12,7 @@ import dev.doona.android.designsystem.rv.RvListEdit
 import dev.doona.android.feature.model.RvDnsServer
 import dev.doona.android.feature.model.RvMatchKind
 import dev.doona.android.feature.model.RvSettingsState
+import dev.doona.android.feature.policies.HonkUpstream
 import dev.doona.android.feature.policies.RvNativeRuleAt
 import dev.doona.android.feature.policies.RvRuleDraft
 import dev.doona.android.feature.settings.DnsUiState
@@ -24,6 +25,7 @@ import dev.doona.android.feature.settings.RvDnsRuleEditPage
 import dev.doona.android.feature.settings.RvDnsRulesPage
 import dev.doona.android.feature.settings.RvDnsScreen
 import dev.doona.android.feature.settings.RvDnsServersPage
+import dev.doona.android.honk.HonkSource
 import dev.doona.android.prototype.rv.DNS
 import dev.doona.android.prototype.rv.config.RV_DNS_FILE
 import dev.doona.android.prototype.rv.config.RV_DNS_FIRST_LINE
@@ -56,7 +58,9 @@ internal fun RvDnsPreview(route: String, settings: RvSettingsState, onSettings: 
         r.RULE -> RulePage(route.substringAfter(':'), push, pop)
 
         else -> {
-            var custom by remember { mutableStateOf(DnsUiState(upstream = null)) }
+            // 儲存 takes a server the sheet can write.
+            val source = HonkSource("sample", RV_DNS_FILE, "include", "", "", writable = true, lineCount = 0, loadedAt = "")
+            var custom by remember { mutableStateOf(DnsUiState(HonkUpstream("local", "udp://223.5.5.5:53", null, source, 0, 0))) }
             RvDnsScreen(settings.dns, { onSettings(settings.copy(dns = it)) }, pop, onCustom = { custom = custom.copy(customOpen = true) }, onServers = { push(r.SERVERS) }, onRules = rules)
             // The sample has no core to check a typed server, so 儲存 closes the sheet as a server honk took would.
             RvDnsCustomSheet(custom, { custom = custom.copy(customText = it) }, { custom = custom.copy(customOpen = false) }, { custom = custom.copy(customOpen = false) })

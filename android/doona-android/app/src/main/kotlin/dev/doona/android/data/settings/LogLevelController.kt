@@ -40,18 +40,23 @@ interface HonkLogLevel {
      */
     suspend fun set(level: RvLogLevel, ifMatch: String?): Result<String?>
 
-    /** The level honk logs at now. */
-    suspend fun level(): Result<RvLogLevel>
+    /**
+     * The level honk logs at now, null for `trace`, which the level page has no name for, and the version of the override
+     * that set it: null while it is the configuration's own.
+     */
+    suspend fun level(): Result<Pair<RvLogLevel?, String?>>
 }
 
 /** [HonkLogLevel] over the native API, off the caller's thread. */
 internal class NativeLogLevel(private val settings: NativeSettings, private val io: CoroutineDispatcher) : HonkLogLevel {
     override suspend fun set(level: RvLogLevel, ifMatch: String?) = call { settings.overrideLogLevel(level, ifMatch) }
 
-    // `trace` is a level the page has no name for; Debug is the nearest. No log settings reads as honk's default.
+    // No log settings reads as honk's default.
     override suspend fun level() = call {
-        val now = settings.logSettings()?.level
-        RvLogLevel.entries.firstOrNull { it.name.lowercase() == now } ?: if (now == "trace") RvLogLevel.Debug else RvLogLevel.Info
+        val log = settings.logSettings()
+        val now = log?.level
+        val level = RvLogLevel.entries.firstOrNull { it.name.lowercase() == now } ?: RvLogLevel.Info.takeUnless { now == "trace" }
+        level to log?.levelVersion
     }
 
     private suspend fun <T> call(request: () -> T): Result<T> = try {
@@ -81,6 +86,10 @@ class LogLevelController(
     private var resetStarted = false // Guarded by edits; prevents another reset while the retry is pending.
     private val current = MutableStateFlow(RvLogLevel.Info)
     val level: StateFlow<RvLogLevel> = current.asStateFlow()
+    private val tracing = MutableStateFlow(false)
+
+    /** honk logs at `trace`: [level] then reads Debug, the nearest it has, and 日誌檢視 asks for Trace. */
+    val traced: StateFlow<Boolean> = tracing.asStateFlow()
 
     private val deadline = MutableStateFlow<Long?>(null)
 
@@ -95,6 +104,24 @@ class LogLevelController(
             honk.set(level, null).map { started(level, DEBUG_CAPTURE_MS, it) }
         }
     }.await()
+
+    /**
+     * Shows the level honk has now. A configuration activation or a later set replaces the override, so a Debug capture
+     * whose override is gone ends here, its timer and saved end with it, though the level may still read Debug.
+     */
+    fun refresh(): Job = scope.launch {
+        edits.withLock {
+            val (now, standing) = honk.level().getOrNull() ?: return@withLock
+            show(now)
+            if (standing == version || deadline.value == null) return@withLock
+            expiry?.cancel()
+            expiry = null
+            resetStarted = false
+            version = null
+            deadline.value = null
+            save(null)
+        }
+    }
 
     /** Puts back the Debug an earlier process left with time to run, until the end it saved, else the level chosen last. */
     fun restore(): Job = scope.launch {
@@ -123,7 +150,7 @@ class LogLevelController(
         expiry?.cancel()
         resetStarted = false
         deadline.value = if (debug) clock() + forMs else null
-        current.value = level
+        show(level)
         expiry = if (debug) {
             scope.launch {
                 delay(remainingMs())
@@ -137,6 +164,11 @@ class LogLevelController(
         }
         save(if (debug) wall() + forMs else null)
         saved?.let { store -> stored { store.setLevel(level.takeUnless { debug }) } }
+    }
+
+    private fun show(level: RvLogLevel?) {
+        tracing.value = level == null
+        current.value = level ?: RvLogLevel.Debug
     }
 
     /** A write that fails leaves the old end: a new process then restores Debug at most until it. */
@@ -189,15 +221,15 @@ class LogLevelController(
     private suspend fun applyReset(): Result<Unit> {
         val expected = version
         val now = if (expected == null) {
-            honk.level()
+            honk.level().map { it.first }
         } else {
             val set = honk.set(RvLogLevel.Info, expected)
-            if ((set.exceptionOrNull() as? EngineException)?.code == ErrorCode.Conflict) honk.level() else set.map { RvLogLevel.Info }
+            if ((set.exceptionOrNull() as? EngineException)?.code == ErrorCode.Conflict) honk.level().map { it.first } else set.map { RvLogLevel.Info }
         }
         return now.map {
             version = null
             deadline.value = null
-            current.value = it
+            show(it)
             save(null)
         }
     }

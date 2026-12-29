@@ -62,6 +62,24 @@ class DnsRuleEditViewModelTest {
     }
 
     @Test
+    fun `套用 writes nothing for a server the list does not hold`() = runTest {
+        val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, "dns_request:1", io)
+        vm.change(checkNotNull(vm.uiState.value.draft).copy(upstream = "gone"))
+        vm.apply()
+        advanceUntilIdle()
+        assertTrue(honk.calls.none { it.method == "PUT" })
+    }
+
+    @Test
+    fun `a neighbour in another file is said to be there`() = runTest {
+        val body = HonkFixtures.body("dns-rules/rv-sample")
+        val second = body.indexOf("qname(geosite:cn)")
+        honk.on("GET", "/api/v1/dns/rules", 200, body.substring(0, second) + body.substring(second).replaceFirst("source-main", "source-extra"))
+        val at = checkNotNull(DnsRuleEditViewModel(honk, RvDnsList.Query, "dns_request:0", io).uiState.value.at)
+        assertEquals(false to true, at.aboveElsewhere to at.belowElsewhere)
+    }
+
+    @Test
     fun `a new query goes before the fallback`() = runTest {
         val vm = DnsRuleEditViewModel(honk, RvDnsList.Query, null, io)
         vm.change(RvDnsRuleDraft(RvDnsList.Query, RvRuleDraft(RvMatchKind.Suffix, "corp.example", ""), RvDnsAction.Upstream, "cloudflare"))

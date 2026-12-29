@@ -13,7 +13,8 @@ import dev.doona.android.R
 /**
  * A sheet that sets one typed value: [title], which also names the field, one field holding [text] with its
  * [placeholder] and the [hint] under it, or the [error] once a save failed, and 儲存 (once something is typed, and while
- * [saveEnabled]) and 取消.
+ * [saveEnabled]) and 取消. With a [heldReason] the sheet cannot be closed: 取消 and the scrim are off, and the
+ * reason stands over the buttons. [saveReason] stands there too and says why 儲存 is off when the text is not the cause.
  * Done on the keyboard saves too; either save is felt as a confirmation. 設定's 自訂 rows (DNS, 更新間隔) open one.
  */
 @Composable
@@ -30,8 +31,10 @@ internal fun RvInputSheet(
     keyboardType: KeyboardType,
     saving: Boolean = false,
     saveEnabled: Boolean = true,
+    heldReason: String? = null,
+    saveReason: String? = null,
 ) {
-    RvSheet(open, onDismiss, RvSheetHead(title)) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType, saving, saveEnabled) }
+    RvSheet(open, onDismiss, RvSheetHead(title), held = heldReason != null) { RvInputContent(title, text, onText, onSave, onDismiss, placeholder, hint, error, keyboardType, saving, saveEnabled, heldReason, saveReason) }
 }
 
 /** What [RvInputSheet] shows under its head; [title] names the field. */
@@ -48,6 +51,8 @@ internal fun ColumnScope.RvInputContent(
     keyboardType: KeyboardType,
     saving: Boolean = false,
     saveEnabled: Boolean = true,
+    heldReason: String? = null,
+    saveReason: String? = null,
 ) {
     val hasText = text.isNotBlank() && saveEnabled
     // Done on the keyboard saves as 儲存 does, felt as its yes is (RvConfirmContent).
@@ -60,6 +65,7 @@ internal fun ColumnScope.RvInputContent(
         onDismiss = onDismiss,
         confirmEnabled = hasText,
         confirmBusy = saving,
+        dismissEnabled = heldReason == null,
     ) {
         RvTextField(
             value = text,
@@ -80,6 +86,7 @@ internal fun ColumnScope.RvInputContent(
                 },
             ),
         )
+        RvActionHint(heldReason ?: saveReason)
     }
 }
 

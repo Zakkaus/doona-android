@@ -108,6 +108,8 @@ internal class DnsRuleEditViewModel(
 
     fun apply() {
         val draft = state.value.draft ?: return
+        // A read again may have taken the server the draft names: nothing is written for one not in the list.
+        if (draft.action == RvDnsAction.Upstream && state.value.upstreams.none { it.name == draft.upstream }) return
         if (ruleId == null) return write(::apply, inserting = draft)
         write(::apply) { config, dns ->
             if (dns.flat) throw EngineException(ErrorCode.FlatDns)
@@ -214,7 +216,7 @@ internal class DnsRuleEditViewModel(
             state.update {
                 it.copy(
                     draft = edited ?: original,
-                    at = rule?.let { r -> RvNativeRuleAt(rules.indexOf(r) + 1, rules.size, statement(r)) },
+                    at = rule?.let { r -> place(rules, r) },
                     upstreams = upstreams,
                     writeFailure = null,
                     readFailure = null,
@@ -229,6 +231,13 @@ internal class DnsRuleEditViewModel(
             read = null
             state.update { it.copy(draft = it.draft.takeIf { ruleId == null }, at = null, writeFailure = null, readFailure = code) }
         }
+    }
+
+    /** [rule]'s place among its list's [rules], and whether the one above or below is in another file. */
+    private fun place(rules: List<HonkDnsRule>, rule: HonkDnsRule): RvNativeRuleAt {
+        val index = rules.indexOf(rule)
+        fun elsewhere(other: HonkDnsRule?) = other != null && other.source?.sourceId != rule.source?.sourceId
+        return RvNativeRuleAt(index + 1, rules.size, statement(rule), aboveElsewhere = elsewhere(rules.getOrNull(index - 1)), belowElsewhere = elsewhere(rules.getOrNull(index + 1)))
     }
 
     private fun statements(dns: HonkDnsRules) = if (list == RvDnsList.Query) dns.request else dns.response

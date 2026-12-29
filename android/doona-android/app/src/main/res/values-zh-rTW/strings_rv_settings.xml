@@ -8,6 +8,7 @@
     <string name="rv_settings_close_on_switch">切換後中斷舊連線</string>
     <string name="rv_settings_ipv6_off">關閉 IPv6</string>
     <string name="rv_settings_ipv6_off_sub">經 VPN 的 App 只用 IPv4</string>
+    <string name="rv_settings_ipv6_unapplied">仍使用原本的 IPv6 設定</string>
     <string name="rv_settings_notify_drop">中斷連線時通知</string>
     <string name="rv_settings_per_app">依 App</string>
     <plurals name="rv_settings_per_app_value">
@@ -79,8 +80,11 @@
     <string name="rv_settings_dns_custom">自訂</string>
     <string name="rv_settings_dns_custom_sub">輸入位址</string>
     <string name="rv_settings_dns_footer">DNS 查詢依 DNS 規則與上游設定送出。</string>
+    <string name="rv_settings_dns_built_in">使用內建伺服器。請到 DNS 伺服器新增。</string>
     <string name="rv_private_dns">系統已指定私人 DNS</string>
     <string name="rv_private_dns_reason">doona 可能看不到網域名稱，依網域的規則可能無法比對。</string>
+    <string name="rv_settings_dns_custom_saving">儲存中，無法取消。</string>
+    <string name="rv_settings_dns_custom_no_server">沒有可修改的 DNS 伺服器。</string>
     <string name="rv_settings_dns_custom_title">自訂 DNS 伺服器</string>
     <string name="rv_settings_dns_custom_hint">輸入一個 IPv4 位址、IPv6 位址或 DNS URI。</string>
     <string name="rv_settings_dns_custom_invalid">請輸入伺服器位址，例如 1.1.1.1 或 [2606:4700:4700::1111]:53。</string>

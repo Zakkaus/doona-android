@@ -53,10 +53,11 @@ internal enum class RvDnsAction { Reject, AsIs, Accept, Upstream }
 
 /**
  * A statement of a DNS list as the list shows it: its match in honk text ([source], null for the list's fallback, the
- * last row), what it does, the server it names and whether it runs ([enabled]; a paused one is listed as off).
+ * last row), what it does, the server it names and whether it runs ([enabled]; a paused one is listed as off). [key]
+ * names the statement in the config it was read from, and a removal asks by it.
  */
 @Immutable
-internal data class RvDnsRow(val source: String?, val action: RvDnsAction, val upstream: String? = null, val enabled: Boolean = true)
+internal data class RvDnsRow(val source: String?, val action: RvDnsAction, val upstream: String? = null, val enabled: Boolean = true, val key: String? = null)
 
 /** honk's flat DNS tables: `routing` (查詢), `node_host` (節點網域) and a named resolver's `response` (回應). */
 internal enum class RvDnsTableKind(val list: RvDnsList) {
@@ -112,7 +113,7 @@ internal fun RvDnsRulesPage(
 ) {
     val insets = LocalFrameInsets.current ?: WindowInsets.systemBars
     val title = stringResource(R.string.rv_dns_rules_title)
-    var deleting by rememberSaveable { mutableStateOf<Pair<RvDnsList, Int>?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     RvScrollPage(
         title,
         insets,
@@ -123,13 +124,17 @@ internal fun RvDnsRulesPage(
         val tables = lists?.tables.orEmpty()
         val flat = tables.any { it.kind == RvDnsTableKind.Routing }
         if (!flat) {
-            DnsSection(RvDnsList.Query, lists?.query, first = banner == null, edit, onOpen, { onAdd(RvDnsList.Query) }) { deleting = RvDnsList.Query to it }
-            DnsSection(RvDnsList.Response, lists?.response, first = false, edit, onOpen, { onAdd(RvDnsList.Response) }) { deleting = RvDnsList.Response to it }
+            DnsSection(RvDnsList.Query, lists?.query, first = banner == null, edit, onOpen, { onAdd(RvDnsList.Query) }) { deleting = it }
+            DnsSection(RvDnsList.Response, lists?.response, first = false, edit, onOpen, { onAdd(RvDnsList.Response) }) { deleting = it }
         }
         tables.forEachIndexed { i, table -> TableSection(table, first = flat && i == 0 && banner == null, onOpenSource) }
         if (tables.isNotEmpty()) RvFootnote(stringResource(R.string.rv_dns_rules_source_only))
     }
-    val target = deleting?.let { (list, i) -> (if (list == RvDnsList.Query) lists?.query else lists?.response)?.getOrNull(i) }
+    // A list read again from a newer config has no statement of this key, so the question is dropped.
+    val target = lists?.let { read ->
+        read.query.withIndex().firstOrNull { (i, row) -> row.keyAt(RvDnsList.Query, i) == deleting }
+            ?: read.response.withIndex().firstOrNull { (i, row) -> row.keyAt(RvDnsList.Response, i) == deleting }
+    }?.value
     RvConfirmSheet(
         visible = target != null,
         title = stringResource(R.string.rv_rule_delete_title),
@@ -137,13 +142,16 @@ internal fun RvDnsRulesPage(
         confirm = stringResource(R.string.rv_rule_delete_confirm),
         dismiss = stringResource(R.string.rv_cancel),
         onConfirm = {
-            deleting?.let { (list, i) -> edit?.onRemove("${list.name}:$i") }
+            deleting?.let { edit?.onRemove(it) }
             deleting = null
         },
         onDismiss = { deleting = null },
         bodyKeepWords = false,
     )
 }
+
+/** The row's [RvDnsRow.key]; its place in [list] for a sample, which was read from no config. */
+private fun RvDnsRow.keyAt(list: RvDnsList, index: Int): String = key ?: "${list.name}:$index"
 
 /**
  * One DNS list under its title: its statements, the fallback last; in an editable list the remove controls and 新增規則.
@@ -157,7 +165,7 @@ private fun DnsSection(
     editing: RvListEdit?,
     onOpen: (RvDnsList, Int) -> Unit,
     onAdd: () -> Unit,
-    onRemove: (Int) -> Unit,
+    onRemove: (String) -> Unit,
 ) {
     val heading = if (list == RvDnsList.Query) R.string.rv_config_dns_queries else R.string.rv_config_dns_answers
     val section = stringResource(heading)
@@ -203,7 +211,7 @@ private fun TableRow(table: RvDnsTable, index: Int, row: RvDnsTableRow, onOpenSo
 
 /** A read DNS list's card. */
 @Composable
-private fun Statements(list: RvDnsList, rows: List<RvDnsRow>, editing: RvListEdit?, onOpen: (RvDnsList, Int) -> Unit, onAdd: () -> Unit, onRemove: (Int) -> Unit) {
+private fun Statements(list: RvDnsList, rows: List<RvDnsRow>, editing: RvListEdit?, onOpen: (RvDnsList, Int) -> Unit, onAdd: () -> Unit, onRemove: (String) -> Unit) {
     RvCard {
         rows.forEachIndexed { i, row ->
             val source = row.source
@@ -221,7 +229,7 @@ private fun Statements(list: RvDnsList, rows: List<RvDnsRow>, editing: RvListEdi
                     titleLines = Int.MAX_VALUE,
                     titleKeepWords = false,
                     titleWhole = RvWhole.HonkText,
-                    remove = editing?.let { RvRowRemove { onRemove(i) } },
+                    remove = editing?.let { RvRowRemove { onRemove(row.keyAt(list, i)) } },
                     removeLabel = stringResource(R.string.rv_list_remove, source),
                 )
             }

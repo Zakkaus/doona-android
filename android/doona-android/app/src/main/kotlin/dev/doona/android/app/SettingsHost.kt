@@ -214,6 +214,10 @@ internal class AppLogLevels(private val controller: LogLevelController) : LogLev
     override val level: StateFlow<RvLogLevel> get() = controller.level
 
     override suspend fun set(level: RvLogLevel): Result<Unit> = controller.set(level)
+
+    override fun refresh() {
+        controller.refresh()
+    }
 }
 
 /** 檢查更新 in the app: GitHub's releases API, asked only when the user taps it. */
@@ -249,7 +253,7 @@ internal fun EntryProviderScope<NavKey>.settingsEntries(backStack: MutableList<N
                 background = { backStack.push(BackgroundKey) },
             )
         }
-        SettingsRoute(engine, rememberNativeSettings(), rememberSettingsStore(), APP_RELEASES, rememberLogLevels(), rememberSettingsSystem(), nav, version, onTab)
+        SettingsRoute(engine, rememberNativeSettings(), rememberSettingsStore(), APP_RELEASES, rememberLogLevels(), rememberSettingsSystem(), nav, version, onTab, container().installedApps)
     }
     diagnosticsEntries(backStack)
     entry<LogLevelKey> { key -> LogLevelRoute(rememberLogLevels(), onBack = { backStack.pop(key) }) }
