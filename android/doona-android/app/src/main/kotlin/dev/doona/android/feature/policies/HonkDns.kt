@@ -29,8 +29,9 @@ internal suspend fun readDns(api: NativeApi, config: HonkConfig = NativeConfig(a
 }
 
 /**
- * A DNS server a honk file declares as `name: 'address' [-> via]`, or with `outbound:` in place of `->`; with no [via]
- * it goes direct. The declaration is characters [start] to [end] of [source].
+ * A DNS server a honk file declares as `name: 'address' [-> via]`, or with `outbound:` in place of `->`. honk always
+ * sends its queries through [via], a group or node, or directly for `direct`; with no [via] that traffic follows the
+ * traffic routing rules. The declaration is characters [start] to [end] of [source].
  */
 internal class HonkUpstream(val name: String, val address: String, val via: String?, val source: HonkSource, val start: Int, val end: Int)
 
@@ -89,8 +90,8 @@ internal fun dnsShown(address: String): String = runCatching { URI(address).auth
 /** How many of the running DNS rules, fallbacks included, send to the server named [name]. */
 internal fun dnsRulesNaming(dns: HonkDnsRules, name: String): Int = (dns.request + dns.response).count { it.upstream == name }
 
-/** [upstream]'s file with the server at [address] instead, its name, route and comment kept. */
-internal fun upstreamReaddressed(upstream: HonkUpstream, address: String): String = redeclared(upstream, upstream.name, address)
+/** [upstream]'s file with the server at [address] and sent by [via] instead, its name and comment kept. */
+internal fun upstreamReaddressed(upstream: HonkUpstream, address: String, via: String? = upstream.via): String = redeclared(upstream, upstream.name, address, via)
 
 /**
  * Whether [config]'s files hold [upstream]'s name anywhere but in its declaration, in any case as honk reads names. A flat
@@ -104,8 +105,8 @@ internal fun upstreamMentioned(config: HonkConfig, upstream: HonkUpstream): Bool
     }
 }
 
-private fun redeclared(upstream: HonkUpstream, name: String, address: String) =
-    upstream.source.content.replaceRange(upstream.start, upstream.end, upstreamLine(name, address, upstream.via))
+private fun redeclared(upstream: HonkUpstream, name: String, address: String, via: String? = upstream.via) =
+    upstream.source.content.replaceRange(upstream.start, upstream.end, upstreamLine(name, address, via))
 
 /**
  * [upstream]'s file with the server at [address] under [name] (or [name] and a number when another server of [names] has
@@ -161,14 +162,15 @@ private fun renamedReference(line: String, old: String, new: String): String {
 internal fun upstreamRemoved(upstream: HonkUpstream): String = HonkStatementAt(upstream.source, upstream.start, upstream.end).removed().second
 
 /**
- * The file and its new text with a server [name] at [address], going direct, added last to the last `dns.upstream`
- * block of [config]'s files (the block made when none has one). The first block keeps `default` if the fallback is
- * implicit or a reference would survive the edit; otherwise `default` references in the edited file become [name]. A
- * [flat] configuration's references are never renamed: its first block keeps `default`.
+ * The file and its new text with a server [name] at [address], sent by [via] (with none, as the traffic routing rules
+ * say), added last to the last `dns.upstream` block of [config]'s files (the block made when none has one). The first
+ * block keeps `default` if the fallback is implicit or a reference would survive the edit; otherwise `default`
+ * references in the edited file become [name]. A [flat] configuration's references are never renamed: its first block
+ * keeps `default`.
  */
-internal fun upstreamAdded(config: HonkConfig, name: String, address: String, flat: Boolean = false): Pair<HonkSource, String> {
+internal fun upstreamAdded(config: HonkConfig, name: String, address: String, flat: Boolean = false, via: String? = null): Pair<HonkSource, String> {
     val firstBlock = hasImplicitDefaultUpstream(config)
-    val server = upstreamLine(name, address, null)
+    val server = upstreamLine(name, address, via)
     val (source, inserted) = insertStatements(config, null, listOf(server), "dns", "upstream")
     if (!firstBlock || name == DEFAULT_UPSTREAM) return source to inserted
     val withBuiltIn = { insertStatements(config, null, listOf(BUILT_IN_UPSTREAM, server), "dns", "upstream") }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -159,6 +161,38 @@ class RvDnsServersShotTest {
         compose.onNodeWithText("唯讀檔案", substring = true).assertExists()
         compose.onNodeWithText("google").performClick()
         assertEquals(null, draft)
+    }
+
+    @Test
+    fun aNewServerStartsByTheRoutingRulesAndTakesTheChosenGroup() {
+        var adding by mutableStateOf<RvDnsServer?>(ADD)
+        val created = mutableListOf<RvDnsServer>()
+        compose.setContent {
+            Themed { RvDnsServersPage(RvNativeSample.dnsServers, onBack = {}, edit = RvListEdit({}, {}), adding = adding, onAdding = { adding = it }, onCreate = { created += it }, groups = listOf("Proxy")) }
+        }
+        compose.onNodeWithText("依路由規則").assertIsSelected()
+        compose.onNodeWithText("Proxy").performClick()
+        compose.onNodeWithText(CREATE).performClick()
+        assertEquals(listOf(ADD.copy(via = "Proxy")), created)
+    }
+
+    @Test
+    fun aRowNamesItsTagAndTheSheetKeepsAnUnlistedOne() {
+        var draft by mutableStateOf<RvDnsServer?>(null)
+        val saved = mutableListOf<RvDnsServer>()
+        val servers = listOf(RvDnsServer("office", "udp://9.9.9.9:53", "block"), RvDnsServer("lan", "udp://192.0.2.1:53", "direct"))
+        compose.setContent {
+            Themed { RvDnsServersPage(servers, onBack = {}, edit = RvListEdit({}, {}), editor = RvDnsServerEditor(draft, { draft = it }, { saved += it }), groups = listOf("Proxy")) }
+        }
+        compose.onNodeWithText("udp://192.0.2.1:53 / 直連").assertExists()
+        compose.onNodeWithText("udp://9.9.9.9:53 / block").assertExists()
+        compose.onNodeWithText("office").performClick()
+        compose.onNodeWithText("block").assertIsSelected()
+        compose.onNodeWithText("Proxy").performClick()
+        compose.onNodeWithText("block").assertIsNotSelected()
+        compose.onNodeWithText("依路由規則").performClick()
+        compose.onNodeWithText("儲存").performClick()
+        assertEquals(listOf(RvDnsServer("office", "udp://9.9.9.9:53")), saved)
     }
 
     private fun confirm(dark: Boolean) = compose.rvShot(

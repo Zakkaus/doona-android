@@ -185,27 +185,16 @@ internal fun RvSubDetail(
         confirmEnabled = rvAgentOf(state.userAgent) != null && rvAgentValid(state.userAgent),
         onDismissRequest = close,
     ) { RvUserAgentField(state.userAgent, { onChange(state.copy(userAgent = it)) }, current = sub.userAgent) }
-    RvConfirmSheet(
+    RvRouteSheet(
         visible = state.sheet == RvSubSheet.Route,
-        title = stringResource(R.string.rv_sub_route),
-        body = stringResource(R.string.rv_sub_route_help),
-        confirm = stringResource(R.string.rv_save),
-        dismiss = stringResource(R.string.rv_cancel),
-        onConfirm = {
-            close()
-            state.route?.takeIf { it != route }?.let { onRoute?.invoke(it) }
-        },
+        help = stringResource(R.string.rv_sub_route_help),
+        current = route,
+        groups = routeGroups,
+        picked = state.route,
+        onPick = { onChange(state.copy(route = it)) },
+        onSave = { onRoute?.invoke(it) },
         onDismiss = close,
-        confirmEnabled = state.route != null,
-        pinActions = true,
-    ) {
-        RvCard {
-            // A route naming a group honk does not list is kept, so the sheet still shows it.
-            (listOf(ROUTE_ROUTING, ROUTE_DIRECT) + (routeGroups + listOfNotNull(route)).distinct().filter { it != ROUTE_ROUTING && it != ROUTE_DIRECT }).forEach { choice ->
-                RvRadioRow(null, rvRouteLabel(choice), choice == state.route, titleKeepWords = choice == ROUTE_ROUTING || choice == ROUTE_DIRECT) { onChange(state.copy(route = choice)) }
-            }
-        }
-    }
+    )
     RvDeleteSubscriptionSheet(
         sub.takeIf { state.sheet == RvSubSheet.Delete },
         onConfirm = {
@@ -423,12 +412,44 @@ private fun UpdatesCard(userAgent: String?, interval: Int?, onInterval: (() -> U
     }
 }
 
-/** A download route as the page names it: 按路由規則, 直連, or the group's name. */
+/** A download route as a page names it: 按路由規則, 直連, or the group's name. */
 @Composable
-private fun rvRouteLabel(route: String) = when (route) {
+internal fun rvRouteLabel(route: String) = when (route) {
     ROUTE_ROUTING -> stringResource(R.string.rv_sub_route_routing)
     ROUTE_DIRECT -> stringResource(R.string.rv_sub_route_direct)
     else -> route
+}
+
+/**
+ * 下載路由's sheet, for a subscription and for GeoIP/GeoSite: 按路由規則, 直連 and [groups] under [help], [picked] chosen.
+ * 儲存 closes it and passes a [picked] that differs from [current] to [onSave].
+ */
+@Composable
+internal fun RvRouteSheet(visible: Boolean, help: String, current: String?, groups: List<String>, picked: String?, onPick: (String) -> Unit, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    RvConfirmSheet(
+        visible = visible,
+        title = stringResource(R.string.rv_sub_route),
+        body = help,
+        confirm = stringResource(R.string.rv_save),
+        dismiss = stringResource(R.string.rv_cancel),
+        onConfirm = {
+            onDismiss()
+            picked?.takeIf { it != current }?.let(onSave)
+        },
+        onDismiss = onDismiss,
+        confirmEnabled = picked != null,
+        pinActions = true,
+    ) { RvRouteChoices(current, groups, picked, onPick) }
+}
+
+/** The sheet's card of choices. A route naming a group honk does not list is [current], so it is still shown. */
+@Composable
+internal fun RvRouteChoices(current: String?, groups: List<String>, picked: String?, onPick: (String) -> Unit) {
+    RvCard {
+        (listOf(ROUTE_ROUTING, ROUTE_DIRECT) + (groups + listOfNotNull(current)).distinct().filter { it != ROUTE_ROUTING && it != ROUTE_DIRECT }).forEach { choice ->
+            RvRadioRow(null, rvRouteLabel(choice), choice == picked, titleKeepWords = choice == ROUTE_ROUTING || choice == ROUTE_DIRECT) { onPick(choice) }
+        }
+    }
 }
 
 @get:StringRes

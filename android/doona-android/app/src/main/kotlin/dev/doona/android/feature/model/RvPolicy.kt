@@ -169,6 +169,9 @@ internal const val RV_DIRECT = "direct"
 /** A native honk rule's `block` target, as [RV_DIRECT] is its `direct`. */
 internal const val RV_BLOCK = "block"
 
-/** A DNS server the config declares in `dns.upstream`: its [name], which rules send to, and its [address] as written. */
+/**
+ * A DNS server the config declares in `dns.upstream`: its [name], which rules send to, its [address] as written and its
+ * tag [via] (a group, a node or `direct`), null without one.
+ */
 @Immutable
-internal data class RvDnsServer(val name: String, val address: String)
+internal data class RvDnsServer(val name: String, val address: String, val via: String? = null)

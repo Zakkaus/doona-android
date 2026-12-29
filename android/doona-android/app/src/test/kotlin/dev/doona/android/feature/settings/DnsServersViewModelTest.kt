@@ -47,7 +47,46 @@ class DnsServersViewModelTest {
     @Test
     fun `the servers are honk's, in file order`() = runTest {
         val vm = DnsServersViewModel(honk, io)
-        assertEquals(listOf(RvDnsServer("cloudflare", "udp://1.1.1.1:53"), RvDnsServer("alidns", "udp://8.8.8.8:53")), vm.uiState.value.servers)
+        assertEquals(listOf(RvDnsServer("cloudflare", "udp://1.1.1.1:53", "Proxy"), RvDnsServer("alidns", "udp://8.8.8.8:53", "Proxy")), vm.uiState.value.servers)
+    }
+
+    @Test
+    fun `the groups are honk's in its order, and a new server sent through one is written with its tag`() = runTest {
+        val vm = DnsServersViewModel(honk, io)
+        assertEquals(listOf("Proxy", "Auto", "Streaming", "AI", "HK", "TW", "JP", "US"), vm.uiState.value.groups)
+        vm.create(RvDnsServer("google", "tls://dns.google:853", "HK"))
+        advanceUntilIdle()
+        assertEquals("        google: 'tls://dns.google:853' -> HK", upstreamBlock().last())
+    }
+
+    @Test
+    fun `a save of the tag alone writes it, and none takes it out`() = runTest {
+        val vm = DnsServersViewModel(honk, io)
+        val listed = RvDnsServer("alidns", "udp://8.8.8.8:53", "Proxy")
+        vm.editing(listed)
+        for ((via, line) in listOf("direct" to "alidns: 'udp://8.8.8.8:53' -> direct", null to "alidns: 'udp://8.8.8.8:53'")) {
+            vm.save(listed.copy(via = via))
+            advanceUntilIdle()
+            assertEquals(listOf("        cloudflare: 'udp://1.1.1.1:53' -> Proxy", "        $line"), upstreamBlock())
+            assertEquals(null, vm.uiState.value.failure)
+        }
+    }
+
+    @Test
+    fun `a tag changed elsewhere since the form opened is not written over`() = runTest {
+        val vm = DnsServersViewModel(honk, io)
+        val listed = RvDnsServer("alidns", "udp://8.8.8.8:53", "Proxy")
+        vm.editing(listed)
+        val config = HonkFixtures.body("config/rv-sample")
+        val line = "'udp://8.8.8.8:53' -> Proxy"
+        check(line in config)
+        // As long as Proxy, so honk's span still holds the whole declaration.
+        honk.on("GET", "/api/v1/config", 200, config.replace(line, "'udp://8.8.8.8:53' -> media"))
+        val server = listed.copy(via = "HK")
+        vm.save(server)
+        advanceUntilIdle()
+        assertEquals(DnsServersFailure.Save(server, ErrorCode.Busy), vm.uiState.value.failure)
+        assertEquals(0, honk.calls.count { it.method == "PUT" })
     }
 
     @Test
@@ -69,9 +108,9 @@ class DnsServersViewModelTest {
         check(line in config)
         honk.on("GET", "/api/v1/config", 200, config.replace(line, "$line # backup"))
         val vm = DnsServersViewModel(honk, io)
-        vm.editing(RvDnsServer("alidns", "udp://8.8.8.8:53"))
-        vm.editing(RvDnsServer("alidns", "tls://dns.google:853"))
-        vm.save(RvDnsServer("alidns", "tls://dns.google:853"))
+        vm.editing(RvDnsServer("alidns", "udp://8.8.8.8:53", "Proxy"))
+        vm.editing(RvDnsServer("alidns", "tls://dns.google:853", "Proxy"))
+        vm.save(RvDnsServer("alidns", "tls://dns.google:853", "Proxy"))
         advanceUntilIdle()
         assertEquals(listOf("        cloudflare: 'udp://1.1.1.1:53' -> Proxy", "        alidns: 'tls://dns.google:853' -> Proxy # backup"), upstreamBlock())
         assertEquals(null, vm.uiState.value.failure)
@@ -80,10 +119,10 @@ class DnsServersViewModelTest {
     @Test
     fun `an address changed elsewhere since the form opened is not written over`() = runTest {
         val vm = DnsServersViewModel(honk, io)
-        vm.editing(RvDnsServer("alidns", "udp://8.8.8.8:53"))
+        vm.editing(RvDnsServer("alidns", "udp://8.8.8.8:53", "Proxy"))
         val config = HonkFixtures.body("config/rv-sample")
         honk.on("GET", "/api/v1/config", 200, config.replace("udp://8.8.8.8:53", "udp://9.9.9.9:53"))
-        val server = RvDnsServer("alidns", "tls://dns.google:853")
+        val server = RvDnsServer("alidns", "tls://dns.google:853", "Proxy")
         vm.save(server)
         advanceUntilIdle()
         assertEquals(DnsServersFailure.Save(server, ErrorCode.Busy), vm.uiState.value.failure)
