@@ -342,10 +342,10 @@ private fun Caption(group: RvPolicyGroup, score: Boolean) {
  * node to send through ([RvMemberGroup.empty]) cannot be chosen, as every proxied flow would fail through them: they
  * fold into one row at the card's foot ([RvEmptyGroupsRow]). The node pickers list the main group's member groups the same way, so each is selected by its
  * own member id. [states] adds a Score member's coverage state to its line. Score chooses in a [score] group, so a tap
- * there chooses nothing unless the caller makes the members [selectable].
+ * there chooses nothing unless the caller makes the members [pickable].
  */
 @Composable
-internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice, score: Boolean, states: Map<String, RvMemberState> = emptyMap(), selectable: Boolean = !score, onTap: ((String) -> Unit)?) {
+internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice, score: Boolean, states: Map<String, RvMemberState> = emptyMap(), pickable: Boolean = !score, onTap: ((String) -> Unit)?) {
     RvCard {
         RvCardHeader(stringResource(R.string.rv_policy_groups))
         val (empty, listed) = groups.partition { it.empty }
@@ -358,7 +358,7 @@ internal fun MemberGroupsCard(groups: List<RvMemberGroup>, choice: RvApplyChoice
                 rvNodeLine(lead(choice, member.id, score), states[member.id]?.let { stringResource(it.label) }, how),
                 member.node,
                 member.latencyMs,
-                if (!selectable || onTap == null) Modifier else Modifier.rvRowSelect(chosen, { onTap(member.id) }),
+                if (!pickable || onTap == null) Modifier else Modifier.rvRowSelect(chosen, { onTap(member.id) }),
                 current = chosen,
             )
         }

@@ -385,7 +385,7 @@ private fun GlobalPicker(state: RvPolicyState, profile: RvPolicyProfile, onChang
         // A pin selects nothing in the main group, so a Score group's member takes a tap here too; the pinned one is not
         // Score's choice and has no Score mark.
         val score = main.kind == RvGroupKind.Score && state.globalTarget == null
-        RvGutter { MemberGroupsCard(main.groups, marked, score, selectable = true, onTap = pin) }
+        RvGutter { MemberGroupsCard(main.groups, marked, score, pickable = true, onTap = pin) }
         Spacer(Modifier.height(RvSpace.cardGap))
     }
     val carried = main?.carried.orEmpty()
